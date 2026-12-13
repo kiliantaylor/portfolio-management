@@ -37,6 +37,12 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    data-center name (RULES 1). Held/covered names, peer and read-through mentions and statements of the ban
                    pass. Tests inject names through WORDING_AI_FIXTURE.
 
+  plain-english    internal ids and raw keys in anything Kilian reads: a hex check/hit id or hash ("pick_check 61b5c35b92",
+                   "eca89c849c") or a snake_case row key or tool name ("xpu_share", "hs_self_funded"), inline code included.
+                   Say what the thing is in words; link a commit or PR instead of pasting its hash. URLs, link targets, paths,
+                   file names and ``` blocks pass (Kilian 2026-12-10 "don't say this stuff i have no context for what it is.
+                   everything must come to me in plain English"; RULES 52).
+
   own-view         dismissing or discounting our own view because it is not substantiated yet: "11 prints with near-zero
                    correlation, so it doesn't tell us much", "unconfirmed, so we ignore it", "too few prints to act on". Unconfirmed is
                    not wrong: act on a view in proportion to its evidence and say how much (Kilian 2026-12-01 "just because our view
@@ -82,7 +88,7 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    (24 h), YES for "filed" (30 days, or the sentence links the filing on sec.gov/Archives), FAILED (every route
                    failed, 24 h) for anything unsure. "Couldn't confirm" itself is refused whenever the script answered (RULES 42).
 
-Not checked: URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
+Not checked (plain-english aside, which checks inline code): URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
 logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the next checked call through.
@@ -151,6 +157,22 @@ IWILL = re.compile(r"\b(?:I|we)(?:'ll| will| won't| will not| am going to| are g
                    r"make sure|be sure|remember|be careful|keep (?:that|this) in mind|not (?:do|say|let) (?:that|this|it) again)\b"
                    r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b|\bnoted for (?:the )?future\b", I)
 ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#\d+|\b[\w/.-]+\.py\b")
+
+
+PE_HEX = re.compile(r'\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])')
+PE_KEY = re.compile(r'(?<![\w./-])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w/-]|\.[A-Za-z]\w*)')
+
+
+def plain_english(raw):
+    """Internal ids and raw keys Kilian has no context for: hex check/hit ids and hashes ("pick_check 61b5c35b92") and
+    snake_case row keys or tool names ("xpu_share", "hs_self_funded"). Code blocks, URLs, link targets, paths and file names
+    (name_update.py, data/x.json) are not checked; inline code is (Kilian 2026-12-10 "everything must come to me in plain English")."""
+    t = _norm(raw or '')
+    t = re.sub(r'```.*?```', ' ', t, flags=re.S)
+    t = re.sub(r'\]\([^)\s]*\)', ']', t)
+    t = re.sub(r'https?://\S+|(?:~|\.{0,2})?/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)+|\b[\w.-]+\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b', ' ', t)
+    hits = [m.group(0) for m in PE_HEX.finditer(t)] + [m.group(0) for m in PE_KEY.finditer(t)]
+    return list(dict.fromkeys(hits))
 
 
 def _norm(t): return (t or '').replace('\u2019', "'").replace('\u2018', "'").replace('\u201c', '"').replace('\u201d', '"')
@@ -835,7 +857,7 @@ def problems(text, tool='', table=None, path=None):
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
     pr = promises(text)
     if pr: P.append(f'no-promise: found {", ".join(repr(h) for h in pr[:3])}; no promise about future behavior unless code enforces '
-                    'it: name the hook or check file and its commit or PR in the same sentence, or say nothing (Kilian 2026-11-30 '
+                    'it: name the hook or check file and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
                     '"I just said to stop saying stuff like this without enforcement")')
     if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
         uv = unsourced_values(text)
@@ -880,6 +902,11 @@ def problems(text, tool='', table=None, path=None):
                     'python3 /mnt/project-files/valuation/edgar_filings.py check SYM --form FORM [--item N.NN] --since DATE (SEC '
                     'filing index, full-text search, company feed, daily indexes, Wayback): state its YES or NO with the source, '
                     'or that every route failed (RULES 42)')
+    pe = plain_english(text)
+    if pe: P.append(f'plain-english: found {", ".join(repr(h) for h in pe[:5])}; Kilian has no context for internal ids, hashes or raw '
+                    'keys: say what the thing is in plain English ("the check that re-reads changed rows against their sources '
+                    'flagged the XPU share row", not "pick_check 61b5c35b92 on xpu_share"). Link a commit or PR instead of pasting '
+                    'its hash (Kilian 2026-12-10 "everything must come to me in plain English"; RULES 52)')
     ai = ai_suggestions(text)
     if ai: P.append(f'ai-name: found {"; ".join(ai[:3])}; no new AI names by ai_cap.py\'s definition: no AI idea, pick or '
                     'research suggestion (RULES 1). Held and covered names and peer mentions are fine; drop the suggestion')

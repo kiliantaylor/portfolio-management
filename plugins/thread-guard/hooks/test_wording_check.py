@@ -18,6 +18,11 @@ import wording_check as W
 HOOK = W.__file__
 
 BAD = {
+    # plain-english (RULES 52): Kilian 2026-12-10 AVGO thread, "don't say this stuff i have no context for what it is"
+    'plain-english': ['(pick_check 61b5c35b92; also xpu_share eca89c849c and hs_self_funded 383d94a7f6)',
+                      'The check flagged hit 61b5c35b92.', 'Row `xpu_share` moved.', 'Fixed in commit 3eba46e.',
+                      'The dc_mor row is now 0.2494 (data/x.json).', 'Card 1 is on STD_MODEL_MEAN_CENTRE.',
+                      'Session 4f2a91c0-1b2c-4d3e-8f90-a1b2c3d4e5f6 ended.'],
     'research-target': ['Our fair value is 120.', 'FV moves to 98.'],
     'upside-downside': ['The bull case is 140.', 'bear scenario at 80', 'Bullish on AMAT'],
     'times-et': ['Ran at 14:05 UTC.', 'filed 13:28Z', 'by 9am UTC'],
@@ -79,10 +84,13 @@ BAD = {
                    'Could not access https://www.goldmansachs.com/insights/x.', 'The source is behind a login wall.',
                    'The PDF timed out twice.', 'Seeking Alpha page was inaccessible.'],
 }
-GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
+GOOD = ['The check that re-reads changed rows flagged the XPU share row.', 'Fixed in [this commit](https://github.com/o/r/commit/3eba46e1).',
+        'See [the brief](/mnt/project-files/runs/2026-12-10/AVGO/gate/brief_pick_check.md) and name_update.py.', 'Revenue was 1234567 in 2025.',
+        'The decade-long facade held; deadbeef added.', 'Run `python3 valuation/name_update.py fix U AVGO` next.', '_Edited: fixed the date._',
+        'Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
-        'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'Key `fair_value` and forecast_lint.py stay.',
-        'See [doc](https://x.com/fair-value-bull) for analyses.', 'STD_MODEL_MEAN_CENTRE stays 0.75.', 'license, labeled, modeled',
+        'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'File forecast_lint.py stays.',
+        'See [doc](https://x.com/fair-value-bull) for analyses.', '```\nSTD_MODEL_MEAN_CENTRE = 0.75\n```', 'license, labeled, modeled',
         'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
         'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (wording_check.py, PR #53).',
         'The lot band floor is 1% (data/review_settings.json).', 'Vol target stays 20% (Kilian card 11-30).',
@@ -115,7 +123,7 @@ GOOD = ['Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% 
         # absence: no claim of absence, conditional or future, the rule itself, a figure stated
         'No new target until Kilian says.', 'BE and TT get no update round.', 'No changes to the book today.', 'There is no print until Jan 28.',
         'Samsung bid $7.5-8B per Seoul Economic Daily.', 'There was no reply from the coordinator.',
-        'Never say there was no bid unless absence_search ran (RULES 43).',
+        'Never say there was no bid unless absence_search.py ran (RULES 43).',
         # unopenable: pages that opened, non-page blocks, the rule itself
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',
