@@ -30,10 +30,15 @@ Fills, live quotes and the page's numbers update here, in GitHub Actions, with n
 - **Checks (2026-11-16).** `live/contract.py VALUATION_DIR` fails when `valuation/` no longer defines a function, or has a
   script, that `live/*.py` calls (the 2026-11-14 `standard_model` -> `model_leg` rename). `live/slice.py` runs it before every
   slice, the live workflow before every run, and `.github/workflows/contract.yml` on every change to `live/`.
-  `live/nightly.sh research` and `tape` first compare live-data's base with the key of `valuation/report.html`; when the page
-  was republished without a push they re-slice before adding the research, so the push cannot land on a key the page ignores.
+  `live/nightly.sh research` and `tape` first compare live-data's base with the published page's key (the one
+  `publish_check.py --stamp` records in `valuation/data/published_page.json`; `report.html` only when there is no stamp).
+  When the page was republished without a push and `report.html` is that page, they re-slice before adding the research;
+  when `report.html` is a newer build that never went up, they leave live-data alone (or stop, if live-data is off the page
+  too), so the push cannot land on a key the page ignores (2026-12-10: a re-slice onto an unpublished 10:23am ET build left
+  the page ignoring every live patch until 12-11). Each live run ends with `live/verify.py --slice-key`, which turns the run
+  red when live-data's base is not the stamped page key.
   Every `push`, `research` and `tape` then runs `live/verify.py`: it waits for the live run the push started and exits 1 unless
-  the new patch carries the page's key and re-marks each pushed name on its round. Run `python3 live/verify.py` any time to
+  the new patch carries the page's key (the stamp, as above) and re-marks each pushed name on its round. Run `python3 live/verify.py` any time to
   answer "is the page live?".
 - **Scorecard (2026-11-29).** Each run `live/scorecard_live.py` reruns the Holdings tab's Scorecard live book (the
   slice's `valuation/scoring/scorecard.py` `live_book()`, unchanged) with Yahoo daily closes and dividend ex-dates for every
