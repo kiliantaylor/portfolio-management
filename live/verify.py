@@ -8,7 +8,7 @@ embedded in the build it shows (report_template.html applyLive). A publish witho
 live-data on the old key, every live run then diffs against the old build, and the page silently ignores every patch
 (2026-11-04, 2026-11-11, 2026-11-16: a 7:04am ET republish was never pushed, so AVGO's intraday research push at
 11:02am ET was computed, written to the Sheet, and skipped by the page). This checks, in order:
-  1. live-data slice.json base == the key of valuation/report.html (the build that is published),
+  1. live-data slice.json base == the published page's key (data/published_page.json, else valuation/report.html),
   2. a live run finished after --since (waits up to --wait seconds for it; the push starts one within ~10 s),
   3. that run's patch (branch live-out, the same JSON it wrote to the Sheet's live tab) has the same base,
   4. each SYM (default: every name in slice.json research) is re-marked in that patch, on its pushed research round
@@ -20,6 +20,12 @@ nobody asked about still shows.
 With --chains PATCH_JSON (the live workflow's last step, on the patch that run wrote) only one check runs: every
 researched name has a chain quoted in the session, from Cboe or the Nasdaq fallback (Kilian 2026-11-30 "this should
 literally never happen because of the nasdaq chain"); any name whose chain failed on both sources turns the run red.
+Since 2026-12-13 "the published build" is the key valuation/publish_check.py --stamp records in
+valuation/data/published_page.json (report.html only when no stamp exists): on 2026-12-10 a 10:23am ET rebuild that never
+went up (usage limit) became report.html, the 10:32am ET META research push re-sliced onto it, this check compared against
+report.html and passed, and the page ignored every live patch until a manual republish on 12-11.
+With --slice-key SLICE (the live workflow's last step, on live-data) only one check runs: slice.json base must equal the
+key in SLICE/valuation/data/published_page.json, so a slice that drifted off the page turns the run red in Actions.
 Prints one JSON line; exit 0 when all hold, 1 (with the reason and the fix) when any fails. Run by live/nightly.sh after
 every push, research and tape step; anyone can run it to answer "is the page live?".
 """
@@ -40,6 +46,7 @@ SINCE = opt('--since', '')
 WAIT = int(opt('--wait', '300'))
 BASE_ONLY = '--base-only' in ARGS
 CHAINS = opt('--chains')
+SLICE_KEY = opt('--slice-key')
 CHAIN_CODES = {'fetch_http_429', 'fetch_http_5xx', 'fetch_http', 'fetch_network', 'fetch_bad_json', 'empty_chain', 'chain_parse',
                'stale_chain', 'error'}
 SYMS = [a.upper() for a in ARGS if a != '--base-only']
@@ -49,6 +56,28 @@ def page_key(path):  # same key as publish_check.page_key and live/slice.py base
     m = re.search(r'<script id="data" type="application/json">(.*?)</script>', open(path).read(), re.S)
     d = json.loads(m.group(1).replace('<\\/', '</'))
     return f"{d.get('as_of')}|{d.get('generated')}|{(d.get('live') or {}).get('time_utc')}"
+
+
+def stamped_key(root):  # the key publish_check.py --stamp recorded for the build that is actually up, or None
+    try: return json.load(open(os.path.join(root, 'valuation', 'data', 'published_page.json'))).get('key')
+    except (OSError, ValueError, AttributeError): return None
+
+
+def published_key(root):  # the page's key: the stamp, else report.html (a project without stamps yet)
+    return stamped_key(root) or page_key(os.path.join(root, 'valuation', 'report.html'))
+
+
+def slice_key(slice_dir):  # live.yml's last step: is live-data still measured from the published page?
+    try: base = json.load(open(os.path.join(slice_dir, 'slice.json'))).get('base')
+    except (OSError, ValueError): base = None
+    want = stamped_key(slice_dir)
+    if want is None:
+        print(json.dumps(dict(live_verify='ok', checked='slice key not checked: the slice has no published_page.json stamp', slice_base=base))); return
+    if base != want:
+        fail(f'live-data has base {base}, the published page has {want}: the page ignores every live patch until they match',
+             'republish the page from report.html with publish_pt.py (it stamps and runs live/nightly.sh push), or, when '
+             'report.html is the build that is up, python3 publish_check.py D --stamp in valuation/', page_key=want, slice_base=base)
+    print(json.dumps(dict(live_verify='ok', checked='slice key', page_key=want)))
 
 
 def branch_file(branch, name):
@@ -111,7 +140,8 @@ def chains(path):  # live.yml's last step: no researched name may be left withou
 
 def main():
     if CHAINS: return chains(CHAINS)
-    want = page_key(os.path.join(ROOT, 'valuation', 'report.html'))
+    if SLICE_KEY: return slice_key(SLICE_KEY)
+    want = published_key(ROOT)
     sl = branch_file('live-data', 'slice.json') or {}
     if sl.get('base') != want:
         fail(f"live-data has base {sl.get('base')}, the published build has {want}: the page ignores every live patch",

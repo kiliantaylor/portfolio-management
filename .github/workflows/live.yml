@@ -90,3 +90,8 @@ jobs:
           # stale-chain check, after the push so the other names still go live: the run turns red when a researched name
           # has no chain quoted in the session from Cboe or the Nasdaq fallback (Kilian 2026-11-30)
           python3 ../main/live/verify.py --chains patch.json
+      # 2026-12-13: red when live-data's base is not the published page's key (valuation/data/published_page.json in the
+      # slice), the drift that left the page ignoring every live patch on 12-10/12-11 with nothing red anywhere
+      - name: Page key check
+        if: ${{ !cancelled() }}
+        run: python3 main/live/verify.py --slice-key slice

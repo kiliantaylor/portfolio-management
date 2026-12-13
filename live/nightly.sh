@@ -20,13 +20,25 @@ git clone -q --depth 1 "$REPO" "$W/main"
 # 2026-11-16: a research or tape push onto a slice whose base is not the published build's key is skipped by the page
 # (a 7:04am ET republish was never pushed, so the 11:02am ET AVGO research never showed). Re-slice from the published
 # build first; the full slice carries research already pushed today (live/slice.py), then the new research is added.
+# 2026-12-13: "the published build" is the key publish_check.py --stamp records (valuation/data/published_page.json), not
+# report.html. On 12-10 a 10:23am ET rebuild never went up (usage limit), yet the 10:32am ET META research push saw
+# report.html differ from live-data and re-sliced onto that unpublished build, so the page ignored every live patch until
+# a manual republish on 12-11. Now: live-data already on the page -> no re-slice, whatever report.html holds; live-data off
+# the page and report.html is the page -> re-slice; neither -> stop loudly (no slice can match the page from here).
 reslice_if_stale() {
-  local have want
+  local have page disk
   have=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("base"))' "$W/slice/slice.json" 2>/dev/null || true)
-  want=$(cd "$W/main/live" && python3 -c 'import sys; from verify import page_key; print(page_key(sys.argv[1]))' "$ROOT/valuation/report.html")
-  if [ "$have" != "$want" ]; then
-    echo "live-data base $have is not the published build $want: re-slicing first (the page was republished without live/nightly.sh push)" >&2
+  disk=$(cd "$W/main/live" && python3 -c 'import sys; from verify import page_key; print(page_key(sys.argv[1]))' "$ROOT/valuation/report.html")
+  page=$(cd "$W/main/live" && python3 -c 'import sys; from verify import stamped_key; print(stamped_key(sys.argv[1]) or "")' "$ROOT")
+  page=${page:-$disk}  # no stamp yet: report.html stands for the page, as before
+  [ "$have" = "$page" ] && return 0
+  if [ "$disk" = "$page" ]; then
+    echo "live-data base $have is not the published build $page: re-slicing first (the page was republished without live/nightly.sh push)" >&2
     python3 "$W/main/live/slice.py" "$W/slice" --root "$ROOT"
+  else
+    echo "live-data base $have is not the published page $page, and report.html ($disk) is an unpublished build, so a re-slice" \
+         "would not match the page either: publish report.html with publish_pt.py (it stamps and pushes), then rerun this step" >&2
+    exit 1
   fi
 }
 # After every push: confirm the page will take the patches (live/verify.py). VERIFY=0 skips; a failure exits 1.
