@@ -26,10 +26,13 @@ went up (usage limit) became report.html, the 10:32am ET META research push re-s
 report.html and passed, and the page ignored every live patch until a manual republish on 12-11.
 With --slice-key SLICE (the live workflow's last step, on live-data) only one check runs: slice.json base must equal the
 key in SLICE/valuation/data/published_page.json, so a slice that drifted off the page turns the run red in Actions.
+Both modes also fail while the market is open when live-data's slice date is older than the prior market day's close
+(Kilian 2026-12-10: the page sat on the Dec 9 close; the Dec 10 and Dec 11 nightlies never ran and nothing turned red).
 Prints one JSON line; exit 0 when all hold, 1 (with the reason and the fix) when any fails. Run by live/nightly.sh after
 every push, research and tape step; anyone can run it to answer "is the page live?".
 """
-import json, os, re, subprocess, sys, tempfile, time
+import datetime as dt, json, os, re, subprocess, sys, tempfile, time
+from zoneinfo import ZoneInfo
 
 REPO = os.environ.get('REPO', 'https://github.com/kiliantaylor/portfolio-management-settings')
 ARGS = sys.argv[1:]
@@ -67,6 +70,40 @@ def published_key(root):  # the page's key: the stamp, else report.html (a proje
     return stamped_key(root) or page_key(os.path.join(root, 'valuation', 'report.html'))
 
 
+ET = ZoneInfo('America/New_York')
+# NYSE full-day closures (valuation/staged_dates.py HOLIDAYS plus the rest of 2026); extend each December
+NYSE_HOLIDAYS = {'2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07',
+                 '2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18',
+                 '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'}
+
+
+def market_day(d): return d.weekday() < 5 and str(d) not in NYSE_HOLIDAYS
+
+
+def prior_close(now):  # the last market day whose close is before `now`'s session (the close the page must be on)
+    d = now.astimezone(ET).date() - dt.timedelta(days=1)
+    while not market_day(d): d -= dt.timedelta(days=1)
+    return d
+
+
+def stale_close(slice_date, now=None):
+    """Kilian 2026-12-10 "PRICE TARGETS IS STUCK ON THE DEC 9 CLOSE ... CAN NEVER BREAK": while the market is open
+    (9:30 AM to 4:00 PM ET on a market day) the page's data must sit on the prior market day's close. Returns the problem
+    line, or None. Outside market hours nothing is checked: the nightly for that day's close is still running then."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    ny = now.astimezone(ET)
+    if not (market_day(ny.date()) and dt.time(9, 30) <= ny.time() <= dt.time(16, 0)): return None
+    want = prior_close(now)
+    if not slice_date or slice_date < str(want):
+        return f'the page is on the {slice_date} close during market hours; it must be on the {want} close'
+    return None
+
+
+def close_fix(want):
+    return (f'run the nightly on the {want} close and publish it (cd valuation && python3 nightly.py {want} --all, NIGHTLY.md '
+            'step 1-3; publish_pt.py stamps and pushes live-data), then python3 live/verify.py')
+
+
 def slice_key(slice_dir):  # live.yml's last step: is live-data still measured from the published page?
     try: base = json.load(open(os.path.join(slice_dir, 'slice.json'))).get('base')
     except (OSError, ValueError): base = None
@@ -77,7 +114,11 @@ def slice_key(slice_dir):  # live.yml's last step: is live-data still measured f
         fail(f'live-data has base {base}, the published page has {want}: the page ignores every live patch until they match',
              'republish the page from report.html with publish_pt.py (it stamps and runs live/nightly.sh push), or, when '
              'report.html is the build that is up, python3 publish_check.py D --stamp in valuation/', page_key=want, slice_base=base)
-    print(json.dumps(dict(live_verify='ok', checked='slice key', page_key=want)))
+    try: sdate = json.load(open(os.path.join(slice_dir, 'slice.json'))).get('date')
+    except (OSError, ValueError): sdate = None
+    why = stale_close(sdate)
+    if why: fail(why, close_fix(prior_close(dt.datetime.now(dt.timezone.utc))), page_key=want, slice_date=sdate)
+    print(json.dumps(dict(live_verify='ok', checked='slice key, close date', page_key=want)))
 
 
 def branch_file(branch, name):
@@ -147,6 +188,8 @@ def main():
         fail(f"live-data has base {sl.get('base')}, the published build has {want}: the page ignores every live patch",
              'run live/nightly.sh push (or python3 publish_check.py D --stamp in valuation/), then this check again',
              page_key=want, slice_base=sl.get('base'))
+    why = stale_close(sl.get('date'))
+    if why: fail(why, close_fix(prior_close(dt.datetime.now(dt.timezone.utc))), page_key=want, slice_date=sl.get('date'))
     if BASE_ONLY:
         print(json.dumps(dict(live_verify='ok', checked='base only (no live run started)', page_key=want))); return
     research = sl.get('research') or {}
