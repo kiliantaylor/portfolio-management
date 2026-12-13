@@ -146,6 +146,12 @@ def ladder_flow():
     n, U = 0, 'https://www.goldmansachs.com/insights/articles/gone-note'
     claim = f'The Goldman note ({U}) returns a real 404.'
     d = tempfile.mkdtemp(); tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
+    # plain-english skips Claude Docs payloads: the Sheet importFile asset id (AMZN thread 2026-12-13) and workbook keys pass
+    imp = {'tool_name': 'mcp__Claude_Docs__update', 'transcript_path': tp, 'tool_input': {'engine': 'workbook', 'opId': 'import-AMZN-2026-12-13',
+           'ref': {'object': 'node', 'id': 'n1'}, 'payload': {'kind': 'importFile', 'asset': '4f2a91c0-1b2c-4d3e-8f90-a1b2c3d4e5f6'}}}
+    assert run(imp) is None, run(imp); n += 1
+    assert not any(p.startswith('plain-english') for p in W.problems('cell xpu_share 61b5c35b92', 'mcp__Claude_Docs__update')); n += 1
+    assert any(p.startswith('plain-english') for p in W.problems('row xpu_share', 'mcp__hearthbot__post_message')); n += 1
     def tx(*uses):
         with open(tp, 'w') as f:
             for i, (name, inp) in enumerate(uses):
