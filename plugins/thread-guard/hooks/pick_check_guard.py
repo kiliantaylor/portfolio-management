@@ -37,8 +37,9 @@ def check(tool, inp, run=None):
         if r.returncode:
             return (f'PICK RE-CHECK (RULES 49): {s} {U} {step} refused: rows changed after the last gate round are not re-checked '
                     f'against their sources, or contradict them.\n{(r.stdout or r.stderr)[-2500:]}\nRun python3 {VAL}/pick_check.py brief {U} {s}, '
-                    'one checker agent on gate/brief_pick_check.md, then pick_check.py record; card every contradiction to Kilian with '
-                    'its "pick_check" id (never fix it silently). No override.')
+                    'one checker agent on gate/brief_pick_check.md, then pick_check.py record; card every contradiction to Kilian, its '
+                    '"pick_check" id recorded in supervisor.json judgment_calls_for_kilian and the card text in plain English with no '
+                    'id (RULES 52); never fix it silently. No override.')
     return None
 
 
