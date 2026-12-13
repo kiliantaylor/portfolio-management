@@ -690,7 +690,7 @@ def allow_next(why, rule='card-reasoning'):
     row = dict(utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), rule=rule, why=why,
                session=os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID', ''))
     try:
-        with open(LOG, 'a') as f: f.write(json.dumps(row) + '\n')
+        import override_log; override_log.append(LOG, row)
     except OSError as e:
         sys.exit(f'REFUSED: could not log the override to {LOG} ({e}).')
     print('Logged. The next decision card in this session goes through without the ' +
