@@ -28,6 +28,9 @@ open(f'{T}/data/sec_text_fetches.jsonl', 'w').write(json.dumps(dict(filing='1692
 check('registered filing passes', run('WebFetch', dict(url=URL)), False)
 check('registered filing, other doc passes', run('WebFetch', dict(url=URL.replace('vistra-20260930.htm', 'ex99.htm'))), False)
 check('other filing still refused', run('WebFetch', dict(url=URL.replace('000169281926000025', '000169281926000019'))), True)
+os.makedirs(f'{T}/data/sec_text_fetches.jsonl.d')  # a row in its own shard file (valuation/shared_log.py) counts too
+open(f'{T}/data/sec_text_fetches.jsonl.d/20261213T000000.000000-h-1-x.jsonl', 'w').write(json.dumps(dict(filing='1692819/000169281926000019')) + '\n')
+check('filing registered in a shard passes', run('WebFetch', dict(url=URL.replace('000169281926000025', '000169281926000019'))), False)
 sheet = dict(title='VST driver model (2026-11-20)', parentId='x', contentMimeType='application/vnd.google-apps.spreadsheet')
 check('google sheet create refused', run('mcp__Google_Drive__create_file', sheet), True)
 check('xlsx upload refused', run('mcp__Google_Drive__create_file', dict(title='model_VST.xlsx', contentMimeType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')), True)

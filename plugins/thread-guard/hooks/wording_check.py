@@ -956,7 +956,7 @@ def main(a):
         row = dict(utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), rule='wording', why=why,
                    session=os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID', ''))
         try:
-            with open(LOG, 'a') as f: f.write(json.dumps(row) + '\n')
+            import override_log; override_log.append(LOG, row)
         except OSError as e: sys.exit(f'REFUSED: could not log the override to {LOG} ({e}).')
         return print('Logged. The next checked message, card or doc edit goes through without the wording check.')
     if a[0] == 'draft' and len(a) > 1:

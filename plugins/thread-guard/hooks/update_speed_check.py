@@ -34,12 +34,15 @@ def filing_key(url):
 
 def registered():
     out = set()
-    try:
-        for l in open(REG):
-            try: k = json.loads(l).get('filing')
-            except ValueError: continue
-            if k: out.add(k)
-    except OSError: pass
+    try: shards = sorted(os.path.join(REG + '.d', f) for f in os.listdir(REG + '.d') if f.endswith('.jsonl'))
+    except OSError: shards = []
+    for p in [REG] + shards:  # base file + one shard file per row (valuation/shared_log.py)
+        try:
+            for l in open(p):
+                try: k = json.loads(l).get('filing')
+                except ValueError: continue
+                if k: out.add(k)
+        except OSError: pass
     return out
 
 
