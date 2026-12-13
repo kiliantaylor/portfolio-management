@@ -40,7 +40,8 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
   plain-english    internal ids and raw keys in anything Kilian reads: a hex check/hit id or hash ("pick_check 61b5c35b92",
                    "eca89c849c") or a snake_case row key or tool name ("xpu_share", "hs_self_funded"), inline code included.
                    Say what the thing is in words; link a commit or PR instead of pasting its hash. URLs, link targets, paths,
-                   file names and ``` blocks pass (Kilian 2026-12-10 "don't say this stuff i have no context for what it is.
+                   file names and ``` blocks pass; only posts, edits, cards, widgets, checklists and thread titles are checked,
+                   never Claude Docs or Artifact payloads (asset ids in a Sheet importFile, workbook keys) (Kilian 2026-12-10 "don't say this stuff i have no context for what it is.
                    everything must come to me in plain English"; RULES 52).
 
   own-view         dismissing or discounting our own view because it is not substantiated yet: "11 prints with near-zero
@@ -159,6 +160,7 @@ IWILL = re.compile(r"\b(?:I|we)(?:'ll| will| won't| will not| am going to| are g
 ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#\d+|\b[\w/.-]+\.py\b")
 
 
+PE_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|rename_thread)$')  # posts, cards, checklists only: Claude Docs / Artifact payloads carry asset ids and sheet keys
 PE_HEX = re.compile(r'\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![\w-])')
 PE_KEY = re.compile(r'(?<![\w./-])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w/-]|\.[A-Za-z]\w*)')
 
@@ -902,7 +904,7 @@ def problems(text, tool='', table=None, path=None):
                     'python3 /mnt/project-files/valuation/edgar_filings.py check SYM --form FORM [--item N.NN] --since DATE (SEC '
                     'filing index, full-text search, company feed, daily indexes, Wayback): state its YES or NO with the source, '
                     'or that every route failed (RULES 42)')
-    pe = plain_english(text)
+    pe = plain_english(text) if not tool or PE_TOOLS.match(tool) else []
     if pe: P.append(f'plain-english: found {", ".join(repr(h) for h in pe[:5])}; Kilian has no context for internal ids, hashes or raw '
                     'keys: say what the thing is in plain English ("the check that re-reads changed rows against their sources '
                     'flagged the XPU share row", not "pick_check 61b5c35b92 on xpu_share"). Link a commit or PR instead of pasting '
