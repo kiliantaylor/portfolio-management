@@ -126,6 +126,18 @@ def main():
     R.append(check('a valuation card mentioning auto mode keeps valuation form', r, False, reason=r))
     r = run([msg(GOOD.replace('Research target 426.37 (0.0%). ', '') + '\n\nAuto mode blocked a step.'), res('m1')], card())
     R.append(check('valuation labels in a blocked-step message still need sized numbers', r, True, 'no sized number', r))
+    # a card's context message posts once: refused until `draft` passed that exact text (Kilian 2026-12-14)
+    D = tempfile.mkdtemp(); env = dict(os.environ, CARD_CHECK_DRAFTS=os.path.join(D, 'drafts.json'))
+    HK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
+    post = lambda txt: subprocess.run([sys.executable, HK], input=json.dumps(dict(tool_name='mcp__hearthbot__post_message',
+                                      tool_input=dict(text=txt))), capture_output=True, text=True, env=env).stdout
+    R.append(check('context message before draft refused', post(STEP) or None, True, 'CARD CONTEXT NOT CHECKED', post(STEP)))
+    f = os.path.join(D, 'm.md'); open(f, 'w').write(STEP)
+    dr = subprocess.run([sys.executable, HK, 'draft', f, 'Commit now', 'Hold the commit'], capture_output=True, text=True, env=env)
+    R.append(check('draft passes the context', None if dr.returncode == 0 else 'x', False, reason=dr.stdout))
+    R.append(check('the exact drafted text then posts', post(STEP) or None, False, reason=post(STEP)))
+    R.append(check('an edited text after the draft is refused again', post(STEP + ' More.') or None, True, 'CARD CONTEXT', post(STEP + ' More.')))
+    R.append(check('a plain message with one bold lead posts', post('**Done**: both tests pass.') or None, False, reason=''))
     print(f'{sum(R)}/{len(R)} passed')
     sys.exit(0 if all(R) else 1)
 
