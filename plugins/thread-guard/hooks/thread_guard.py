@@ -17,7 +17,8 @@ Whose messages count: Kilian's own (from="human", trust="principal", trigger="tr
 forwards (<cited author="user"> inside <relay from="coordinator">), since he is waiting on this thread for those. A cited
 message inside a relay from another thread does not count: that thread already answered him (2026-12-01: a relayed
 thread message restarted the reply clock and kept KEEP TALKING on for 30 min). For "around", a forwarded message is aged
-from when he wrote it (its at="..."), not from when it arrived.
+from when he wrote it (its at="..."), not from when it arrived; so is his own message (its sent-at="...", 2026-12-14: a
+thread spawned on a 3 h old message was made to post status every 3 min).
 SUBAGENTS: none of the three parts applies to a subagent's own tool calls (hook input carries agent_id). A subagent cannot
 post in the thread, so only the parent's lines count, and the parent may have ended its turn while background agents run;
 2026-12-02 the CRDO citation-gate checkers were refused every read, fetch and their shard write after 3 min. The parent
@@ -64,7 +65,7 @@ RELAY = re.compile(r'<relay\b([^>]*)>(.*?)(?:</relay>|$)', re.S)
 
 
 def _when(tag):
-    a = re.search(r'\bat="([^"]+)"', tag)
+    a = re.search(r'\b(?:sent-)?at="([^"]+)"', tag)
     if not a: return None
     try: return dt.datetime.fromisoformat(a.group(1).replace('Z', '+00:00'))
     except ValueError: return None
@@ -79,7 +80,7 @@ def human_msgs(text):
         tag = m.group(0)
         if 'from="human"' in tag and 'trust="principal"' in tag and 'trigger="true"' in tag:
             i = re.search(r'\bid="([^"]+)"', tag)
-            out.append((i.group(1) if i else tag, None))
+            out.append((i.group(1) if i else tag, _when(tag)))
     spans = [(r.start(), r.end(), 'from="coordinator"' in r.group(1)) for r in RELAY.finditer(text)]
     for m in CITED.finditer(text):
         inside = [coord for a, b, coord in spans if a <= m.start() < b]

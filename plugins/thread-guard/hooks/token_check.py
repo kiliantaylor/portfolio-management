@@ -7,11 +7,25 @@ METHOD.md read whole costs ~18k tokens on each of the next hundred calls. Refuse
 `cat`/`less`/`more` of one file with no pipe after it, when the file is over BIG_BYTES (60 KB). The message names the cheap
 route: grep -n for the section, then Read with offset/limit (or sed -n 'A,Bp'). Reading it in parts with offset/limit is
 always allowed, so nothing is out of reach.
+
+0.2.46 (Kilian 2026-12-14, "clearly it's not working"): the lessons were only advice, and 7 days still logged 70 Read,
+90 Bash and 33 WebFetch results over 20k chars. Now enforced:
+  - Read: refused when the file is over BIG_BYTES (20 KB) and the call has no limit or a limit over MAX_LINES (500).
+  - Bash: every foreground command is rewritten (updatedInput) to run through cap_output.py: output past CAP (12k chars)
+    is cut to its head and tail, the full text saved to a file the cut line names. The command runs in the same shell
+    (cd persists), keeps its exit code and is never killed by a closed pipe. Left as is: run_in_background, commands
+    that background a job (&, nohup, setsid, disown) or can leave the shell early (exit, exec, set -e), non-bash shells.
+  - WebFetch: the prompt gets a length cap appended (the fetch model's answer is the result).
 Tests: python3 plugins/thread-guard/hooks/test_token_check.py
 """
 import json, os, re, shlex, sys
 
-BIG_BYTES = int(os.environ.get('TOKEN_CHECK_BIG_BYTES', '60000'))
+BIG_BYTES = int(os.environ.get('TOKEN_CHECK_BIG_BYTES', '20000'))
+MAX_LINES = 500
+HERE = os.path.dirname(os.path.abspath(__file__))
+WRAPPED = '__tg_o='
+NO_WRAP = re.compile(r'(?:^|[;&|(\s])(?:(?:exit|exec|nohup|setsid|disown)\b|set\s+-[a-z]*e)|session_log\.py\s+wake')
+WEB_CAP = ' Answer in at most 400 words; quote only the lines needed.'
 CAT = re.compile(r'^\s*(?:cd\s+\S+\s*&&\s*)?(?:cat|less|more)\s+([^|;&<>]+?)\s*$')
 
 
@@ -24,12 +38,14 @@ def size(path, cwd):
 def msg(path, n):
     return (f'TOKENS (Kilian 2026-12-07): {os.path.basename(path)} is {n // 1000} KB (~{n // 4000}k tokens), and a whole-file read '
             'stays in the context and is re-read on every later call. Find the part you need with grep -n PATTERN FILE, then '
-            "Read it with offset/limit (or sed -n 'A,Bp' FILE).")
+            f"Read it with offset/limit, limit at most {MAX_LINES} lines (or sed -n 'A,Bp' FILE).")
 
 
 def check(tool, inp, cwd=''):
     if tool == 'Read':
-        if inp.get('limit') or inp.get('offset') or inp.get('pages'): return None
+        if inp.get('pages'): return None
+        lim = inp.get('limit')
+        if isinstance(lim, int) and 0 < lim <= MAX_LINES: return None
         p = str(inp.get('file_path') or '')
         if p.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf', '.ipynb')): return None
         n = size(p, cwd)
@@ -48,15 +64,51 @@ def check(tool, inp, cwd=''):
     return None
 
 
+def backgrounds(cmd):
+    """True when the command puts a job in the background (a lone &, not &&, &>, >&, |&)."""
+    c = re.sub(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"", '', cmd)
+    c = re.sub(r'&&|&>|>&|\|&|<&', '', c)
+    return '&' in c
+
+
+def wrap(cmd):
+    """The command run through cap_output.py in the same shell, or None when it is left as is."""
+    if WRAPPED in cmd or NO_WRAP.search(cmd) or backgrounds(cmd): return None
+    if not cmd.strip(): return None
+    cap = shlex.quote(os.path.join(HERE, 'cap_output.py'))
+    return ('__tg_o=$(mktemp /tmp/tg-out.XXXXXX); exec {__tg_fd}> >(python3 ' + cap + ' "$__tg_o"); __tg_p=$!\n'
+            '{\n' + cmd.rstrip('\n') + '\n} >&$__tg_fd 2>&1\n'
+            '__tg_rc=$?; exec {__tg_fd}>&-\n'
+            'for __tg_i in $(seq 60); do kill -0 $__tg_p 2>/dev/null || break; sleep 0.05; done\n'
+            '(exit $__tg_rc)')
+
+
+def rewrite(tool, inp):
+    """New tool input for an output cap, or None."""
+    if tool == 'Bash':
+        if inp.get('run_in_background'): return None
+        if os.path.basename(os.environ.get('SHELL', '')) != 'bash' or not os.environ.get('CLAUDE_CODE_REMOTE'): return None
+        w = wrap(str(inp.get('command') or ''))
+        return dict(inp, command=w) if w else None
+    if tool == 'WebFetch':
+        pr = str(inp.get('prompt') or '')
+        return None if WEB_CAP.strip() in pr else dict(inp, prompt=pr + WEB_CAP)
+    return None
+
+
 def main():
     try:
         d = json.load(sys.stdin)
-        r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('cwd') or '')
+        tool, inp = d.get('tool_name') or '', d.get('tool_input') or {}
+        r = check(tool, inp, d.get('cwd') or '')
+        new = None if r else rewrite(tool, inp)
     except Exception as e:
         sys.stderr.write(f'token_check error: {e}\n'); return
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))
+    elif new:
+        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'updatedInput': new}}))
 
 
 if __name__ == '__main__':

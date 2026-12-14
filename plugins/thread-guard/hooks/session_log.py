@@ -107,12 +107,26 @@ def _text(resp):
     return json.dumps(resp)
 
 
+# Edit/Write hook responses carry the whole old and new file (originalFile, content, structuredPatch), but the model only
+# sees a one-line result. Logging the hook payload made the token log count ~10M ieq of results nobody read (2026-12-14).
+FILE_WRITERS = ('Edit', 'Write', 'MultiEdit', 'NotebookEdit')
+
+
+def _seen(ev):
+    """The result as the model sees it, as near as the hook payload allows."""
+    if 'tool_response' not in ev: return _text(ev.get('error', ''))
+    r = ev.get('tool_response')
+    if str(ev.get('tool_name') or '') in FILE_WRITERS and isinstance(r, dict):
+        return f"{ev.get('tool_name')} ok: {r.get('filePath') or (ev.get('tool_input') or {}).get('file_path') or ''}"
+    return _text(r)
+
+
 def record_call(ev, content=None, error=None):
     """One call: assistant tool_use + user tool_result (content: the result, or a refusal text with error=True)."""
     t = _now()
     uid = str(ev.get('tool_use_id') or 'tg_' + uuid.uuid4().hex)
     if content is None:
-        content = _text(ev.get('tool_response') if 'tool_response' in ev else ev.get('error', ''))
+        content = _seen(ev)
     if error is None: error = ev.get('hook_event_name') == 'PostToolUseFailure'
     dur = ev.get('duration_ms')
     start = t - dt.timedelta(milliseconds=dur) if isinstance(dur, (int, float)) and 0 <= dur < 86400000 else t
@@ -175,13 +189,14 @@ def wake_needed(ev):
     e = _turns(ev)
     if e['wake'] or e['asked'] or _gave_up(ev):
         return None
-    time.sleep(0.4)  # a wake-log call in the same batch may be writing its line now
-    e = _turns(ev)
-    if e['wake'] or e['asked']:
-        return None
+    for _ in range(8):  # a wake-log call earlier in the same batch may be writing its line now (up to ~1.6 s)
+        time.sleep(0.2)
+        e = _turns(ev)
+        if e['wake'] or e['asked']:
+            return None
     _turns(ev, asked=True)
-    return ('WAKE LOG (thread-guard 0.2.26, the checks need to see each wake). This session has no transcript on disk, so the checks cannot see the wake that '
-            'started this turn (Kilian\'s message, a tap, a stop). Log it first, as its own call, then make this call again:\n'
+    return ('WAKE LOG (thread-guard 0.2.46, the checks need to see each wake). This session has no transcript on disk, so the checks cannot see the wake that '
+            'started this turn (Kilian\'s message, a tap, a stop). Next time make it the FIRST call of the turn\'s first batch (other calls may follow it in the same batch; a wake with no message from Kilian may be logged as one line, e.g. its reason). Log it now, then make this call again:\n'
             + WAKE_HELP + '\nAsked once per turn; the next call goes through either way.')
 
 
