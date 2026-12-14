@@ -113,6 +113,19 @@ def main():
     R += named_round_tests()
     R += dollar_label_tests()
     shutil.rmtree(VAL, ignore_errors=True)
+    # approval card on a blocked step (Kilian 2026-12-14): process form, no sized number / Pick if / source line
+    STEP = ("Auto mode blocked the git commit of NVDA's floor build and its 12-04 round file, so the research target change is not "
+            "recorded yet.\n\n**Commit now**: commits the build and the round file through safe_commit.py, as approved.\n\n"
+            "**Hold the commit**: leaves the files uncommitted on disk.")
+    r = run([msg(STEP), res('m1')], card(['Commit now', 'Hold the commit'], q='1. Commit NVDA floor build?'))
+    R.append(check('approval card on a blocked commit passes as a process card', r, False, reason=r))
+    r = run([msg(STEP.replace('Commit now', 'Commit at 241.00').replace('Hold the commit', 'Hold at 249.16')), res('m1')],
+            card(['Commit at 241.00', 'Hold at 249.16'], q='1. Commit NVDA floor build?'))
+    R.append(check('a step card whose options carry valuation numbers keeps valuation form', r, True, 'Pick if', r))
+    r = run([msg(GOOD + '\n\nAuto mode blocked nothing here.'), res('m1')], card())
+    R.append(check('a valuation card mentioning auto mode keeps valuation form', r, False, reason=r))
+    r = run([msg(GOOD.replace('Research target 426.37 (0.0%). ', '') + '\n\nAuto mode blocked a step.'), res('m1')], card())
+    R.append(check('valuation labels in a blocked-step message still need sized numbers', r, True, 'no sized number', r))
     print(f'{sum(R)}/{len(R)} passed')
     sys.exit(0 if all(R) else 1)
 

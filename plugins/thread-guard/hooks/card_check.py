@@ -173,6 +173,23 @@ def tickers():
     return out
 
 
+# An approval card for a step already chosen (Kilian 2026-12-14: "why isn't there a card for this ... why are you not doing work
+# i have already given permission for"): auto mode or a permission prompt blocked a git commit, a file restore, a re-run, and
+# the card asks only whether to carry it out. It names the round or its target as context, which made it a valuation card that
+# needed a sized % and "Pick if:" per option, so the card could not go out. Such a card is a process card when the text is about
+# the blocked step (STEP_CTX) and every option label is a do / don't of a step (STEP_ACT) with no valuation word or number.
+STEP_CTX = re.compile(r'auto[- ]?mode|permission|\bgit\b|safe_commit|vgit|uncommitted|\bblocked\b', re.I)
+STEP_ACT = re.compile(r'\b(?:commit\w*|restore|reset|revert|undo|retry|re-?run|re-?apply|apply|push|merge|approve|allow|proceed|'
+                      r'go ahead|skip|stop|wait|hold|leave)\b', re.I)
+
+
+def step_card(labels, text):
+    """True for an approval card on a blocked step (see STEP_CTX / STEP_ACT): checked as a process card."""
+    labels = [str(l) for l in labels or [] if str(l).strip()]
+    return bool(labels) and bool(STEP_CTX.search(FILEPATH.sub(' ', text or ''))) and all(
+        STEP_ACT.search(l) and not STRONG.search(l) and not SIZED.search(l) for l in labels)
+
+
 def is_valuation(text):
     """A valuation card (sources, sized numbers and Street lines required) or a code/process card (context and
     reasoning per option required). Strong valuation words always make it a valuation card; weak ones (target, weight,
@@ -202,7 +219,7 @@ def problems(text, labels, valuation=None, process=False):
     if not WORDS.search(ctx):
         P.append('no context before the first option: say briefly what the item is and what is booked now')
     if valuation is None:
-        valuation = is_valuation(text)
+        valuation = is_valuation(text) and not step_card(labels, text)
     process = process or not valuation and bool(PROCESS.search(text))
     for k, (s, e, i) in enumerate(starts):
         end = starts[k + 1][0] if k + 1 < len(starts) else len(text)
@@ -616,16 +633,17 @@ def hook():
              'Do not re-post cards: leave the set as first posted and wait until Kilian has answered all of them.')
         return
     msg, allow = scan(path)
+    _kind = lambda x: is_valuation(x) and not step_card(labels, x)  # approval card on a blocked step: process form
     rounds, ungated = scan_gate(path)
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     if msg is None:  # several short cards may share one context message (Kilian 2026-12-09); gate and RULES 46 read it too
         shared, used = scan_shared(path)
         if shared is not None and _labelset(inp.get('options') or []) not in used and \
-                not problems(shared, labels, valuation=is_valuation(card_text + ' ' + shared)):
+                not problems(shared, labels, valuation=_kind(card_text + ' ' + shared)):
             msg = shared
     G = [] if ungated is not None and len(ungated.strip()) >= 20 else \
-        gate_problems(rounds, card_text + ' ' + (msg or ''), is_valuation(card_text + ' ' + (msg or '')))
+        gate_problems(rounds, card_text + ' ' + (msg or ''), _kind(card_text + ' ' + (msg or '')))
     gate_txt = ('' if not G else
                 'CARD REFUSED (project rule, Kilian 11-15: no card while its round\'s citation gate is open or flagged). '
                 'Not clean:\n- ' + '\n- '.join(G) + '\nFix: wait for the gate, run the fix agent until citation_audit.json '
@@ -644,7 +662,7 @@ def hook():
              + '\n- '.join(RS) + '\nFix: replace the picked share with one a source gives (cited beside it), a fit on several periods, '
              'or a sweep of its range with each value sized (judgment_check.py), then post the context message and the card again.')
         return
-    ZM = zero_move_card(msg, labels, inp, is_valuation(card_text + ' ' + (msg or '')))  # RULES 51: no override, so it is checked before allow-next
+    ZM = zero_move_card(msg, labels, inp, _kind(card_text + ' ' + (msg or '')))  # RULES 51: no override, so it is checked before allow-next
     zm_txt = ('Also RULES 51:\n- ' + '\n- '.join(ZM) + '\n') if ZM else ''
     if ZM and msg is not None:
         deny(gate_txt + 'CARD REFUSED (RULES 51, Kilian 2026-12-10: zero-move cards, flatly wrong options, options without their quantity):\n- '
@@ -674,7 +692,7 @@ def hook():
         deny(gate_txt + head + 'No context message was posted since the last card (an earlier card\'s message counts '
              'only when it has a section for each option of this card).' + how + ('\n' + zm_txt if zm_txt else ''))
         return
-    P = problems(msg, labels, valuation=is_valuation(card_text + ' ' + msg))
+    P = problems(msg, labels, valuation=_kind(card_text + ' ' + msg))
     if P:
         deny(gate_txt + head + 'The last message posted has these problems:\n- ' + '\n- '.join(P) + how)
     elif gate_txt:
