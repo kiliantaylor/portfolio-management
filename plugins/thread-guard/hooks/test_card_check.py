@@ -185,7 +185,7 @@ def cloud_tests():
     post('Bash', {'command': 'ls /tmp'}); post('Read', {'file_path': '/x/README.md'})
     n = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
     post('Bash', {'command': 'python3 card_check.py allow-next --why "Kilian 12-08 asked for a bare card in words"'})
-    r = pre(card(['A b', 'C d'], q='Bare?')); R.append(check('cloud: logged allow-next lets one card through', r, False, reason=r))
+    r = pre(card(['Alpha bravo', 'Charlie delta'], q='Bare?')); R.append(check('cloud: logged allow-next lets one card through', r, False, reason=r))
     m = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
     R.append(check('cloud: each call logs one tool_use + result pair', 'x' if m != n + 2 else None, False, reason=f'{n} -> {m} lines'))
     tp = os.path.join(state, 'real.jsonl')
@@ -280,7 +280,7 @@ def gate_tests():
 
 
 PROC = """Rule 23 says never run the nightly in market hours, but on a past close the nightly's market-hours stop still \
-accepts --why. The intraday publish of a finished target (nightly.py D --after-targets SYM --why, rule 33's go-live path) \
+accepts --why. The intraday publish of a finished target (nightly.py with --after-targets and --why, rule 33's go-live path) \
 also runs through it. The stop is at valuation/nightly.py lines 327-331.
 
 **Remove it, keep go-live publishes**: drop --why and refuse every past-close run in market hours, except --after-targets, \
@@ -310,7 +310,7 @@ def process_tests():
     r = run([], card(PLAB, q=pq)); R.append(check('process: still needs a context message', r, True, 'No context message', r))
     # valuation cards that use process words stay valuation cards
     for name, t in [('strong word (research target)', PROC.replace('finished target', 'research target')),
-                    ('covered ticker named', PROC.replace('--after-targets SYM', '--after-targets NVDA')),
+                    ('covered ticker named', PROC.replace('--after-targets and', '--after-targets NVDA and')),
                     ('$ price named', PROC.replace('rule 33\'s go-live path', 'a $412 target'))]:
         r = run([msg(t), res('m1')], card(PLAB, q=pq)); R.append(check(f'process: {name} -> valuation form required', r, True, 'no sized number', r))
     r = run([msg(NOLINKS + '\nThe nightly check runs it.\n'), res('m1')], card())
@@ -436,6 +436,20 @@ def dollar_label_tests():
     R.append(check('RULES 50: an unsourced "half of" in an option is refused', r, True, 'RULES 50', r))
     r = run([msg(ctx + sec.replace('consumption.', 'consumption, with half of the capex growth passed through (src 12 sizes it at 0.5).')), res('m1')], card(labs, q=q))
     R.append(check('RULES 50: the share sourced beside it passes', r, False, reason=r))
+    # RULES 50, unsourced readings (Kilian 2026-12-14 CRDO: two unnamed 12% customers in the 10-Q "read as Big-4" with no source)
+    crdo = ' "Big-4" here means the two unnamed end customers at 12% each in the Q2 FY27 10-Q table, read as Big-4.'
+    for name, add, bad in [
+            ('CRDO "read as Big-4" on a 10-Q table with no source for the reading is refused', crdo, True),
+            ('a customer share with no source beside it is refused', ' Two customers take 12% each of the capex.', True),
+            ('an assumption with no source is refused', ' Hyperscalers are assumed to keep their share.', True),
+            ('a customer share named in its filing passes', ' Two customers took 12% each of revenue in the Q2 FY27 10-Q.', False),
+            ('a reading linked beside it passes', ' The 12% customers are read as AWS and Microsoft per https://example.com/supplier-survey.', False),
+            ('a swept assumption passes', ' The customer share is assumed and swept from 5% to 15% with each value sized.', False),
+            ('a negated assumption passes', ' The set does not assume any new customers.', False),
+            ('a mid-year convention is a method, not a reading', ' Cash flows use a mid-year convention.', False)]:
+        r = run([msg(ctx + sec.replace('consumption.', 'consumption.' + add)), res('m1')], card(labs, q=q))
+        R.append(check('RULES 50 readings: ' + name, r, bad, 'unsourced reading' if 'assum' in add or 'read as' in add else ('share with no source' if bad else None), r)
+                 if bad else check('RULES 50 readings: ' + name, r, False, reason=r))
     R += rules51()
     return R
 
