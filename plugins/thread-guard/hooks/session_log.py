@@ -36,7 +36,15 @@ USAGE_EVERY_S = int(os.environ.get('THREAD_GUARD_USAGE_EVERY_S', '120'))
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAKE_CMD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*)\n[ \t]*\2\s*\Z", re.S)
 CUR = re.compile(r'current-time="([^"]+)"')
-WAKE_HELP = ("python3 " + os.path.join(HERE, 'session_log.py') + " wake <<'WAKE_END'\n"
+def stable_path():
+    """This script's path with the sync folder names globbed (2026-12-14: the synced folder changes name between syncs,
+    e.g. thread-guard~g2 -> thread-guard, so a pasted exact path went stale). The hook logs the wake from the command
+    text either way; the glob just keeps the command itself from failing."""
+    p = os.path.join(HERE, 'session_log.py')
+    return re.sub(r'/plugins/synced/[^/]+/thread-guard[^/]*/', '/plugins/synced/*/thread-guard*/', p)
+
+
+WAKE_HELP = ("python3 " + stable_path() + " wake <<'WAKE_END'\n"
              "<paste this turn's wake: its <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines verbatim>\n"
              "WAKE_END")
 
@@ -234,7 +242,7 @@ def hook(ev):
 
 
 def cli(argv):
-    if argv[:1] == ['wake']:
+    if 'wake' in argv:  # a glob that matched two synced copies passes the second path first
         sys.stdin.read()
         print('Wake logged.')
     else:
