@@ -3,6 +3,10 @@
 import io, json, os, sys, tempfile
 from contextlib import redirect_stdout
 
+# An empty transcript falls back to session_log's log of this session; point it at an empty folder so a
+# card posted in the session running the test is not counted (rule_coverage runs this inside live threads).
+os.environ['THREAD_GUARD_LOG_DIR'] = tempfile.mkdtemp()
+os.environ.pop('CLAUDE_CODE_SESSION_ID', None)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import card_number_check as C
 
