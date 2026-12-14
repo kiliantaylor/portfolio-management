@@ -26,6 +26,8 @@ assert h.check('Read', {'file_path': mid, 'offset': 1, 'limit': 2000}), 'limit o
 assert h.check('Read', {'file_path': mid, 'offset': 400}), 'offset with no limit refused'
 assert not h.check('Read', {'file_path': mid, 'limit': 500})
 import subprocess
+assert h.rewrite('WebFetch', {'url': 'https://x.com', 'prompt': 'p'}) is None and h.rewrite('Bash', {'command': 'ls'}) is None, 'no input rewrite (0.2.47)'
+h.REWRITE = True
 os.environ['SHELL'], os.environ['CLAUDE_CODE_REMOTE'] = '/bin/bash', 'true'
 new = h.rewrite('Bash', {'command': "python3 -c \"print('z' * 40000)\"", 'timeout': 9000})
 assert new['timeout'] == 9000 and 'cap_output.py' in new['command'], 'other fields kept'
