@@ -287,6 +287,53 @@ def round_share(msg, labels, inp=None):
     return list(dict.fromkeys(P))
 
 
+# RULES 50, unsourced readings (Kilian 2026-12-14, CRDO card: two unnamed 12% customers in the 10-Q "read as Big-4" with no source; "do you have
+# good reason to believe this is the case? ... ask yourself these obvious questions before you start work"): a card that rests on
+# an unsourced reading or assumption, or on a customer / revenue share with no source beside it, is refused.
+CONV = re.compile(r"\bread (?:(?:it|them|this|these|that|those) )?as\b|\b(?:taken|treated|counted|presumed) (?:to be|as)\b|"
+                  r"\b(?:by|per|under) (?:the |our |a |usual |standard |market |street )?convention\b|\bconventionally\b|"
+                  r"(?<!naming )(?<!file )(?<!mid-year )(?<!half-year )(?<!year )(?<!period )(?<!sign )\bconvention\b|\bassum(?:e|es|ed|ing|ptions?)\b|\bpresum(?:e|es|ed|ably)\b", re.I)
+CONV_NEG = re.compile(r"\b(?:no|not|never|without|rather than|instead of|don't|do not|isn't|aren't|nor|drops?|dropped|replac\w*)\b"
+                      r"(?:\s+\S+){0,2}\s*$", re.I)
+SHARE_PCT = re.compile(r"\b\d+(?:\.\d+)?\s?%\s+(?:each|apiece|share\b|stake\b|of (?:(?:the|its|their|total|net|[\w-]+'s) )?"
+                       r"(?:[\w-]+ ){0,2}(?:revenue|revenues|sales|customers?|demand|capex|spend|market|units|shipments|volume|"
+                       r"bookings|backlog|orders|mix|purchases|receivables|business)\b)|"
+                       r"\b(?:customers?|clients?|buyers?) (?:at|of|with|making up|accounting for) (?:about |roughly |~)?\d+(?:\.\d+)?\s?%", re.I)
+# a source beside it: a link, a src id, a named filing or transcript, or Kilian's own card pick (RULES 12)
+SRC_NEAR = re.compile(r"https?://|\]\([^)\s]+\)|\bsrcs?\.?\s*#?\d|\bsource_ids?\b|\b(?:10-[QK]|8-K|20-F|6-K|S-1|10-K405|DEF ?14A|"
+                      r"proxy|annual report|transcript|press release|investor (?:day|deck|presentation))\b|"
+                      r"\bKilian(?:'s)? (?:[\w-]+ ){0,3}(?:card|pick|decision)\b", re.I)
+SRC_LINK = re.compile(r"https?://|\]\([^)\s]+\)|\bsrcs?\.?\s*#?\d|\bsource_ids?\b", re.I)
+SWEPT = re.compile(r"\bswe(?:ep|pt|eping)\b|\bsensitivity\b|\bacross (?:the |a )?range\b|\bgrid of\b", re.I)
+SENT = re.compile(r"(?<=[.!?])\s+(?=[A-Z*\"“(\[])|\n+")
+
+
+def unsourced_reading(msg, inp=None, valuation=True):
+    """RULES 50, unsourced readings (Kilian 2026-12-14, CRDO). In a valuation card's context message and the card's question, reason and options, each
+    sentence that (1) rests on a reading or assumption ("read as", "treated as", "by convention", "assumed") with no link or src id
+    and no sweep in the same sentence, or (2) gives a customer / revenue share as a percentage ("12% each", "30% of revenue") with no
+    source beside it (link, src id, named filing or transcript), is refused. A named filing sources the figure but not a reading of
+    it: an inference from a filing ("the two 12% customers in the 10-Q, read as Big-4") still needs its own link."""
+    if not valuation: return []
+    card = '\n'.join([str((inp or {}).get(k, '')) for k in ('question', 'reason')] +
+                     [f"{o.get('label', '')}: {o.get('consequence', '')}" for o in (inp or {}).get('options') or [] if isinstance(o, dict)])
+    P = []
+    for s in SENT.split((msg or '') + '\n' + card):
+        s = s.strip()
+        if not s: continue
+        for m in CONV.finditer(s):
+            if CONV_NEG.search(s[:m.start()]) or SRC_LINK.search(s) or SWEPT.search(s): continue
+            P.append(f'"{m.group(0)}" rests the card on an unsourced reading or assumption ({s[:160]}): source it (a link or src id in '
+                     'the same sentence), sweep it and size each value, or drop it; a filing that does not name it does not source it (RULES 50, no override)')
+            break
+        for m in SHARE_PCT.finditer(s):
+            if SRC_NEAR.search(s): continue
+            P.append(f'"{m.group(0)}" is a share with no source beside it ({s[:160]}): name the filing or give the link or src id in the '
+                     'same sentence (RULES 50, no override)')
+            break
+    return list(dict.fromkeys(P))
+
+
 def relative_date(msg, inp=None):
     """RULES 47 (Kilian 2026-12-10, INTC: Oregon Intel 3 'in the second half of next year' said 2026-10-29, booked Q3 FY2028; "don't
     let any more mistakes of this type get past the citation gate"): every quoted relative time phrase in the context message and the
@@ -703,6 +750,13 @@ def hook():
              + '\n- '.join(RS) + '\nFix: replace the picked share with one a source gives (cited beside it), a fit on several periods, '
              'or a sweep of its range with each value sized (judgment_check.py), then post the context message and the card again.')
         return
+    UR = unsourced_reading(msg, inp, _kind(card_text + ' ' + (msg or '')))  # RULES 50: no override, so it is checked before allow-next
+    if UR:
+        deny(gate_txt + 'CARD REFUSED (RULES 50, Kilian 2026-12-14 CRDO: two unnamed 12% customers in the 10-Q "read as Big-4" with no '
+             'source; "do you have good reason to believe this is the case?"):\n- ' + '\n- '.join(UR) + '\nFix: before building, ask '
+             'whether each reading is actually sourced; a filing will not name what it does not disclose, so find the outside source '
+             '(link it in the same sentence), or sweep the reading and size each value, then post the context message and the card again.')
+        return
     ZM = zero_move_card(msg, labels, inp, _kind(card_text + ' ' + (msg or '')))  # RULES 51: no override, so it is checked before allow-next
     zm_txt = ('Also RULES 51:\n- ' + '\n- '.join(ZM) + '\n') if ZM else ''
     if ZM and msg is not None:
@@ -763,7 +817,7 @@ def draft_problems(txt, labels, valuation=None):
     kind = (is_valuation(txt) and not step_card(labels, txt)) if valuation is None else valuation
     inp = dict(question='', reason='', options=[dict(label=l, consequence='') for l in labels])
     P = problems(txt, labels, valuation=kind)
-    P += no_estimate(txt, labels, inp) + round_share(txt, labels, inp) + zero_move_card(txt, labels, inp, kind) + relative_date(txt, inp)
+    P += no_estimate(txt, labels, inp) + round_share(txt, labels, inp) + unsourced_reading(txt, inp, kind) + zero_move_card(txt, labels, inp, kind) + relative_date(txt, inp)
     try:
         import rec_guard as RG; R = RG._R()
         for s in R.rec_sentences(txt):
