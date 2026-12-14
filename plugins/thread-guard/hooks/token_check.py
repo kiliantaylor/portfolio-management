@@ -11,7 +11,9 @@ always allowed, so nothing is out of reach.
 0.2.46 (Kilian 2026-12-14, "clearly it's not working"): the lessons were only advice, and 7 days still logged 70 Read,
 90 Bash and 33 WebFetch results over 20k chars. Now enforced:
   - Read: refused when the file is over BIG_BYTES (20 KB) and the call has no limit or a limit over MAX_LINES (500).
-  - Bash: every foreground command is rewritten (updatedInput) to run through cap_output.py: output past CAP (12k chars)
+  0.2.47: the Bash and WebFetch rewrites are OFF (REWRITE = False): the environment refuses updatedInput, which broke every
+  WebFetch in subagents. Only the Read refusal is live.
+  - Bash (off): every foreground command is rewritten (updatedInput) to run through cap_output.py: output past CAP (12k chars)
     is cut to its head and tail, the full text saved to a file the cut line names. The command runs in the same shell
     (cd persists), keeps its exit code and is never killed by a closed pipe. Left as is: run_in_background, commands
     that background a job (&, nohup, setsid, disown) or can leave the shell early (exit, exec, set -e), non-bash shells.
@@ -83,8 +85,13 @@ def wrap(cmd):
             '(exit $__tg_rc)')
 
 
+REWRITE = False  # 0.2.47: this environment refuses a hook's updatedInput (subagent calls fail with "a plugin hook changes
+# its input, which this environment does not support"; the main thread ignores it), so no input is ever rewritten.
+
+
 def rewrite(tool, inp):
-    """New tool input for an output cap, or None."""
+    """New tool input for an output cap, or None. Off (REWRITE) until the environment accepts updatedInput."""
+    if not REWRITE: return None
     if tool == 'Bash':
         if inp.get('run_in_background'): return None
         if os.path.basename(os.environ.get('SHELL', '')) != 'bash' or not os.environ.get('CLAUDE_CODE_REMOTE'): return None

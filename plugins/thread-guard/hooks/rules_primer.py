@@ -32,7 +32,7 @@ PRIMER = '\n'.join([
     "- Cards: message first, brief item context + one line per option label on its logic (valuation: % or "
     "price + 'Pick if:' catalyst), may be shared; then request_decision (4).",
     "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
-    "- Tokens (enforced): grep -n, then Read limit <= 500; Bash output over 12k chars is cut to a file; batch calls; "
+    "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output (head, or > file then grep); batch calls; "
     "new work, new thread.",
 ])
 
