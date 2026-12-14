@@ -32,13 +32,15 @@ PRIMER = '\n'.join([
     "- Cards: message first, brief item context + one line per option label on its logic (valuation: % or "
     "price + 'Pick if:' catalyst), may be shared; then request_decision (4).",
     "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
-    "- Tokens: grep -n then Read offset/limit; cap output (head or a file); batch independent calls; status every 2-3 min; "
+    "- Tokens (enforced): grep -n, then Read limit <= 500; Bash output over 12k chars is cut to a file; batch calls; "
     "new work, new thread.",
 ])
 
 
 WAKE = ("- No transcript on disk here, so thread-guard cannot see your wakes: make the FIRST call of every turn (before "
-        "any reply, card or no_reply_needed) log the wake, alone in its batch:\n"
+        "any reply, card or no_reply_needed) log the wake. Put it first in the turn's first batch, with the turn's other first calls after it in the same "
+        "batch (no extra round trip). A wake with no message from Kilian (status, PR event, task notice, relay with no cited line) may be "
+        "logged as one line, e.g. its reason:\n"
         "  python3 " + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'session_log.py') + " wake <<'WAKE_END'\n"
         "  <the wake's <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
 
