@@ -23,4 +23,7 @@ assert g.check('Edit', {'file_path': 'name_update.py'}, FAIL) is None
 # a check that cannot run refuses
 def BOOM(U, s): raise OSError('x')
 assert g.check('Bash', B('python3 name_update.py finish 2026-12-09 INTC'), BOOM).startswith('PICK RE-CHECK')
+# a refusal names the route to close a hit that is no choice for Kilian (filed-data fix or sweep middle), not only carding
+_m = g.check('Bash', B('python3 name_update.py finish 2026-12-09 INTC'), FAIL)
+assert 'pick_check.py close 2026-12-09 INTC' in _m and '--basis filed|sweep' in _m, _m
 print('pick_check_guard tests passed')
