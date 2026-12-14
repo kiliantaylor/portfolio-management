@@ -126,6 +126,10 @@ def main():
     R.append(check('a valuation card mentioning auto mode keeps valuation form', r, False, reason=r))
     r = run([msg(GOOD.replace('Research target 426.37 (0.0%). ', '') + '\n\nAuto mode blocked a step.'), res('m1')], card())
     R.append(check('valuation labels in a blocked-step message still need sized numbers', r, True, 'no sized number', r))
+    DY = ("Auto mode blocked the git commit of DY's build scripts and its round file; the research target is unchanged (0.0%)."
+          "\n\n**Commit DY build**: commits the scripts through safe_commit.py, as you approved.\n\n**Not now**: leaves them uncommitted.")
+    r = run([msg(DY), res('m1')], card(['Commit DY build', 'Not now'], q='1. Commit DY build scripts?'))
+    R.append(check('git card with a "Not now" option is a process card, no zero-move refusal (DY 12-14)', r, False, reason=r))
     # a card's context message posts once: refused until `draft` passed that exact text (Kilian 2026-12-14)
     D = tempfile.mkdtemp(); env = dict(os.environ, CARD_CHECK_DRAFTS=os.path.join(D, 'drafts.json'))
     HK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
