@@ -102,7 +102,7 @@ NOSRC = re.compile(r'no (?:outside )?sources?\s*[:\-–—]\s*(.+)', re.I)
 # you don't state ... explain why a rational actor would go with option 2 over option 1"; "what does 'take a while' mean and
 # could it actually mean a delay?"): each valuation option states the catalyst or evidence that would make it the pick, and
 # a vague quoted source phrase is followed by what it means.
-PICK_IF = re.compile(r'\b(?:pick|choose)(?: this| it)? (?:if|when)\b\s*[:\-–—]?\s*[A-Za-z]{2,}', re.I)
+PICK_IF = re.compile(r'\b(?:pick|choose)(?: this| it)? (?:if|when)\b\s*[:\-–—]?\s*(?:[A-Za-z]{2,}|[\d$"“(+\-−][^\n]{2,})', re.I)  # a condition may open with a figure ("1.6T ships ...", CRDO 2026-12-14)
 VAGUE = re.compile(r'take (?:a )?(?:while|time)|over time|in time|soon|shortly|eventually|gradual(?:ly)?|near[- ]term|'
                    r'long(?:er)?[- ]term|ramp(?:ing)?(?: up)?|later|in the coming (?:quarters|years|months)|at some point|'
                    r'down the road|in due course|over the next few', re.I)
@@ -620,9 +620,48 @@ def deny(reason):
                                              'permissionDecisionReason': reason}}))
 
 
+# A card's context message posts once (Kilian 2026-12-14: "why did you repost the information 3 times before you got cards"):
+# threads posted the context, card_check then refused the card for the message's form, and the context went out again. Now
+# `draft` records the exact text it passed, and a post_message / edit_message whose text is a card context (two or more option
+# sections "**Label**: ...") is refused unless that exact text passed `draft` first. No override: run draft, fix, then post.
+DRAFTS = os.environ.get('CARD_CHECK_DRAFTS', os.path.expanduser('~/.claude/thread-guard-card-drafts.json'))
+CTX_SECTION = re.compile(r'^\s*\*\*([^*\n]{1,60})\*\*\s*:', re.M)
+POST_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
+
+
+def _draft_key(text):
+    import hashlib
+    return hashlib.sha256(re.sub(r'\s+', ' ', text or '').strip().encode('utf-8')).hexdigest()
+
+
+def _drafts():
+    try: return json.load(open(DRAFTS))
+    except (OSError, ValueError): return []
+
+
+def record_draft(text):
+    d = [k for k in _drafts() if k != _draft_key(text)][-199:] + [_draft_key(text)]
+    os.makedirs(os.path.dirname(DRAFTS) or '.', exist_ok=True)
+    json.dump(d, open(DRAFTS, 'w'))
+
+
+def context_problem(text):
+    """Refusal text when `text` is a card context message that has not passed `draft` as is, else None."""
+    labels = CTX_SECTION.findall(text or '')
+    if len(labels) < 2 or _draft_key(text) in _drafts(): return None
+    return ('CARD CONTEXT NOT CHECKED (Kilian 2026-12-14: "why did you repost the information 3 times before you got cards"). '
+            'This message is a card\'s context (option sections ' + ', '.join(f'"{l.strip()}"' for l in labels) + '). Check it '
+            'BEFORE posting, so it goes out once: write the exact text to a file, run python3 ' + os.path.abspath(__file__) +
+            ' draft MSG.md ' + ' '.join(f'"{l.strip()}"' for l in labels) + ', fix what it reports, then post that exact text.')
+
+
 def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
+    if ev.get('tool_name') in POST_TOOLS:
+        why = context_problem(str((ev.get('tool_input') or {}).get('text') or ''))
+        if why: deny(why)
+        return
     if ev.get('tool_name') != CARD_TOOL: return
     inp = ev.get('tool_input') or {}
     path = transcript(ev)
@@ -715,6 +754,22 @@ def allow_next(why, rule='card-reasoning'):
           ('reasoning check' if rule == 'card-reasoning' else 'citation-gate check') + '; the one after is checked again.')
 
 
+def draft_problems(txt, labels, valuation=None):
+    """Every check the card hook runs on a context message, for `draft` (Kilian 2026-12-14 CRDO card: the context went out three
+    times because draft ran only the form check; the management-figure fit and option levels (RULES 51), the source link and
+    Pick if, RULES 46 / 47 / 50 and the recommendation's evidence (RULES 53) refused it after posting)."""
+    kind = (is_valuation(txt) and not step_card(labels, txt)) if valuation is None else valuation
+    inp = dict(question='', reason='', options=[dict(label=l, consequence='') for l in labels])
+    P = problems(txt, labels, valuation=kind)
+    P += no_estimate(txt, labels, inp) + round_share(txt, labels, inp) + zero_move_card(txt, labels, inp, kind) + relative_date(txt, inp)
+    try:
+        import rec_guard as RG; R = RG._R()
+        for s in R.rec_sentences(txt):
+            P += [f'"{x}": a recommendation rests on the evidence and the sizing, never on an earlier pick or on deferring to one' for x in R.prior_pick(s)]
+    except Exception: pass
+    return list(dict.fromkeys(P))
+
+
 def main(a):
     if not a:
         return hook()
@@ -730,7 +785,8 @@ def main(a):
     if a[0] == 'draft' and len(a) >= 3:
         val = '--valuation' in a
         labels = [x for x in a[2:] if x != '--valuation']
-        P = problems(open(a[1], encoding='utf-8').read(), labels, valuation=True if val else None)
+        txt = open(a[1], encoding='utf-8').read(); P = draft_problems(txt, labels, True if val else None)
+        if not P: record_draft(txt)  # the context message may now post, once, as this exact text
         print('OK: the card can go out after this message.' if not P else 'PROBLEMS:\n- ' + '\n- '.join(P))
         sys.exit(1 if P else 0)
     sys.exit(__doc__)
