@@ -37,11 +37,17 @@ PRIMER = '\n'.join([
 ])
 
 
+def _stable():
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log
+    return session_log.stable_path()
+
+
 WAKE = ("- No transcript on disk here, so thread-guard cannot see your wakes: make the FIRST call of every turn (before "
         "any reply, card or no_reply_needed) log the wake. Put it first in the turn's first batch, with the turn's other first calls after it in the same "
         "batch (no extra round trip). A wake with no message from Kilian (status, PR event, task notice, relay with no cited line) may be "
         "logged as one line, e.g. its reason:\n"
-        "  python3 " + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'session_log.py') + " wake <<'WAKE_END'\n"
+        "  python3 " + _stable() + " wake <<'WAKE_END'\n"
         "  <the wake's <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
 
 
