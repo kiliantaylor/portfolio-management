@@ -24,6 +24,8 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
                    check file and its commit or PR.
   value-source     a sentence stating a method value (floor, cap, weight, factor, band, lambda ... set to a number) names what
                    sets it: the file or data, a link, a filing, Kilian's card or words, or a RULES number (Kilian 2026-11-30).
+  tolerance-match  "matches / ties / agrees within X", "to within", "within X of each other": two figures that should agree are
+                   computed the same way and are identical, never a tolerance (RULES 54, Kilian 2026-12-14).
   close-enough     "close enough", "good enough", "immaterial", "negligible", "rounding error" about a model gap: name the gap
                    with its size and fix it (Kilian 2026-11-30 "THERE IS NO 'CLOSE ENOUGH', THAT IS NOT ACCEPTABLE").
   upside-label     a % called upside/downside with no "vs last price" (last close, spot, current or live price) in the same
@@ -143,6 +145,12 @@ RULES.append(('obvious-question', re.compile(  # offers of follow-up work (Kilia
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
+RULES.append(('tolerance-match', re.compile(  # RULES 54 (Kilian 2026-12-14 T thread: "stop doing this like matches to within X stuff ever. Just compute them the same.")
+    r"\b(?:match(?:es|ed|ing)?|agree(?:s|d|ing)?|ties?(?: out)?|tied(?: out)?|reconcil(?:es|ed|ing)|equals?|lines? up|same numbers?|the same)\b[^.\n]{0,40}?"
+    r"\bwithin\s+(?!the\b|a\b|an\b|this\b|that\b|its\b|each\b|one\b|our\b|their\b|\d+\s*(?:days?|weeks?|months?|quarters?|years?|hours?|minutes?)\b)"
+    r"|\bto within\b|\bwithin\s+[$~]?\d[\d.,]*\s*(?:%|pts?|points?|bps?|[MBK]\b|cents?)?\s*of each other\b|\bwithin (?:a |the )?tolerance\b", I),
+    'never say two figures match, tie or agree "within" an amount: compute both sides the same way and state that they are '
+    'identical (==), or name the gap with its size and fix it (RULES 54, Kilian 2026-12-14)'))
 NOT_ON = {'obvious-question': re.compile(r'^mcp__hearthbot__request_decision$')}
 MSG_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget)$')
 UPSIDE = re.compile(r'[+\-\u2212]?\d+(?:\.\d+)?\s?%\s+(?:of\s+)?(?:up|down)side\b|\b(?:up|down)side\s+(?:of\s+)?[+\-\u2212]?\d+(?:\.\d+)?\s?%', I)
