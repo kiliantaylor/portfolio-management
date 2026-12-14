@@ -186,8 +186,10 @@ STEP_ACT = re.compile(r'\b(?:commit\w*|restore|reset|revert|undo|retry|re-?run|r
 def step_card(labels, text):
     """True for an approval card on a blocked step (see STEP_CTX / STEP_ACT): checked as a process card."""
     labels = [str(l) for l in labels or [] if str(l).strip()]
-    return bool(labels) and bool(STEP_CTX.search(FILEPATH.sub(' ', text or ''))) and all(
-        STEP_ACT.search(l) and not STRONG.search(l) and not SIZED.search(l) for l in labels)
+    # one step label is enough: the other is often "Not now" / "Later" (DY commit card 2026-12-14 was still refused); no label
+    # may carry a valuation word or number, so a valuation choice never passes as a step
+    return bool(labels) and bool(STEP_CTX.search(FILEPATH.sub(' ', text or ''))) and \
+        any(STEP_ACT.search(l) for l in labels) and not any(STRONG.search(l) or SIZED.search(l) for l in labels)
 
 
 def is_valuation(text):
