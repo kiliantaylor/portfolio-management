@@ -172,6 +172,16 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__request_decision|mcp__hearthbot__post_message|mcp__hearthbot__edit_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" rec_guard.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__request_decision|mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__update_progress_checklist|mcp__hearthbot__post_widget",
         "hooks": [
           {
