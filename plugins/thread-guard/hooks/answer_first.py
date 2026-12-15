@@ -9,7 +9,14 @@ I know I've already asked you to fix this and it hasn't worked").
 2. NO WHOLE-MOUNT SEARCHES. A recursive search (grep -r, rg, find, du, ls -R, Grep/Glob) rooted at the project files
    folder itself (/mnt/project-files or /mnt/attach/project-files) is refused: the network mount times out. Search the
    folder that holds the code (valuation/, routines/, live/, ...).
-Part 1 skips a subagent's own tool calls (hook input carries agent_id): a subagent cannot post in the thread, so it could
+3. KEEP HIM POSTED (Kilian 2026-12-15, INTC card audit silent 6+ min after one line: "This is taking too long without you
+   updating me on what you are doing this is also a code failure"). Within a turn, once REPLY_SECONDS have passed since
+   the turn began or since the last status (post_message, request_decision, post_widget, or an update_progress_checklist
+   whose text changed), every tool call other than the thread tools is refused until a status goes out. The status is
+   one plain-English line on what is being done now and what comes next. Same 5-minute bound as part 1: it is Kilian's
+   own reply standard (11-30) and sits under the 6 minutes he called a failure; no new threshold is introduced.
+   A single tool call that runs longer cannot be interrupted by a PreToolUse hook: post a line before starting one.
+Parts 1 and 3 skip a subagent's own tool calls (hook input carries agent_id): a subagent cannot post in the thread, so it could
 never clear the refusal (2026-12-02, CRDO citation-gate checkers). Part 2 applies to subagents too.
 Prints nothing for any other call.
 """
@@ -17,6 +24,7 @@ import json, os, re, sys, datetime as dt
 
 REPLY_SECONDS = int(os.environ.get('ANSWER_FIRST_SECONDS', '300'))
 REPLY_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget')
+STATUS_TOOLS = REPLY_TOOLS + ('mcp__hearthbot__update_progress_checklist',)
 HUMAN = re.compile(r'from="human"[^>]*trust="principal"|trust="principal"[^>]*from="human"')
 ROOT = r'/mnt/(?:attach/)?project-files/?'
 ROOT_ARG = re.compile(r'(?<![\w/.-])' + ROOT + r'(?=$|[\s"\';|&)])')
@@ -70,6 +78,36 @@ def reply_owed(path, now=None):
     return age if age > REPLY_SECONDS else None
 
 
+def silent_for(path, prompt_id=None, now=None):
+    """Seconds since the current turn began or its last status, when over REPLY_SECONDS, else None.
+    A turn begins at a wake line (user text, not a tool result) or where promptId changes. A checklist update counts only
+    when its text differs from the previous checklist (re-posting the same card tells Kilian nothing)."""
+    try: lines = open(path).read().splitlines()
+    except OSError: return None
+    start, last, pid, checklist = None, None, None, None
+    for l in lines:
+        try: e = json.loads(l)
+        except ValueError: continue
+        t, m, epid = ts(e), e.get('message') or {}, e.get('promptId')
+        if e.get('isSidechain') or t is None: continue
+        content = m.get('content')
+        is_result = isinstance(content, list) and any(isinstance(c, dict) and c.get('type') == 'tool_result' for c in content)
+        if (e.get('type') == 'user' and not is_result) or (epid and pid and epid != pid) or start is None:
+            start, last = t, None
+        if epid: pid = epid
+        if e.get('type') != 'assistant': continue
+        for c in content or []:
+            if not (isinstance(c, dict) and c.get('type') == 'tool_use' and c.get('name') in STATUS_TOOLS): continue
+            if c['name'] == 'mcp__hearthbot__update_progress_checklist':
+                text = str((c.get('input') or {}).get('text') or '')
+                if text == checklist: continue
+                checklist = text
+            last = t
+    if start is None or (prompt_id and pid and prompt_id != pid): return None   # this call opens a new turn
+    age = ((now or dt.datetime.now(dt.timezone.utc)) - max(start, last or start)).total_seconds()
+    return age if age > REPLY_SECONDS else None
+
+
 def mount_search(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
@@ -96,6 +134,13 @@ def main():
                     f'{int(age // 60)} min old and no reply has gone out since. Post what you already know now with '
                     'mcp__hearthbot__post_message (the main finding or driver so far, in one or two lines, and what you are '
                     'checking next), then continue. Every other tool is refused until then.')
+    quiet = None if sub else silent_for(d.get('transcript_path') or '', d.get('prompt_id'))
+    if quiet is not None:
+        return deny(f'POST A STATUS (Kilian 2026-12-15: "taking too long without you updating me on what you are doing"). '
+                    f'Nothing has gone to him for {int(quiet // 60)} min. Post one plain-English line now with '
+                    'mcp__hearthbot__post_message (what you are doing right now and what comes next, no ids), or update '
+                    'the checklist with the current step, then continue. Every other tool is refused until then. '
+                    'Before a step that will run for minutes, post a line first.')
     hit = mount_search(tool, inp)
     if hit:
         return deny('WHOLE-MOUNT SEARCH REFUSED (Kilian 2026-11-30): a recursive search rooted at the project files folder '
