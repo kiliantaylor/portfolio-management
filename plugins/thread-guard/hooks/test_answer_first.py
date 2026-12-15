@@ -45,4 +45,28 @@ old = dict(type='user', timestamp=(dt.datetime.now(dt.timezone.utc) - dt.timedel
 assert 'REPLY FIRST' in hook(dict(tool_name='Read', tool_input={}), [old])                     # parent still bound
 assert hook(dict(tool_name='Read', tool_input={}, agent_id='a1'), [old]) == ''                # subagent not
 assert 'WHOLE-MOUNT' in hook(dict(tool_name='Grep', tool_input={'path': '/mnt/project-files/'}, agent_id='a1'), [old])
+# KEEP HIM POSTED (Kilian 2026-12-15, INTC audit silent 6+ min after one line)
+def ck(m, text): return dict(type='assistant', timestamp=at(m), message=dict(role='assistant', content=[dict(type='tool_use', name='mcp__hearthbot__update_progress_checklist', input={'text': text})]))
+def pt(m, name, pid): e = tool(m, name); e['promptId'] = pid; return e
+def quiet(entries, now_min, pid=None):
+    f = tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False); f.write('\n'.join(json.dumps(e) for e in entries)); f.close()
+    try: return a.silent_for(f.name, pid, T0 + dt.timedelta(minutes=now_min))
+    finally: os.unlink(f.name)
+P = 'mcp__hearthbot__post_message'
+assert quiet([human(0), tool(1, P), tool(2, 'Bash')], 5) is None                        # 4 min since the post
+assert quiet([human(0), tool(1, P), tool(2, 'Bash'), result(3), tool(6, 'Bash')], 7) == 360   # the INTC case: one line, then silence
+assert quiet([human(0), tool(1, P), tool(5, P), tool(8, 'Bash')], 9) is None            # kept posting
+assert quiet([relay(0), tool(1, 'Bash')], 6) == 360                                      # any turn, not only Kilian's
+assert quiet([human(0), ck(1, 'a'), ck(4, 'b')], 8) is None                              # a changed checklist counts
+assert quiet([human(0), ck(1, 'a'), ck(4, 'a')], 8) == 420                               # the same checklist again does not
+assert quiet([human(0), tool(1, P), human(20)], 22) is None                              # a new wake starts a new turn
+assert quiet([pt(0, 'Bash', 'p1'), pt(9, 'Bash', 'p1')], 10, 'p2') is None               # this call opens a new turn
+assert quiet([pt(0, 'Bash', 'p1'), pt(9, 'Bash', 'p2')], 10, 'p2') is None               # promptId change = new turn
+assert quiet([pt(0, 'Bash', 'p1'), pt(3, 'Bash', 'p1')], 10, 'p1') == 600
+assert quiet([], 30) is None
+recent = lambda mins: (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=mins)).isoformat().replace('+00:00', 'Z')
+turn = [dict(old, timestamp=recent(9)), dict(type='assistant', timestamp=recent(8), message=dict(role='assistant', content=[dict(type='tool_use', name=P, input={})]))]
+assert 'POST A STATUS' in hook(dict(tool_name='Bash', tool_input={'command': 'ls'}), turn)
+assert hook(dict(tool_name='mcp__hearthbot__post_message', tool_input={}), turn) == ''  # the thread tools pass
+assert hook(dict(tool_name='Bash', tool_input={'command': 'ls'}, agent_id='a1'), turn) == ''  # subagents can't post
 print('test_answer_first ok')
