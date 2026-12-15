@@ -704,10 +704,40 @@ def context_problem(text):
             ' draft MSG.md ' + ' '.join(f'"{l.strip()}"' for l in labels) + ', fix what it reports, then post that exact text.')
 
 
+CARD_HEAD = re.compile(r'^\*\*(' + SYM + r') card (\d{1,2}): [^\n]*\*\*[ \t]*$', re.M)
+_ws = lambda t: re.sub(r'\s+', ' ', str(t or '')).strip()
+
+
+def rendered_problem(text):
+    """Refusal text when `text` carries a name's valuation card ("**SYM card N: ...**") that is not, word for word, the text
+    valuation/judgment_check.py `cards` rendered for that name's newest round (runs/D/SYM/gate/cards_rendered.json), else None.
+    Kilian 2026-12-15 (INTC: "identify what is wrong with your cards, fix it, permanently"): the INTC cards went out hand-written;
+    the hand edits kept a "+15% step" the engine never sized (it ramps +4.4/+9.1/+13.9/+15.0%) and reworded a phrase to pass a check,
+    changing its meaning. A card is changed in the code that builds it and posted as printed; no override."""
+    heads = list(CARD_HEAD.finditer(text or ''))
+    if not heads: return None
+    P = []
+    for k, m in enumerate(heads):
+        sym = m.group(1); block = text[m.start():heads[k + 1].start() if k + 1 < len(heads) else len(text)]
+        fs = sorted(glob.glob(f'{VAL}/runs/*/{sym}/gate/cards_rendered.json'))
+        if not fs:
+            P.append(f'{sym} card {m.group(2)}: no rendered cards for {sym} (run python3 {VAL}/judgment_check.py cards D {sym} and post its text)'); continue
+        try: R = [_ws(c) for c in json.load(open(fs[-1])).get('cards') or []]
+        except Exception: R = []
+        if _ws(block) not in R:
+            P.append(f'{sym} card {m.group(2)} differs from the text judgment_check.py cards rendered ({os.path.relpath(fs[-1], VAL)})')
+    if not P: return None
+    return ('CARD TEXT NOT FROM CODE (Kilian 2026-12-15: hand-written cards carried figures the engine never sized). '
+            + '; '.join(P) + '. Change the card in the code that builds it (the round\'s card builder or judgment_check.py), re-run '
+            'judgment_check.py cards D SYM, and post each card block exactly as printed. No override.')
+
+
 def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
     if ev.get('tool_name') in POST_TOOLS:
+        why = rendered_problem(str((ev.get('tool_input') or {}).get('text') or ''))
+        if why: deny(why); return
         why = context_problem(str((ev.get('tool_input') or {}).get('text') or ''))
         if why: deny(why)
         return
