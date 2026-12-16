@@ -7,12 +7,10 @@ forward and make sure no future claudes can bypass this without telling me what 
    `python3 /mnt/project-files/valuation/secfacts.py untagged SYM URL --item "..."`. Registration runs the XBRL lookup on the
    item first; a tagged match needs --why and is then a logged bypass listed to Kilian. data.sec.gov (the XBRL API) and
    EDGAR full-text search are not filing documents and pass.
-2. NO GOOGLE SHEETS OR EXCEL WRITES (Kilian 2026-11-24: "make sure ALL future sheet updates are pushed there [Claude Sheets]";
-   then "i don't just want to block uploads i want to block you from writing to sheets or excel altogether"). Refused:
-   every Google Sheets tool that writes (anything but get_values / get_spreadsheet), and Google Drive create_file /
-   copy_file / update_file of a spreadsheet (Google Sheets or Excel/xlsx) or of anything titled "SYM driver model (D)".
-   Reads still pass. Driver-model Sheets go to Claude Sheets: `name_update.py sheet D SYM` writes the brief
-   (agents/claude_sheet_upload.md).
+2. NO EXCEL FILES IN DRIVE (rule 17). Kilian 2026-12-16 reversed the 11-24 Claude-Sheets-only rule: "alright move back
+   to the google sheets if you can do it cheaply now" (model Sheets are Google Sheets, refreshed by the GitHub job with no
+   session). Google Sheets writes pass. Still refused: a Drive create/copy/update that keeps an .xlsx/Excel file as Excel
+   (disableConversionToGoogleType, or an Excel mime type as the target).
 Prints nothing for any other call.
 """
 import json, os, re, sys
@@ -76,12 +74,11 @@ SHEETY = re.compile(r'spreadsheet|\.xlsx?\b|\.xlsm\b|ms-excel|driver model', re.
 
 
 def sheet_check(tool, inp):
-    gs_write = tool.startswith('mcp__Google_Sheets__') and tool not in GS_READ
-    if gs_write or (tool in DRIVE_WRITE and SHEETY.search(json.dumps(inp))):
-        return ('SHEET WRITE REFUSED (RULES.md 17, Kilian 2026-11-24: no writing to Google Sheets or Excel at all; Sheets live '
-                f'only in Claude Sheets). {tool} would write a spreadsheet outside Claude Sheets. For a driver model run '
-                f'`python3 {VAL}/name_update.py sheet D SYM` and follow runs/D/SYM/gsheet_upload_brief.md (Claude Sheets import), '
-                f'then `name_update.py link D SYM <claude.ai/artifact URL>`. Reading a Google Sheet (get_values) still works.')
+    excel = re.compile(r'spreadsheetml|ms-excel|\.xlsx?\b|\.xlsm\b', re.I)
+    if tool in DRIVE_WRITE and ((inp.get('disableConversionToGoogleType') and excel.search(json.dumps(inp)))
+                                or excel.search(str(inp.get('mimeType') or ''))):
+        return ('EXCEL WRITE REFUSED (rule 17): model Sheets are Google Sheets (Kilian 2026-12-16); upload an xlsx only '
+                'converted to a Google Sheet, never kept as an Excel file in Drive.')
     return None
 
 
