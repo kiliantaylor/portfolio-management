@@ -19,7 +19,9 @@ HOOK = W.__file__
 
 BAD = {
     # plain-english (RULES 52): Kilian 2026-12-10 AVGO thread, "don't say this stuff i have no context for what it is"
-    'plain-english': ['(pick_check 61b5c35b92; also xpu_share eca89c849c and hs_self_funded 383d94a7f6)',
+    # Kilian 2026-12-16 "i have no clue what this means": file names, paths and step codes in the text
+    'plain-english': ['multiple_remark.json (step 2h3).', 'Run `python3 valuation/name_update.py fix U AVGO` next.', 'NIGHTLY 6a writes it.',
+                      '(pick_check 61b5c35b92; also xpu_share eca89c849c and hs_self_funded 383d94a7f6)',
                       'The check flagged hit 61b5c35b92.', 'Row `xpu_share` moved.', 'Fixed in commit 3eba46e.',
                       'The dc_mor row is now 0.2494 (data/x.json).', 'Card 1 is on STD_MODEL_MEAN_CENTRE.',
                       'Session 4f2a91c0-1b2c-4d3e-8f90-a1b2c3d4e5f6 ended.'],
@@ -93,15 +95,15 @@ BAD = {
 }
 GOOD = ['The recomputed path is identical to the stored one.', 'The print lands within the next two weeks.', 'It matches within the quarter we booked.', 
         'The check that re-reads changed rows flagged the XPU share row.', 'Fixed in [this commit](https://github.com/o/r/commit/3eba46e1).',
-        'See [the brief](/mnt/project-files/runs/2026-12-10/AVGO/gate/brief_pick_check.md) and name_update.py.', 'Revenue was 1234567 in 2025.',
-        'The decade-long facade held; deadbeef added.', 'Run `python3 valuation/name_update.py fix U AVGO` next.', '_Edited: fixed the date._',
+        'See [the brief](/mnt/project-files/runs/2026-12-10/AVGO/gate/brief_pick_check.md) and the update script.', 'Revenue was 1234567 in 2025.',
+        'The decade-long facade held; deadbeef added.', 'Plans are in [plan.md](/mnt/project-files/notes/plan.md); and/or buy/sell.', '_Edited: fixed the date._',
         'Research target (12m) 120, upside 140, downside 80.', 'Target 120 (+4% change); +12% upside vs the last price.',
         'Upside of 15% from the last close.', 'The gap is 1.1B (5%); fixing it now.', 'Filed at 8:28am ET.', 'These risks bear on the multiple.',
-        'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'File forecast_lint.py stays.',
+        'Fees are not shown.', 'NFLX ad fees rise' , 'research weight 0.5-1x', 'The forecast checks stay.',
         'See [doc](https://x.com/fair-value-bull) for analyses.', '```\nSTD_MODEL_MEAN_CENTRE = 0.75\n```', 'license, labeled, modeled',
         'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
-        'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (wording_check.py, PR #53).',
-        'The lot band floor is 1% (data/review_settings.json).', 'Vol target stays 20% (Kilian card 11-30).',
+        'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (the wording check, PR #53).',
+        'The lot band floor is 1% ([review settings](/mnt/project-files/valuation/data/review_settings.json)).', 'Vol target stays 20% (Kilian card 11-30).',
         'NFLX is at 61.45 and the trim is at 68.52.', 'Width floor 0.8 measured on WRDS 2005-24.',
         'He asked "should we ship this" earlier.'.replace('should we', 'did we'),
         # ai-name: held/covered AI names, peers, read-throughs, news, the ban itself, non-AI ideas
@@ -131,15 +133,15 @@ GOOD = ['The recomputed path is identical to the stored one.', 'The print lands 
         # absence: no claim of absence, conditional or future, the rule itself, a figure stated
         'No new target until Kilian says.', 'BE and TT get no update round.', 'No changes to the book today.', 'There is no print until Jan 28.',
         'Samsung bid $7.5-8B per Seoul Economic Daily.', 'There was no reply from the coordinator.',
-        'Never say there was no bid unless absence_search.py ran (RULES 43).',
+        'Never say there was no bid unless the full search ran (RULES 43).',
         # unopenable: pages that opened, non-page blocks, the rule itself
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
-        'Never say a page would not open unless source_ladder.py shows every route failed (RULES 40).',
+        'Never say a page would not open unless every route failed (RULES 40).',
         'None of the pages were blocked.', 'The forecast checks refuse a stale source.',
         # filing-claim: future filings, figures quoted from a filing, a linked filing, the rule itself
         'The 10-Q is due Dec 14.', "I'll run the post-print update once the 10-Q files.", 'Gross margin was 70% in the 10-Q.',
         'AMAT filed its 10-Q [here](https://www.sec.gov/Archives/edgar/data/6951/000000695126000012/x.htm).',
-        'Never say a filing is missing unless edgar_filings.py answered (RULES 42).']
+        'Never say a filing is missing unless the filing search answered (RULES 42).']
 
 
 def run(ev):
@@ -153,6 +155,12 @@ def ladder_flow():
     sys.path.insert(0, W.VAL); L = importlib.import_module('source_ladder')
     n, U = 0, 'https://www.goldmansachs.com/insights/articles/gone-note'
     claim = f'The Goldman note ({U}) returns a real 404.'
+    # readability review (Kilian 2026-12-16 "i don't want to keep asking"): a prompt hook judges every post, card, checklist and title
+    hj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')))
+    pr = [e for e in hj['hooks']['PreToolUse'] if any(h.get('type') == 'prompt' and 'Readability review' in h.get('prompt', '') for h in e['hooks'])]
+    assert pr and all(t in pr[0]['matcher'] for t in ('post_message', 'edit_message', 'request_decision', 'post_widget',
+                                                      'update_progress_checklist', 'rename_thread')), pr; n += 1
+    assert '$ARGUMENTS' in pr[0]['hooks'][0]['prompt'] and '"ok": false' in pr[0]['hooks'][0]['prompt']; n += 1
     d = tempfile.mkdtemp(); tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
     # plain-english skips Claude Docs payloads: the Sheet importFile asset id (AMZN thread 2026-12-13) and workbook keys pass
     imp = {'tool_name': 'mcp__Claude_Docs__update', 'transcript_path': tp, 'tool_input': {'engine': 'workbook', 'opId': 'import-AMZN-2026-12-13',

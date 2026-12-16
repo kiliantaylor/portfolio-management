@@ -41,8 +41,11 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
 
   plain-english    internal ids and raw keys in anything Kilian reads: a hex check/hit id or hash ("pick_check 61b5c35b92",
                    "eca89c849c") or a snake_case row key or tool name ("xpu_share", "hs_self_funded"), inline code included.
-                   Say what the thing is in words; link a commit or PR instead of pasting its hash. URLs, link targets, paths,
-                   file names and ``` blocks pass; only posts, edits, cards, widgets, checklists and thread titles are checked,
+                   Say what the thing is in words; link a commit or PR instead of pasting its hash. File names, paths and
+                   step codes ("multiple_remark.json", "step 2h3", "nightly 6a") are refused in the text too (Kilian 2026-12-16 "i have
+                   no clue what this means i told you to stop writing stuff to me like this"); URLs, link targets, the text of a
+                   link to a file, and ``` blocks pass. A readability review (hooks.json prompt hook) then judges every sentence;
+                   only posts, edits, cards, widgets, checklists and thread titles are checked,
                    never Claude Docs or Artifact payloads (asset ids in a Sheet importFile, workbook keys) (Kilian 2026-12-10 "don't say this stuff i have no context for what it is.
                    everything must come to me in plain English"; RULES 52).
 
@@ -181,15 +184,25 @@ PE_HEX = re.compile(r'\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![\w-])
 PE_KEY = re.compile(r'(?<![\w./-])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w/-]|\.[A-Za-z]\w*)')
 
 
+PE_FILE = re.compile(r'(?:~|\.{0,2})?/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)*\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b'
+                     r'|\b[a-z][\w-]*(?:/[\w.-]+){2,}')
+PE_STEP = re.compile(r'\b(?:step|steps|nightly|hourly)\s+\d+[a-z]\d*\b|\b\d+[a-z]\d+\b', re.I)  # "step 2h3", "nightly 6a", "2h3"
+
+
 def plain_english(raw):
-    """Internal ids and raw keys Kilian has no context for: hex check/hit ids and hashes ("pick_check 61b5c35b92") and
-    snake_case row keys or tool names ("xpu_share", "hs_self_funded"). Code blocks, URLs, link targets, paths and file names
-    (name_update.py, data/x.json) are not checked; inline code is (Kilian 2026-12-10 "everything must come to me in plain English")."""
+    """Internal ids, raw keys, file names and step codes Kilian has no context for: hex check/hit ids and hashes ("pick_check
+    61b5c35b92"), snake_case row keys or tool names ("xpu_share"), file names and paths ("multiple_remark.json", "data/x.json")
+    and step codes ("step 2h3", "nightly 6a"). Code blocks, URLs, link targets and the text of a link to a file pass; inline code
+    is checked (Kilian 2026-12-10 "everything must come to me in plain English"; 2026-12-16 "i have no clue what this means")."""
     t = _norm(raw or '')
     t = re.sub(r'```.*?```', ' ', t, flags=re.S)
+    t = re.sub(r'\[[^\]\n]*\]\((?:/|https?://|#)[^)\s]*\)', ' ', t)  # a link to a file, page or thread: its text names the deliverable
     t = re.sub(r'\]\([^)\s]*\)', ']', t)
-    t = re.sub(r'https?://\S+|(?:~|\.{0,2})?/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)+|\b[\w.-]+\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b', ' ', t)
-    hits = [m.group(0) for m in PE_HEX.finditer(t)] + [m.group(0) for m in PE_KEY.finditer(t)]
+    t = re.sub(r'https?://\S+', ' ', t)
+    hits = [m.group(0) for m in PE_FILE.finditer(t)]
+    t = PE_FILE.sub(' ', t)
+    hits += [m.group(0) for m in PE_STEP.finditer(t)]
+    hits += [m.group(0) for m in PE_HEX.finditer(t)] + [m.group(0) for m in PE_KEY.finditer(t)]
     return list(dict.fromkeys(hits))
 
 
@@ -875,7 +888,7 @@ def problems(text, tool='', table=None, path=None):
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
     pr = promises(text)
     if pr: P.append(f'no-promise: found {", ".join(repr(h) for h in pr[:3])}; no promise about future behavior unless code enforces '
-                    'it: name the hook or check file and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
+                    'it: name the check in words and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
                     '"I just said to stop saying stuff like this without enforcement")')
     if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
         uv = unsourced_values(text)
@@ -922,7 +935,7 @@ def problems(text, tool='', table=None, path=None):
                     'or that every route failed (RULES 42)')
     pe = plain_english(text) if not tool or PE_TOOLS.match(tool) else []
     if pe: P.append(f'plain-english: found {", ".join(repr(h) for h in pe[:5])}; Kilian has no context for internal ids, hashes or raw '
-                    'keys: say what the thing is in plain English ("the check that re-reads changed rows against their sources '
+                    'keys, file names or step codes: say what the thing is in plain English ("the check that re-reads changed rows against their sources '
                     'flagged the XPU share row", not "pick_check 61b5c35b92 on xpu_share"). Link a commit or PR instead of pasting '
                     'its hash (Kilian 2026-12-10 "everything must come to me in plain English"; RULES 52)')
     ai = ai_suggestions(text)
