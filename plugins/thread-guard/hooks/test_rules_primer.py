@@ -10,7 +10,7 @@ assert out['hookSpecificOutput']['hookEventName'] == 'SessionStart' and 'edgar_f
 V = '/mnt/project-files/valuation/'
 if os.path.isdir(V):
     for s in set(re.findall(r'\b(\w+)\.py\b', h.PRIMER)):
-        assert any(os.path.exists(os.path.join(d, s + '.py')) for d in (V, V + 'routines', '/mnt/project-files/routines')), s
+        assert any(os.path.exists(os.path.join(d, s + '.py')) for d in (V, V + 'routines', '/mnt/project-files/routines', os.path.dirname(os.path.abspath(__file__)))), s  # thread-guard's own scripts too
 print('rules_primer tests passed')
 # token lessons: whole '- ' lines only, capped at LESSONS_MAX
 f = os.path.join(__import__('tempfile').mkdtemp(), 'lessons.md')
