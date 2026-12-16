@@ -280,6 +280,16 @@
             "timeout": 100
           }
         ]
+      },
+      {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__message_thread|mcp__hearthbot__start_thread|mcp__hearthbot__create_thread|mcp__hearthbot__new_thread|mcp__hearthbot__spawn_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" own_choices_check.py",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -353,6 +363,16 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" comment_wake_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" own_choices_check.py",
             "timeout": 10
           }
         ]
