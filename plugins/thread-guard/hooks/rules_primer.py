@@ -10,7 +10,7 @@ Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
 import json, os, sys
 
-PRIMER_MAX = 1800
+PRIMER_MAX = 2600
 LESSONS_MAX = 700
 LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
@@ -29,8 +29,14 @@ PRIMER = '\n'.join([
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
-    "- Cards: message first, brief item context + one line per option label on its logic (valuation: % or "
-    "price + 'Pick if:' catalyst), may be shared; then request_decision (4).",
+    "- Any ask for Kilian to act (merge, approve, turn on, click, sign in, tell me when) is a card, never text (30). Cards: "
+    "check the context message with card_check.py draft MSG.md LABELS, post it (brief item context, one '**Label**: logic' "
+    "line per option; valuation: % or price + 'Pick if:'), then request_decision with question 'N. ...' and a reason "
+    "naming its evidence (4, 48, 53).",
+    "- Status: a chat line at least every 3 min while working; Agent calls run_in_background (57).",
+    "- Commits: an 'Own choices:' section listing only numbers, cutoffs, rules or defaults Kilian neither stated nor "
+    "settled (not how you carried out his ask), or 'none'; your next message names them 'On my own:'.",
+    "- Passing on something Kilian flagged: ask for the cause across all names, not a one-name patch.",
     "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
     "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output (head, or > file then grep); batch calls; "
     "new work, new thread.",
