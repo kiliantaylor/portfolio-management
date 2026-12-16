@@ -9,11 +9,13 @@ inside name_update.py; this hook stops it before the engine runs, in threads whe
 A `fix` is checked on the round as the fix will leave it (2026-12-16, INTC 11-24 DCAI seam: checking the round before the build
 refused every fix that resolves an open contradiction, the very fix the refusal asks for): the round is copied to a temporary
 run root, the fix's build script(s) run on the copy, and pick_check.py check runs there (VAL_RUN_ROOT). A build that fails on the
-copy is refused like a failing check. name_update.py's own pick_check.refuse still runs on the real round after the build.
+copy is refused like a failing check. The build runs through build_sandbox (2026-12-16, NVDA 12-04 a2 applied twice: builds name
+the live round by absolute path): its writes are redirected to the copy and the live round is snapshotted and restored. name_update.py's own pick_check.refuse still runs on the real round after the build.
 Tests: python3 plugins/thread-guard/hooks/test_pick_check_guard.py
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_sandbox
 from model_work_check import RUN, segments
 
 VAL = os.environ.get('PICK_CHECK_VAL_DIR', os.environ.get('MODEL_FREEZE_VAL_DIR', '/mnt/project-files/valuation'))
@@ -57,13 +59,10 @@ def _run(U, s, build=None):
     tmp = tempfile.mkdtemp(prefix='pickguard_')
     try:
         cp = os.path.join(tmp, U, s)
-        shutil.copytree(rd, cp, ignore=shutil.ignore_patterns('*.xlsx', 'sources', 'round1'))
-        for b in [x for x in build.split(',') if x]:
-            rel = os.path.relpath(os.path.realpath(b if os.path.isabs(b) else os.path.join(VAL, b)), rd)
-            if rel.startswith('..'): return subprocess.CompletedProcess(cmd, 1, f'build {b} is not inside the round {U} {s}', '')
-            r = subprocess.run([sys.executable, os.path.join(cp, rel)], cwd=os.path.dirname(os.path.join(cp, rel)), capture_output=True,
-                               text=True, timeout=120, env=dict(os.environ, PYTHONPATH=VAL))
-            if r.returncode: return subprocess.CompletedProcess(cmd, 1, f'build {b} failed on a copy of the round:\n{(r.stderr or r.stdout)[-1500:]}', '')
+        build_sandbox.copy_round(rd, cp)
+        bs = [b if os.path.isabs(b) else os.path.join(VAL, b) for b in build.split(',') if b]
+        ok, msg = build_sandbox.run_builds(rd, cp, tmp, bs, VAL)  # redirected to the copy; live round snapshotted and restored
+        if not ok: return subprocess.CompletedProcess(cmd, 1, msg, '')
         return subprocess.run(cmd, cwd=VAL, capture_output=True, text=True, timeout=90, env=dict(os.environ, VAL_RUN_ROOT=tmp))
     finally: shutil.rmtree(tmp, ignore_errors=True)  # the temporary copy only
 
