@@ -142,6 +142,14 @@ RULES.append(('obvious-question', re.compile(  # offers of follow-up work (Kilia
     r"|\b(?:happy|glad) to\b[^.\n]{0,120}\b(?:if|when) you\b|\bshall I\b|\bshould I\b|\bwant me to\b|\bwould you like me to\b", I),
     'do not offer follow-up work ("if you want, I\'ll...", "let me know if...", "want me to"): when the likely answer is yes, do it '
     'now and say so in one line; a genuine either/or goes on a decision card (RULES 30, Kilian 2026-11-30)'))
+RULES.append(('obvious-question', re.compile(  # asks for Kilian to DO something go on a card too (Kilian 2026-12-16 "that's supposed to be a card btw", after text asks to merge PR 133 / turn on the Drive API got through: the patterns above only matched questions and offers)
+    r"\bplease\s+(?:\w+\s+){0,2}?(?:merge|approve|enable|turn on|switch on|click|tap|sign in|log in|connect|reconnect|install|delete|remove|confirm|pick|choose|grant|allow|authori[sz]e|accept|decide)\b"
+    r"|\b(?:still\s+)?(?:needs?|waiting on|waits on|blocked on)\s+your\s+(?:\w+\s+)?(?:merge|approval|click|ok|okay|yes|go-?ahead|sign-?in|answer|reply|decision|pick|tap)\b"
+    r"|\*\*\s*needs you\b|^\s*needs you\s*:|\b(?:can|could|would) you\s+(?:please\s+)?(?:merge|approve|enable|turn on|click|sign in|connect|install|confirm)\b"
+    r"|\btell me (?:when|once) (?:it'?s|you'?ve|you have|that'?s|this is|it is)\b|\b(?:one|a single) click from you\b|\blet me know (?:when|once)\b", I | re.M),
+    'an ask for Kilian to do something (merge, approve, turn on, click, sign in, tell me when) goes on a decision card '
+    '(request_decision: the action as the question, options such as Done / Not now); keep the message to context and results '
+    '(RULES 30, Kilian 2026-12-16)'))
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))

@@ -34,7 +34,11 @@ BAD = {
                          'I can rerun it now, or should I wait for the nightly?', 'Proceed?',
                          'If you want, I\u2019ll test no step against 0.10 on the matched books and bring you the result.',
                          'I can rebuild AMAT if you\u2019d like.', 'Let me know if you want the full table.',
-                         'Happy to rerun it if you say so.', 'Should I fix it'],
+                         'Happy to rerun it if you say so.', 'Should I fix it',
+                         # Kilian 2026-12-16 "that's supposed to be a card btw": the two text asks that got through
+                         'The Google Sheets move needs one click from you. Please [turn on the Drive API](https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=131309117577) and tell me when it\'s on. [PR 133](https://github.com/kiliantaylor/portfolio-management-settings/pull/133) still needs your merge too.',
+                         '**Needs you:** please merge [PR 133](https://github.com/kiliantaylor/portfolio-management-settings/pull/133). Auto mode blocked me from merging it.',
+                         'PR 140 still needs your merge.', 'Can you merge PR 12?', 'Let me know when the API is on.'],
     'tolerance-match': ['The recomputed path matches the stored one within 0.01M.', 'It ties out to within a cent.',
                         'Sheet and engine agree within 1e-7.', 'the two builds are within 0.2% of each other',
                         'the shares match to within 0.01M of the schedule'],
