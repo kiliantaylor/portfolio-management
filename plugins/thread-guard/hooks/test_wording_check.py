@@ -155,12 +155,10 @@ def ladder_flow():
     sys.path.insert(0, W.VAL); L = importlib.import_module('source_ladder')
     n, U = 0, 'https://www.goldmansachs.com/insights/articles/gone-note'
     claim = f'The Goldman note ({U}) returns a real 404.'
-    # readability review (Kilian 2026-12-16 "i don't want to keep asking"): a prompt hook judges every post, card, checklist and title
+    # readability review removed (Kilian 2026-12-16 "dude fix whatever you implemented"): an AI prompt hook's refusal ends the turn
+    # and it refused plain words; no PreToolUse prompt hook may judge posts, the pattern check above stays
     hj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')))
-    pr = [e for e in hj['hooks']['PreToolUse'] if any(h.get('type') == 'prompt' and 'Readability review' in h.get('prompt', '') for h in e['hooks'])]
-    assert pr and all(t in pr[0]['matcher'] for t in ('post_message', 'edit_message', 'request_decision', 'post_widget',
-                                                      'update_progress_checklist', 'rename_thread')), pr; n += 1
-    assert '$ARGUMENTS' in pr[0]['hooks'][0]['prompt'] and '"ok": false' in pr[0]['hooks'][0]['prompt']; n += 1
+    assert not [e for e in hj['hooks']['PreToolUse'] if any(h.get('type') == 'prompt' for h in e['hooks'])]; n += 1
     d = tempfile.mkdtemp(); tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
     # plain-english skips Claude Docs payloads: the Sheet importFile asset id (AMZN thread 2026-12-13) and workbook keys pass
     imp = {'tool_name': 'mcp__Claude_Docs__update', 'transcript_path': tp, 'tool_input': {'engine': 'workbook', 'opId': 'import-AMZN-2026-12-13',

@@ -222,16 +222,6 @@
         ]
       },
       {
-        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision|mcp__hearthbot__post_widget|mcp__hearthbot__update_progress_checklist|mcp__hearthbot__rename_thread",
-        "hooks": [
-          {
-            "type": "prompt",
-            "prompt": "Readability review (Kilian 2026-12-16: \"i have no clue what this means i told you to stop writing stuff to me like this\" / \"i don't want to keep asking\"). Below is a tool call that shows text to Kilian, the owner of a stock research project. He is an investor, not an engineer, and has not seen the project's code, files, scripts or routines. Judge only the words he will read: the text, question, option labels and consequences, reason, checklist lines and title. Ignore ids, attached_outputs, URLs and link targets, and ``` blocks.\nRefuse when any sentence would leave him unsure what it means without opening code: a file, script, function, field or variable name; a routine step code; a name for an internal mechanism he never chose (for example hash, combine error, engine file, fallback, the nightly's file, a gate round, a leg) used without saying in everyday words what it is; a fragment or bullet that is not a full sentence saying what happened or was decided and why it matters; or shorthand chains of nouns. Allow normal investing and finance words (research target, upside, downside, EPS, revenue, guidance, consensus, the Street, P/E, free cash flow, capex, margin, print, 10-Q, 8-K, tickers, dollar figures, percentages, times in ET), the names of things he set up himself (the nightly run, the morning check, decision cards, threads, the project chat, Claude Sheets), rule numbers like RULES 52, and quotes of his own words. Do not judge tone, length or accuracy.\nReply with JSON only: {\"ok\": true} if every sentence passes, otherwise {\"ok\": false, \"reason\": \"Plain English (Kilian 2026-12-16): <quote each unclear phrase> -> <a plain rewrite of that sentence>\"}.\n\n$ARGUMENTS",
-            "timeout": 30
-          }
-        ]
-      },
-      {
         "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision|mcp__hearthbot__post_widget|mcp__hearthbot__message_thread|mcp__hearthbot__message_coordinator|mcp__claude-code-remote__send_message",
         "hooks": [
           {
