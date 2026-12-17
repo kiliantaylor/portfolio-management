@@ -394,6 +394,23 @@ def main():
         assert not any(x.startswith('no-defer') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
     assert any(x.startswith('no-defer') for x in W.problems("I'll start the Criteo update on Sunday at 6 PM ET.", 'mcp__hearthbot__post_message'))
     n += 3
+    # 12-17 replay: ids in routing fields Kilian never reads are not in the post; ids in the text still are
+    r = run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp, 'tool_input': {'text': 'The fix is merged.',
+             'in_reply_to': 'cmsg_01HdhANNPxz1f5xqDwR22cfLLwkv9bNm1nsu4rs2YJT2qh', 'referenced_thread_ids': ['cmsg_01HdhANNPxz1f5xqDwR22cfLLQ6TNV4KxZ7P9dAorfec8A'],
+             'decision_ids': ['cmsg_01HdhANNPxz1f5xqDwR22cfLViupCT29Z3iGLzAh3Qcot2']}})
+    assert r is None, r
+    assert any(x.startswith('plain-english') for x in W.problems('See cmsg_01HdhANNPxz1f5xqDwR22cfLViupCT29Z3iGLzAh3Qcot2.', 'mcp__hearthbot__post_message'))
+    # a check's stated condition ("passes without X as long as Y") states the rule, not a gap; an open-ended pass still is a gap
+    assert W.fixable_risks("A check-in passes without a live-impact line when it follows up a pull request, as long as it doesn't hand over found work.") == []
+    assert W.fixable_risks('A task marked as your request passes in any session you wrote in.')
+    # an audit finding about an item inside a model is not a claim that a name was never covered; claims about the name still are
+    for t in ('In the Nov 24 Applied Materials update, the interest-expense swap still has no reasoned estimate.',
+              'The client margin row has no estimate for Q2.'):
+        assert W.absence_hits(t) == [], t
+    for t in ('Booking Holdings has no research target on file.', 'We never had a target on BKNG.', 'The stock still has no target on file.',
+              'In the audit, the name has never had a forecast.'):
+        assert W.absence_hits(t), t
+    n += 8
     print(f'OK {n} checks')
 
 

@@ -105,7 +105,10 @@ import datetime as dt, json, os, re, sys
 TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|'
                    r'rename_thread)$|^mcp__Claude_Docs__(batch|update)$')
 SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thread_id', 'engine', 'version', 'object',
-             'answering', 'attached_outputs', 'emoji', 'user', 'type'}
+             'answering', 'attached_outputs', 'emoji', 'user', 'type',
+             # routing fields Kilian never reads (12-17 replay: ids in these were refused as if they were in the text)
+             'in_reply_to', 'referenced_thread_ids', 'decision_ids', 'context_message_ids', 'message_ids', 'thread_ts',
+             'session_id', 'thread_root_id'}
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
 ALLOW_CMD = re.compile(r'wording_check\.py\s+allow-next\b')
 I = re.I
@@ -257,7 +260,7 @@ META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?
                           r"(?:refused|caught|flagged|blocked|stopped)\b", I)
 ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
-RULE_DESC = re.compile(r"\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
+RULE_DESC = re.compile(r"\bas long as\b|\bprovided (?:that )?\b|\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
 # A finding the session is working on or just made, not a leftover: a checklist step ("○ Decide real problem or false alarm"),
 # a question ("same false alarm or real"), a find ("I found a second false alarm"). Replayed on real posts 2026-12-17.
 FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\b|\bfalse alarm or\b|\b(?:found|traced|caught|spotted)\b[^.\n]{0,30}\bfalse (?:alarm|positive|block)", I)
@@ -621,12 +624,23 @@ AB_DEAL_RX = re.compile(rf"\b{AB_HAVE}\b[^.\n]{{0,60}}?\b{AB_DEAL}\b|\bno\s+(?:r
                         rf"to (?:measure|compare|check|test))\b|\b{AB_DEAL}\b[^.\n]{{0,50}}?{AB_REPORTED}", I)
 AB_SKIP = re.compile(r"\b(?:until|unless|will|won't|would|should|could|if|once|when)\b|\babsence_search\b|\bRULES(?:\.md)?\s*43\b"
                      r"|\b(?:the search|absence_search|it|the log) (?:found|shows?)\b", I)
+# RULES 43 is about a name or a reported figure; a clause whose subject is an item inside a model ("the interest-expense swap
+# still has no reasoned estimate", 12-17 replay) reports an audit finding about that item, not that a name was never covered.
+AB_ITEM = re.compile(r"(?:^|[,;:(]\s*)[Tt]he\s+(?!name\b|company\b|stock\b|ticker\b|firm\b|business\b|coverage\b)[a-z][\w-]*"
+                     r"(?:\s+(?!we\b|it\b)[a-z][\w-]*){0,4}\s+(?:(?:still|also|yet|now|currently)\s+)?$")
 AB_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{2,5})(?![\w/-])')
 
 
 def absence_claims(raw, path=None):
     """Sentences that say a target/model never existed or a bid/price was never reported, with no complete
     valuation/absence_search.py proof for the name in this session (RULES 43)."""
+    hits = absence_hits(raw)
+    if not hits: return []
+    return _absence_unproved(hits, path)
+
+
+def absence_hits(raw):
+    """(sentence, prose, deal) for each sentence that makes an absence claim RULES 43 covers, before any proof is looked up."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
     t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'"[^"\n]{0,300}"', ' ', t)
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
@@ -635,8 +649,13 @@ def absence_claims(raw, path=None):
         prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent))
         if AB_SKIP.search(prose): continue
         deal = bool(AB_DEAL_RX.search(prose))
-        if deal or AB_TGT_RX.search(prose): hits.append((sent, prose, deal))
-    if not hits: return []
+        m = AB_TGT_RX.search(prose)
+        if m and not deal and AB_ITEM.search(prose[:m.start()]): m = None   # a value inside a model, not a name's coverage
+        if deal or m: hits.append((sent, prose, deal))
+    return hits
+
+
+def _absence_unproved(hits, path):
     try:
         sys.path.insert(0, VAL); import absence_search as A
     except Exception as e:

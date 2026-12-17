@@ -76,13 +76,15 @@ assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearth
 assert not any(x.startswith('untested-cant') for x in W.problems(CLAIM + TRIED, 'mcp__hearthbot__post_message', path=ok))
 assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__request_decision'))
 # 12-17: a sentence relaying what a reviewer found passes only for the reviewer whose brief carries that exact sentence's
-# claim key (no "Tried:" needed, the reviewer's attempt is the trying); a no-way reviewer of another claim does not count
+# claim key, with a "Tried:" part like any claim; a no-way reviewer of another claim does not count
 REPORT = 'The reviewer found no way to confirm a message no session has read without one lookup.'
 RK = f'\nClaim key: {C.key(REPORT)}'
-assert C.problems(REPORT, session([(PROB + RK, 'Reviewer verdict: no way found')])) == []
+assert C.problems(REPORT + TRIED, session([(PROB + RK, 'Reviewer verdict: no way found')])) == []
+p = C.problems(REPORT, session([(PROB + RK, 'Reviewer verdict: no way found')]))   # rule 62: a relayed finding names what was tried too
+assert p and 'Tried' in p[0], p
 assert C.problems(REPORT, session([(PROB + K, 'Reviewer verdict: no way found')]))   # reviewer of a different claim
 assert C.problems(REPORT, None)
 assert C.problems(REPORT, session([(PROB + RK, 'Reviewer verdict: way found: sign it')]))
 assert C.problems(REPORT, session([(PROB + RK + '\nIt can\'t be done, confirm.', 'Reviewer verdict: no way found')]))   # not independent
-assert C.problems(REPORT + ' ' + CLAIM, session([(PROB + RK, 'Reviewer verdict: no way found')]))   # the other claim still needs its own
+assert C.problems(REPORT + ' ' + CLAIM + TRIED, session([(PROB + RK, 'Reviewer verdict: no way found')]))   # the other claim still needs its own
 print('cant_check tests passed')

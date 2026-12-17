@@ -146,4 +146,14 @@ if not os.environ.get('THREAD_GUARD_GATE'):
     assert r and '3 of the 3 refusal(s)' in r and 'Replay review key:' in r, r
     # a test run only through another test file is left to that file (test_inner.py exits 1 on its own): covered above
     shutil.rmtree(root, ignore_errors=True)
+# the replay sees Kilian's messages from the server answers the gate read (12-17 replay: an empty record refused a hand-off
+# quoting his attached message)
+import kilian_log
+kd = tempfile.mkdtemp()
+ans = [('mcp__hearthbot__read_thread', {}, {'messages': [{'id': 'cmsg_K', 'author': 'user', 'created_at': '2026-12-17T16:21:19Z', 'body': 'why'},
+                                                       {'id': 'cmsg_B', 'author': 'agent', 'created_at': '2026-12-17T16:22:00Z', 'body': 'Looking.'}]})]
+dest = G.kilian_messages([], ans, os.path.join(kd, 'logs'))
+got = kilian_log.load(dest)
+assert 'cmsg_K' in got and got['cmsg_K']['body'] == 'why' and 'cmsg_B' not in got, got
+shutil.rmtree(kd, ignore_errors=True)
 print('check_change_gate tests passed')
