@@ -45,7 +45,7 @@ No leg is ever built from a chain not quoted in the live session, and live.yml's
 researched name is left without a fresh chain after both sources (live/verify.py --chains). live/run.py writes all three into the patch and
 live/verify.py prints them. A pushed research round whose pull failed is still re-marked on the slice's own leg.
 Prints one JSON line."""
-import datetime as dt, glob, json, math, os, shutil, socket, sys, tempfile, time, urllib.error
+import concurrent.futures, datetime as dt, glob, json, math, os, shutil, socket, sys, tempfile, time, urllib.error
 
 
 def sessions(a, b):  # weekdays after date a up to and including date b, at least 1
@@ -94,10 +94,15 @@ def cboe(s, chains, session_date):  # (m12, m1) on Cboe's chain quoted in the li
     return (m12, m1), None
 
 
-def nasdaq(s, chains, session_date):  # the same on Nasdaq's chain (nasdaq_chain.py, Cboe format), else Nasdaq's reason
+def nasdaq_get(s, session_date):  # Nasdaq's network pull alone (run in a thread): (chain json, None) or (None, reason)
+    try: return nasdaq_chain.fetch(session_date, s), None
+    except (Exception, SystemExit) as e: return None, f'{type(e).__name__}: {e}'[:200]
+
+
+def nasdaq_legs(s, chains, session_date, j):  # (m12, m1) from a pulled Nasdaq chain (nasdaq_chain.py, Cboe format), else the reason
     d = f'{chains}/nasdaq'
     try:
-        j = nasdaq_chain.fetch(session_date, s); dd = j['data']
+        dd = j['data']
         if dd['last_trade_time'][:10] != session_date or not dd['options']:
             return None, f"Nasdaq chain last trade {dd['last_trade_time']}, {len(dd['options'])} quotes"
         os.makedirs(d, exist_ok=True); json.dump(j, open(f'{d}/{s}.json', 'w'))
@@ -108,21 +113,41 @@ def nasdaq(s, chains, session_date):  # the same on Nasdaq's chain (nasdaq_chain
     return (m12, m1), None
 
 
-def attempt(s, chains, session_date):  # (m12, m1) on a chain quoted in the live session (Cboe, else Nasdaq), else a failure dict
-    for f in (f'{chains}/{s}.json', f'{chains}/nasdaq/{s}.json'):  # a retry must not read the first pull's cached chain
-        try: os.remove(f)
-        except FileNotFoundError: pass
-    t = time.time()
-    legs, f = cboe(s, chains, session_date)
-    if legs: return legs, None
-    legs, nq = nasdaq(s, chains, session_date)
-    if legs:
-        for m in legs: m['cboe_failed'] = f
-        return legs, None
-    return None, dict(f, nasdaq=nq, at=t)
+# 2026-12-17: from about 9:25 AM ET Nasdaq answered each chain pull in 10-95 s (a 90 s timeout on some) instead of a few
+# seconds, and the 11 names whose Cboe chain is frozen were pulled one after another, so the run grew from ~1 to 15+ min
+# and the job's 15-minute limit killed every run from 10:25 AM ET on; prices on the pages stopped. Now Cboe is pulled
+# name by name as before (paced for its rate limit), then every name Cboe failed is pulled from Nasdaq at the same time
+# (NQ_WORKERS at once), so a slow Nasdaq costs about one pull's time, not the sum. The end-of-run retry round is skipped
+# once the run is RETRY_BY seconds in (failed names keep any leg pulled earlier in the session), so a run always ends
+# well inside the job limit.
+NQ_WORKERS, RETRY_BY = 6, 360
+
+
+def attempt_all(names, chains, dates):  # {s: (legs, None) or (None, failure dict)}: Cboe for each name, else Nasdaq
+    out, need = {}, []
+    for s in names:
+        for f in (f'{chains}/{s}.json', f'{chains}/nasdaq/{s}.json'):  # a retry must not read the first pull's cached chain
+            try: os.remove(f)
+            except FileNotFoundError: pass
+        t = time.time()
+        legs, f = cboe(s, chains, dates[s])
+        if legs: out[s] = legs, None
+        else: need.append((s, f, t))
+    if need:
+        with concurrent.futures.ThreadPoolExecutor(min(NQ_WORKERS, len(need))) as ex:
+            got = list(ex.map(lambda n: nasdaq_get(n[0], dates[n[0]]), need))
+        for (s, f, t), (j, nq) in zip(need, got):
+            legs = None
+            if j is not None: legs, nq = nasdaq_legs(s, chains, dates[s], j)
+            if legs:
+                for m in legs: m['cboe_failed'] = f
+                out[s] = legs, None
+            else: out[s] = None, dict(f, nasdaq=nq, at=t)
+    return out
 
 
 if __name__ == '__main__':
+    T0 = time.time()
     SLICE, OUT = (os.path.abspath(a) for a in sys.argv[1:3])
     V = f'{SLICE}/valuation'; sys.path.insert(0, V); os.chdir(V)
     import book, combine, divs, last_print, market_dist, nasdaq_chain
@@ -185,15 +210,20 @@ if __name__ == '__main__':
         n = sessions(ref['market_date'], q['date']) if ref['market_date'] < q['date'] else 1
         move, bar = math.log(P / ref['spot']), v30 * math.sqrt(n / 252)
         checked[s] = dict(price=P, ref_spot=ref['spot'], ref_date=ref['market_date'], move=round(move, 4), implied_move=round(bar, 4))
-        legs_, f = attempt(s, chains, q['date'])
+    dates = {s: quotes[s]['date'] for s in checked}
+    for s, (legs_, f) in attempt_all(list(checked), chains, dates).items():
         if legs_: keep(s, legs_)
         else: failed[s] = dict(f, attempts=1)
-    for s in [s for s in sorted(failed, key=lambda x: failed[x].get('at', 0)) if failed[s]['code'] in RETRY][:RETRY_MAX]:
-        time.sleep(max(0, failed[s]['at'] + RETRY_GAP - time.time()))
-        legs_, f = attempt(s, chains, quotes[s]['date'])
-        first = {k: v for k, v in failed.pop(s).items() if k not in ('at', 'attempts')}
-        if legs_: keep(s, legs_); retried[s] = dict(first=first, ok=True)
-        else: failed[s] = dict(f, attempts=2, first=first); retried[s] = dict(first=first, ok=False)
+    again_ = [s for s in sorted(failed, key=lambda x: failed[x].get('at', 0)) if failed[s]['code'] in RETRY][:RETRY_MAX]
+    if again_ and time.time() - T0 > RETRY_BY:  # a slow run ends now; the names keep any leg pulled earlier this session
+        for s in again_: failed[s]['retry_skipped'] = f'run {round(time.time() - T0)} s in, past {RETRY_BY} s'
+        again_ = []
+    if again_:
+        time.sleep(max(0, failed[again_[-1]]['at'] + RETRY_GAP - time.time()))
+        for s, (legs_, f) in attempt_all(again_, chains, dates).items():
+            first = {k: v for k, v in failed.pop(s).items() if k not in ('at', 'attempts')}
+            if legs_: keep(s, legs_); retried[s] = dict(first=first, ok=True)
+            else: failed[s] = dict(f, attempts=2, first=first); retried[s] = dict(first=first, ok=False)
     for s, f in failed.items():  # a name that failed this run may still hold a leg pulled earlier in the session
         f.pop('at', None)
         if f['code'] not in ('research_combine',) and os.path.exists(f'{R}/{s}.json') and s not in cands:
