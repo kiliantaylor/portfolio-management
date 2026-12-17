@@ -4,7 +4,8 @@ import weak_spot_check as c
 MT = 'mcp__hearthbot__message_thread'
 assert c.check(MT, {'text': 'Done. On my own: a task marked as his request passes in any session he wrote in.'})
 assert c.check('mcp__hearthbot__message_coordinator', {'text': 'Merged. The check does not cover scheduled tasks yet.'})
-assert c.check('mcp__hearthbot__start_thread', {'text': 'Build it. Known gap: the hook only checks posts.'})
+# a brief that hands work to a thread describes what is missing so the thread builds it (12-17 replay: briefs asking for a rule were refused)
+assert c.check('mcp__hearthbot__start_thread', {'text': 'Build it. Known gap: the hook only checks posts.'}) is None
 assert c.check(MT, {'text': 'Merged; scheduled tasks are now covered and the loose pass is fixed.'}) is None
 assert c.check(MT, {'text': 'A session he never wrote in must attach his message, because the check cannot see other sessions.'}) is None
 assert c.check(MT, {'text': '<cited id="x" author="user">the check does not cover this</cited> Fix that.'}) is None

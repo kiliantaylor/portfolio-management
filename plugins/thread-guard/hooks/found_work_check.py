@@ -16,7 +16,7 @@ Not checked (Kilian 2026-12-17 "don't let this happen then": no false blocks on 
   - Kilian's ask, proven by the project server, never by anything a session holds (Kilian 2026-12-17 "fix" on a session being
     able to forge a record it keeps, since it can edit its own checks): a hand-off on a tool whose server checks attached
     messages (message_coordinator, message_thread, a thread-start tool: context_message_ids, "if any id is refused, nothing is
-    sent") attaches his message AND quotes four or more words of it in quotation marks, so the receiver, outside this session,
+    sent") attaches his message AND quotes one or more of its whole sentences or clauses in quotation marks, so the receiver, outside this session,
     gets the server's copy of his words beside the quote (an unrelated message of his does not count: the quote must be in
     the attached message's text as the server returned it to this session). A scheduled task (no tool there checks
     attachments) counts as his ask only when its prompt carries a quote this session already sent, server-checked that way,
@@ -76,7 +76,7 @@ def brief(inp): return '\n'.join(_texts(inp)).replace('\u2019', "'")
 
 SCHEDULES = re.compile(r'^(?:mcp__claude-code-remote__(?:create_trigger|update_trigger|send_later|fire_trigger)|CronCreate|ScheduleWakeup|'
                        r'RemoteTrigger)$')
-QUOTE = re.compile(r'["\u201c]([^"\u201d\n]{8,})["\u201d]')
+QUOTE = re.compile(r'["\u201c]([^"\u201d\n]+)["\u201d]')  # any length: whole_clauses decides, no length cutoff
 BODY = re.compile(r'(<(?:message|cited)\b[^>]*>)(.*?)</(?:message|cited)>', re.S)
 
 
@@ -104,7 +104,31 @@ ASKS = os.path.join(os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-lo
 
 
 def quotes(text):
-    return [_norm(q) for q in QUOTE.findall(text or '') if len(_norm(q).split()) >= 4]
+    return [_norm(q).strip(' .!?;,:') for q in QUOTE.findall(text or '') if _norm(q).strip(' .!?;,:')]
+
+
+# A quote ties a hand-off to his message when it is one or more of that message's own whole sentences or clauses, in his own
+# words (not the lines he quotes back with ">"), and is not only an acknowledgement. No word-count cutoff (coordinator
+# 2026-12-17: a made-up minimum is a self-made threshold, RULES 29).
+ACK = {'ok', 'okay', 'k', 'kk', 'thanks', 'thank you', 'thx', 'ty', 'yes', 'yep', 'yeah', 'sure', 'cool', 'great', 'nice',
+       'got it', 'sounds good', 'perfect', 'fine', 'np', 'no problem', 'lol', 'haha', 'wow', '\U0001f44d'}
+EDGE = re.compile(r'[.!?;,:\n]')
+
+
+def his_words(body):
+    """His own lines of a message: without the lines he quotes back (">") and without HTML comments."""
+    body = re.sub(r'<!--.*?-->', ' ', (body or '').replace('&lt;', '<').replace('&gt;', '>'), flags=re.S)
+    return '\n'.join(l for l in body.split('\n') if not l.lstrip().startswith('>'))
+
+
+def whole_clauses(q, body):
+    """q is one or more whole sentences or clauses of body (starts and ends at a clause edge), and not only an acknowledgement."""
+    t = re.sub(r'[ \t]+', ' ', re.sub(r'[\u2018\u2019]', "'", re.sub(r'[\u201c\u201d]', '"', his_words(body)))).lower()
+    if not q or q in ACK: return False
+    for m in re.finditer(re.escape(q), t):
+        before, after = t[:m.start()].rstrip(' '), t[m.end():].lstrip(' ')
+        if (not before or EDGE.match(before[-1])) and (not after or EDGE.match(after[0])): return True
+    return False
 
 
 def _bodies(ids):
@@ -112,19 +136,19 @@ def _bodies(ids):
         import kilian_log
         known = kilian_log.load()
     except Exception: known = {}
-    return [kilian_log.norm(known[i].get('body')) for i in ids if i in known]
+    return [known[i].get('body') or '' for i in ids if i in known]
 
 
 def attached_quote(tool, inp, text):
-    """The quote of his attached message this hand-off carries, '' if none: the field the server checks is set and a 4+ word
-    quote in the text is in one attached message's text as the server returned it to this session."""
+    """The quote of his attached message this hand-off carries, '' if none: the field the server checks is set and a
+    quote in the text is whole sentences or clauses of one attached message's text as the server returned it to this session."""
     ids = []
     for f in VERIFIED.get(tool, ()):
         v = inp.get(f)
         ids += [v] if isinstance(v, str) else list(v or [])
     if not ids: return ''
     bodies = _bodies(ids)
-    return next((q for q in quotes(text) for b in bodies if q in b), '')
+    return next((q for q in quotes(text) for b in bodies if whole_clauses(q, b)), '')
 
 
 def sent_quotes():
@@ -163,7 +187,7 @@ CI_FIX = re.compile(r'^(?:fix|re-?run|repair|patch|debug|try)', I)
 def check_in(text):
     """Hands over nothing found and names no new work; the one exception is a PR / CI follow-up that may fix or re-run what
     fails there ("re-check CI on PR 143, fix it if red"). "Continue" or "resume" in front of new work does not make it a check-in."""
-    if HANDOVER.search(text) or ASK_THREAD.search(text): return False
+    if hands_over(text) or asks_thread(text): return False
     work = [m.group(0) for m in NEW_WORK.finditer(text)]
     if not work: return True
     return bool(PR_CI.search(text)) and all(CI_FIX.match(w) for w in work)
@@ -172,19 +196,40 @@ def check_in(text):
 MENTION = re.compile(r'\b(?:when|whenever|if|how|whether|once)\s+(?:you|we|i|a session|the coordinator|sessions?)\s+(?:\w+\s+){0,2}$', I)
 
 
+THREAD_STATUS = re.compile(r"^'s\b|^\s*(?:,\s*\"[^\"\n]{1,80}\",?)?\s*(?:is|was|has|had|already|now)\b", I)  # "a new thread, "X", is now fixing it"
+THREAD_REF = re.compile(r'\b(?:which|by|from|of|in|on)\s+(?:a\s+|an\s+|the\s+)?$', I)                      # "edited by another thread"
+
+
 def asks_thread(text):
-    """An ask for a thread, not a conditional mention of starting one ("when you start a thread, what is ...")."""
-    return any(not MENTION.search(text[max(0, m.start() - 40):m.start()]) for m in ASK_THREAD.finditer(text))
+    """An ask for a thread, not a mention of one: not conditional ("when you start a thread, what is ..."), not a report on a
+    thread that already exists ("a new thread, X, is now fixing that"), not a reference ("which thread", "by another thread").
+    Replayed on real hand-offs 2026-12-17 (Kilian: "avoid false positives as much as false negatives")."""
+    for m in ASK_THREAD.finditer(text):
+        before, after = text[max(0, m.start() - 40):m.start()], text[m.end():m.end() + 90]
+        if MENTION.search(before) or THREAD_STATUS.match(after): continue
+        if m.group(0).lower().startswith('another') and THREAD_REF.search(before): continue
+        return True
+    return False
+
+
+def hands_over(text):
+    """HANDOVER wording, with the same exclusions for a thread that is only mentioned (asks_thread)."""
+    for m in HANDOVER.finditer(text):
+        if re.search(r'thread$', m.group(0), I):
+            before, after = text[max(0, m.start() - 40):m.start()], text[m.end():m.end() + 90]
+            if MENTION.search(before) or THREAD_STATUS.match(after) or THREAD_REF.search(before): continue
+        return True
+    return False
 
 
 def is_handoff(tool, text):
     if STARTS.match(tool): return True
     if SCHEDULES.match(tool):
-        if tool == 'mcp__claude-code-remote__fire_trigger': return bool(asks_thread(text) or HANDOVER.search(text))
+        if tool == 'mcp__claude-code-remote__fire_trigger': return bool(asks_thread(text) or hands_over(text))
         return bool(text.strip()) and not check_in(text)
     if tool == 'mcp__hearthbot__message_coordinator': return bool(asks_thread(text))
     if tool in ('mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message'):
-        return bool(asks_thread(text) or HANDOVER.search(text))
+        return bool(asks_thread(text) or hands_over(text))
     return False
 
 
@@ -255,7 +300,7 @@ def named_rounds(text, val=VAL, today=None):
 HOW = ('Add a line "Live impact: <the live research target, book, trades, page, Sheet, nightly or live job, round in progress, or the '
        'checks every session runs> because <how this work can change it>". If it can change nothing live, do not hand it on: it is '
        'not work. If this is Kilian\'s own ask, send it with his message attached (context_message_ids on message_coordinator, '
-       'message_thread or a thread start) and quote four or more of his words from it in quotation marks; read the message '
+       'message_thread or a thread start) and quote, in quotation marks, the sentence or clause of it that asks for this; read the message '
        'first with mcp__hearthbot__read_messages_by_id so the check has the server\'s copy. A scheduled task he asked for '
        'carries a quote you already sent that way. Scoring or reporting on old rounds names it in the line ("Live impact: '
        'forecast scoring because ..."). No override.')

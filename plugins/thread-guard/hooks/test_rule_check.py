@@ -97,4 +97,16 @@ h.remember('mcp__memory__memory_str_replace', {'path': MI, 'old_str': '- fact\n'
 assert '- fact two' in h.cached(MI)
 h.remember('mcp__memory__memory_write', {'path': MI, 'content': 'bad'}, 'Rejected: stale version')
 assert h.cached(MI) != 'bad'
+# Bash: refused only when it writes the rules file or memory itself, not when it only mentions it (Kilian 2026-12-17)
+import rule_check as RC
+refuse = ["sed -i 's/a/b/' /mnt/project-files/valuation/RULES.md", "echo x >> valuation/RULES.md", "cat x | tee valuation/RULES.md",
+          "cp /tmp/r.md valuation/RULES.md", "python3 -c \"open('/mnt/project-files/valuation/RULES.md','w').write('x')\"",
+          "python3 - <<'EOF'\np='/mnt/project-files/valuation/RULES.md'\nopen(p,'wb').write(b)\nEOF",
+          "python3 -c \"from pathlib import Path; Path('valuation/RULES.md').write_text('x')\"", "sed -i s/a/b/ /x/memory/note.md"]
+allow = ["cat valuation/RULES.md", "grep -n '^62' valuation/RULES.md",
+         "python3 - <<'EOF'\np='test_check_change_gate.py'; s=open(p).read()\ns=s.replace('a','-- valuation/RULES.md')\nopen(p,'w').write(s)\nEOF",
+         "sed -i 's/x/y/' hooks/test_x.py  # see RULES.md", "sh valuation/vgit.sh commit -m \"msg\" -- valuation/RULES.md",
+         "echo 'RULES.md mentioned' > /tmp/note.txt"]
+assert all(RC.writes_rules(c) for c in refuse), [c for c in refuse if not RC.writes_rules(c)]
+assert not any(RC.writes_rules(c) for c in allow), [c for c in allow if RC.writes_rules(c)]
 print('rule_check tests passed')

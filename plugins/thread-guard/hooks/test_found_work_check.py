@@ -92,26 +92,34 @@ for m in ('Fix the INTC capex seam.', 'Look into the COHR copper text the audit 
 import importlib
 os.environ['THREAD_GUARD_LOG_DIR'] = T = tempfile.mkdtemp(); importlib.reload(c)
 kilian_log.LOG = os.path.join(T, 'kilian_messages.jsonl')
-kilian_log.record('{"messages":[{"id":"cmsg_K1","author":"user","body":"The Criteo offer update can happen after sunday at 6p"},'
+kilian_log.record('{"messages":[{"id":"cmsg_FIX","author":"user","body":"<!-- reply 1 -->\\n> It could wrongly block a scheduled task.\\n\\nfix\\n"},'
+                  '{"id":"cmsg_K1","author":"user","body":"The Criteo offer update can happen after sunday at 6p"},'
                   '{"id":"cmsg_OK","author":"user","body":"ok"},{"id":"cmsg_D1","author":"user","body":"Look again at Credo\u2019s Dec 1 round copper text"}]}', kilian_log.LOG)
 MC = 'mcp__hearthbot__message_coordinator'; MT = 'mcp__hearthbot__message_thread'
-ask = 'Please start a new thread for the APP Criteo offer update. Kilian: "the Criteo offer update can happen after sunday".'
+ask = 'Please start a new thread for the APP Criteo offer update. Kilian: "the Criteo offer update can happen after sunday at 6p".'
 assert c.check(MC, dict(text=ask, context_message_ids=['cmsg_K1']), V) is None            # attached + quoted from it
 assert c.check(MC, dict(text=ask, context_message_ids=['cmsg_OK']), V)                    # an unrelated real message of his
 assert c.check(MC, dict(text=ask), V)                                                     # quoted but not attached
 assert c.check(MC, dict(text=ask, context_message_ids=['cmsg_NOTREAD']), V)               # attached but its text not read yet
 assert c.check(MC, dict(text='Please start a new thread for the APP update.', context_message_ids=['cmsg_K1']), V)  # no quote
-assert c.check(ST, {'text': 'Look again at Credo\'s Dec 1 round. "Look again at Credo\'s Dec 1 round copper"',
+assert c.check(ST, {'text': 'Look again at Credo\'s Dec 1 round. "Look again at Credo\'s Dec 1 round copper text"',
                     'context_message_ids': ['cmsg_D1']}, V) is None                        # his ask on an old round passes
+# whole sentences or clauses of his own words, no word count: a fragment, an acknowledgement or the line he quoted back fails
+part = 'Please start a new thread for the APP update. Kilian: "offer update can happen".'
+assert c.check(MC, dict(text=part, context_message_ids=['cmsg_K1']), V)
+assert c.check(MC, dict(text='Please start a new thread for the APP update. Kilian: "ok".', context_message_ids=['cmsg_OK']), V)
+fixq = 'Please start a new thread to fix the scheduled-task false block. Kilian: "fix".'
+assert c.check(MC, dict(text=fixq, context_message_ids=['cmsg_FIX']), V) is None
+assert c.check(MC, dict(text='Please start a new thread. Kilian: "It could wrongly block a scheduled task."', context_message_ids=['cmsg_FIX']), V)
 # the field must be the one that tool's server checks: no ask through file attachments or fields a tool ignores
 assert c.check(MT, dict(text=ask, attachments=[{'file_uuid': 'x'}]), V)
-assert c.check(CT, dict(prompt='Take this on: rewrite the docs. "the Criteo offer update can happen after sunday"',
+assert c.check(CT, dict(prompt='Take this on: rewrite the docs. "the Criteo offer update can happen after sunday at 6p"',
                         context_message_ids=['cmsg_K1']), V)
 # no file record, named id, wake line, bare quote or marker counts on its own
 assert c.check(CT, {'name': 'x', 'prompt': 'Start the APP Criteo offer update (cmsg_K1).'}, V)
-assert c.check(CT, {'name': 'x', 'prompt': 'Start the APP update. "the Criteo offer update can happen after sunday"', 'initiation': 'human_request'}, V)
+assert c.check(CT, {'name': 'x', 'prompt': 'Start the APP update. "the Criteo offer update can happen after sunday at 6p"', 'initiation': 'human_request'}, V)
 # a scheduled task counts as his ask only with a quote this session already sent, server-checked, to the coordinator or a thread
-sched = {'name': 'APP', 'prompt': 'Start the APP Criteo offer update. Kilian: "the Criteo offer update can happen after sunday".',
+sched = {'name': 'APP', 'prompt': 'Start the APP Criteo offer update. Kilian: "the Criteo offer update can happen after sunday at 6p".',
          'run_once_at': '2026-12-20T18:00:00[America/New_York]'}
 c.remember({'hook_event_name': 'PostToolUse', 'tool_name': MC, 'tool_input': dict(text=ask, context_message_ids=['cmsg_OK'])})
 assert c.check(CT, sched, V)                                                              # the unrelated one was not kept
@@ -127,7 +135,12 @@ assert c.check(CT, score, V) is None
 assert c.check(CT, dict(score, prompt=score['prompt'].replace('forecast scoring', 'scoring of the earlier rounds')), V) is None
 assert c.check(CT, {'name': 'x', 'prompt': "Fix Credo's Dec 1 round copper text.\nLive impact: the CRDO target, as it reads it."}, V)
 # the thread-start tool's own message_id field counts the same way
-assert c.check(ST, {'text': 'Start the APP update. "the Criteo offer update can happen after sunday"', 'message_id': 'cmsg_K1'}, V) is None
+assert c.check(ST, {'text': 'Start the APP update. "the Criteo offer update can happen after sunday at 6p"', 'message_id': 'cmsg_K1'}, V) is None
+# replayed real hand-offs (2026-12-17): a thread that only exists or is referred to is not an ask for one
+assert c.check(MT, {'text': 'The general cause is the wording review. A new thread, "Fix the message wording check", is now fixing that review; don\'t edit it yourself.'}, V) is None
+assert c.check(MC, {'text': "Two questions. (1) Which thread edited the INTC round? After my change the nightly will leave such files out as another thread's unsaved work."}, V) is None
+assert c.check(MC, {'text': 'Follow-up for a new thread, outside this fix: the nightly save picks up every round file on disk.'}, V)
+assert c.check(MC, {'text': "Separately, I found something outside my task: the render test fails on the CRDO Dec 1 round. It may need its own thread."}, V)
 # a question that mentions starting a thread is not an ask for one
 assert c.check(MC, {'text': 'Quick fact: when you start a thread and attach his messages, what is the parameter name?'}, V) is None
 assert c.check(MC, {'text': 'Please start a new thread to rewrite the docs check.'}, V)

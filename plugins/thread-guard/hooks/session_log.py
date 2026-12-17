@@ -258,7 +258,7 @@ def unconfirmed_note(text):
     if not new: return ''
     return (' Kilian\'s messages this session has not read from the server yet: ' + ', '.join(new) + '. To hand on work as '
             'his ask, read the message with mcp__hearthbot__read_messages_by_id first, then attach it (context_message_ids) and '
-            'quote four or more of his words from it.')
+            'quote the sentence or clause of it that asks for this.')
 
 
 def cli(argv):

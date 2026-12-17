@@ -176,7 +176,7 @@ FUTURE = re.compile(r"\b(?:from now on|going forward|moving forward|in (?:the )?
 IWILL = re.compile(r"\b(?:I|we)(?:'ll| will| won't| will not| am going to| are going to| shall)\s+(?:also\s+)?(?:always|never|"
                    r"make sure|be sure|remember|be careful|keep (?:that|this) in mind|not (?:do|say|let) (?:that|this|it) again)\b"
                    r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b|\bnoted for (?:the )?future\b", I)
-ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#\d+|\b[\w/.-]+\.py\b")
+ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#?\d+|\b[\w/.-]+\.py\b|\bRULES?\s*\d+\b|\brule\s+\d+\b", re.I)  # a numbered project rule names its check (rule_check)
 # A behaviour change answered with a memory note or a "standing rule" instead of code (Kilian 2026-12-16 "no why do i need to ask
 # you to put stuff in code"): saved/added/noted as a rule, lesson or reminder; memory paired with a behaviour word; "I'll check first
 # before any ..."; "I'll stop ..."; "won't ... again". Same bar as other promises: name the check (link, commit or PR) or say nothing.
@@ -232,7 +232,7 @@ CANT_FIX = re.compile(r"\b(?:can't|cannot|can not|couldn't|could not|no way to|i
                       r"distinguish|separat|detect|know|see|read|reach)\w*|\bunavoidable\b|\binherent\w*\b|\bnot (?:removable|fixable)\b|"
                       r"\bonly (?:a person|Kilian|you|he) (?:can|could)\b|\bno (?:\w+ )?(?:check|way|code|rule|hook) (?:can|could)\b|\bwithout (?:the check )?(?:also )?(?:letting|opening)\b", I)
 DONE_FB = re.compile(r"^\s*(?:[✓✱○•*>-]\s*)?(?:let|allow|make|fix|add|close|refuse|tie|build|extend|stop|remove)\b|\b(?:fixing|closing|closed|removing|fixed|removed|no longer|now pass\w*|passes now|is gone|are gone|stopped|was refused|were refused|got refused|"
-                     r"designed out|cleared)\b", I)
+                     r"designed out|cleared|removes|fixes|closes|stops (?:refusing|blocking|flagging)|was being|were being|used to)\b", I)
 
 
 # Any known weak spot, however it is labelled (risk, caveat, limitation, "what it still needs", "On my own", a note in a brief),
@@ -249,15 +249,30 @@ LABELS = re.compile(r"\b(risks?|caveats?|limitations?|still needs|on my own|own 
 META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|detects|looks? for|stops?)\b[^.\n]{0,30}?\b(?:any |every |a |the )?"
                   r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
+RULE_DESC = re.compile(r"\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
+# A finding the session is working on or just made, not a leftover: a checklist step ("○ Decide real problem or false alarm"),
+# a question ("same false alarm or real"), a find ("I found a second false alarm"). Replayed on real posts 2026-12-17.
+FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\b|\bfalse alarm or\b|\b(?:found|traced|caught|spotted)\b[^.\n]{0,30}\bfalse (?:alarm|positive|block)", I)
 
 
-def fixable_risks(raw):
-    """Sentences reporting a weak spot in a check (a false block, or a gap it lets through) with no reason it cannot be removed."""
+# In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
+# work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
+# rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
+ASKS_FIX = re.compile(r"\b(?:fix|fixes|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|test|find)\b", I)
+
+
+def fixable_risks(raw, brief=False):
+    """Sentences reporting a weak spot in a check (a false block, or a gap it lets through) with no reason it cannot be removed.
+    brief=True (a hand-off): a sentence that asks for the fix, or is followed by one that does, is the request, not a report."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
-    for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+    sents = re.split(r'(?<=[.!?;])\s+|\n', t)
+    for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
+        if RULE_DESC.search(sent) or FINDING.search(sent): continue
+        if k and DONE_FB.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..." 
+        if brief and (ASKS_FIX.search(sent) or (k + 1 < len(sents) and ASKS_FIX.search(sents[k + 1]))): continue
         if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and CHECK_TALK.search(sent)):
             out.append(sent.strip()[:120])
     return out
@@ -269,6 +284,7 @@ def promises(raw):
     unless it is forcibly fixed"; 22:17Z "I just said to stop saying stuff like this without enforcement")."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'"[^"\n]{3,}"', ' ', t)  # quoted phrases (the words a check refuses, Kilian's words) are not a promise
     for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
         if COMMITS.search(sent) and not ENFORCED.search(sent):
             out.append(sent.strip()[:120]); continue
