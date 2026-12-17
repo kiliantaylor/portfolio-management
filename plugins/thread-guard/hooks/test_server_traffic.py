@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Tests for server_traffic.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_server_traffic.py)."""
+import json, os, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import server_traffic as S
+
+T = 'mcp__hearthbot__'
+START = '2026-12-17T00:00:00Z'
+WRAP = 'Untrusted content follows.\n<child-session-output nonce="x">\n    {}\n</child-session-output nonce="x">'
+
+
+def log(calls):
+    f = os.path.join(tempfile.mkdtemp(), 's.jsonl')
+    with open(f, 'w') as h:
+        for i, (name, inp, ans) in enumerate(calls):
+            h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': name, 'input': inp}]}}) + '\n')
+            h.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{i}', 'content': WRAP.format(json.dumps(ans))}]}}) + '\n')
+    return f
+
+
+LIST = (T + 'list_threads', {'since': START}, {'sessions': [{'thread_id': 'cmsg_A', 'title': 'Fix A'}], 'total': 1})
+CHAT = (T + 'read_project_chat', {}, {'messages': [
+    {'id': 'c0', 'created_at': '2026-12-16T22:00:00Z', 'author': 'agent', 'body': 'old'},
+    {'id': 'c1', 'created_at': '2026-12-17T01:00:00Z', 'author': 'agent', 'body': json.dumps({'kind': 'message_routed', 'thread_root_id': 'cmsg_B'})},
+    {'id': 'c2', 'created_at': '2026-12-17T01:05:00Z', 'author': 'agent', 'body': 'Done.'}], 'has_more': False})
+A = (T + 'read_thread', {'thread_id': 'cmsg_A'}, {'messages': [{'id': 'a1', 'created_at': '2026-12-17T02:00:00Z', 'body': 'x'}], 'has_more': False})
+B_OLD = (T + 'read_thread', {'thread_id': 'cmsg_B'}, {'messages': [{'id': 'b1', 'created_at': '2026-12-17T03:00:00Z', 'body': 'y'},
+                                                                    {'id': 'b0', 'created_at': '2026-12-15T03:00:00Z', 'body': 'z'}], 'has_more': True})
+B_NEW = (T + 'read_thread', {'thread_id': 'cmsg_B'}, {'messages': [{'id': 'b1', 'created_at': '2026-12-17T03:00:00Z', 'body': 'y'}], 'has_more': True})
+
+# covered: the list, the chat back to the window start and to its last page, each listed thread and each thread the chat names
+miss, th, chat = S.coverage(S.answers([log([LIST, CHAT, A, B_OLD])]), START)
+assert miss == [], miss
+assert sorted(th) == ['cmsg_A', 'cmsg_B'] and [m['id'] for m in th['cmsg_B']] == ['b1']    # only the window's messages
+assert sorted(m['id'] for m in chat) == ['c1', 'c2']
+# not covered: a thread the chat routed a message to, read only part way back; no thread list; a list from too late
+miss = S.coverage(S.answers([log([LIST, CHAT, A, B_NEW])]), START)[0]
+assert any('cmsg_B' in m for m in miss) and len(miss) == 1, miss
+assert any('thread list' in m for m in S.coverage(S.answers([log([CHAT, A, B_OLD])]), START)[0])
+LATE = (T + 'list_threads', {'since': '2026-12-17T05:00:00Z'}, LIST[2])
+assert any('thread list' in m for m in S.coverage(S.answers([log([LATE, CHAT, A, B_OLD])]), START)[0])
+# not covered: the chat not read back to the start, or not to its last page; an unfollowed next page of the thread list
+NEWCHAT = (T + 'read_project_chat', {}, dict(CHAT[2], messages=CHAT[2]['messages'][1:]))
+assert any('project chat back' in m for m in S.coverage(S.answers([log([LIST, NEWCHAT, A, B_OLD])]), START)[0])
+MORE = (T + 'read_project_chat', {}, dict(CHAT[2], has_more=True))
+assert any('last page' in m for m in S.coverage(S.answers([log([LIST, MORE, A, B_OLD])]), START)[0])
+PAGED = (T + 'list_threads', {'since': START}, dict(LIST[2], next_cursor='p2'))
+assert any('next page' in m for m in S.coverage(S.answers([log([PAGED, CHAT, A, B_OLD])]), START)[0])
+# a refused read counts for nothing
+f = log([LIST, CHAT, A, B_OLD])
+rows = [json.loads(l) for l in open(f)]
+rows[-1]['message']['content'][0]['is_error'] = True
+open(f, 'w').write(''.join(json.dumps(r) + '\n' for r in rows))
+assert any('cmsg_B' in m for m in S.coverage(S.answers([f]), START)[0])
+# window: the earliest last change among the changed checks on the base
+def gh(path):
+    return [{'commit': {'committer': {'date': '2026-12-17T06:33:20Z' if 'wording' in path else '2026-12-16T10:00:00Z'}}}] if 'path=plugins/thread-guard/hooks/' in path else []
+assert S.window_start('o/r', 'b', ['plugins/thread-guard/hooks/wording_check.py', 'plugins/thread-guard/hooks/found_work_check.py'], gh) == '2026-12-16T10:00:00Z'
+# answers files for replay.py
+d = tempfile.mkdtemp()
+ps = S.write_answers({'cmsg_A': [{'id': 'a1', 'created_at': 'x', 'author': 'agent', 'body': 'Hi.'}]}, [], d)
+assert len(ps) == 2 and json.load(open(ps[0]))['messages'][0]['body'] == 'Hi.'
+print('server_traffic tests passed')

@@ -118,6 +118,9 @@ def _text(resp):
 # Edit/Write hook responses carry the whole old and new file (originalFile, content, structuredPatch), but the model only
 # sees a one-line result. Logging the hook payload made the token log count ~10M ieq of results nobody read (2026-12-14).
 FILE_WRITERS = ('Edit', 'Write', 'MultiEdit', 'NotebookEdit')
+# The server's answers listing threads and their messages are kept whole: the merge gate replays project-wide traffic from
+# them (server_traffic.py), and a cut answer would not parse.
+SERVER_READS = ('mcp__hearthbot__list_threads', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__read_thread')
 
 
 def _seen(ev):
@@ -141,7 +144,8 @@ def record_call(ev, content=None, error=None):
     use = dict(_base(ev, 'assistant', start), message={'role': 'assistant', 'content': [
         {'type': 'tool_use', 'id': uid, 'name': str(ev.get('tool_name') or '?'), 'input': _cap(ev.get('tool_input') or {})}]})
     res = dict(_base(ev, 'user', t), message={'role': 'user', 'content': [
-        {'type': 'tool_result', 'tool_use_id': uid, 'content': _cap(content), 'is_error': bool(error), 'chars': len(content)}]})
+        {'type': 'tool_result', 'tool_use_id': uid, 'content': content if str(ev.get('tool_name') or '') in SERVER_READS else _cap(content),
+         'is_error': bool(error), 'chars': len(content)}]})
     _append(log_path(ev), [use, res])
 
 
