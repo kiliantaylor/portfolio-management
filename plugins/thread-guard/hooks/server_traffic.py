@@ -6,8 +6,9 @@ record"; Kilian 2026-12-17 "avoid false positives as much as false negatives").
 A hook cannot call the project's tools, so the merging session reads the traffic itself and the gate reads those answers
 from the session's record (session_log keeps them whole), main thread and subagents alike:
   - list_threads with since <= the window start: the threads active in the window (every next_cursor page followed);
-  - the project chat (read_project_chat): its pages must reach back to the window start and on to a page with
-    has_more false; every thread the chat names in the window (a thread started or a message routed to it) is added;
+  - the project chat (read_project_chat): read from the window start (a cursor at its time, start_cursor()) on, each
+    next cursor followed to a page with has_more false; or, where the project offers it, newest first (order
+    newest_first) from now until a page reaches the window start; every thread the chat names in the window (a thread started or a message routed to it) is added;
   - read_thread for each of those threads, newest first, paged until a message at or before the window start or a page
     with has_more false.
 The window starts when the base version of the changed checks went live: for each changed check its latest base commit,
@@ -75,6 +76,54 @@ def answers(paths, since=''):
 def _thread_list(o): return o.get('sessions') or o.get('threads') or []
 
 
+def cursor_time(c):
+    """The time a chat cursor points at (its leading number is microseconds since 1970), or None."""
+    m = re.match(r'(\d{13,17})\.', str(c or ''))
+    return _dt.datetime.fromtimestamp(int(m.group(1)) / 1e6, _dt.timezone.utc) if m else None
+
+
+def start_cursor(start):
+    """A chat cursor that starts reading at the window start, so the chat before it is never read (the server takes any
+    microsecond time with a version-4 id)."""
+    return f'{int(_at(start, EARLY).timestamp() * 1e6)}.00000000-0000-4000-8000-000000000000'
+
+
+def forward_chain(pages, start):
+    """The chat read oldest first from at or before the window start (a cursor at or before it, or a page holding a message
+    at or before it), each page's next cursor read in turn, to a page with has_more false."""
+    fwd = [(i, o) for i, o in pages if str(i.get('order') or '') != 'newest_first' and isinstance(o, dict)]
+    by_cursor = {str(i['cursor']): o for i, o in fwd if i.get('cursor')}
+    cut = _at(start, EARLY)
+    for i, o in fwd:
+        c = cursor_time(i.get('cursor'))
+        if not ((c is not None and c <= cut) or any(_at(m.get('created_at'), LATE) <= cut for m in o.get('messages') or [] if isinstance(m, dict))):
+            continue
+        seen = set()
+        while o is not None and id(o) not in seen:
+            seen.add(id(o))
+            if o.get('has_more') is False: return True
+            o = by_cursor.get(str(o.get('next_cursor') or o.get('cursor') or ''))
+    return False
+
+
+def newest_chain(pages, start):
+    """The chat read newest first from now (no cursor), each page's next cursor read in turn, until a page holds a message
+    at or before the window start or says has_more false: the window is covered without reading older chat (coordinator
+    12-17: reading the whole chat back to September for every check change cost several hundred thousand tokens)."""
+    newest = [(i, o) for i, o in pages if str(i.get('order') or '') == 'newest_first' and isinstance(o, dict)]
+    by_cursor = {str(i['cursor']): o for i, o in newest if i.get('cursor')}
+    cut = _at(start, EARLY)
+    for i, o in newest:
+        if i.get('cursor'): continue
+        seen = set()
+        while o is not None and id(o) not in seen:
+            seen.add(id(o))
+            ms = [m for m in o.get('messages') or [] if isinstance(m, dict)]
+            if o.get('has_more') is False or any(_at(m.get('created_at'), LATE) <= cut for m in ms): return True
+            o = by_cursor.get(str(o.get('next_cursor') or o.get('cursor') or ''))
+    return False
+
+
 def coverage(ans, start):
     """(missing, threads, chat): what is still unread for the window starting at start (ISO time), the messages per thread,
     and the chat messages. missing is empty when every thread and the chat are covered."""
@@ -89,10 +138,10 @@ def coverage(ans, start):
     for t, i, o in ans:
         if t == READS[1]: chat_pages.append(o)
     chat = {m['id']: m for o in chat_pages for m in o.get('messages') or [] if isinstance(m, dict) and m.get('id')}
-    if not chat_pages or not any(_at(m.get('created_at'), LATE) <= _at(start, EARLY) for m in chat.values()):
-        missing.append(f'the project chat back to {start}')
-    elif not any(o.get('has_more') is False for o in chat_pages):
-        missing.append('the project chat up to its last page (has_more false)')
+    pages = [(i, o) for t, i, o in ans if t == READS[1]]
+    if not (newest_chain(pages, start) or forward_chain(pages, start)):
+        missing.append(f'the project chat from {start} to its last page (read_project_chat with cursor "{start_cursor(start)}", '
+                       'then each next cursor it returns until has_more is false)')
     for m in chat.values():
         if _at(m.get('created_at'), EARLY) < _at(start, EARLY): continue
         try: j = json.loads(m.get('body') or '')
