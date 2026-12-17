@@ -78,6 +78,16 @@ if not os.environ.get('THREAD_GUARD_GATE'):
     os.makedirs(os.path.join(shared, 'refusals', '2026-12-17'))
     with open(os.path.join(shared, 'refusals', '2026-12-17', 'other.jsonl'), 'w') as f:
         post(f, 0, 'Another banana, refused at the time in another session.', refused=True)
+    # attempts made before the exact window start are not replayed, even when they sit in a day folder the window reaches
+    # (coordinator 12-17: no rounding the window to the day)
+    def dated(path, i, t, ts):
+        with open(path, 'a') as f:
+            post(f, i, t, refused=True)
+        rows = [json.loads(l) for l in open(path)]
+        for r in rows[-2:]: r['timestamp'] = ts
+        open(path, 'w').write(''.join(json.dumps(r) + '\n' for r in rows))
+    dated(os.path.join(shared, 'refusals', '2026-12-17', 'early.jsonl'), 5, 'A banana just before the window.', '2026-12-16T23:59:59.900Z')
+    dated(log, 9, 'A banana in this session before the window.', '2026-12-16T22:00:00.000Z')
     START = '2026-12-17T00:00:00Z'
     T = 'mcp__hearthbot__'
     SERVER = [(T + 'list_threads', {'since': START}, {'sessions': [{'thread_id': 'cmsg_A', 'title': 'Fix A'}], 'total': 1}),

@@ -67,11 +67,11 @@ def run_tests(hooks, tmp):
     return bad
 
 
-def _replay(hooks, replay_py, logs, tmp, tag):
+def _replay(hooks, replay_py, logs, tmp, tag, since):
     out = os.path.join(tmp, f'replay-{tag}.json')
     script = os.path.join(hooks, '_gate_replay.py')
     with open(replay_py, encoding='utf-8') as f, open(script, 'w', encoding='utf-8') as g: g.write(f.read())
-    r = subprocess.run([sys.executable, script, *logs, '--json', out], cwd=hooks, capture_output=True, text=True, timeout=240, env=_env(tmp))
+    r = subprocess.run([sys.executable, script, *logs, '--json', out, '--since', since], cwd=hooks, capture_output=True, text=True, timeout=240, env=_env(tmp))
     if r.returncode: raise RuntimeError(f'replay at {tag} failed: {(r.stderr or r.stdout).strip()[-200:]}')
     return json.load(open(out))
 
@@ -80,9 +80,13 @@ class _Stop(Exception): pass
 
 
 def refused_attempts(start, shared_dir=None):
-    """Every session's refused attempts since the window start day (session_log keeps them in the shared folder)."""
+    """Every session's refused-attempt files that can hold attempts made since the window start (session_log keeps them in
+    the shared folder, one folder per UTC day). The day folder only picks the files; the replay keeps only attempts made at
+    or after the exact start time."""
     d = os.path.join(shared_dir or os.environ.get('THREAD_GUARD_SHARED', '/mnt/project-files/thread-guard'), 'refusals')
-    return sorted(p for p in glob.glob(os.path.join(d, '*', '*.jsonl')) if os.path.basename(os.path.dirname(p)) >= start[:10])
+    import replay
+    day = replay.when(start).strftime('%Y-%m-%d')
+    return sorted(p for p in glob.glob(os.path.join(d, '*', '*.jsonl')) if os.path.basename(os.path.dirname(p)) >= day)
 
 
 def _local_logs():
@@ -129,7 +133,7 @@ def _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pe
                         'server in this session after the head commit: ' + '; '.join(unread[:12]) + (f' (and {len(unread) - 12} more)' if len(unread) > 12 else ''))
             raise _Stop()
         shared = refused_attempts(start, shared_dir)
-        rows = _replay(head, os.path.join(head, 'replay.py'), local + shared + ST.write_answers(threads, chat, os.path.join(tmp, 'server')), tmp, 'head')
+        rows = _replay(head, os.path.join(head, 'replay.py'), local + shared + ST.write_answers(threads, chat, os.path.join(tmp, 'server')), tmp, 'head', start)
         errors = sorted({k for r in rows for k in r['why'] if k.endswith('-error')})
         if errors: miss.append('the replay hit check errors: ' + ', '.join(errors))
         found = RV.refusals(rows, head)

@@ -67,9 +67,16 @@ miss, th, _ = S.coverage(S.answers([log([EARLY, CHAT, A, B_OLD])]), START)
 assert miss == [] and 'cmsg_Q' not in th, (miss, sorted(th))
 # reads made before the given time count for nothing (the traffic must be read as it stands at the merge)
 f = log([LIST, CHAT, A, B_OLD])
-assert S.answers([f], '9999') == [] and len(S.answers([f], '')) == 4
+assert len(S.answers([f], '')) == 4
 rows = [json.loads(l) for l in open(f)]
 for r in rows: r['timestamp'] = '2026-12-17T08:00:00.000Z'
 open(f, 'w').write(''.join(json.dumps(r) + '\n' for r in rows))
 assert len(S.answers([f], '2026-12-17T07:59:00Z')) == 4 and S.answers([f], '2026-12-17T08:01:00Z') == []
+# window edges are compared as times, not text: a read at 08:00:00.000 is not before 08:00:00 (text order puts "." before "Z")
+assert len(S.answers([f], '2026-12-17T08:00:00Z')) == 4
+# a message a fraction of a second after the start is in the window; one a fraction before is not
+EDGE = (T + 'read_thread', {'thread_id': 'cmsg_A'}, {'messages': [{'id': 'e1', 'created_at': '2026-12-17T00:00:00.500Z', 'body': 'in'},
+                                                                  {'id': 'e0', 'created_at': '2026-12-16T23:59:59.500Z', 'body': 'out'}], 'has_more': False})
+th = S.coverage(S.answers([log([LIST, CHAT, EDGE, B_OLD])]), START)[1]
+assert [m['id'] for m in th['cmsg_A']] == ['e1'], th
 print('server_traffic tests passed')
