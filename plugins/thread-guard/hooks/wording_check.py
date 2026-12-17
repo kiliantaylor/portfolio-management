@@ -274,6 +274,9 @@ FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework
 # "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
 # ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
 ASK_LEAD = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b", I)
+# an order that covers every gap the brief lists ("Please fix each cause", "fix them all", "fix all of these")
+ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|"
+                     r"both|the above)\b", I)
 ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
@@ -286,6 +289,9 @@ def fixable_risks(raw, brief=False):
     t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
     t = re.sub(r'"[^"\n]{3,}"', '"..."', t)  # a quote (Kilian's words, a check's refusal) reports no weak spot of ours
     sents = re.split(r'(?<=[.!?;])\s+|\n', t)
+    # a brief that orders the fix (anywhere in it: "Please fix each cause") names its gaps as the work it hands over
+    # (12-17 replay: the coordinator's list of wrongful refusals ending in a fix order was refused)
+    if brief and any(ASK_ALL.search(x) for x in sents): return out
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent): continue
@@ -533,7 +539,7 @@ UNOPEN = re.compile(
     r"(?:HTTP\s+)?(?:4\d\d|5\d\d|error|timeout|captcha|cloudflare)\b|\btim(?:ed|es) out\b|\b(?:404|403|410)s?\b"
     r"|\b(?:blocks?|blocked|refus(?:es|ed)|rejects?|rejected|denie[sd]|den(?:y|ying))\s+(?:the\s+|our\s+|my\s+|a\s+|an\s+|its\s+|every\s+)?"
     r"(?:\w+\s+)?(?:fetch(?:es)?|requests?|access|downloads?|crawl|loads?|scrap\w*|bots?|scripts?)\b", I)
-UN_PAGE = re.compile(r"\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
+UN_PAGE = re.compile(r"(?<!-)\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
                      r"documents?|papers?|substack|medium|feeds?|transcripts?|releases?|pieces?|web|address(?:es)?|copy|copies|"
                      r"columns?|interviews?|decks?)\b|https?://|\b[\w-]+\.(?:com|org|net|io|co)\b", I)
 UN_OK = re.compile(r"\b(?:none of (?:the|them|these)|no (?:page|source|link)s? (?:was|were|is|are)|nothing (?:was|is)|every (?:page|source|link)s? "
@@ -557,6 +563,13 @@ def _tool_calls(path):
     return F, Q
 
 
+def _clause(t, i, j):
+    """The clause around t[i:j]: from the last clause break before it to the next one after it."""
+    a = max(t.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but '))
+    ends = [k for k in (t.find(c, j) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but ')) if k >= 0]
+    return t[a + 1:min(ends) if ends else len(t)]
+
+
 def unopenable_claims(raw, path=None):
     """Sentences that say a page did not open with no complete proof from valuation/source_ladder.py (RULES 40)."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
@@ -566,7 +579,10 @@ def unopenable_claims(raw, path=None):
         prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
         if not UNOPEN.search(prose) or UN_OK.search(prose): continue
         urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
-        if not (UN_PAGE.search(prose) or urls): continue
+        # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
+        # because the checks throw out a wrong-source alternative" is about checks, not a page)
+        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) for m in UNOPEN.finditer(prose))
+        if not (near or urls): continue
         hits.append((sent, urls))
     if not hits: return []
     try:
@@ -777,6 +793,10 @@ AI_STOP = {'AI', 'ET', 'EPS', 'PR', 'PRS', 'OK', 'UTC', 'GMT', 'GAAP', 'FCF', 'E
            'CPU', 'CPUS', 'TPU', 'OEM', 'OEMS', 'ID', 'NO', 'NOT', 'AND', 'OR', 'THE', 'IT', 'IS', 'TO', 'IN', 'ON', 'AT', 'OF', 'BY',
            'WE', 'I', 'A', 'AN', 'IF', 'SO', 'BE', 'DO', 'MY', 'OUR', 'ANY', 'NEW', 'BUY', 'SELL', 'ADD', 'TRIM', 'HOLD', 'REFUSED',
            'FAIL', 'PASS', 'TBD', 'NA', 'FAQ', 'API', 'URL', 'PDF', 'CSV', 'JSON', 'MD', 'RT', 'PT', 'TP', 'SL', 'Q', 'K', 'M', 'B'}
+# units and size or time abbreviations (12-17 replay: "6.5 KB" read as a ticker); a capitalised token right after a number is
+# also a unit wherever it appears
+UNITS = {'KB', 'MB', 'GB', 'PB', 'EB', 'KIB', 'MIB', 'GIB', 'TIB', 'KBPS', 'MBPS', 'GBPS', 'MS', 'KHZ', 'MHZ', 'GHZ', 'KW', 'KWH',
+         'MWH', 'GWH', 'TWH', 'AM', 'PM', 'EST', 'EDT', 'KM', 'KG', 'LB', 'LBS', 'BPS'}
 AI_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{1,5})(?![\w/-])')
 AI_SUGGEST = re.compile(
     r"\b(?:ideas?|pitch(?:es|ed|ing)?|picks?|candidates?|consider(?:s|ed|ing)?|suggest(?:s|ed|ing|ion)?|recommend(?:s|ed|ing)?|"
@@ -875,7 +895,8 @@ def ai_suggestions(raw):
         if AI_THEME.search(sent) and AI_PITCH.search(sent): out.append(sent.strip()[:120]); continue
         if not AI_SUGGEST.search(sent): continue
         if AI_PEER.search(sent) and not AI_STRONG.search(AI_PEER.sub(' ', sent)): continue
-        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP]
+        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP and m.group(1) not in UNITS
+                and not re.search(r'\d[\d.,]*\s*$', sent[:m.start()])]   # "6.5 KB", "3:02 AM": a unit after a number, not a ticker
         if toks: todo.append((sent, toks))
     if todo:
         cov = ai_covered()

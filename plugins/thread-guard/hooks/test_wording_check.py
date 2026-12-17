@@ -411,6 +411,19 @@ def main():
               'In the audit, the name has never had a forecast.'):
         assert W.absence_hits(t), t
     n += 8
+    # 12-17 replay: a size or time unit after a number is not a ticker; "KB" named on its own is a unit too
+    for t in ('The project memory index is down from about 6.5 KB to 1.7 KB, with the full rules list moved word for word into its own note.',
+              'Taking the "KB" case next, then the rest of our own fixes.'):
+        assert not any(x.startswith('ai-name') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
+    # the page a "wouldn't open" claim is about sits in the same clause; a hyphen compound is not a page
+    assert W.unopenable_claims("Repeats are still blocked, because the code's own checks throw out an implausible or wrong-source alternative.") == []
+    for t in ('The Reuters article is paywalled.', "I couldn't open the link to the filing.", 'Every route failed, the site is blocked for our fetches.'):
+        assert W.unopenable_claims(t), t
+    # a brief whose order covers every gap it lists ("Please fix each cause") hands them over; an order for one thing does not
+    assert W.fixable_risks('More wrongful refusals of posts. 1) X was refused as a new AI name. 2) Y was refused as a page that would not open. '
+                           'Please fix each cause across the class, with tests.', brief=True) == []
+    assert W.fixable_risks('Build it. Known gap: the hook only checks posts.', brief=True)
+    n += 8
     print(f'OK {n} checks')
 
 
