@@ -306,7 +306,16 @@ def brief_cases():
     assert F('The merge gate still needs a test for cards.')
     assert not F('That was fixed. The hook now checks cards too.')
     assert F('That was fixed. The hook still only checks posts.')
-    return 11
+    # 12-17 replay: a check's refusal in the passive, and Kilian's question reported, are not our weak spots
+    assert not F('The weak-spot check now lets a hand-off through when it asks for the fix, and a plain report of a leftover weak spot is still refused.')
+    assert not F('Kilian asked whether counting only new refusals of messages that went out undercounts false positives.')
+    assert F('The check still only checks posts, a known gap.')
+    # no-park: the next sentence says the work is under way now (however long), or "I'm <doing> it"
+    assert not W.parked("I assumed scheduled tasks only carry recurring work, but they can set found work up for later just like a thread start can. I'm extending the check to scheduled tasks, reminders and later wake-ups now.")
+    assert not W.parked("The other is the check on putting work off, which waves through any delay once you've named any later time. I'm tightening both.")
+    assert W.parked("That is logged for the next update. I'm leaving it there.")
+    assert W.parked("That is logged for the next update.")
+    return 18
 
 
 def main():

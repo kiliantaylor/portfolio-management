@@ -53,6 +53,9 @@ def _prefix(path, n, cache={}):
     import tempfile
     d = cache.setdefault('dir', tempfile.mkdtemp(prefix='replay-'))
     out = os.path.join(d, f'{abs(hash(path))}-{n}.jsonl')
+    sub = path[:-len('.jsonl')] + '/subagents'
+    if os.path.isdir(sub) and not os.path.exists(out[:-len('.jsonl')]):   # checks that read reviewers find them beside the copy
+        os.makedirs(out[:-len('.jsonl')]); os.symlink(sub, out[:-len('.jsonl')] + '/subagents')
     if not os.path.exists(out):
         with open(path, encoding='utf-8') as f, open(out, 'w', encoding='utf-8') as g:
             for i, l in enumerate(f):
@@ -143,7 +146,7 @@ def replay(paths):
         for tool, inp, went, n in its:
             v = verdicts(tool, inp, _prefix(p, n) if n is not None else None)
             rows.append(dict(src=os.path.basename(p), tool=tool, went_out=went, refused=sorted(v), why=v,
-                             text=json.dumps(inp)[:300]))
+                             text=json.dumps(inp)[:300], input=inp))
     return rows
 
 

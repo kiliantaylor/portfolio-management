@@ -20,8 +20,24 @@ READS = ('mcp__hearthbot__read_messages_by_id', 'mcp__hearthbot__read_thread', '
 NAME = 'kilian_messages.jsonl'
 # Commands that name the record, its folder, or a glob that can reach it; and ones that run this hook by hand with made-up input.
 TOUCH = re.compile(r'kilian_(?:messages|asks|[\w.]*[*?\[])')  # the record files only, never a folder around them
-BY_HAND = re.compile(r'\brun\.py\b[^;&|]*?(?<![\w-])kilian_log\b|(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?\b')  # running this hook itself; code that merely names it (an edit, a test) is not refused
+BY_HAND = re.compile(r'(?:^|[;&|(]\s*|\bthen\s+|\bdo\s+)(?:\w+=\S+\s+)*(?:python3?\s+(?:-\w+\s+)*)?[\w./-]*\brun\.py\s+[\w./-]*(?<![\w-])kilian_log\b|(?:^|[;&|(]\s*|\bthen\s+|\bdo\s+)(?:\w+=\S+\s+)*(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?(?:\s|$)', re.M)  # running this hook itself; code that merely names it (an edit, a test) is not refused
 SYNCED = re.compile(r'/\.claude/plugins/.*thread-guard')
+
+
+def command_text(cmd):
+    """The command as the shell runs it: heredoc bodies and quoted strings dropped (a script's text or a test string that names
+    the hook does not run it), except what sh -c / bash -c will run (12-17 replay: reading the hook's source was refused)."""
+    t = re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?:\n|$)", '\n', cmd, flags=re.S)
+    t = re.sub(r'\b(?:ba)?sh\s+-c\s+([\'"])(.*?)\1', lambda m: m.group(2), t, flags=re.S)
+    t = re.sub(r'"(?:[^"\\]|\\.)*"', '""', t, flags=re.S)
+    return re.sub(r"'[^']*'", "''", t)
+
+
+def shell_text(cmd):
+    """What the shell itself runs: heredoc bodies (a script's code or a file's text) and python -c code dropped; Python code is
+    checked separately for writes (12-17 replay: a script editing this hook's source was read as a shell redirect)."""
+    t = re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?:\n|$)", '\n', cmd, flags=re.S)
+    return re.sub(r'\bpython3?\s+(?:-\w+\s+)*-c\s+(?:"(?:[^"\\]|\\.)*"|\'[^\']*\')', 'python3 -c ""', t, flags=re.S)
 
 
 def _text(r):
@@ -87,21 +103,66 @@ def writes_record(cmd):
     path that reaches it), or Python that opens it, or a name bound to its path, for writing. A command that only mentions the
     file while doing something else (editing a test, a commit message) is not refused (Kilian 2026-12-17 "avoid false positives
     as much as false negatives")."""
-    for seg in re.split(r'[;&|\n`]|\$\(', cmd):
+    for seg in re.split(r'[;&|\n`]|\$\(', shell_text(cmd)):
         bare = re.sub(r'\s#[^\'"]*$', '', seg)
         if re.search(r'>>?\s*["\']?\S*' + REC, bare) or re.search(r'\btee\b[^|;&]*' + REC, bare): return True
         if re.search(r'\b(?:sed\b[^|;&]*\s-i|perl\b[^|;&]*\s-[a-z]*i)', bare) and re.search(REC + r'["\']?\s*$', bare.strip()): return True
         if re.search(r'\b(?:cp|mv|install|dd|truncate|touch|ln)\b.*' + REC + r'["\']?\s*$', bare.strip()): return True
-    names = set(re.findall(r'\b(\w+)\s*=\s*(?:Path\()?["\'][^"\'\n]*' + REC, cmd))
+    return any(_py_writes(code) for code in python_code(cmd))
+
+
+def python_code(cmd):
+    """Python the command runs: a heredoc fed to python, a python -c body; the whole command when it is neither (so a
+    shell line is still checked as before)."""
+    out = [m.group(3) for m in re.finditer(r"\bpython3?\b[^\n]*?<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n\s*\2\s*(?:\n|$)", cmd, re.S)]
+    for m in re.finditer(r'\bpython3?\s+(?:-\w+\s+)*-c\s+("(?:[^"\\]|\\.)*"|\'[^\']*\')', cmd, re.S):
+        body = m.group(1)[1:-1]
+        out.append(body.replace('\\"', '"').replace('\\$', '$') if m.group(1)[0] == '"' else body)
+    return out or [cmd]
+
+
+def _regex_writes(code):
+    names = set(re.findall(r'\b(\w+)\s*=\s*(?:Path\()?["\'][^"\'\n]*' + REC, code))
     path = r'(?:["\'][^"\'\n]*' + REC + r'[^"\'\n]*["\']' + (r'|\b(?:' + '|'.join(map(re.escape, names)) + r')\b' if names else '') + ')'
-    if re.search(r'open\(\s*' + path + r'\s*,\s*\\?["\'][wa]', cmd): return True
-    return bool(re.search(r'(?:Path\(\s*' + path + r'\s*\)|' + path + r')\.write_(?:text|bytes)\(', cmd))
+    return bool(re.search(r'open\(\s*' + path + r'\s*,\s*\\?["\'][wa]', code)
+                or re.search(r'(?:Path\(\s*' + path + r'\s*\)|' + path + r')\.write_(?:text|bytes)\(', code))
+
+
+def _py_writes(code):
+    """Python code that opens the record for writing, or writes it through a Path: only real calls count, not the same words
+    inside a string the code holds (12-17 replay: a script adding test strings to this hook was refused). Code that does not
+    parse as Python (a shell line) is checked by pattern as before."""
+    import ast, io, tokenize, warnings
+    warnings.filterwarnings('ignore', category=SyntaxWarning)
+    skip = (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER)
+    try:
+        ast.parse(code)
+        toks = [t for t in tokenize.generate_tokens(io.StringIO(code).readline) if t.type not in skip]
+    except (tokenize.TokenError, SyntaxError, ValueError):
+        return _regex_writes(code)
+
+    def lit(t):
+        try: return ast.literal_eval(t.string) if t.type == tokenize.STRING else None
+        except (ValueError, SyntaxError): return None
+    rec = re.compile(REC)
+    strs = lambda t: isinstance(lit(t), str) and bool(rec.search(lit(t)))
+    bound = {toks[i - 2].string for i in range(2, len(toks)) if toks[i - 1].string == '=' and toks[i - 2].type == tokenize.NAME and strs(toks[i])}
+    is_rec = lambda t: strs(t) or (t.type == tokenize.NAME and t.string in bound)
+    n = len(toks)
+    for i, t in enumerate(toks):
+        nxt = lambda k: toks[i + k].string if i + k < n else ''
+        if t.string == 'open' and nxt(1) == '(' and i + 2 < n and is_rec(toks[i + 2]):
+            if nxt(3) == ',' and i + 4 < n and isinstance(lit(toks[i + 4]), str) and lit(toks[i + 4])[:1] in ('w', 'a', 'x'): return True
+        if t.string == 'Path' and nxt(1) == '(' and i + 2 < n and is_rec(toks[i + 2]) and nxt(3) == ')' and nxt(4) == '.' \
+                and nxt(5) in ('write_text', 'write_bytes', 'open', 'touch'): return True
+        if is_rec(t) and nxt(1) == '.' and nxt(2) in ('write_text', 'write_bytes'): return True
+    return False
 
 
 def guard(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
-        if BY_HAND.search(cmd):
+        if BY_HAND.search(command_text(cmd)):
             return 'KILIAN LOG: this hook runs only on the server\'s answers, never by hand with made-up input. To add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'
         if writes_record(cmd):
             return 'KILIAN LOG: only the server\'s answers write the record of Kilian\'s messages. Read it (cat, grep) if you need to; to add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'

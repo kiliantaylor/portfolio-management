@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for check_change_gate.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_check_change_gate.py)."""
-import json, os, shutil, sys, tempfile
+import json, os, re, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import check_change_gate as G
@@ -35,10 +35,15 @@ assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuat
 assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuation/RULES.md'}) is None
 assert G.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "x" valuation/test_carry_check.py'}) is None
 assert G.check('Bash', {'command': 'python3 valuation/carry_check.py CRDO'}) is None   # running a check is not a commit
+# 12-17 replay: a heredoc script or a file's text that names a commit command is not a commit
+assert G.check('Bash', {'command': "cd x && python3 - <<'EOF'\nt = 'sh valuation/vgit.sh commit -m x -- valuation/carry_check.py'\nEOF\ngit log -1"}) is None
+assert G.check('Bash', {'command': "cat > /tmp/m.py <<'EOF'\nrule = 'valuation/safe_commit.py and hooks/relay_choices_check.py'\nEOF\necho ok"}) is None
+assert G.check('Bash', {'command': 'cd /mnt/project-files && sh valuation/vgit.sh commit -m "fix" -- valuation/carry_check.py'})
 
 # The merge gate runs the PR's tests and the replay for real. Fake commits are copies of this hooks folder with tiny test
 # files (the real suite is run by the gate itself, not by this test) and, at the head, a wording check that refuses "banana".
 if not os.environ.get('THREAD_GUARD_GATE'):
+    import replay_verdicts as RV
     root = tempfile.mkdtemp(prefix='gate-test-')
 
     def make(tag, banana=False, failing=False):
@@ -55,49 +60,75 @@ if not os.environ.get('THREAD_GUARD_GATE'):
             open(w, 'w').write(src)
         return d
 
-    variants = {'base': make('base'), 'head': make('head', banana=True), 'bad': make('bad', failing=True)}
+    variants = {'head': make('head', banana=True), 'plain': make('plain'), 'bad': make('bad', failing=True)}
 
-    def fetcher(head_tag):
-        def fetch(repo, sha, dest):
-            return variants[head_tag if sha == 'h' else 'base']
-        return fetch
+    def fetcher(tag):
+        return lambda repo, sha, dest: variants[tag]
+
+    def post(f, i, t, refused=False):
+        f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': 'mcp__hearthbot__post_message', 'input': {'text': t}}]}}) + '\n')
+        f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{i}', 'content': 'refused' if refused else 'ok', 'is_error': refused}]}}) + '\n')
 
     log = os.path.join(root, 's.jsonl')
     with open(log, 'w') as f:
-        for i, t in enumerate(['A banana status.', 'Plain status.']):
-            f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': 'mcp__hearthbot__post_message', 'input': {'text': t}}]}}) + '\n')
-            f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{i}', 'content': 'ok'}]}}) + '\n')
-
+        post(f, 0, 'A banana status.'); post(f, 1, 'Plain status.')
+    shared = os.path.join(root, 'shared')
+    os.makedirs(os.path.join(shared, 'refusals', '2026-12-17'))
+    with open(os.path.join(shared, 'refusals', '2026-12-17', 'other.jsonl'), 'w') as f:
+        post(f, 0, 'Another banana, refused at the time in another session.', refused=True)
     START = '2026-12-17T00:00:00Z'
     T = 'mcp__hearthbot__'
     SERVER = [(T + 'list_threads', {'since': START}, {'sessions': [{'thread_id': 'cmsg_A', 'title': 'Fix A'}], 'total': 1}),
               (T + 'read_project_chat', {}, {'messages': [{'id': 'c1', 'created_at': '2026-12-16T23:00:00Z', 'author': 'agent', 'body': 'Old post.'},
                                                           {'id': 'c2', 'created_at': '2026-12-17T01:00:00Z', 'author': 'agent', 'body': 'A banana in chat.'}], 'has_more': False}),
               (T + 'read_thread', {'thread_id': 'cmsg_A'}, {'messages': [{'id': 'm1', 'created_at': '2026-12-17T02:00:00Z', 'author': 'agent', 'body': 'Plain reply.'}], 'has_more': False})]
+    LEDGER, PEND = os.path.join(root, 'ledger.jsonl'), os.path.join(root, 'pending')
 
-    def run(files, body, head='head', server=SERVER):
-        return G.merge_problem(R, 7, fake(files, body), fetcher(head), logs=[log], server=(START, server))
+    def run(files, head='head', server=SERVER, logs=None):
+        return G.merge_problem(R, 7, fake(files, ''), fetcher(head), logs=logs or [log], server=(START, server),
+                               shared_dir=shared, ledger_path=LEDGER, pending_dir=PEND)
 
     # refused: the project-wide traffic was not read from the server (the gate names what is unread)
-    r = run([chk, tst], 'Replay new refusals: 2', server=SERVER[:2])
+    r = run([chk, tst], server=SERVER[:2])
     assert r and 'thread Fix A (cmsg_A)' in r, r
-    r = run([chk, tst], 'Replay new refusals: 2', server=SERVER[1:])
-    assert r and 'the thread list since' in r, r
-
-    # refused: the head refuses one item that went out and the base passed, and the description does not say so
-    r = run([chk, tst], 'Tests pass.')
-    assert r and '2 new refusal' in r and 'A banana status' in r and 'A banana in chat' in r and 'Replay new refusals: 2' in r, r
-    r = run([chk, tst], 'Replay new refusals: 0')
-    assert r and '(it says 0)' in r, r
-    # refused: the check changed without its test file
-    r = run([chk], 'Replay new refusals: 2')
-    assert r and 'no test change for found_work_check.py' in r, r
-    # refused: a test fails at the head commit (refuse cases count as much as allow cases)
-    r = run([chk, tst], 'Replay new refusals: 0', head='bad')
+    # refused: the check changed without its test file; a test fails at the head commit
+    assert 'no test change for found_work_check.py' in run([chk])
+    r = run([chk, tst], head='bad')
     assert r and 'failing tests' in r and 'test_found_work_check.py' in r, r
-    # allowed: tests pass, the test file changed, and the description states the exact count of new refusals
-    assert run([chk, tst], 'Why\n\nReplay new refusals: 2') is None
-    # allowed: a test run only through another test file is left to that file (test_inner.py exits 1 on its own)
-    assert run([chk, tst], 'Replay new refusals: 2', head='head') is None
+    # refused: every refusal the head makes needs a verdict, whether it went out (the session's post, the chat post) or was
+    # refused at the time in another session; the gate writes them as one batch for a reviewer
+    r = run([chk, tst])
+    assert r and '3 of the 3 refusal(s)' in r and 'Replay review key:' in r, r
+    batch = re.search(r'Replay review key: ([0-9a-f]{12})', r).group(1)
+    items = json.load(open(os.path.join(PEND, batch + '.json')))['items']
+    assert sorted(i['attempt']['text'] for i in items) == ['A banana in chat.', 'A banana status.', 'Another banana, refused at the time in another session.']
+    keys = [i['key'] for i in items]
+
+    def reviewer(brief, answer, name='Agent'):
+        n = len(os.listdir(root))
+        f = os.path.join(root, f'review-{n}.jsonl')
+        with open(f, 'w') as h:
+            h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'a1', 'name': name, 'input': {'prompt': brief}}]}}) + '\n')
+            h.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'a1', 'content': f'done\nagentId: rv{n}'}]}}) + '\n')
+        os.makedirs(os.path.join(root, f'review-{n}', 'subagents'))
+        with open(os.path.join(root, f'review-{n}', 'subagents', f'agent-rv{n}.jsonl'), 'w') as h:
+            h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'w', 'name': 'Write', 'input': {'file_path': '/x/v.txt', 'content': answer}}]}}) + '\n')
+        return f
+
+    # a reviewer without the batch key, or verdicts for keys outside its batch, count for nothing
+    r = run([chk, tst], logs=[log, reviewer('Judge these.', '\n'.join(k + ': rightful' for k in keys))])
+    assert r and '3 of the 3' in r, r
+    # refused: a wrongful verdict on an attempt the head still refuses
+    rv = reviewer(f'Replay review key: {batch}\nJudge each item.', f'{keys[0]}: wrongful, a status line\n{keys[1]}: rightful\n{keys[2]}: rightful')
+    r = run([chk, tst], logs=[log, rv])
+    assert r and '1 refusal(s) judged wrongful' in r and 'no verdict' not in r, r
+    # the verdicts are kept: a later run needs no new review; once the check is fixed (the plain head refuses nothing), it passes
+    assert RV.ledger(LEDGER)[keys[1]] == 'rightful'
+    assert 'judged wrongful' in run([chk, tst])
+    assert run([chk, tst], head='plain') is None
+    # allowed: every refusal judged rightful
+    open(LEDGER, 'a').write(json.dumps({'key': keys[0], 'verdict': 'rightful'}) + '\n')
+    assert run([chk, tst]) is None
+    # a test run only through another test file is left to that file (test_inner.py exits 1 on its own): covered above
     shutil.rmtree(root, ignore_errors=True)
 print('check_change_gate tests passed')

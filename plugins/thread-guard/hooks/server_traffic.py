@@ -33,8 +33,9 @@ def _objs(text):
         out.append(obj); i = j
 
 
-def answers(paths):
-    """(tool, input, answer object) for each server read in the given session records."""
+def answers(paths, since=''):
+    """(tool, input, answer object) for each server read in the given session records, read at or after since (the gate
+    passes the pull request's head commit time, so the replay sees the traffic as it stands at the merge)."""
     out = []
     for p in paths:
         uses, res = {}, {}
@@ -46,7 +47,7 @@ def answers(paths):
                     for b in (d.get('message') or {}).get('content') or []:
                         if not isinstance(b, dict): continue
                         if b.get('type') == 'tool_use' and b.get('name') in READS: uses[b.get('id')] = b
-                        elif b.get('type') == 'tool_result' and not b.get('is_error'): res[b.get('tool_use_id')] = b
+                        elif b.get('type') == 'tool_result' and not b.get('is_error') and str(d.get('timestamp') or '9') >= since: res[b.get('tool_use_id')] = b
         except OSError: continue
         for uid, u in uses.items():
             r = res.get(uid)

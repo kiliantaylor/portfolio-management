@@ -51,4 +51,19 @@ for cmd in ('mkdir -p /mnt/project-files/thread-guard/replay && cp /tmp/thread-g
             'git commit -q -m "record of his messages in kilian_messages.jsonl" -- hooks/kilian_log.py',
             f'grep -c cmsg {P} | head -1', f'wc -l {P}'):
     assert k.guard('Bash', {'command': cmd}) is None, cmd
+# 12-17 replay: reading the hook's source, testing it on sample strings, and scripts that hold the record's name as text
+# are not by-hand runs or writes; real runs and real writes still are
+H = '/home/user/portfolio-management-settings/plugins/thread-guard/hooks'
+for cmd in (f'cd {H}/ && ls -la && cat hooks.json && wc -l run.py session_log.py kilian_log.py found_work_check.py',
+            f'cd {H}/ && cat run.py kilian_log.py found_work_check.py',
+            f'cd {H} && python3 -I -c "import kilian_log as k; print(k.guard(\'Bash\', {{\'command\': \'echo {{}} | python3 run.py kilian_log.py\'}}))"',
+            f"cd {H} && python3 - <<'EOF'\ntests = [\"open('/x/kilian_messages.jsonl','a')\", 'cat new.jsonl >> kilian_*.jsonl']\nprint(tests)\nEOF",
+            f"python3 - <<'EOF'\nprint(open('/x/kilian_messages.jsonl').read())\nEOF"):
+    assert k.guard('Bash', {'command': cmd}) is None, cmd
+for cmd in ('echo {} | python3 run.py kilian_log.py', f'cd {H} && python3 kilian_log.py < fake.json',
+            "python3 -c \"open('/mnt/project-files/thread-guard/kilian_messages.jsonl','a').write('x')\"",
+            "python3 - <<'EOF'\nP = '/tmp/thread-guard-log/kilian_asks.jsonl'\nopen(P, 'a').write('x')\nEOF",
+            "python3 - <<'EOF'\nfrom pathlib import Path\nPath('/x/kilian_messages.jsonl').write_text('x')\nEOF",
+            'echo x >> /tmp/thread-guard-log/kilian_messages.jsonl', 'bash -c "python3 run.py kilian_log.py < x"'):
+    assert k.guard('Bash', {'command': cmd}), cmd
 print('kilian_log tests passed')
