@@ -193,6 +193,10 @@ def ladder_flow():
     assert run(imp) is None, run(imp); n += 1
     assert not any(p.startswith('plain-english') for p in W.problems('cell xpu_share 61b5c35b92', 'mcp__Claude_Docs__update')); n += 1
     assert any(p.startswith('plain-english') for p in W.problems('row xpu_share', 'mcp__hearthbot__post_message')); n += 1
+    # 12-17 replay: a Markdown link in a sentence about something else being unreachable is not a page claim
+    assert not W.unopenable_claims("The fix is merged ([PR 166](https://github.com/o/r/pull/166)), but I can't reach that Sheet's script editor from here.", None); n += 1
+    # a brief addressed to the fix thread hands its gap over as the work
+    assert not W.fixable_risks('False block for the check-fix thread: the wording check refused a post for a split. A split like 60/40 should pass.', brief=True); n += 1
     # 12-17 false block: a split of numbers written with slashes is not a path; real paths still are
     assert not any(p.startswith('plain-english') for p in W.problems('Our rough split is 50/30/20, a 60/40 book.', 'mcp__hearthbot__post_message')); n += 1
     assert any(p.startswith('plain-english') for p in W.problems('Saved to /tmp/a/b and ./x/y.', 'mcp__hearthbot__post_message')); n += 1

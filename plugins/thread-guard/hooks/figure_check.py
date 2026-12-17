@@ -93,12 +93,14 @@ def clean(text):
 OWN_ESTIMATE = re.compile(r"\b(?:our|my)\s+(?:own\s+)?(?:rough|judgment|judgement|best)\s+(?:split|estimate|guess|weighting|read|call)\b|"
                           r"\b(?:our|my)\s+(?:own\s+)?(?:guess|judgment|judgement)\b|\bwe\s+(?:roughly\s+)?(?:guess|judge)\b|"
                           r"\b(?:rough|judgment|judgement)[- ]call\b|\bby\s+(?:our|my)\s+(?:own\s+)?judge?ment\b", re.I)
+# A counterfactual ("If a tool had printed 8.39%, the rounded 8.4% would have passed") gives no figure as fact (12-17 replay).
+COUNTERFACTUAL = re.compile(r"^\W*if\b[^\n]*?\bhad\b[^\n]*?\bwould(?:n't| not)?\s+have\b", re.I)  # one sentence at a time
 SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(*"])|\n+')
 
 
 def figures(text):
     """[(shown text, value, decimals, unit, approx)] for each checked figure."""
-    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x))
+    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x) and not COUNTERFACTUAL.search(x))
     out = []
     for m in FIG.finditer(text):
         num, unit, cur = m.group('num'), _unit(m.group('unit')), m.group('cur')

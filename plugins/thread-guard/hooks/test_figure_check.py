@@ -140,4 +140,6 @@ assert m.check(POST, {'text': 'Up 9.7% today.'}, _empty) is not None
 assert m.check('mcp__hearthbot__message_coordinator', {'text': 'Up 9.7% today.'}, _empty) is not None
 if _old_sh is None: os.environ.pop('THREAD_GUARD_SHARED')
 else: os.environ['THREAD_GUARD_SHARED'] = _old_sh
+# 12-17 replay: a counterfactual example is not a figure given as fact
+assert [x[0] for x in m.figures('If a tool had printed 8.39%, then writing 8.4% would have passed. Up 9.7% today.')] == ['9.7%']
 print('ok')
