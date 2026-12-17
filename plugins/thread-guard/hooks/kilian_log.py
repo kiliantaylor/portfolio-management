@@ -132,7 +132,8 @@ def _py_writes(code):
     """Python code that opens the record for writing, or writes it through a Path: only real calls count, not the same words
     inside a string the code holds (12-17 replay: a script adding test strings to this hook was refused). Code that does not
     parse as Python (a shell line) is checked by pattern as before."""
-    import ast, io, tokenize
+    import ast, io, tokenize, warnings
+    warnings.filterwarnings('ignore', category=SyntaxWarning)
     skip = (tokenize.NL, tokenize.NEWLINE, tokenize.COMMENT, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER)
     try:
         ast.parse(code)
