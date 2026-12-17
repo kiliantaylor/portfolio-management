@@ -27,6 +27,9 @@ assert C('Bash', {'command': f"cd /h/repo && git fetch -q origin main 2>&1|tail 
 assert C('Bash', {'command': f'cd /h/repo && git add plugins/thread-guard/hooks/a.py {F} && git commit -q -m "thread-guard 0.2.83: x -> y"'}) is None
 assert C('Bash', {'command': "python3 session_log.py wake <<'WAKE_END'\n<relay from=\"coordinator\">bump plugin</relay>\nWAKE_END\n"
                              f"cd /h/repo && git fetch -q origin main && git merge --no-edit origin/main 2>&1 | tail -3; grep version {F}; git status --short | head"}) is None
+# 12-17 replay: a heredoc script that feeds sample write commands to this check, as quoted strings, writes nothing
+assert C('Bash', {'command': "cd h; python3 - <<'EOF'\nimport plugin_desc_check as h\nfor cmd in [\"sed -i 's/a/b/' " + F + "\",\n  \"echo x > " + F + "\",\n  \"python3 -c \\\"import json; json.dump(d, open('" + F + "','w'))\\\"\"]:\n    print(h.check('Bash', {'command': cmd}))\nEOF"}) is None
+assert C('Bash', {'command': "bash <<'EOF'\nsed -i 's/a/b/' " + F + "\nEOF"})
 # the shipped description stays at or under its 0.2.18 length
 d = json.load(open(os.path.join(here, '..', '.claude-plugin', 'plugin.json')))['description']
 assert len(d) <= 100, len(d)

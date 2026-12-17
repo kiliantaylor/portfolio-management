@@ -39,6 +39,7 @@ REPLY_S = int(os.environ.get('THREAD_GUARD_REPLY_S', '60'))
 BEAT_S = int(os.environ.get('THREAD_GUARD_BEAT_S', '180'))
 ACTIVE_S = int(os.environ.get('THREAD_GUARD_ACTIVE_S', '1800'))
 MAX_SILENCE_S = int(os.environ.get('THREAD_GUARD_MAX_SILENCE_S', '300'))
+GRACE_S = 15
 NUDGE_S = int(os.environ.get('THREAD_GUARD_NUDGE_S', '60'))
 REPLY_TOOLS = {'mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget'}
 LINE_TOOLS = REPLY_TOOLS | {'mcp__hearthbot__edit_message'}
@@ -163,7 +164,9 @@ def check(tool, inp, path, now=None, sub=False):
                 'one-line status with mcp__hearthbot__post_message (what is running, what it found so far, what is next), '
                 'then continue.')
     run = longest_run(tool, inp)
-    if run and quiet + run > MAX_SILENCE_S:
+    # a call started within GRACE_S of a chat line whose timeout fits the limit could not be helped by one more line
+    # (12-17 replay: a 300 s timeout 0-1 s after a status line was refused)
+    if run and quiet + run > MAX_SILENCE_S and not (quiet <= GRACE_S and run <= MAX_SILENCE_S):
         return (f'LONG SILENT CALL (Kilian 2026-12-01). This {tool} call may run {int(run)} s in the foreground, and your '
                 f'last chat line was {int(quiet)} s ago, so Kilian could wait over {MAX_SILENCE_S // 60} min with no word. '
                 'Run it with run_in_background: true and post status while it runs, or post a status line now and use '

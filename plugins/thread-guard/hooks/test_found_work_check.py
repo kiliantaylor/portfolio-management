@@ -144,4 +144,8 @@ assert c.check(MC, {'text': "Separately, I found something outside my task: the 
 # a question that mentions starting a thread is not an ask for one
 assert c.check(MC, {'text': 'Quick fact: when you start a thread and attach his messages, what is the parameter name?'}, V) is None
 assert c.check(MC, {'text': 'Please start a new thread to rewrite the docs check.'}, V)
+# 12-17 replay: a Live impact sentence inside a paragraph counts; a bare mention in prose does not
+SL = 'mcp__claude-code-remote__send_later'
+assert c.check(SL, {'message': 'Kilian asked for X at 6p. Live impact: a new page Kilian uses because it lets him search his own messages. Start a thread to build it.'}, V) is None
+assert c.check(SL, {'message': 'Start a new thread to build it; the live impact is unclear.'}, V)
 print('found_work_check tests passed')

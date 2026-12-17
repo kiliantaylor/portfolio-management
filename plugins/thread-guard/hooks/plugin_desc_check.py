@@ -18,7 +18,21 @@ SHELL_WRITE = re.compile(r'(?<![0-9&<>-])>>?\s*' + TARGET + r'|\btee\b[^;&|\n]*'
 SCRIPT_WRITE = re.compile(r'json\.dump\(|write_text\(|\.write\(|open\([^)]*,\s*[\'"][wa]')
 
 
+# a quoted string inside a heredoc script that itself holds a command or code ("sed -i ... plugin.json" as a test case in a
+# Python list) is data the script passes around, not a write (12-17 replay: a script feeding sample commands to this check)
+CMDISH = re.compile(r'\bsed\s+(?:-\w+\s+)*-i|\btee\b|>\s*[\'"]?\S*plugin\.json|\bpython3?\s+-|<<|\bjq\b|open\(|json\.dump|write_text\(|\.write\(')
+QUOTED = re.compile(r"""(['"])((?:\\.|(?!\1).)*?)\1""", re.S)
+HEREDOC = re.compile(r"(<<-?\s*['\"]?(\w+)['\"]?\n)(.*?)(\n\2\b)", re.S)
+
+
+def _data_out(c):
+    """The command with quoted command/code strings inside heredoc bodies blanked."""
+    return HEREDOC.sub(lambda m: m.group(1) + QUOTED.sub(lambda q: '""' if CMDISH.search(q.group(2)) else q.group(0), m.group(3))
+                       + m.group(4), c)
+
+
 def bash_writes(c):
+    c = _data_out(c)
     if SHELL_WRITE.search(c): return True
     for seg in re.split(r';|&&|\|\||\|', c):
         if PATH.search(seg) and SCRIPT_WRITE.search(seg): return True
