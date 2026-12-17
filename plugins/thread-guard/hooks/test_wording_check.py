@@ -101,7 +101,7 @@ BAD = {
                 'No bid was reported.', 'There is no target on record for MOD.', 'The terms were undisclosed.'],
     # unopenable (RULES 40): the GOOGL review thread lines and other ways of saying a page did not open, with no ladder logged
     'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
-                   'The I/O Fund post is paywalled.', 'The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
+                   'The I/O Fund post is paywalled.', 'The page was dead when I tried.','The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
                    'Could not access https://www.goldmansachs.com/insights/x.', 'The source is behind a login wall.',
                    'The PDF timed out twice.', 'Seeking Alpha page was inaccessible.'],
 }
@@ -162,6 +162,9 @@ GOOD = ['The recomputed path is identical to the stored one.', 'The print lands 
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless every route failed (RULES 40).',
         'None of the pages were blocked.', 'The forecast checks refuse a stale source.',
+        # 12-17 review: a removed rule "is gone", not a page
+        'The hour of leeway on the page check is gone: any page change now flags a republish right away.',
+        'The engine re-run refusal is gone: an edited model stays live on its last engine values.',
         # filing-claim: future filings, figures quoted from a filing, a linked filing, the rule itself
         'The 10-Q is due Dec 14.', "I'll run the post-print update once the 10-Q files.", 'Gross margin was 70% in the 10-Q.',
         'AMAT filed its 10-Q [here](https://www.sec.gov/Archives/edgar/data/6951/000000695126000012/x.htm).',
@@ -403,6 +406,11 @@ def main():
     # a check's stated condition ("passes without X as long as Y") states the rule, not a gap; an open-ended pass still is a gap
     assert W.fixable_risks("A check-in passes without a live-impact line when it follows up a pull request, as long as it doesn't hand over found work.") == []
     assert W.fixable_risks('A task marked as your request passes in any session you wrote in.')
+    # 12-17 review: a list of check names, and a count of false blocks followed by the fix under way, report no weak spot
+    assert W.fixable_risks('- Plugin hooks: backtest cost, found work, weak spot, wording, stop.') == []
+    assert W.fixable_risks("34 were right and 21 were false blocks. I'm fixing one here and the rest go to a fix thread.") == []
+    assert W.fixable_risks('21 were false blocks. They still need a fix.')
+    assert W.fixable_risks('The weak spot in the check is that it fails open.')
     # an audit finding about an item inside a model is not a claim that a name was never covered; claims about the name still are
     for t in ('In the Nov 24 Applied Materials update, the interest-expense swap still has no reasoned estimate.',
               'The client margin row has no estimate for Q2.'):

@@ -169,23 +169,36 @@ def _text(c):
 
 
 KILIAN = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
-RELAY = re.compile(r'<relay\b[^>]*\bcurrent-time="([^"]+)"[^>]*>')
+RELAY = re.compile(r'<relay\b([^>]*)>')
+RELAY_TIME = re.compile(r'\bcurrent-time="([^"]+)"')
+WAKE_TIME = re.compile(r'<wake\b[^>]*\bcurrent-time="([^"]+)"')
+AGENT_MSG = re.compile(r'<message\b(?![^>]*\bfrom="human")[^>]*>(.*?)</message>', re.S)
 NOTE = re.compile(r'<note>(.*?)</note>', re.S)
 EVENT = re.compile(r'<event\b[^>]*>(.*?)</event>', re.S)
 
 
-def wake_numbers(text):
-    """Numbers a wake can source: Kilian's own messages, external events (GitHub), and relay notes from other sessions
-    only once those were checked too. A plain prompt with no wake markup is the person's own text."""
+def wake_numbers(text, logged_at=''):
+    """Numbers a wake can source: Kilian's own messages, external events (GitHub), and relays from other sessions (whose
+    figures this check vetted when those sessions sent them) once those were checked too. A relay's time is its
+    current-time, or, when the session logged the wake without it, the time the wake was logged (a relay is never logged
+    before it arrived); its text is its note, or the relay's own text when the log kept no note element (12-17 replay: a
+    thread's figures relayed to the coordinator were refused as unsourced). A plain prompt with no wake markup is the
+    person's own text."""
     if not re.search(r'<(?:wake|message|relay|cited|event)\b', text): return numbers(text)
     out = set()
     for m in KILIAN.finditer(text): out |= numbers(m.group(1) or m.group(2))
     for m in EVENT.finditer(text): out |= numbers(m.group(1))
+    w = WAKE_TIME.search(text)
+    if (w.group(1) if w else logged_at or '') >= ROLLOUT_MSG:   # another session's posts in the wake: vetted when sent
+        for m in AGENT_MSG.finditer(text): out |= numbers(m.group(1))
     R = list(RELAY.finditer(text))
     for i, m in enumerate(R):
-        if m.group(1) < ROLLOUT_RELAY: continue
+        t = RELAY_TIME.search(m.group(1))
+        if (t.group(1) if t else logged_at or '') < ROLLOUT_RELAY: continue
         seg = text[m.end():R[i + 1].start() if i + 1 < len(R) else len(text)]
-        for n in NOTE.finditer(seg): out |= numbers(n.group(1))
+        seg = seg.split('</relay>')[0]
+        notes = NOTE.findall(seg)
+        for n in notes or [re.sub(r'<[^>]+>', ' ', seg)]: out |= numbers(n)
     return out
 
 
@@ -231,13 +244,13 @@ def session(path, sid=None):
             continue
         if e.get('type') != 'user': continue
         if isinstance(c, str):
-            S.add(wake_numbers(c))
+            S.add(wake_numbers(c, str(e.get('timestamp') or '')))
             if 'from="human"' in c or 'author="user"' in c or '<wake' in c: wake_i = k
             k += 1; continue
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
             if b.get('type') == 'text':
-                S.add(wake_numbers(str(b.get('text') or ''))); wake_i = k; k += 1; continue
+                S.add(wake_numbers(str(b.get('text') or ''), str(e.get('timestamp') or ''))); wake_i = k; k += 1; continue
             if b.get('type') != 'tool_result' or b.get('is_error'): continue
             out = _text(b.get('content'))
             name, inp = uses.get(b.get('tool_use_id'), ('', {}))
