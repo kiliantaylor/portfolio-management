@@ -1,0 +1,28 @@
+name: nasdaq probe  # throwaway timing probe for the 12-17 live slowdown; branch deleted after
+on:
+  push:
+    branches: [claude/nasdaq-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - run: |
+          cat > p.py <<'PY'
+          import time, urllib.request, concurrent.futures as cf, json
+          H = {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}
+          def get(s, lim=5000, extra=''):
+              u = f'https://api.nasdaq.com/api/quote/{s}/option-chain?assetclass=stocks&limit={lim}&fromdate=2026-12-17&todate=2029-12-31&money=all&type=all{extra}&_={time.time_ns()}'
+              t = time.time()
+              try:
+                  b = urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=60).read()
+                  return s, round(time.time() - t, 1), len(b)
+              except Exception as e: return s, round(time.time() - t, 1), type(e).__name__
+          print('info', get('AMAT', 1), flush=True)
+          for s in ('TT', 'DY', 'BKNG'): print('seq', get(s), flush=True)
+          H2 = dict(H, **{'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', 'Accept-Language': 'en-US,en;q=0.9', 'Origin': 'https://www.nasdaq.com', 'Referer': 'https://www.nasdaq.com/'})
+          H.update(H2)
+          for s in ('TT', 'DY'): print('seq browser-headers', get(s), flush=True)
+          with cf.ThreadPoolExecutor(3) as ex: print('par3', list(ex.map(get, ('SNOW', 'VST', 'ABT'))), flush=True)
+          PY
+          python3 p.py
