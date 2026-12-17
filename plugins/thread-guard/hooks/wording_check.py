@@ -590,17 +590,19 @@ def _tool_calls(path):
 
 
 # describing what a check misread something as ("a sentence ... read as a page that wouldn't open") is not the claim itself
-MISREAD = re.compile(r"\b(?:read|refused|flagged|taken|treated|mistaken|misread|counted|blocked)\s+as\b", I)
+MISREAD = re.compile(r"\b(?:read|reads|reading|refus(?:e|es|ed|ing)|flag(?:s|ged|ging)?|taken|takes|treat(?:s|ed|ing)?|mistak(?:e|es|en|ing)|"
+                     r"misread\w*|count(?:s|ed|ing)?|blocked|judg(?:e|es|ed|ing)|catch(?:es)?|caught)\b[^.;\n]{0,80}?\bas\b", I)
 # talking about the check or the kind of claim it looks for ("the check for pages that won't open", "only fires on claims that a
 # page failed to open") is not itself a claim that a page did not open (12-17 coordinator relay)
-META = re.compile(r"\b(?:claims?|claiming|checks?\s+for|rules?\s+(?:about|on|for)|matcher\s+for|wording\s+about)\s+(?:that\s+)?"
+META = re.compile(r"\b(?:claims?|claiming|checks?\s+for|rules?\s+(?:about|on|for)|matcher\s+for|wording\s+about|fix(?:es)?\s+for|"
+                  r"refusals?\s+(?:of|for)|blocks?\s+(?:of|for)|misjudg\w*)\s+(?:that\s+)?"
                   r"(?:a\s+|an\s+|the\s+|any\s+|every\s+)?(?:web\s+)?(?:pages?|links?|sources?|sites?|urls?)\b", I)
 
 
 def _meta(prose, i):
-    """The clause before the unopenable words names the check or the kind of claim, not a page that failed."""
+    """The clause before the unopenable words names the check or the kind of claim, or says what something was taken as."""
     a = max(prose.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' while ', ' but '))
-    return bool(META.search(prose[a + 1:i]))
+    return bool(META.search(prose[a + 1:i]) or MISREAD.search(prose[a + 1:i]))
 
 
 def _clause(t, i, j):
@@ -638,8 +640,7 @@ def unopenable_claims(raw, path=None):
         urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
         # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
         # because the checks throw out a wrong-source alternative" is about checks, not a page)
-        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not MISREAD.search(prose[:m.start()])
-                   and not _meta(prose, m.start())
+        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not _meta(prose, m.start())
                    and _state_subject_ok(prose, m) for m in UNOPEN.finditer(prose))
         bare = URL_RX.findall(re.sub(r'\]\([^)\s]*\)', ']', sent))  # a URL written out, not a Markdown link's target
         if not (near or bare): continue
