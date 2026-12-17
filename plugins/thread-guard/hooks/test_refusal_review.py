@@ -69,17 +69,30 @@ o = run('open', '--since', since)['open']
 assert [x['key'] for x in o] == [k_af] and o[0]['check'] == 'answer_first', o
 run('handed', k_af)
 assert run('open', '--since', since)['open'] == []   # handed to a fix thread once
-# 12-17: a handed attempt whose check code later changes is re-run on its hook, and drops out only if it passes now
-assert json.load(open(R._handed_bases_path())) == [R.base('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'})]
+# the same attempt judged wrongful again after its check changed (a new key) is not handed on again within a day
+h = json.load(open(os.path.join(shared, 'refusal_review', 'handed.json')))
+aid = R.attempt_id('answer_first', {'tool': 'Bash', 'input': {'command': 'grep -r foo /mnt/project-files'}})
+assert aid in h['attempts'], h
+v_new = RV.item_key('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'}, 'other-version')
+RV.record({v_new: 'wrongful'}, os.path.join(shared, 'replay_verdicts.jsonl'))
+real = R.items
+R_items = lambda s, sh=None: [(v_new, 'answer_first', dict(tool='Bash', input={'command': 'grep -r foo /mnt/project-files'}, text='x', why={}))]
+R.items = R_items
+import io, contextlib
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf): R.main(['open', '--since', since])
+assert json.loads(buf.getvalue())['open'] == [], buf.getvalue()
+R.items = real
+# 12-17: a handed attempt is re-run on its refusing hook, and drops out of the items only if it passes now
 calls = []
-real = R.passes_now
+realp = R.passes_now
 R.passes_now = lambda mod, tool, inp: calls.append(mod) or True
-assert [c for _, c, _ in R.items(since)] == ['wording'], R.items(since)   # the fixed one drops out, the new one stays
+assert [c for _, c, _ in R.items(since)] == ['wording'], R.items(since)   # the fixed one drops out, the unhanded one stays
 assert calls == ['answer_first'], calls
 R.passes_now = lambda mod, tool, inp: False
 assert sorted(c for _, c, _ in R.items(since)) == ['answer_first', 'wording']   # still refused now: still an item
-R.passes_now = real
-assert real('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'}) is False   # the real hook still refuses it
-assert real('answer_first', 'Bash', {'command': 'ls /tmp'}) is True
-assert real('no_such_module', 'Bash', {'command': 'ls'}) is False
+R.passes_now = realp
+assert realp('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'}) is False   # the real hook still refuses it
+assert realp('answer_first', 'Bash', {'command': 'ls /tmp'}) is True
+assert realp('no_such_module', 'Bash', {'command': 'ls'}) is False
 print('OK refusal_review')

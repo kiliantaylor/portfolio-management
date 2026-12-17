@@ -36,21 +36,13 @@ def _shared(): return os.environ.get('THREAD_GUARD_SHARED', RV.ROOT)
 def _handed_path(): return os.path.join(_shared(), 'refusal_review', 'handed.json')
 
 
+def _last_open_path(): return os.path.join(_shared(), 'refusal_review', 'last_open.json')
+
+
 # 12-17 (5:14 PM ET review re-listed 25 fixed refusals): a refusal the replay cannot re-run is keyed on its check's code, so
 # any later change to that code gave every fixed one a new key, and the reviewer, who judges the attempt against the rule,
-# called it wrongful again. A fixed attempt is now remembered by its code-free fingerprint when it is handed to a fix
-# thread; once its check's code has changed, the refusing hook is re-run on it, and it drops out if that passes now.
-# Attempts never handed on still go to the reviewer, so nothing new is dropped unjudged.
-def _bases_path(): return os.path.join(_shared(), 'refusal_review', 'bases.json')
-def _handed_bases_path(): return os.path.join(_shared(), 'refusal_review', 'handed_bases.json')
-def base(check, tool, inp): return RV.item_key(check, tool, inp, '')
-
-
-def _load(p, empty):
-    try: return json.load(open(p))
-    except (OSError, ValueError): return empty
-
-
+# called it wrongful again. An attempt already handed to a fix thread (by its attempt id, any check version) is re-run on
+# its refusing hook, and drops out if that passes now. Attempts never handed on still go to the reviewer.
 def passes_now(mod, tool, inp):
     """Whether the refusing hook module lets this attempt through now (run as a hook, in a scratch log and shared folder).
     A module that is not a runnable hook, crashes or times out counts as still refusing."""
@@ -141,14 +133,14 @@ def items(since, shared=None):
     rows = replay_rows(paths, since)
     found = RV.refusals(rows, HERE)
     seen = {_canon(r['tool'], r.get('input')) for r in rows}
-    fixed = set(_load(_handed_bases_path(), []))
+    fixed = set(handed()['attempts'])
     vers = {}
     for r in raw_refusals(paths, since):
         c = r['check']
         if covered(c, r['tool'], r['why'][c]) and _canon(r['tool'], r['input']) in seen:
             continue   # the replay re-ran this check on it: refused now (above) or already fixed
         if c not in vers: vers[c] = RV.check_version(c, HERE)
-        if base(c, r['tool'], r['input']) in fixed and passes_now(r.get('mod') or c, r['tool'], r['input']):
+        if attempt_id(c, r) in fixed and passes_now(r.get('mod') or c, r['tool'], r['input']):
             continue   # handed to a fix thread under older code, and the refusing hook lets it through now
         found.append((RV.item_key(c, r['tool'], r['input'], vers[c]), c, r))
     uniq = {}
@@ -157,8 +149,17 @@ def items(since, shared=None):
 
 
 def handed():
-    try: return set(json.load(open(_handed_path())))
-    except (OSError, ValueError): return set()
+    """{'keys': set, 'attempts': {attempt id: UTC time handed}} (an old file is a plain list of keys)."""
+    try: d = json.load(open(_handed_path()))
+    except (OSError, ValueError): d = {}
+    if isinstance(d, list): d = {'keys': d}
+    return {'keys': set(d.get('keys') or []), 'attempts': dict(d.get('attempts') or {})}
+
+
+def attempt_id(check, row):
+    """The attempt without the check's code version: the same refused post, judged again after its check changed, is the
+    same work for a fix thread, so it is handed on once a day, not once per check version."""
+    return RV.item_key(check, row['tool'], row.get('input') or row.get('text'), '')
 
 
 def main(a):
@@ -174,13 +175,15 @@ def main(a):
         print(json.dumps({'recorded': len(fresh), 'wrongful': sorted(k for k, v in fresh.items() if v == 'wrongful')}))
         return
     if cmd == 'handed':
-        h = handed() | set(a[1:])
+        h = handed()
+        try: last = {x['key']: x['attempt_id'] for x in json.load(open(_last_open_path()))['open']}
+        except (OSError, ValueError, KeyError): last = {}
+        now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        h['keys'] |= set(a[1:])
+        h['attempts'].update({last[k]: now for k in a[1:] if k in last})
         os.makedirs(os.path.dirname(_handed_path()), exist_ok=True)
-        json.dump(sorted(h), open(_handed_path(), 'w'))
-        bases = _load(_bases_path(), {})
-        hb = set(_load(_handed_bases_path(), [])) | {bases[k] for k in a[1:] if k in bases}
-        json.dump(sorted(hb), open(_handed_bases_path(), 'w'))
-        print(json.dumps({'handed': len(h)}))
+        json.dump({'keys': sorted(h['keys']), 'attempts': h['attempts']}, open(_handed_path(), 'w'))
+        print(json.dumps({'handed': len(h['keys'])}))
         return
     since = _since(a)
     found = items(since, shared)
@@ -193,13 +196,14 @@ def main(a):
         print(json.dumps({'batch': b, 'path': p, 'verdicts_file': p[:-5] + '.verdicts.txt', 'items': len(todo), 'refusals': len(found)}))
     elif cmd == 'open':
         h = handed()
-        wrong = [{'key': k, 'check': c, 'tool': r['tool'].split('__')[-1], 'attempt': (r.get('text') or '')[:600],
-                  'refusal': str((r.get('why') or {}).get(c))[:400]}
-                 for k, c, r in found if known.get(k) == 'wrongful' and k not in h]
-        bases = _load(_bases_path(), {})
-        bases.update({k: base(c, r['tool'], r.get('input') or {}) for k, c, r in found if known.get(k) == 'wrongful'})
-        os.makedirs(os.path.dirname(_bases_path()), exist_ok=True)
-        json.dump(bases, open(_bases_path(), 'w'), sort_keys=True)
+        day = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        recent = {i for i, t in h['attempts'].items() if t >= day}
+        wrong = [{'key': k, 'attempt_id': attempt_id(c, r), 'check': c, 'tool': r['tool'].split('__')[-1],
+                  'attempt': (r.get('text') or '')[:600], 'refusal': str((r.get('why') or {}).get(c))[:400]}
+                 for k, c, r in found if known.get(k) == 'wrongful' and k not in h['keys']]
+        wrong = [x for x in wrong if x['attempt_id'] not in recent]   # a fix thread has it (handed in the last 24 hours)
+        os.makedirs(os.path.dirname(_last_open_path()), exist_ok=True)
+        json.dump({'open': wrong}, open(_last_open_path(), 'w'))
         print(json.dumps({'open': wrong}, indent=1))
     else:
         sys.exit(__doc__)
