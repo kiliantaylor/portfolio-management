@@ -69,4 +69,17 @@ o = run('open', '--since', since)['open']
 assert [x['key'] for x in o] == [k_af] and o[0]['check'] == 'answer_first', o
 run('handed', k_af)
 assert run('open', '--since', since)['open'] == []   # handed to a fix thread once
+# 12-17: a handed attempt whose check code later changes is re-run on its hook, and drops out only if it passes now
+assert json.load(open(R._handed_bases_path())) == [R.base('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'})]
+calls = []
+real = R.passes_now
+R.passes_now = lambda mod, tool, inp: calls.append(mod) or True
+assert [c for _, c, _ in R.items(since)] == ['wording'], R.items(since)   # the fixed one drops out, the new one stays
+assert calls == ['answer_first'], calls
+R.passes_now = lambda mod, tool, inp: False
+assert sorted(c for _, c, _ in R.items(since)) == ['answer_first', 'wording']   # still refused now: still an item
+R.passes_now = real
+assert real('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'}) is False   # the real hook still refuses it
+assert real('answer_first', 'Bash', {'command': 'ls /tmp'}) is True
+assert real('no_such_module', 'Bash', {'command': 'ls'}) is False
 print('OK refusal_review')
