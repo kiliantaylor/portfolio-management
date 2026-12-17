@@ -105,7 +105,10 @@ import datetime as dt, json, os, re, sys
 TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|'
                    r'rename_thread)$|^mcp__Claude_Docs__(batch|update)$')
 SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thread_id', 'engine', 'version', 'object',
-             'answering', 'attached_outputs', 'emoji', 'user', 'type'}
+             'answering', 'attached_outputs', 'emoji', 'user', 'type',
+             # routing fields Kilian never reads (12-17 replay: ids in these were refused as if they were in the text)
+             'in_reply_to', 'referenced_thread_ids', 'decision_ids', 'context_message_ids', 'message_ids', 'thread_ts',
+             'session_id', 'thread_root_id'}
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
 ALLOW_CMD = re.compile(r'wording_check\.py\s+allow-next\b')
 I = re.I
@@ -257,7 +260,7 @@ META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?
                           r"(?:refused|caught|flagged|blocked|stopped)\b", I)
 ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
-RULE_DESC = re.compile(r"\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
+RULE_DESC = re.compile(r"\bas long as\b|\bprovided (?:that )?\b|\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
 # A finding the session is working on or just made, not a leftover: a checklist step ("○ Decide real problem or false alarm"),
 # a question ("same false alarm or real"), a find ("I found a second false alarm"). Replayed on real posts 2026-12-17.
 FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\b|\bfalse alarm or\b|\b(?:found|traced|caught|spotted)\b[^.\n]{0,30}\bfalse (?:alarm|positive|block)", I)
@@ -266,11 +269,14 @@ FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\
 # In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
 # work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
 # rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
-FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let)"
+FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
 # A brief asks for the fix when the gap sentence is itself an order to fix it ("Fix the hook so it also checks cards.",
 # "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
 # ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
 ASK_LEAD = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b", I)
+# an order that covers every gap the brief lists ("Please fix each cause", "fix them all", "fix all of these")
+ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|"
+                     r"both|the above)\b", I)
 ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
@@ -283,6 +289,9 @@ def fixable_risks(raw, brief=False):
     t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
     t = re.sub(r'"[^"\n]{3,}"', '"..."', t)  # a quote (Kilian's words, a check's refusal) reports no weak spot of ours
     sents = re.split(r'(?<=[.!?;])\s+|\n', t)
+    # a brief that orders the fix (anywhere in it: "Please fix each cause") names its gaps as the work it hands over
+    # (12-17 replay: the coordinator's list of wrongful refusals ending in a fix order was refused)
+    if brief and any(ASK_ALL.search(x) for x in sents): return out
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent): continue
@@ -321,13 +330,25 @@ SOURCE = re.compile(r"https?://|\]\(|\b[\w/.-]+\.(?:py|json|md|csv|jsonl|xlsx)\b
                     r"\b10-[KQ]\b|\b8-K\b|\bXBRL\b|\bfil(?:ed|ing)\b|\bmeasured\b|\bestimated (?:on|from)\b|\bsource[ds]?\b|\bfrom (?:the )?\w+", I)
 
 
+# a day of a month ("the Dec 9 window", "since 9 Dec") is a date, not a method value (12-17 replay)
+MONTHS = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+
+
+def _date_number(sent, m):
+    """The value match's number is a day of a month: "Dec 9 window" (month before it) or "9 Dec" (month after it)."""
+    n = re.search(r'\d+(?:\.\d+)?', m.group(0))
+    if not n: return False
+    i, j = m.start() + n.start(), m.start() + n.end()
+    return bool(re.search(rf"\b{MONTHS}\s+$", sent[:i], I) or re.match(rf"\s+{MONTHS}\b", sent[j:], I))
+
+
 def unsourced_values(raw):
     """A sentence that states a method value (a floor, cap, weight, factor ... set to a number) must name what sets it: a file,
     link, filing, Kilian's card or words, a RULES number, or the data it was measured from (Kilian 2026-11-30)."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     for sent in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*-])|\n', t):
-        m = VALUE.search(re.sub(r'`[^`\n]*`', lambda x: x.group(0), sent))
+        m = next((x for x in VALUE.finditer(sent) if not _date_number(sent, x)), None)
         if m and not SOURCE.search(sent): out.append(m.group(0).strip()[:80])
     return out
 
@@ -530,7 +551,7 @@ UNOPEN = re.compile(
     r"(?:HTTP\s+)?(?:4\d\d|5\d\d|error|timeout|captcha|cloudflare)\b|\btim(?:ed|es) out\b|\b(?:404|403|410)s?\b"
     r"|\b(?:blocks?|blocked|refus(?:es|ed)|rejects?|rejected|denie[sd]|den(?:y|ying))\s+(?:the\s+|our\s+|my\s+|a\s+|an\s+|its\s+|every\s+)?"
     r"(?:\w+\s+)?(?:fetch(?:es)?|requests?|access|downloads?|crawl|loads?|scrap\w*|bots?|scripts?)\b", I)
-UN_PAGE = re.compile(r"\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
+UN_PAGE = re.compile(r"(?<!-)\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
                      r"documents?|papers?|substack|medium|feeds?|transcripts?|releases?|pieces?|web|address(?:es)?|copy|copies|"
                      r"columns?|interviews?|decks?)\b|https?://|\b[\w-]+\.(?:com|org|net|io|co)\b", I)
 UN_OK = re.compile(r"\b(?:none of (?:the|them|these)|no (?:page|source|link)s? (?:was|were|is|are)|nothing (?:was|is)|every (?:page|source|link)s? "
@@ -554,6 +575,17 @@ def _tool_calls(path):
     return F, Q
 
 
+# describing what a check misread something as ("a sentence ... read as a page that wouldn't open") is not the claim itself
+MISREAD = re.compile(r"\b(?:read|refused|flagged|taken|treated|mistaken|misread|counted|blocked)\s+as\b", I)
+
+
+def _clause(t, i, j):
+    """The clause around t[i:j]: from the last clause break before it to the next one after it."""
+    a = max(t.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but '))
+    ends = [k for k in (t.find(c, j) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but ')) if k >= 0]
+    return t[a + 1:min(ends) if ends else len(t)]
+
+
 def unopenable_claims(raw, path=None):
     """Sentences that say a page did not open with no complete proof from valuation/source_ladder.py (RULES 40)."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
@@ -563,7 +595,11 @@ def unopenable_claims(raw, path=None):
         prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
         if not UNOPEN.search(prose) or UN_OK.search(prose): continue
         urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
-        if not (UN_PAGE.search(prose) or urls): continue
+        # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
+        # because the checks throw out a wrong-source alternative" is about checks, not a page)
+        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not MISREAD.search(prose[:m.start()])
+                   for m in UNOPEN.finditer(prose))
+        if not (near or urls): continue
         hits.append((sent, urls))
     if not hits: return []
     try:
@@ -621,12 +657,23 @@ AB_DEAL_RX = re.compile(rf"\b{AB_HAVE}\b[^.\n]{{0,60}}?\b{AB_DEAL}\b|\bno\s+(?:r
                         rf"to (?:measure|compare|check|test))\b|\b{AB_DEAL}\b[^.\n]{{0,50}}?{AB_REPORTED}", I)
 AB_SKIP = re.compile(r"\b(?:until|unless|will|won't|would|should|could|if|once|when)\b|\babsence_search\b|\bRULES(?:\.md)?\s*43\b"
                      r"|\b(?:the search|absence_search|it|the log) (?:found|shows?)\b", I)
+# RULES 43 is about a name or a reported figure; a clause whose subject is an item inside a model ("the interest-expense swap
+# still has no reasoned estimate", 12-17 replay) reports an audit finding about that item, not that a name was never covered.
+AB_ITEM = re.compile(r"(?:^|[,;:(]\s*)[Tt]he\s+(?!name\b|company\b|stock\b|ticker\b|firm\b|business\b|coverage\b)[a-z][\w-]*"
+                     r"(?:\s+(?!we\b|it\b)[a-z][\w-]*){0,4}\s+(?:(?:still|also|yet|now|currently)\s+)?$")
 AB_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{2,5})(?![\w/-])')
 
 
 def absence_claims(raw, path=None):
     """Sentences that say a target/model never existed or a bid/price was never reported, with no complete
     valuation/absence_search.py proof for the name in this session (RULES 43)."""
+    hits = absence_hits(raw)
+    if not hits: return []
+    return _absence_unproved(hits, path)
+
+
+def absence_hits(raw):
+    """(sentence, prose, deal) for each sentence that makes an absence claim RULES 43 covers, before any proof is looked up."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
     t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'"[^"\n]{0,300}"', ' ', t)
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
@@ -635,8 +682,13 @@ def absence_claims(raw, path=None):
         prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent))
         if AB_SKIP.search(prose): continue
         deal = bool(AB_DEAL_RX.search(prose))
-        if deal or AB_TGT_RX.search(prose): hits.append((sent, prose, deal))
-    if not hits: return []
+        m = AB_TGT_RX.search(prose)
+        if m and not deal and AB_ITEM.search(prose[:m.start()]): m = None   # a value inside a model, not a name's coverage
+        if deal or m: hits.append((sent, prose, deal))
+    return hits
+
+
+def _absence_unproved(hits, path):
     try:
         sys.path.insert(0, VAL); import absence_search as A
     except Exception as e:
@@ -758,6 +810,10 @@ AI_STOP = {'AI', 'ET', 'EPS', 'PR', 'PRS', 'OK', 'UTC', 'GMT', 'GAAP', 'FCF', 'E
            'CPU', 'CPUS', 'TPU', 'OEM', 'OEMS', 'ID', 'NO', 'NOT', 'AND', 'OR', 'THE', 'IT', 'IS', 'TO', 'IN', 'ON', 'AT', 'OF', 'BY',
            'WE', 'I', 'A', 'AN', 'IF', 'SO', 'BE', 'DO', 'MY', 'OUR', 'ANY', 'NEW', 'BUY', 'SELL', 'ADD', 'TRIM', 'HOLD', 'REFUSED',
            'FAIL', 'PASS', 'TBD', 'NA', 'FAQ', 'API', 'URL', 'PDF', 'CSV', 'JSON', 'MD', 'RT', 'PT', 'TP', 'SL', 'Q', 'K', 'M', 'B'}
+# units and size or time abbreviations (12-17 replay: "6.5 KB" read as a ticker); a capitalised token right after a number is
+# also a unit wherever it appears
+UNITS = {'KB', 'MB', 'GB', 'PB', 'EB', 'KIB', 'MIB', 'GIB', 'TIB', 'KBPS', 'MBPS', 'GBPS', 'MS', 'KHZ', 'MHZ', 'GHZ', 'KW', 'KWH',
+         'MWH', 'GWH', 'TWH', 'AM', 'PM', 'EST', 'EDT', 'KM', 'KG', 'LB', 'LBS', 'BPS'}
 AI_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{1,5})(?![\w/-])')
 AI_SUGGEST = re.compile(
     r"\b(?:ideas?|pitch(?:es|ed|ing)?|picks?|candidates?|consider(?:s|ed|ing)?|suggest(?:s|ed|ing|ion)?|recommend(?:s|ed|ing)?|"
@@ -856,7 +912,8 @@ def ai_suggestions(raw):
         if AI_THEME.search(sent) and AI_PITCH.search(sent): out.append(sent.strip()[:120]); continue
         if not AI_SUGGEST.search(sent): continue
         if AI_PEER.search(sent) and not AI_STRONG.search(AI_PEER.sub(' ', sent)): continue
-        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP]
+        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP and m.group(1) not in UNITS
+                and not re.search(r'\d[\d.,]*\s*$', sent[:m.start()])]   # "6.5 KB", "3:02 AM": a unit after a number, not a ticker
         if toks: todo.append((sent, toks))
     if todo:
         cov = ai_covered()

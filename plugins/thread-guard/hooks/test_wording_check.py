@@ -394,6 +394,43 @@ def main():
         assert not any(x.startswith('no-defer') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
     assert any(x.startswith('no-defer') for x in W.problems("I'll start the Criteo update on Sunday at 6 PM ET.", 'mcp__hearthbot__post_message'))
     n += 3
+    # 12-17 replay: ids in routing fields Kilian never reads are not in the post; ids in the text still are
+    r = run({'tool_name': 'mcp__hearthbot__post_message', 'transcript_path': tp, 'tool_input': {'text': 'The fix is merged.',
+             'in_reply_to': 'cmsg_01HdhANNPxz1f5xqDwR22cfLLwkv9bNm1nsu4rs2YJT2qh', 'referenced_thread_ids': ['cmsg_01HdhANNPxz1f5xqDwR22cfLLQ6TNV4KxZ7P9dAorfec8A'],
+             'decision_ids': ['cmsg_01HdhANNPxz1f5xqDwR22cfLViupCT29Z3iGLzAh3Qcot2']}})
+    assert r is None, r
+    assert any(x.startswith('plain-english') for x in W.problems('See cmsg_01HdhANNPxz1f5xqDwR22cfLViupCT29Z3iGLzAh3Qcot2.', 'mcp__hearthbot__post_message'))
+    # a check's stated condition ("passes without X as long as Y") states the rule, not a gap; an open-ended pass still is a gap
+    assert W.fixable_risks("A check-in passes without a live-impact line when it follows up a pull request, as long as it doesn't hand over found work.") == []
+    assert W.fixable_risks('A task marked as your request passes in any session you wrote in.')
+    # an audit finding about an item inside a model is not a claim that a name was never covered; claims about the name still are
+    for t in ('In the Nov 24 Applied Materials update, the interest-expense swap still has no reasoned estimate.',
+              'The client margin row has no estimate for Q2.'):
+        assert W.absence_hits(t) == [], t
+    for t in ('Booking Holdings has no research target on file.', 'We never had a target on BKNG.', 'The stock still has no target on file.',
+              'In the audit, the name has never had a forecast.'):
+        assert W.absence_hits(t), t
+    n += 8
+    # 12-17 replay: a size or time unit after a number is not a ticker; "KB" named on its own is a unit too
+    for t in ('The project memory index is down from about 6.5 KB to 1.7 KB, with the full rules list moved word for word into its own note.',
+              'Taking the "KB" case next, then the rest of our own fixes.'):
+        assert not any(x.startswith('ai-name') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
+    # the page a "wouldn't open" claim is about sits in the same clause; a hyphen compound is not a page
+    assert W.unopenable_claims("Repeats are still blocked, because the code's own checks throw out an implausible or wrong-source alternative.") == []
+    for t in ('The Reuters article is paywalled.', "I couldn't open the link to the filing.", 'Every route failed, the site is blocked for our fetches.'):
+        assert W.unopenable_claims(t), t
+    # a brief whose order covers every gap it lists ("Please fix each cause") hands them over; an order for one thing does not
+    assert W.fixable_risks('More wrongful refusals of posts. 1) X was refused as a new AI name. 2) Y was refused as a page that would not open. '
+                           'Please fix each cause across the class, with tests.', brief=True) == []
+    assert W.fixable_risks('Build it. Known gap: the hook only checks posts.', brief=True)
+    n += 8
+    # 12-17 replay: a date is not a method value; a check's misreading described is not the claim; a test order is an order
+    assert W.unsourced_values('Reading everything since the Dec 9 window means 85 threads.') == []
+    assert W.unsourced_values('The risk band is 20% for now.') and W.unsourced_values('A 3 window is used.')
+    assert W.unopenable_claims("Next: a sentence about checks throwing out an alternative, read as a page that wouldn't open.") == []
+    assert W.unopenable_claims("The page wouldn't open.")
+    assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
+    n += 5
     print(f'OK {n} checks')
 
 

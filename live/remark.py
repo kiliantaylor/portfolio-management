@@ -117,10 +117,12 @@ def nasdaq_legs(s, chains, session_date, j):  # (m12, m1) from a pulled Nasdaq c
 # seconds, and the 11 names whose Cboe chain is frozen were pulled one after another, so the run grew from ~1 to 15+ min
 # and the job's 15-minute limit killed every run from 10:25 AM ET on; prices on the pages stopped. Now Cboe is pulled
 # name by name as before (paced for its rate limit), then every name Cboe failed is pulled from Nasdaq at the same time
-# (NQ_WORKERS at once), so a slow Nasdaq costs about one pull's time, not the sum. The end-of-run retry round is skipped
+# (NQ_WORKERS at once, enough for every Cboe-frozen name), so a slow Nasdaq costs about one pull's time, not the sum.
+# Pulling them at once is not what slows Nasdaq: a probe from a GitHub runner at 11:55 AM ET got no answer within 60 s
+# for any request, one at a time or three at once, a one-row request or browser headers alike. The end-of-run retry round is skipped
 # once the run is RETRY_BY seconds in (failed names keep any leg pulled earlier in the session), so a run always ends
 # well inside the job limit.
-NQ_WORKERS, RETRY_BY = 6, 360
+NQ_WORKERS, RETRY_BY = 12, 360
 
 
 def attempt_all(names, chains, dates):  # {s: (legs, None) or (None, failure dict)}: Cboe for each name, else Nasdaq

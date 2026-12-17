@@ -139,11 +139,39 @@ def verdicts(tool, inp, path):
     return out
 
 
-def replay(paths):
+def when(s):
+    """A record's ISO time as a UTC datetime (None if it has none or it does not parse); compared as times, never as text."""
+    import datetime as dt
+    try:
+        t = dt.datetime.fromisoformat(str(s).replace('Z', '+00:00'))
+        return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+    except ValueError: return None
+
+
+def _times(path):
+    """{line number: time} for a session record."""
+    return {n: when(d.get('timestamp')) for n, d in enumerate(_lines(path)) if d.get('timestamp')}
+
+
+def replay(paths, since=None):
+    """Replay every checked item; with since, only items of session records made at or after that exact time (the merge
+    gate's window, coordinator 12-17: no rounding to the day). An item whose record line has no time is kept."""
     rows = []
+    cut = when(since) if since else None
+    # Kilian's messages in the server answers replayed are known to the checks, as they were live (12-17 replay). Only in
+    # the merge gate's run, whose record folder is its own scratch folder: never into a session's real record.
+    gate_dir = os.environ.get('THREAD_GUARD_LOG_DIR', '')
+    if os.environ.get('THREAD_GUARD_GATE') == '1' and os.path.basename(os.path.dirname(os.path.abspath(gate_dir))).startswith('gate-'):
+        try:
+            import kilian_log
+            for p in paths:
+                if not p.endswith('.jsonl'): kilian_log.record(open(p, encoding='utf-8').read())
+        except Exception: pass
     for p in paths:
         its = items_from_log(p) if p.endswith('.jsonl') else items_from_answers(p)
+        ts = _times(p) if cut and p.endswith('.jsonl') else {}
         for tool, inp, went, n in its:
+            if cut and ts.get(n) and ts[n] < cut: continue
             v = verdicts(tool, inp, _prefix(p, n) if n is not None else None)
             rows.append(dict(src=os.path.basename(p), tool=tool, went_out=went, refused=sorted(v), why=v,
                              text=json.dumps(inp)[:300], input=inp))
@@ -152,8 +180,9 @@ def replay(paths):
 
 def main(a):
     js = a[a.index('--json') + 1] if '--json' in a else None
-    paths = [x for x in a if x != '--json' and x != js] or sorted(glob.glob('/tmp/thread-guard-log/*.jsonl'))
-    rows = replay(paths)
+    since = a[a.index('--since') + 1] if '--since' in a else None
+    paths = [x for x in a if x not in ('--json', js, '--since', since)] or sorted(glob.glob('/tmp/thread-guard-log/*.jsonl'))
+    rows = replay(paths, since)
     new = [r for r in rows if r['went_out'] and r['refused']]
     held = [r for r in rows if not r['went_out']]
     print(f'Replay: {len(rows)} items replayed; {sum(1 for r in rows if r["went_out"])} went out at the time; {len(new)} of those refused now')

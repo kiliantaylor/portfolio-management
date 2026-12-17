@@ -78,6 +78,16 @@ if not os.environ.get('THREAD_GUARD_GATE'):
     os.makedirs(os.path.join(shared, 'refusals', '2026-12-17'))
     with open(os.path.join(shared, 'refusals', '2026-12-17', 'other.jsonl'), 'w') as f:
         post(f, 0, 'Another banana, refused at the time in another session.', refused=True)
+    # attempts made before the exact window start are not replayed, even when they sit in a day folder the window reaches
+    # (coordinator 12-17: no rounding the window to the day)
+    def dated(path, i, t, ts):
+        with open(path, 'a') as f:
+            post(f, i, t, refused=True)
+        rows = [json.loads(l) for l in open(path)]
+        for r in rows[-2:]: r['timestamp'] = ts
+        open(path, 'w').write(''.join(json.dumps(r) + '\n' for r in rows))
+    dated(os.path.join(shared, 'refusals', '2026-12-17', 'early.jsonl'), 5, 'A banana just before the window.', '2026-12-16T23:59:59.900Z')
+    dated(log, 9, 'A banana in this session before the window.', '2026-12-16T22:00:00.000Z')
     START = '2026-12-17T00:00:00Z'
     T = 'mcp__hearthbot__'
     SERVER = [(T + 'list_threads', {'since': START}, {'sessions': [{'thread_id': 'cmsg_A', 'title': 'Fix A'}], 'total': 1}),
@@ -136,4 +146,25 @@ if not os.environ.get('THREAD_GUARD_GATE'):
     assert r and '3 of the 3 refusal(s)' in r and 'Replay review key:' in r, r
     # a test run only through another test file is left to that file (test_inner.py exits 1 on its own): covered above
     shutil.rmtree(root, ignore_errors=True)
+# the replay sees Kilian's messages from the server answers the gate read (12-17 replay: an empty record refused a hand-off
+# quoting his attached message)
+import kilian_log
+kd = tempfile.mkdtemp()
+ans = [('mcp__hearthbot__read_thread', {}, {'messages': [{'id': 'cmsg_K', 'author': 'user', 'created_at': '2026-12-17T16:21:19Z', 'body': 'why'},
+                                                       {'id': 'cmsg_B', 'author': 'agent', 'created_at': '2026-12-17T16:22:00Z', 'body': 'Looking.'}]})]
+dest = G.kilian_messages([], ans, os.path.join(kd, 'logs'))
+got = kilian_log.load(dest)
+assert 'cmsg_K' in got and got['cmsg_K']['body'] == 'why' and 'cmsg_B' not in got, got
+shutil.rmtree(kd, ignore_errors=True)
+# the replay itself learns Kilian's messages from the server answers it replays, but only inside a gate's scratch folder
+import subprocess
+for gate, expect in (('gate-x', True), ('other', False)):
+    kd = tempfile.mkdtemp(); logs = os.path.join(kd, gate, 'logs'); os.makedirs(logs)
+    ans = os.path.join(kd, 'chat.json')
+    json.dump({'messages': [{'id': 'cmsg_K2', 'author': 'user', 'created_at': '2026-12-17T16:21:19Z', 'body': 'why'}]}, open(ans, 'w'))
+    env = dict(os.environ, THREAD_GUARD_GATE='1', THREAD_GUARD_LOG_DIR=logs, THREAD_GUARD_SHARED=os.path.join(kd, 'shared'))
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay.py'), ans, '--json', os.path.join(kd, 'o.json')],
+                   env=env, capture_output=True, timeout=60)
+    assert ('cmsg_K2' in kilian_log.load(os.path.join(logs, kilian_log.NAME))) == expect, gate
+    shutil.rmtree(kd, ignore_errors=True)
 print('check_change_gate tests passed')
