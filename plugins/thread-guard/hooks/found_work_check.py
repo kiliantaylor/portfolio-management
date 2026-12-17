@@ -8,6 +8,11 @@ PreToolUse, no override. A hand-off of found work (work a thread, check, audit o
   - a thread asking the coordinator for a new thread: mcp__hearthbot__message_coordinator whose text asks for a thread;
   - work passed to another thread or session: mcp__hearthbot__message_thread / mcp__claude-code-remote__send_message whose text
     hands over work (new thread, take this on, found, turned up, failed, flagged by a check ...).
+  - work set up for later (Kilian 2026-12-17 "why" on scheduled tasks being left out): a scheduled task or reminder
+    (create_trigger, update_trigger with a new prompt, send_later, fire_trigger with text that hands over work, and the
+    CronCreate / ScheduleWakeup / RemoteTrigger tools). Its prompt is checked the same way, since it starts that work later
+    with no one looking; it passes without a live-impact line only when it carries Kilian's own words (a quote attributed to
+    him, e.g. Kilian 12-16 "can happen after sunday at 6p").
 A hand-off that attaches one of Kilian's messages (context_message_ids / attachments) is his ask and is not checked.
 Every other hand-off is refused unless:
   1. it carries a line "Live impact: ..." that names a live thing (a research target, the live book, trades or sizing, the
@@ -47,7 +52,8 @@ DATE = re.compile(r'\b(?:(20\d\d)-(\d\d)-(\d\d)|(\d{1,2})[-/](\d{1,2})(?![-/]\d)
 
 def _texts(v):
     if isinstance(v, str): return [v]
-    if isinstance(v, dict): return [t for k, x in v.items() if not re.search(r'(?:^|_)ids?$|uuid|session', str(k)) for t in _texts(x)]
+    if isinstance(v, dict): return [t for k, x in v.items() if not re.search(r'(?:^|_)ids?$|uuid|session|cron|run_once|^at$|environment|model|'
+                                                                             r'connectors|initiation|notifications', str(k)) for t in _texts(x)]
     if isinstance(v, list): return [t for x in v for t in _texts(x)]
     return []
 
@@ -55,12 +61,22 @@ def _texts(v):
 def brief(inp): return '\n'.join(_texts(inp)).replace('\u2019', "'")
 
 
-def kilians_ask(inp):
-    return bool(inp.get('context_message_ids') or inp.get('attachments') or inp.get('slack_message_ts'))
+SCHEDULES = re.compile(r'^(?:mcp__claude-code-remote__(?:create_trigger|update_trigger|send_later|fire_trigger)|CronCreate|ScheduleWakeup|'
+                       r'RemoteTrigger)$')
+KILIAN_QUOTE = re.compile(r'\bKilian\b[^"\u201c\n]{0,80}["\u201c][^"\u201d\n]*\w+\W+\w+\W+\w+[^"\u201d\n]*["\u201d]'
+                          r'|<cited [^>]*author="user"', re.I)
+
+
+def kilians_ask(inp, text=''):
+    if inp.get('context_message_ids') or inp.get('attachments') or inp.get('slack_message_ts'): return True
+    return bool(text and KILIAN_QUOTE.search(text.replace('\u2019', "'")))
 
 
 def is_handoff(tool, text):
     if STARTS.match(tool): return True
+    if SCHEDULES.match(tool):
+        if tool == 'mcp__claude-code-remote__fire_trigger': return bool(ASK_THREAD.search(text) or HANDOVER.search(text))
+        return bool(text.strip())
     if tool == 'mcp__hearthbot__message_coordinator': return bool(ASK_THREAD.search(text))
     if tool in ('mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message'):
         return bool(ASK_THREAD.search(text) or HANDOVER.search(text))
@@ -138,7 +154,7 @@ HOW = ('Add a line "Live impact: <the live research target, book, trades, page, 
 
 def check(tool, inp, val=VAL):
     text = brief(inp)
-    if not is_handoff(tool, text) or kilians_ask(inp): return None
+    if not is_handoff(tool, text) or kilians_ask(inp, text if SCHEDULES.match(tool) else ''): return None
     head = 'FOUND WORK, LIVE IMPACT FIRST (Kilian 2026-12-16 "reason for like five seconds", "CODE"): '
     lines = [m.group(1).strip() for m in LIVE_LINE.finditer(text)]
     if not lines:
