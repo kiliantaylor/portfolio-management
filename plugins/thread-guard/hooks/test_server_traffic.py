@@ -60,4 +60,9 @@ assert S.window_start('o/r', 'b', ['plugins/thread-guard/hooks/wording_check.py'
 d = tempfile.mkdtemp()
 ps = S.write_answers({'cmsg_A': [{'id': 'a1', 'created_at': 'x', 'author': 'agent', 'body': 'Hi.'}]}, [], d)
 assert len(ps) == 2 and json.load(open(ps[0]))['messages'][0]['body'] == 'Hi.'
+# a thread whose last activity is before the window start is not owed, even if a list read from earlier names it
+EARLY = (T + 'list_threads', {'since': '2026-12-10T00:00:00Z'}, {'sessions': [{'thread_id': 'cmsg_Q', 'title': 'Quiet', 'last_activity_at': '2026-12-12T00:00:00Z'},
+                                                                              {'thread_id': 'cmsg_A', 'title': 'Fix A', 'last_activity_at': '2026-12-17T02:00:00Z'}]})
+miss, th, _ = S.coverage(S.answers([log([EARLY, CHAT, A, B_OLD])]), START)
+assert miss == [] and 'cmsg_Q' not in th, (miss, sorted(th))
 print('server_traffic tests passed')

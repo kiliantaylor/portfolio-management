@@ -70,8 +70,8 @@ def coverage(ans, start):
     cursors = {str(i.get('cursor')) for _, i in lists if i.get('cursor')}
     for i, o in lists:
         if o.get('next_cursor') and o['next_cursor'] not in cursors: missing.append(f'the next page of the thread list (cursor {o["next_cursor"]})')
-        for s in _thread_list(o):
-            if s.get('thread_id'): threads.setdefault(s['thread_id'], s.get('title') or '')
+        for s in _thread_list(o):   # a list read from earlier also names threads that went quiet before the window
+            if s.get('thread_id') and str(s.get('last_activity_at') or '9') >= start: threads.setdefault(s['thread_id'], s.get('title') or '')
     for t, i, o in ans:
         if t == READS[1]: chat_pages.append(o)
     chat = {m['id']: m for o in chat_pages for m in o.get('messages') or [] if isinstance(m, dict) and m.get('id')}
