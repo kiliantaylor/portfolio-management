@@ -222,6 +222,28 @@ def plain_english(raw):
 def _norm(t): return (t or '').replace('\u2019', "'").replace('\u2018', "'").replace('\u201c', '"').replace('\u201d', '"')
 
 
+# Known false blocks are fixed, not reported as risks (Kilian 2026-12-17: a check shipped with "it could wrongly block a routine
+# check-in" listed as a risk; "don't let this happen then", "I don't want to even ask you to do this type of work i just want
+# it handled"). A sentence that says a check could wrongly block or refuse something must say why it cannot be designed out.
+FALSE_BLOCK = re.compile(r"\b(?:could|might|may|would|can|will)\s+(?:also\s+|still\s+)?(?:wrongly|falsely|mistakenly|incorrectly|wrongfully)\s+"
+                         r"(?:block|refuse|stop|flag|catch|reject)|\bfalse(?:ly)?[- ](?:block|refus|alarm|positive|stop)\w*|\bcould\s+(?:block|refuse)\s+"
+                         r"(?:a |an |the )?(?:legitimate|real|routine|valid|genuine)\b|\b(?:block|refuse)s?\s+(?:a |an )?(?:legitimate|routine|valid|genuine)\b", I)
+CANT_FIX = re.compile(r"\b(?:can't|cannot|can not|couldn't|could not|no way to|impossible to)\b[^.\n]{0,80}\b(?:remov|design|fix|avoid|tell|"
+                      r"distinguish|separat|detect|know|see|read|reach)\w*|\bunavoidable\b|\binherent\w*\b|\bnot (?:removable|fixable)\b|"
+                      r"\bonly (?:a person|Kilian|you|he) (?:can|could)\b|\bno (?:\w+ )?(?:check|way|code|rule|hook) (?:can|could)\b|\bwithout (?:the check )?(?:also )?(?:letting|opening)\b", I)
+DONE_FB = re.compile(r"\b(?:fixed|removed|no longer|now pass\w*|passes now|is gone|are gone|stopped|was refused|were refused|got refused|"
+                     r"designed out|cleared)\b", I)
+
+
+def fixable_risks(raw):
+    """Sentences reporting that a check could falsely block something with no reason it cannot be removed."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+        if FALSE_BLOCK.search(sent) and not CANT_FIX.search(sent) and not DONE_FB.search(sent): out.append(sent.strip()[:120])
+    return out
+
+
 def promises(raw):
     """Sentences that promise future behavior (a future marker, or 'I'll always / make sure / say ...') with no enforcing
     commit, PR or check file named in the same sentence (Kilian 2026-11-30 "stop saying stuff like this when it's not true
@@ -905,6 +927,11 @@ def problems(text, tool='', table=None, path=None):
     if pr: P.append(f'no-promise: found {", ".join(repr(h) for h in pr[:3])}; no promise about future behavior unless code enforces '
                     'it: name the check in words and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
                     '"I just said to stop saying stuff like this without enforcement")')
+    fr = fixable_risks(text) if (not tool or MSG_TOOLS.match(tool)) else []
+    if fr: P.append(f'fix-known-false-blocks: found {", ".join(repr(h) for h in fr[:3])}; a false block you can foresee is a defect: fix it '
+                    'before the check ships and report it fixed. List a risk only if it cannot be designed out, and say why in the same '
+                    'sentence ("can\'t tell X from Y because ..."). (Kilian 2026-12-17 "don\'t let this happen then", "I don\'t want to even '
+                    'ask you to do this type of work i just want it handled")')
     if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
         uv = unsourced_values(text)
         if uv: P.append(f'value-source: found {", ".join(repr(h) for h in uv[:4])}; a stated value names what sets it in the same '

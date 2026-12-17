@@ -75,4 +75,29 @@ assert c.check('mcp__claude-code-remote__update_trigger', {'trigger_id': 'trig_1
 FT = 'mcp__claude-code-remote__fire_trigger'
 assert c.check(FT, {'trigger_id': 'trig_1'}, V) is None and c.check(FT, {'trigger_id': 'trig_1', 'text': 'run log attached'}, V) is None
 assert c.check(FT, {'trigger_id': 'trig_1', 'text': 'Found a broken AMAT link, take this on.'}, V)
+# no false blocks (Kilian 2026-12-17 "don't let this happen then"): check-ins on work in flight pass
+SL = 'mcp__claude-code-remote__send_later'
+for m in ('Re-check CI on PR 143 and merge it if green.', 'Check whether the AVGO round finished and the target went live.',
+          'Resume the INTC update where you left off.', 'Status check on this thread.', 'Wake up and read notifications.'):
+    assert c.check(SL, {'message': m, 'initiation': 'own_followup'}, V) is None, m
+    assert c.check('ScheduleWakeup', {'prompt': m}, V) is None, m
+# found work set up for later is still checked, however it is worded
+for m in ('Fix the INTC capex seam.', 'Look into the COHR copper text the audit found.', 'The nightly flagged a stale SNOW figure; fix it.',
+          'Continue, and start a new thread for the AMAT seam I found.'):
+    assert c.check(SL, {'message': m, 'initiation': 'own_followup'}, V), m
+# Kilian's ask tied to his message in this session: id named, or a person's-request marker in a session he wrote in
+T = tempfile.mkdtemp(); LOG = os.path.join(T, 's.jsonl')
+open(LOG, 'w').write(json.dumps({'type': 'user', 'message': {'content': '<wake><message trigger="true" from="human" trust="principal" '
+    'author="Kilian" id="cmsg_K1">do the APP update after sunday 6pm</message><relay from="coordinator"><cited id="cmsg_K2" '
+    'author="user" name="Kilian">also fix INTC</cited></relay></wake>'}}) + '\n')
+assert c.kilian_ids(LOG) == ['cmsg_K1', 'cmsg_K2']
+APP = {'name': 'APP Criteo', 'prompt': 'Start the APP Criteo offer update (cmsg_K1).', 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}
+assert c.check(CT, dict(APP, initiation='own_initiative'), V, LOG) is None
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V, LOG) is None
+assert c.check(ST, {'text': 'Fix the INTC capex seam (Kilian asked, cmsg_K2).'}, V, LOG) is None
+# ...but not an id that is not his, nor a person's-request marker in a session he never wrote in
+assert c.check(ST, {'text': 'Fix the INTC capex seam (cmsg_OTHER).'}, V, LOG)
+E2 = os.path.join(T, 'empty.jsonl'); open(E2, 'w').write('')
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V, E2)
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'own_initiative'}, V, LOG)
 print('found_work_check tests passed')
