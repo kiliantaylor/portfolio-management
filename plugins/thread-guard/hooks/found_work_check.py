@@ -13,7 +13,13 @@ PreToolUse, no override. A hand-off of found work (work a thread, check, audit o
     CronCreate / ScheduleWakeup / RemoteTrigger tools). Its prompt is checked the same way, since it starts that work later
     with no one looking; it passes without a live-impact line only when it carries Kilian's own words (a quote attributed to
     him, e.g. Kilian 12-16 "can happen after sunday at 6p").
-A hand-off that attaches one of Kilian's messages (context_message_ids / attachments) is his ask and is not checked.
+Not checked (Kilian 2026-12-17 "don't let this happen then": no false blocks on his asks or on check-ins):
+  - Kilian's ask: the hand-off attaches one of his messages (context_message_ids / attachments), names the id of a message of
+    his that this session received, quotes his words, or is a scheduled task marked as a person's request (initiation
+    human_request / human_schedule) in a session that received a message from him;
+  - a check-in: a scheduled task, reminder or message that only follows up work already in flight (a PR, CI, this thread, a
+    run or job, resume / continue) or names no new work at all, and hands over nothing found (no "found", "turned up",
+    "flagged by the nightly", "new thread" ...).
 Every other hand-off is refused unless:
   1. it carries a line "Live impact: ..." that names a live thing (a research target, the live book, trades or sizing, the
      Price Targets page or another live page, a Sheet, the nightly or another live job, a round in progress, the checks every
@@ -33,7 +39,7 @@ STARTS = re.compile(r'^mcp__hearthbot__(?:start_thread|create_thread|new_thread|
 ASK_THREAD = re.compile(r'\b(?:new|separate|own|another|fresh|dedicated)\s+thread\b|\b(?:start|open|spin up|kick off|create)\s+(?:a\s+)?'
                         r'(?:new\s+)?thread\b|\bthread\s+(?:for|to)\s+(?:fix|investigat|look|chas|handl|dig)', I)
 HANDOVER = re.compile(r'\b(?:new|separate|own)\s+(?:thread|task|piece of work)\b|\btake\s+(?:this|it|that)\s+on\b|\bpick\s+(?:this|it|that)\s+up\b'
-                      r'|\bsubtask\b|\b(?:i|we)\s+found\b|\bfound\s+(?:a|an|that|this)\b|\bturned up\b|\b(?:test|check|audit|nightly)\s+'
+                      r'|\bsubtask\b|\b(?:i|we)\s+found\b|\bfound\s+(?:a|an|that|this|by|in)\b|\bturned up\b|\b(?:audit|nightly|check|test|review)\s+(?:found|showed|caught|spotted)\b|\b(?:test|check|audit|nightly)\s+'
                       r'(?:failure|failed|fails|flagged|turned)\b|\bflagged by\s+(?:the\s+)?(?:nightly|audit|check|test|morning)', I)
 LIVE_LINE = re.compile(r'^[\s*_>-]*live impact\s*[:\-]\s*(.+)$', I | re.M)
 LIVE_THING = re.compile(r'\b(?:research target|target|price target|live book|book|trades?|sizing|sized|weights?|position|buy|sell|'
@@ -67,16 +73,53 @@ KILIAN_QUOTE = re.compile(r'\bKilian\b[^"\u201c\n]{0,80}["\u201c][^"\u201d\n]*\w
                           r'|<cited [^>]*author="user"', re.I)
 
 
-def kilians_ask(inp, text=''):
+TAG = re.compile(r'<(?:message|cited)\b[^>]*>')
+NEW_WORK = re.compile(r'\b(?:fix|investigat|look(?:ing)? into|dig|build|research|audit|stud(?:y|ies)|chase|trace|rework|rewrite|redo|'
+                      r're-?run|implement|add(?:ing)? (?:a|an|the) (?:check|rule|test|driver)|model|debug|repair|patch|clean ?up|'
+                      r'figure out|work out|explore|test (?:whether|if)|try)\w*', I)
+IN_FLIGHT = re.compile(r'\bPR\s*#?\d+|\bpull request\b|\bCI\b|\bchecks? (?:on|for) (?:the|this|my) (?:PR|branch)|\bthis (?:thread|session|task|'
+                       r'round|run|job|update)\b|\bthe (?:round|run|job|update|merge) (?:in progress|underway|already running)\b|'
+                       r'\b(?:resume|continue|carry on|pick up where|follow up on|status of|whether .{0,40} (?:merged|finished|landed|passed))\b', I)
+
+
+def kilian_ids(path):
+    """Ids of Kilian's messages this session received (his own wake messages and ones the coordinator cites), from the
+    transcript or thread-guard's stand-in log; [] when it cannot be read."""
+    try: raw = open(path, encoding='utf-8').read()
+    except (OSError, TypeError): return []
+    raw = raw.replace('\\"', '"')
+    out = []
+    for m in TAG.finditer(raw):
+        t = m.group(0)
+        if ('from="human"' in t and 'trust="principal"' in t) or (t.startswith('<cited') and 'author="user"' in t):
+            i = re.search(r'\bid="([^"]+)"', t)
+            if i: out.append(i.group(1))
+    return out
+
+
+def kilians_ask(inp, text='', path=None):
     if inp.get('context_message_ids') or inp.get('attachments') or inp.get('slack_message_ts'): return True
-    return bool(text and KILIAN_QUOTE.search(text.replace('\u2019', "'")))
+    if text and KILIAN_QUOTE.search(text.replace('\u2019', "'")): return True
+    ids = None
+    if text and re.search(r'cmsg_\w+', text):
+        ids = kilian_ids(path)
+        if any(i in text for i in ids): return True
+    if str(inp.get('initiation') or '') in ('human_request', 'human_schedule'):
+        return bool(ids if ids is not None else kilian_ids(path))
+    return False
+
+
+def check_in(text):
+    """Follows up work already in flight, or names no new work, and hands over nothing found."""
+    if HANDOVER.search(text) or ASK_THREAD.search(text): return False
+    return bool(IN_FLIGHT.search(text) or not NEW_WORK.search(text))
 
 
 def is_handoff(tool, text):
     if STARTS.match(tool): return True
     if SCHEDULES.match(tool):
         if tool == 'mcp__claude-code-remote__fire_trigger': return bool(ASK_THREAD.search(text) or HANDOVER.search(text))
-        return bool(text.strip())
+        return bool(text.strip()) and not check_in(text)
     if tool == 'mcp__hearthbot__message_coordinator': return bool(ASK_THREAD.search(text))
     if tool in ('mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message'):
         return bool(ASK_THREAD.search(text) or HANDOVER.search(text))
@@ -152,9 +195,9 @@ HOW = ('Add a line "Live impact: <the live research target, book, trades, page, 
        'not work. If this is Kilian\'s own ask, attach his message. No override.')
 
 
-def check(tool, inp, val=VAL):
+def check(tool, inp, val=VAL, path=None):
     text = brief(inp)
-    if not is_handoff(tool, text) or kilians_ask(inp, text if SCHEDULES.match(tool) else ''): return None
+    if not is_handoff(tool, text) or kilians_ask(inp, text, path): return None
     head = 'FOUND WORK, LIVE IMPACT FIRST (Kilian 2026-12-16 "reason for like five seconds", "CODE"): '
     lines = [m.group(1).strip() for m in LIVE_LINE.finditer(text)]
     if not lines:
@@ -176,7 +219,7 @@ def check(tool, inp, val=VAL):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {})
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, VAL, d.get('transcript_path'))
     if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': r}}))
 
 
