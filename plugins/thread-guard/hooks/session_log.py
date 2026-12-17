@@ -35,6 +35,9 @@ GIVE_UP = 2                     # turns asked with no wake ever logged -> stop a
 USAGE_EVERY_S = int(os.environ.get('THREAD_GUARD_USAGE_EVERY_S', '120'))
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAKE_CMD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*)\n[ \t]*\2\s*\Z", re.S)
+# the wake log as the start of a longer command (the turn's other first calls chained after it, as the startup note invites);
+# 12-17: 8 such wake logs were refused as "no wake logged" though they were the wake log
+WAKE_LEAD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|\Z)(.*)\Z", re.S)
 CUR = re.compile(r'current-time="([^"]+)"')
 def stable_path():
     """This script's path with the sync folder names globbed (2026-12-14: the synced folder changes name between syncs,
@@ -80,6 +83,17 @@ def wake_body(tool, inp):
     if tool != 'Bash' or not isinstance(inp, dict): return None
     m = WAKE_CMD.match(str(inp.get('command') or ''))
     return m.group(3) if m else None
+
+
+def wake_lead(tool, inp):
+    """(pasted wake text, rest of the command) when the command starts with the wake-log heredoc, else None. The rest is
+    what the other checks judge; an empty rest is the bare wake-log command."""
+    if tool != 'Bash' or not isinstance(inp, dict): return None
+    c = str(inp.get('command') or '')
+    m = WAKE_CMD.match(c)
+    if m: return m.group(3), ''
+    m = WAKE_LEAD.match(c)
+    return (m.group(3), m.group(4).strip()) if m else None
 
 
 def _now(): return dt.datetime.now(dt.timezone.utc)
@@ -245,9 +259,9 @@ def hook(ev):
     name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
     kind = ev.get('hook_event_name')
     if kind == 'PreToolUse':
-        body = wake_body(name, inp)
-        if body is not None:
-            return record_wake(ev, body)
+        lead = wake_lead(name, inp)
+        if lead is not None:
+            return record_wake(ev, lead[0])
         r = wake_needed(ev)
         if r:
             record_refusal(ev, 'session_log.py', r)
@@ -255,7 +269,8 @@ def hook(ev):
                                                      'permissionDecisionReason': r}}))
     elif kind in ('PostToolUse', 'PostToolUseFailure'):
         if has_transcript(ev): return
-        if wake_body(name, inp) is not None: ev = dict(ev, tool_input={'command': 'session_log.py wake'})
+        lead = wake_lead(name, inp)
+        if lead is not None: ev = dict(ev, tool_input={'command': ('session_log.py wake\n' + lead[1]).strip()})
         record_call(ev)
         maybe_usage(ev)
 

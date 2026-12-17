@@ -123,6 +123,22 @@ def main():
     check('wake log: not asked when a transcript is on disk', r is None, r)
     check('a transcript on disk: nothing is logged for it', len(rows(os.path.join(log, 's1.jsonl'))) == len(L) + 2 + 2,
           len(rows(os.path.join(log, 's1.jsonl'))))  # the p2 ls and the p4 ls only (the subagent has its own file)
+    # false blocks 12-17: the wake log with the turn's other first calls chained after it counts as the wake log
+    r = call('Bash', {'command': wake_cmd(kilian('next one')) + '\ncd /tmp && git status | head'}, e, pid='p9',
+             checks=('answer_first.py',))
+    check('wake log: a wake log followed by more commands is not refused', r is None, r)
+    L2 = rows(os.path.join(log, 's1.jsonl'))
+    check('wake log: the chained form logs the wake', 'next one' in [x for x in L2 if x['type'] == 'user'
+          and isinstance(x['message']['content'], str)][-1]['message']['content'], L2[-3:])
+    logged_cmd = [b['input'] for x in L2 if x['type'] == 'assistant' for b in x['message']['content']][-1]
+    check('wake log: the chained call is logged as the wake plus its own commands',
+          logged_cmd == {'command': 'session_log.py wake\ncd /tmp && git status | head'}, logged_cmd)
+    r = call('Bash', {'command': wake_cmd(kilian('find other files')) + '\ncd /mnt/project-files && git status'}, e,
+             pid='p9', checks=('answer_first.py',))
+    check('run.py: checks judge only the commands after the pasted wake', r is None, r)
+    r = call('Bash', {'command': wake_cmd(kilian('x')) + '\ncd /mnt/project-files && grep -rn foo .'}, e, pid='p9',
+             checks=('answer_first.py',))
+    check('run.py: a real search after the wake is still refused', r and 'WHOLE-MOUNT' in r, r)
     check('subagent calls go to <session>/subagents/agent-<id>.jsonl',
           len(rows(os.path.join(log, 's1', 'subagents', 'agent-a1.jsonl'))) == 2)
 

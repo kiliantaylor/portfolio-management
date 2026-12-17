@@ -73,6 +73,15 @@ def check(name, got_deny, want_deny, needle=None, reason=''):
 
 def main():
     R = []
+    # 12-17: "the Reg T check" in a workflow card's message made it a valuation card (T is a covered ticker)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import card_check as C
+    old, C.tickers = C.tickers, (lambda: {'T', 'INTC'})
+    try:
+        R.append(check('Reg T is not the ticker T', True if C.is_valuation('the momentum tilt input, the Reg T check, an unused exit-growth helper; card below') else None, False))
+        R.append(check('the ticker T still makes a valuation card', True if C.is_valuation('T exit multiple for the card below') else None, True))
+    finally:
+        C.tickers = old
     r = run([msg(GOOD), res('m1')], card()); R.append(check('good message passes', r, False, reason=r))
     r = run([], card()); R.append(check('no message refused', r, True, 'No context message', r))
     r = run([msg(GOOD), res('m1'), card(uid='c0'), res('c0')], card())

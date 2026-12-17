@@ -28,9 +28,13 @@ STATUS_TOOLS = REPLY_TOOLS + ('mcp__hearthbot__update_progress_checklist',)
 HUMAN = re.compile(r'from="human"[^>]*trust="principal"|trust="principal"[^>]*from="human"')
 ROOT = r'/mnt/(?:attach/)?project-files/?'
 ROOT_ARG = re.compile(r'(?<![\w/.-])' + ROOT + r'(?=$|[\s"\';|&)])')
-SEARCH = re.compile(r'\b(grep\s+(-\w*[rR]\w*|--recursive)|rg\b|find\b|du\b|ls\s+-\w*R|tree\b)')
+# the search tool must be the command of a segment (after an optional timeout/nice/env/xargs/sudo prefix), not a word inside
+# a script or message: 12-17 false blocks matched 'tree' in heredoc Python and 'find' in a pasted wake
+PREFIX = r'(?:^|(?<=[(`{!]))\s*(?:\$\(\s*)?(?:(?:timeout\s+(?:-\S+\s+)*\S+|then|do|else|time|nice|sudo|xargs(?:\s+-\S+)*|env(?:\s+\w+=\S*)*|\w+=\S*)\s+)*'
+SEARCH = re.compile(PREFIX + r'(grep\s+(-\w*[rR]\w*|--recursive)|rg\b|find\b|du\b|ls\s+-\w*R|tree\b)', re.M)
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n[ \t]*\2[ \t]*(?=\n|$)", re.S)
 CD_ROOT = re.compile(r'\bcd\s+["\']?' + ROOT + r'["\']?\s*(&&|;|$)')
-DOT_SEARCH = re.compile(r'\b(grep\s+(-\w*[rR]\w*|--recursive)[^|;&]*\s\.(\s|$)|rg\b[^|;&]*\s\.(\s|$)|find\s+\.(\s|$)|du\b[^|;&]*\s\.(\s|$)|ls\s+-\w*R)')
+DOT_SEARCH = re.compile(PREFIX + r'(grep\s+(-\w*[rR]\w*|--recursive)[^|;&]*\s\.(\s|$)|rg\b[^|;&]*\s\.(\s|$)|find\s+\.(\s|$)|du\b[^|;&]*\s\.(\s|$)|ls\s+-\w*R)')
 
 
 def deny(reason):
@@ -111,9 +115,11 @@ def silent_for(path, prompt_id=None, now=None):
 def mount_search(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
-        for part in re.split(r'\|\||&&|;|\|', cmd):
+        shell = HEREDOC.sub('<<HEREDOC', cmd)          # a heredoc body is a script or text, not a shell search
+        parts = re.split(r'\|\||&&|;|\||\n', shell)
+        for part in parts:
             if SEARCH.search(part) and ROOT_ARG.search(part): return cmd
-        if CD_ROOT.search(cmd) and DOT_SEARCH.search(cmd): return cmd
+        if CD_ROOT.search(shell) and any(DOT_SEARCH.search(p) for p in parts): return cmd
         return None
     if tool in ('Grep', 'Glob'):
         p = str(inp.get('path') or '')

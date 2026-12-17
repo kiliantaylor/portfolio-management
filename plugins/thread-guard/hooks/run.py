@@ -3,7 +3,8 @@
 
 Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For each hook call this wrapper:
   1. lets the wake-log command (`session_log.py wake <<'WAKE_END' ...`, nothing else in the command) through without
-     running the check, so pasted wake text can never trip a content check;
+     running the check, so pasted wake text can never trip a content check; when more commands follow the wake heredoc,
+     the check judges only those commands;
   2. when transcript_path is missing or empty, points it at session_log's stand-in transcript for this session (or the
      subagent's own log), so the check reads the same line format it always did;
   3. runs the check in this process (same stdin, argv, exit code) and copies its output;
@@ -26,8 +27,12 @@ def main():
         ev = json.loads(raw)
         sys.path.insert(0, HERE)
         import session_log as sl
-        if sl.wake_body(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}) is not None:
-            return 0
+        lead = sl.wake_lead(str(ev.get('tool_name') or ''), ev.get('tool_input') or {})
+        if lead is not None:
+            if not lead[1]: return 0
+            # wake log + more commands: the checks judge only the commands after the pasted wake (12-17 false blocks)
+            ev['tool_input'] = dict(ev['tool_input'], command=lead[1])
+            raw = json.dumps(ev)
         if not sl.has_transcript(ev):
             ev['transcript_path'] = sl.transcript(ev)
             raw = json.dumps(ev)
