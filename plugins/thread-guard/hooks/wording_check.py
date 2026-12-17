@@ -269,7 +269,7 @@ FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\
 # In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
 # work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
 # rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
-FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let)"
+FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
 # A brief asks for the fix when the gap sentence is itself an order to fix it ("Fix the hook so it also checks cards.",
 # "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
 # ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
@@ -330,13 +330,25 @@ SOURCE = re.compile(r"https?://|\]\(|\b[\w/.-]+\.(?:py|json|md|csv|jsonl|xlsx)\b
                     r"\b10-[KQ]\b|\b8-K\b|\bXBRL\b|\bfil(?:ed|ing)\b|\bmeasured\b|\bestimated (?:on|from)\b|\bsource[ds]?\b|\bfrom (?:the )?\w+", I)
 
 
+# a day of a month ("the Dec 9 window", "since 9 Dec") is a date, not a method value (12-17 replay)
+MONTHS = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+
+
+def _date_number(sent, m):
+    """The value match's number is a day of a month: "Dec 9 window" (month before it) or "9 Dec" (month after it)."""
+    n = re.search(r'\d+(?:\.\d+)?', m.group(0))
+    if not n: return False
+    i, j = m.start() + n.start(), m.start() + n.end()
+    return bool(re.search(rf"\b{MONTHS}\s+$", sent[:i], I) or re.match(rf"\s+{MONTHS}\b", sent[j:], I))
+
+
 def unsourced_values(raw):
     """A sentence that states a method value (a floor, cap, weight, factor ... set to a number) must name what sets it: a file,
     link, filing, Kilian's card or words, a RULES number, or the data it was measured from (Kilian 2026-11-30)."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     for sent in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*-])|\n', t):
-        m = VALUE.search(re.sub(r'`[^`\n]*`', lambda x: x.group(0), sent))
+        m = next((x for x in VALUE.finditer(sent) if not _date_number(sent, x)), None)
         if m and not SOURCE.search(sent): out.append(m.group(0).strip()[:80])
     return out
 
@@ -563,6 +575,10 @@ def _tool_calls(path):
     return F, Q
 
 
+# describing what a check misread something as ("a sentence ... read as a page that wouldn't open") is not the claim itself
+MISREAD = re.compile(r"\b(?:read|refused|flagged|taken|treated|mistaken|misread|counted|blocked)\s+as\b", I)
+
+
 def _clause(t, i, j):
     """The clause around t[i:j]: from the last clause break before it to the next one after it."""
     a = max(t.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but '))
@@ -581,7 +597,8 @@ def unopenable_claims(raw, path=None):
         urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
         # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
         # because the checks throw out a wrong-source alternative" is about checks, not a page)
-        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) for m in UNOPEN.finditer(prose))
+        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not MISREAD.search(prose[:m.start()])
+                   for m in UNOPEN.finditer(prose))
         if not (near or urls): continue
         hits.append((sent, urls))
     if not hits: return []

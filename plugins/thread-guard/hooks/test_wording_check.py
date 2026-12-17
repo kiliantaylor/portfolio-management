@@ -424,6 +424,13 @@ def main():
                            'Please fix each cause across the class, with tests.', brief=True) == []
     assert W.fixable_risks('Build it. Known gap: the hook only checks posts.', brief=True)
     n += 8
+    # 12-17 replay: a date is not a method value; a check's misreading described is not the claim; a test order is an order
+    assert W.unsourced_values('Reading everything since the Dec 9 window means 85 threads.') == []
+    assert W.unsourced_values('The risk band is 20% for now.') and W.unsourced_values('A 3 window is used.')
+    assert W.unopenable_claims("Next: a sentence about checks throwing out an alternative, read as a page that wouldn't open.") == []
+    assert W.unopenable_claims("The page wouldn't open.")
+    assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
+    n += 5
     print(f'OK {n} checks')
 
 
