@@ -122,6 +122,16 @@
         ]
       },
       {
+        "matcher": "mcp__memory__memory_write|mcp__memory__memory_str_replace|mcp__memory__memory_append",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" memory_size_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Bash|Edit|Write|MultiEdit",
         "hooks": [
           {
