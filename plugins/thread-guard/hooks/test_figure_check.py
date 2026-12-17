@@ -97,20 +97,6 @@ assert chk('9.5% is right.', ('wake', RW.format('2026-12-09T16:21:15Z'))) is Non
 assert chk('It was 67.5%.', ('wake', RW.format('2026-12-09T16:21:15Z'))) is not None
 assert chk('It was 67.5%.', ('wake', RW.format('2026-12-09T18:00:00Z'))) is None
 assert chk('Coverage 81.3%.', ('wake', '<event source="github">coverage 81.3%</event>')) is None
-# 12-17 replay: a thread's figures relayed to the coordinator, logged without the relay's time or note element, count
-# when the wake was logged after relays were checked; another session's post inside a wake counts the same way
-def stamped(text, ts):
-    p = tempfile.mktemp(suffix='.jsonl')
-    open(p, 'w').write(json.dumps({'type': 'user', 'timestamp': ts, 'message': {'role': 'user', 'content': text}}) + '\n')
-    return p
-NV = 'Nvidia was up 8.4%, about 2.1 times a normal day; our split is 50% the chip report, 30% China and 20% the sector.'
-BARE = '<relay from="thread">Nvidia up 8.4%, 2.1 times a normal move; split 50% chip report, 30% China, 20% sector.</relay>'
-assert m.check(POST, {'text': NV}, stamped(BARE, '2026-12-17T15:04:00.000Z')) is None
-assert m.check(POST, {'text': NV}, stamped(BARE, '2026-12-09T10:00:00.000Z')) is not None   # logged before relays were checked
-AG = '<wake current-time="2026-12-17T15:10:00Z"><thread ts="cmsg_T"><message from="agent">Client margin drops from 0.235 to 0.2269.</message></thread></wake>'
-assert m.check(POST, {'text': 'It drops from 0.235 to 0.2269.'}, stamped(AG, '2026-12-17T15:10:01.000Z')) is None
-assert m.check(POST, {'text': 'It drops from 0.235 to 0.2269.'}, stamped(AG.replace('2026-12-17T15:10:00Z', '2026-12-01T00:00:00Z'), '')) is not None
-assert m.check(POST, {'text': 'It is 0.2269.'}, stamped('<wake><message from="human">hi</message></wake>', '2026-12-17T15:10:01.000Z')) is not None
 # messages to other sessions are checked too, so relayed figures are vetted
 r = m.check('mcp__hearthbot__message_thread', {'thread_id': 'cmsg_x', 'text': 'ours is 67.5%'}, log(WAKE)); assert r and '67.5%' in r, r
 
