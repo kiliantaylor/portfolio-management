@@ -156,4 +156,15 @@ dest = G.kilian_messages([], ans, os.path.join(kd, 'logs'))
 got = kilian_log.load(dest)
 assert 'cmsg_K' in got and got['cmsg_K']['body'] == 'why' and 'cmsg_B' not in got, got
 shutil.rmtree(kd, ignore_errors=True)
+# the replay itself learns Kilian's messages from the server answers it replays, but only inside a gate's scratch folder
+import subprocess
+for gate, expect in (('gate-x', True), ('other', False)):
+    kd = tempfile.mkdtemp(); logs = os.path.join(kd, gate, 'logs'); os.makedirs(logs)
+    ans = os.path.join(kd, 'chat.json')
+    json.dump({'messages': [{'id': 'cmsg_K2', 'author': 'user', 'created_at': '2026-12-17T16:21:19Z', 'body': 'why'}]}, open(ans, 'w'))
+    env = dict(os.environ, THREAD_GUARD_GATE='1', THREAD_GUARD_LOG_DIR=logs, THREAD_GUARD_SHARED=os.path.join(kd, 'shared'))
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'replay.py'), ans, '--json', os.path.join(kd, 'o.json')],
+                   env=env, capture_output=True, timeout=60)
+    assert ('cmsg_K2' in kilian_log.load(os.path.join(logs, kilian_log.NAME))) == expect, gate
+    shutil.rmtree(kd, ignore_errors=True)
 print('check_change_gate tests passed')

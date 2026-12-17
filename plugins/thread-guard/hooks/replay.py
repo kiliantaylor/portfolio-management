@@ -158,6 +158,15 @@ def replay(paths, since=None):
     gate's window, coordinator 12-17: no rounding to the day). An item whose record line has no time is kept."""
     rows = []
     cut = when(since) if since else None
+    # Kilian's messages in the server answers replayed are known to the checks, as they were live (12-17 replay). Only in
+    # the merge gate's run, whose record folder is its own scratch folder: never into a session's real record.
+    gate_dir = os.environ.get('THREAD_GUARD_LOG_DIR', '')
+    if os.environ.get('THREAD_GUARD_GATE') == '1' and os.path.basename(os.path.dirname(os.path.abspath(gate_dir))).startswith('gate-'):
+        try:
+            import kilian_log
+            for p in paths:
+                if not p.endswith('.jsonl'): kilian_log.record(open(p, encoding='utf-8').read())
+        except Exception: pass
     for p in paths:
         its = items_from_log(p) if p.endswith('.jsonl') else items_from_answers(p)
         ts = _times(p) if cut and p.endswith('.jsonl') else {}
