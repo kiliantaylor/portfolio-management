@@ -122,10 +122,11 @@ def _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pe
         local = logs if logs is not None else _local_logs()
         import server_traffic as ST, replay_verdicts as RV
         start = ST.window_start(repo, (pr.get('base') or {}).get('sha'), checks, gh) if server is None else server[0]
-        unread, threads, chat = ST.coverage(ST.answers(local) if server is None else server[1], start)
+        head_at = ((gh(f'repos/{repo}/commits/{(pr.get("head") or {}).get("sha")}') or {}).get('commit') or {}).get('committer', {}).get('date', '') if server is None else ''
+        unread, threads, chat = ST.coverage(ST.answers(local, head_at) if server is None else server[1], start)
         if unread:
             miss.append(f'the replay needs the project-wide traffic since {start} (when the old checks went live), read from the '
-                        'server in this session: ' + '; '.join(unread[:12]) + (f' (and {len(unread) - 12} more)' if len(unread) > 12 else ''))
+                        'server in this session after the head commit: ' + '; '.join(unread[:12]) + (f' (and {len(unread) - 12} more)' if len(unread) > 12 else ''))
             raise _Stop()
         shared = refused_attempts(start, shared_dir)
         rows = _replay(head, os.path.join(head, 'replay.py'), local + shared + ST.write_answers(threads, chat, os.path.join(tmp, 'server')), tmp, 'head')

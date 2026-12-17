@@ -65,4 +65,11 @@ EARLY = (T + 'list_threads', {'since': '2026-12-10T00:00:00Z'}, {'sessions': [{'
                                                                               {'thread_id': 'cmsg_A', 'title': 'Fix A', 'last_activity_at': '2026-12-17T02:00:00Z'}]})
 miss, th, _ = S.coverage(S.answers([log([EARLY, CHAT, A, B_OLD])]), START)
 assert miss == [] and 'cmsg_Q' not in th, (miss, sorted(th))
+# reads made before the given time count for nothing (the traffic must be read as it stands at the merge)
+f = log([LIST, CHAT, A, B_OLD])
+assert S.answers([f], '9999') == [] and len(S.answers([f], '')) == 4
+rows = [json.loads(l) for l in open(f)]
+for r in rows: r['timestamp'] = '2026-12-17T08:00:00.000Z'
+open(f, 'w').write(''.join(json.dumps(r) + '\n' for r in rows))
+assert len(S.answers([f], '2026-12-17T07:59:00Z')) == 4 and S.answers([f], '2026-12-17T08:01:00Z') == []
 print('server_traffic tests passed')
