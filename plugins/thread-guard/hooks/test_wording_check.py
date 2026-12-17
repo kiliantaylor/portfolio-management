@@ -193,6 +193,9 @@ def ladder_flow():
     assert run(imp) is None, run(imp); n += 1
     assert not any(p.startswith('plain-english') for p in W.problems('cell xpu_share 61b5c35b92', 'mcp__Claude_Docs__update')); n += 1
     assert any(p.startswith('plain-english') for p in W.problems('row xpu_share', 'mcp__hearthbot__post_message')); n += 1
+    # 12-17 false block: a split of numbers written with slashes is not a path; real paths still are
+    assert not any(p.startswith('plain-english') for p in W.problems('Our rough split is 50/30/20, a 60/40 book.', 'mcp__hearthbot__post_message')); n += 1
+    assert any(p.startswith('plain-english') for p in W.problems('Saved to /tmp/a/b and ./x/y.', 'mcp__hearthbot__post_message')); n += 1
     def tx(*uses):
         with open(tp, 'w') as f:
             for i, (name, inp) in enumerate(uses):

@@ -200,7 +200,8 @@ PE_HEX = re.compile(r'\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![\w-])
 PE_KEY = re.compile(r'(?<![\w./-])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w/-]|\.[A-Za-z]\w*)')
 
 
-PE_FILE = re.compile(r'(?:~|\.{0,2})?/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)*\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b'
+# a path starts at a word boundary: "50/30/20" or "60/40" is a split of numbers, not a path (12-17 false block)
+PE_FILE = re.compile(r'(?:~|\.{1,2}|(?<![\w.~]))/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)*\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b'
                      r'|\b[a-z][\w-]*(?:/[\w.-]+){2,}')
 PE_STEP = re.compile(r'\b(?:step|steps|nightly|hourly)\s+\d+[a-z]\d*\b|\b\d+[a-z]\d+\b', re.I)  # "step 2h3", "nightly 6a", "2h3"
 
