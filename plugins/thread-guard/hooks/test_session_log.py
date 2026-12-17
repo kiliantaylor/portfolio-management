@@ -135,7 +135,7 @@ def main():
           logged_cmd == {'command': 'session_log.py wake\ncd /tmp && git status | head'}, logged_cmd)
     r = call('Bash', {'command': wake_cmd(kilian('find other files')) + '\ncd /mnt/project-files && git status'}, e,
              pid='p9', checks=('answer_first.py',))
-    check('run.py: checks judge only the commands after the pasted wake', r is None, r)
+    check('wake log: pasted wake text after a chained wake log does not trip the folder-search check', r is None, r)
     r = call('Bash', {'command': wake_cmd(kilian('x')) + '\ncd /mnt/project-files && grep -rn foo .'}, e, pid='p9',
              checks=('answer_first.py',))
     check('run.py: a real search after the wake is still refused', r and 'WHOLE-MOUNT' in r, r)
