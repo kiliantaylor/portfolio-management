@@ -69,4 +69,18 @@ o = run('open', '--since', since)['open']
 assert [x['key'] for x in o] == [k_af] and o[0]['check'] == 'answer_first', o
 run('handed', k_af)
 assert run('open', '--since', since)['open'] == []   # handed to a fix thread once
+# the same attempt judged wrongful again after its check changed (a new key) is not handed on again within a day
+h = json.load(open(os.path.join(shared, 'refusal_review', 'handed.json')))
+aid = R.attempt_id('answer_first', {'tool': 'Bash', 'input': {'command': 'grep -r foo /mnt/project-files'}})
+assert aid in h['attempts'], h
+v_new = RV.item_key('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'}, 'other-version')
+RV.record({v_new: 'wrongful'}, os.path.join(shared, 'replay_verdicts.jsonl'))
+real = R.items
+R_items = lambda s, sh=None: [(v_new, 'answer_first', dict(tool='Bash', input={'command': 'grep -r foo /mnt/project-files'}, text='x', why={}))]
+R.items = R_items
+import io, contextlib
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf): R.main(['open', '--since', since])
+assert json.loads(buf.getvalue())['open'] == [], buf.getvalue()
+R.items = real
 print('OK refusal_review')
