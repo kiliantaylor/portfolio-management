@@ -34,8 +34,9 @@ PRIMER = '\n'.join([
     "line per option; valuation: % or price + 'Pick if:'), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53).",
     "- Status: a chat line at least every 3 min while working; Agent calls run_in_background (57).",
-    "- Commits: an 'Own choices:' section listing only numbers, cutoffs, rules or defaults Kilian neither stated nor "
-    "settled (not how you carried out his ask), or 'none'; your next message names them 'On my own:'.",
+    "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
+    "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
+    "Next message: 'On my own:' (61).",
     "- Passing on something Kilian flagged: ask for the cause across all names, not a one-name patch.",
     "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
     "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output (head, or > file then grep); batch calls; "
