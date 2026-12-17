@@ -55,6 +55,11 @@ assert V.check_version('wording', h) != v0 and V.refusals([row('a', ['wording'])
 v1 = V.check_version('wording', h); w('wording_check.py', 'import cant_check\n# changed\n')
 assert V.check_version('wording', h) != v1
 assert V.check_version('relay-choices', h) == V.check_version('relay-choices', h)   # a missing module still has a stable version
+# a check named by its own module (a refusal "refused by answer_first.py") hashes that module, so its verdicts follow its code
+w('answer_first.py', 'z = 1\n'); a0 = V.check_version('answer_first', h)
+assert a0 != V.check_version('missing_module', h)
+w('answer_first.py', 'z = 2\n'); assert V.check_version('answer_first', h) != a0
+assert V.check_version('wording', h) == V.check_version('wording', h)   # MODULES names unchanged
 
 # reach follows imports but not into a stop module (the merge check's list of checks that judge server traffic)
 w('replay.py', 'import figure_check\n'); w('figure_check.py', 'x = 1\n'); w('rule_check.py', 'import replay\n')
