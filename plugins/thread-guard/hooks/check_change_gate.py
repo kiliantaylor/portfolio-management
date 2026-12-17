@@ -5,50 +5,120 @@ negatives, hitting blocks unnecessarily slows down work for no reason").
 
 PreToolUse on Bash, no override:
   - merging a pull request (gh api ... /pulls/N/merge) that changes a thread-guard check (plugins/thread-guard/hooks/*.py other
-    than tests) is refused unless the same PR
-      1. adds allow-assertions to a test file (an added line in a test_*.py asserting that something passes: "is None",
-         "assert not ", "== []" or a check(...) named for passing), and
-      2. its description carries the replay of real project traffic: a line "Replay: N items replayed; M went out at the time;
-         K of those refused now" as replay.py prints it, so the number of legitimate items it would refuse is on record.
+    than tests) runs the proof itself, on the PR's own code (downloaded at its head commit, and at its base for comparison):
+      1. every check file the PR changes has its test file (test_<name>.py) changed in the same PR;
+      2. every test file of the plugin passes at the head commit (allow and refuse cases alike; a test file another test runs
+         by name is run through that test); any failure refuses the merge;
+      3. replay.py replays this session's real traffic (posts, cards, hand-offs, commands) through the head's checks and the
+         base's: a check that errors refuses the merge, and every item that went out at the time and the head now refuses but
+         the base did not is a new refusal. The PR description must carry "Replay new refusals: K" with K exactly that count,
+         so its author has seen and kept each one (the refusal message lists them).
   - a project-folder commit (vgit.sh commit / safe_commit.py) that names a check script (valuation/*_check.py) is refused
     unless it also names a test file for it (test_*.py), so allow-tests travel with the change.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_check_change_gate.py
 """
-import json, re, subprocess, sys
+import glob, io, json, os, re, subprocess, sys, tarfile, tempfile
 
 MERGE = re.compile(r'\bgh\s+api\b[^\n]*?\brepos/([\w.-]+/[\w.-]+)/pulls/(\d+)/merge\b')
 CHECK_FILE = re.compile(r'^plugins/thread-guard/hooks/(?!test_)[\w-]+\.py$')
 TEST_FILE = re.compile(r'(?:^|/)test_[\w-]+\.py$')
-ALLOW_LINE = re.compile(r'^\+(?!\+).*(?:\bis None\b|\bassert not\b|==\s*\[\]|\ballow|\bpasses\b|\bpass\b)', re.M)
-REPLAY = re.compile(r'Replay:\s*\d+ items replayed; \d+ went out at the time; \d+ of those refused now', re.I)
+NEW_LINE = re.compile(r'Replay new refusals:\s*(\d+)', re.I)
+HOOKS = 'plugins/thread-guard/hooks'
+LOGS = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 COMMIT = re.compile(r'(?:vgit\.sh\s+commit|safe_commit\.py)\b')
 VAL_CHECK = re.compile(r'(?:^|[\s/])(?:valuation/)?(?!test_)([\w-]+_check)\.py\b')
 
 
 def _gh(path):
-    r = subprocess.run(['gh', 'api', path], capture_output=True, text=True, timeout=20)
+    r = subprocess.run(['gh', 'api', path], capture_output=True, text=True, timeout=30)
     if r.returncode: raise RuntimeError(r.stderr.strip()[:200])
     return json.loads(r.stdout)
 
 
-def merge_problem(repo, n, gh=_gh):
+def _fetch(repo, sha, dest):
+    """The repository at commit sha, unpacked into dest; returns its hooks folder."""
+    r = subprocess.run(['gh', 'api', f'repos/{repo}/tarball/{sha}'], capture_output=True, timeout=60)
+    if r.returncode: raise RuntimeError(r.stderr.decode(errors='replace').strip()[:200])
+    with tarfile.open(fileobj=io.BytesIO(r.stdout)) as t:
+        t.extractall(dest, filter='data')
+    top = [d for d in os.listdir(dest) if os.path.isdir(os.path.join(dest, d))]
+    return os.path.join(dest, top[0], HOOKS) if len(top) == 1 else None
+
+
+def _env(tmp):
+    e = dict(os.environ, THREAD_GUARD_LOG_DIR=os.path.join(tmp, 'logs'), THREAD_GUARD_GATE='1')   # tests never write this session's log
+    e.pop('PYTHONPATH', None)
+    return e
+
+
+def run_tests(hooks, tmp):
+    """Names of the plugin's test files that fail at this commit (a test file another test file runs by name is left to it)."""
+    tests = sorted(glob.glob(os.path.join(hooks, 'test_*.py')))
+    src = {t: open(t, encoding='utf-8', errors='replace').read() for t in tests}
+    inner = {t for t in tests if any(os.path.basename(t) in v for u, v in src.items() if u != t)}
+    bad = []
+    for t in tests:
+        if t in inner: continue
+        try:
+            r = subprocess.run([sys.executable, t], cwd=hooks, capture_output=True, text=True, timeout=240, env=_env(tmp))
+            if r.returncode: bad.append(f'{os.path.basename(t)} ({(r.stderr or r.stdout).strip().splitlines()[-1][:120] if (r.stderr or r.stdout).strip() else "exit " + str(r.returncode)})')
+        except subprocess.TimeoutExpired: bad.append(f'{os.path.basename(t)} (timed out)')
+    return bad
+
+
+def _replay(hooks, replay_py, logs, tmp, tag):
+    out = os.path.join(tmp, f'replay-{tag}.json')
+    script = os.path.join(hooks, '_gate_replay.py')
+    with open(replay_py, encoding='utf-8') as f, open(script, 'w', encoding='utf-8') as g: g.write(f.read())
+    r = subprocess.run([sys.executable, script, *logs, '--json', out], cwd=hooks, capture_output=True, text=True, timeout=240, env=_env(tmp))
+    if r.returncode: raise RuntimeError(f'replay at {tag} failed: {(r.stderr or r.stdout).strip()[-200:]}')
+    return json.load(open(out))
+
+
+def replay_diff(head_hooks, base_hooks, tmp, logs=None):
+    """(errors at head, new refusals): items that went out, that the head refuses and the base did not."""
+    logs = logs if logs is not None else sorted(glob.glob(os.path.join(LOGS, '*.jsonl')) + glob.glob(os.path.join(LOGS, '*', 'subagents', '*.jsonl')))
+    if not logs: return [], []
+    rp = os.path.join(head_hooks, 'replay.py')
+    head = _replay(head_hooks, rp, logs, tmp, 'head')
+    base = _replay(base_hooks, rp, logs, tmp, 'base') if base_hooks and os.path.isdir(base_hooks) else [dict(r, refused=[]) for r in head]
+    errors = sorted({k for r in head for k in r['why'] if k.endswith('-error')})
+    new = [h for h, b in zip(head, base) if h['went_out'] and set(h['refused']) - set(b['refused']) - {k for k in h['refused'] if k.endswith('-error')}]
+    return errors, new
+
+
+def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None):
     files, page = [], 1
     while True:
         batch = gh(f'repos/{repo}/pulls/{n}/files?per_page=100&page={page}')
         files += batch
         if len(batch) < 100: break
         page += 1
-    if not any(CHECK_FILE.match(f.get('filename', '')) for f in files): return None
+    names = {f.get('filename', '') for f in files}
+    checks = sorted(x for x in names if CHECK_FILE.match(x))
+    if not checks: return None
+    pr = gh(f'repos/{repo}/pulls/{n}') or {}
     miss = []
-    if not any(TEST_FILE.search(f.get('filename', '')) and ALLOW_LINE.search(f.get('patch') or '') for f in files):
-        miss.append('no allow-tests: add test lines asserting that legitimate inputs pass (is None, assert not ..., == [])')
-    body = (gh(f'repos/{repo}/pulls/{n}') or {}).get('body') or ''
-    if not REPLAY.search(body):
-        miss.append('no replay of real traffic in the description: run python3 plugins/thread-guard/hooks/replay.py on recent '
-                    'session logs, fix each wrongful refusal, and paste its "Replay: ..." summary line into the PR description')
+    untested = [os.path.basename(c) for c in checks if os.path.basename(c) not in ('replay.py', 'run.py')
+                and f'{HOOKS}/test_{os.path.basename(c)}' not in names]
+    if untested: miss.append('no test change for ' + ', '.join(untested) + ' (add allow and refuse cases to its test_ file)')
+    with tempfile.TemporaryDirectory(prefix='gate-') as tmp:
+        head = fetch(repo, (pr.get('head') or {}).get('sha'), os.path.join(tmp, 'head'))
+        base = fetch(repo, (pr.get('base') or {}).get('sha'), os.path.join(tmp, 'base'))
+        if not head or not os.path.isdir(head): raise RuntimeError('head commit has no plugin hooks folder')
+        failed = run_tests(head, tmp)
+        if failed: miss.append('failing tests at the head commit: ' + '; '.join(failed[:6]))
+        errors, new = replay_diff(head, base, tmp, logs)
+        if errors: miss.append('the replay hit check errors: ' + ', '.join(errors))
+        m = NEW_LINE.search(pr.get('body') or '')
+        if not m or int(m.group(1)) != len(new):
+            listed = ''.join(f'\n  - [{",".join(r["refused"])}] {r["tool"].split("__")[-1]}: {r["text"][:150]}' for r in new[:15])
+            miss.append(f'the replay finds {len(new)} new refusal(s) of items that went out (vs the base){listed}\n'
+                        f'Fix each wrongful one; then put "Replay new refusals: {len(new)}" in the PR description'
+                        + (f' (it says {m.group(1)})' if m else ''))
     if not miss: return None
-    return ('ALLOW-TESTS FIRST (Kilian 2026-12-17 "avoid false positives as much as false negatives, hitting blocks unnecessarily '
-            f'slows down work for no reason"): PR {n} changes a check but has ' + '; '.join(miss) + '. No override.')
+    return ('CHECK CHANGE GATE (Kilian 2026-12-17 "avoid false positives as much as false negatives, hitting blocks unnecessarily '
+            f'slows down work for no reason"): PR {n} changes a check and ' + '; '.join(miss) + '. No override.')
 
 
 def commit_problem(cmd):
@@ -70,7 +140,7 @@ def check(tool, inp, gh=_gh):
     if m:
         try: return merge_problem(m.group(1), m.group(2), gh)
         except Exception as e:
-            return f'ALLOW-TESTS FIRST: could not read PR {m.group(2)} to check its tests and replay ({e}); try again.'
+            return f'CHECK CHANGE GATE: could not run PR {m.group(2)}\'s tests and replay ({e}); try again.'
     return commit_problem(cmd)
 
 

@@ -1,40 +1,90 @@
 #!/usr/bin/env python3
 """Tests for check_change_gate.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_check_change_gate.py)."""
-import os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json, os, shutil, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import check_change_gate as G
 
 R = 'kiliantaylor/portfolio-management-settings'
 MERGE = f'gh api -X PUT repos/{R}/pulls/7/merge -f merge_method=squash'
-REPLAY = 'Replay: 100 items replayed; 92 went out at the time; 5 of those refused now'
+H = 'plugins/thread-guard/hooks/'
 
 
 def fake(files, body):
     def gh(path):
-        return files if '/files' in path else {'body': body}
+        return files if '/files' in path else {'body': body, 'head': {'sha': 'h'}, 'base': {'sha': 'b'}}
     return gh
 
 
-chk = {'filename': 'plugins/thread-guard/hooks/found_work_check.py', 'patch': '+x = 1'}
-allow = {'filename': 'plugins/thread-guard/hooks/test_found_work_check.py', 'patch': "+assert c.check(MC, ok, V) is None"}
-refuse_only = {'filename': 'plugins/thread-guard/hooks/test_found_work_check.py', 'patch': "+assert c.check(MC, bad, V)"}
-readme = {'filename': 'README.md', 'patch': '+docs'}
-# refused: a check change with no allow-tests, or no replay in the description
-assert 'no allow-tests' in G.check('Bash', {'command': MERGE}, fake([chk, refuse_only], REPLAY))
-assert 'no replay' in G.check('Bash', {'command': MERGE}, fake([chk, allow], 'Tests pass.'))
-# allowed: allow-tests plus the replay line; a PR that changes no check; other commands
-assert G.check('Bash', {'command': MERGE}, fake([chk, allow], 'What\n\n' + REPLAY)) is None
+chk = {'filename': H + 'found_work_check.py'}
+tst = {'filename': H + 'test_found_work_check.py'}
+readme = {'filename': 'README.md'}
+
+# a PR that changes no check, other commands, and other tools pass without any download
 assert G.check('Bash', {'command': MERGE}, fake([readme], '')) is None
-assert G.check('Bash', {'command': MERGE}, fake([allow], '')) is None          # tests alone are not a check change
+assert G.check('Bash', {'command': MERGE}, fake([tst], '')) is None          # tests alone are not a check change
 assert G.check('Bash', {'command': 'gh api repos/x/y/pulls/7'}, fake([chk], '')) is None
 assert G.check('Bash', {'command': 'ls'}) is None and G.check('Read', {'file_path': 'x'}) is None
-# a PR read failure says so instead of passing silently
+# a failure to read or download says so instead of passing silently
 def boom(path): raise RuntimeError('network')
-assert 'could not read PR 7' in G.check('Bash', {'command': MERGE}, boom)
+assert 'could not run PR 7' in G.check('Bash', {'command': MERGE}, boom)
+
 # project commits: a check script travels with its test file
 assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuation/carry_check.py'})
 assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuation/carry_check.py valuation/test_carry_check.py'}) is None
 assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuation/RULES.md'}) is None
 assert G.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "x" valuation/test_carry_check.py'}) is None
 assert G.check('Bash', {'command': 'python3 valuation/carry_check.py CRDO'}) is None   # running a check is not a commit
+
+# The merge gate runs the PR's tests and the replay for real. Fake commits are copies of this hooks folder with tiny test
+# files (the real suite is run by the gate itself, not by this test) and, at the head, a wording check that refuses "banana".
+if not os.environ.get('THREAD_GUARD_GATE'):
+    root = tempfile.mkdtemp(prefix='gate-test-')
+
+    def make(tag, banana=False, failing=False):
+        d = os.path.join(root, tag, 'repo', 'plugins', 'thread-guard', 'hooks')
+        shutil.copytree(HERE, d, ignore=shutil.ignore_patterns('test_*.py', '__pycache__'))
+        open(os.path.join(d, 'test_ok.py'), 'w').write('assert 1 + 1 == 2\n')
+        open(os.path.join(d, 'test_inner.py'), 'w').write('raise SystemExit(1)\n')          # run only through test_runner.py
+        open(os.path.join(d, 'test_runner.py'), 'w').write("print('test_inner.py is run by hand elsewhere')\n")
+        if failing: open(os.path.join(d, 'test_found_work_check.py'), 'w').write('assert False, "refuse case broke"\n')
+        if banana:
+            w = os.path.join(d, 'wording_check.py')
+            src = open(w).read()
+            src = src.replace('def problems(', 'def _problems(', 1) + '\n\ndef problems(text, *a, **k):\n    return ["banana"] if "banana" in text else _problems(text, *a, **k)\n'
+            open(w, 'w').write(src)
+        return d
+
+    variants = {'base': make('base'), 'head': make('head', banana=True), 'bad': make('bad', failing=True)}
+
+    def fetcher(head_tag):
+        def fetch(repo, sha, dest):
+            return variants[head_tag if sha == 'h' else 'base']
+        return fetch
+
+    log = os.path.join(root, 's.jsonl')
+    with open(log, 'w') as f:
+        for i, t in enumerate(['A banana status.', 'Plain status.']):
+            f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': 'mcp__hearthbot__post_message', 'input': {'text': t}}]}}) + '\n')
+            f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{i}', 'content': 'ok'}]}}) + '\n')
+
+    def run(files, body, head='head'):
+        return G.merge_problem(R, 7, fake(files, body), fetcher(head), logs=[log])
+
+    # refused: the head refuses one item that went out and the base passed, and the description does not say so
+    r = run([chk, tst], 'Tests pass.')
+    assert r and '1 new refusal' in r and 'A banana status' in r and 'Replay new refusals: 1' in r, r
+    r = run([chk, tst], 'Replay new refusals: 0')
+    assert r and '(it says 0)' in r, r
+    # refused: the check changed without its test file
+    r = run([chk], 'Replay new refusals: 1')
+    assert r and 'no test change for found_work_check.py' in r, r
+    # refused: a test fails at the head commit (refuse cases count as much as allow cases)
+    r = run([chk, tst], 'Replay new refusals: 0', head='bad')
+    assert r and 'failing tests' in r and 'test_found_work_check.py' in r, r
+    # allowed: tests pass, the test file changed, and the description states the exact count of new refusals
+    assert run([chk, tst], 'Why\n\nReplay new refusals: 1') is None
+    # allowed: a test run only through another test file is left to that file (test_inner.py exits 1 on its own)
+    assert run([chk, tst], 'Replay new refusals: 1', head='head') is None
+    shutil.rmtree(root, ignore_errors=True)
 print('check_change_gate tests passed')

@@ -235,6 +235,11 @@ DONE_FB = re.compile(r"^\s*(?:[✓✱○•*>-]\s*)?(?:let|allow|make|fix|add|cl
                      r"designed out|cleared|removes|fixes|closes|stops (?:refusing|blocking|flagging)|was being|were being|used to)\b", I)
 
 
+# The part of DONE_FB that reports something already done (not a sentence-leading order like "Build it."): only that
+# exempts the sentence after it.
+DONE_PAST = re.compile(DONE_FB.pattern[DONE_FB.pattern.index(r'|\b(?:fixing') + 1:], I)
+
+
 # Any known weak spot, however it is labelled (risk, caveat, limitation, "what it still needs", "On my own", a note in a brief),
 # is fixed before the report, not reported (Kilian 2026-12-17: a loose pass shipped and told under "On my own" was "literally
 # the exact same request i just told you i wanted to stop making"). Present-tense descriptions of a gap in what was built.
@@ -242,7 +247,7 @@ PASS_GAP = re.compile(r"\b(?:passes|pass|gets through|get through|slips? through
                       r"without (?:a|any|his|the)|unchecked|regardless)\b|\bloophole\b", I)
 WEAK_SPOT = re.compile(r"\bloophole\b|\bweak (?:spot|point)s?\b|\bknown gap\b|"
                        r"\b(?:limitation|caveat|known issue|what it still needs|still needs|not covered|isn't covered|is not covered|"
-                       r"aren't covered|are not covered)\b|\b(?:doesn't|does not|don't|do not|won't|will not|can't|cannot)\s+(?:yet\s+)?"
+                       r"aren't covered|are not covered)\b|(?<!\bthe )(?<!\ba )\b(?:doesn't|does not|don't|do not|won't|will not|can't|cannot)\s+(?:yet\s+)?"
                        r"(?:cover|check|catch|see|handle|apply to|reach)\b|\bfails? open\b|\bfalls? back to\b|\bonly checks\b|"
                        r"\b(?:is|are) left out of\b|\bleaves? out\b|\bcan (?:still\s+)?(?:slip|sneak|evade|bypass|dodge)\b", I)
 LABELS = re.compile(r"\b(risks?|caveats?|limitations?|still needs|on my own|own choices?)\b")  # a sentence listing these describes the rule
@@ -258,22 +263,32 @@ FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\
 # In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
 # work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
 # rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
-ASKS_FIX = re.compile(r"\b(?:fix|fixes|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|test|find)\b", I)
+FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let)"
+# A brief asks for the fix when the gap sentence is itself an order to fix it ("Fix the hook so it also checks cards.",
+# "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
+# ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
+ASK_LEAD = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b", I)
+ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
 def fixable_risks(raw, brief=False):
     """Sentences reporting a weak spot in a check (a false block, or a gap it lets through) with no reason it cannot be removed.
-    brief=True (a hand-off): a sentence that asks for the fix, or is followed by one that does, is the request, not a report."""
+    brief=True (a hand-off): a gap sentence that is itself an order to fix it, or is followed by an order to fix that gap, is the
+    request, not a report; any other gap a brief names is refused like a report."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
+    t = re.sub(r'"[^"\n]{3,}"', '"..."', t)  # a quote (Kilian's words, a check's refusal) reports no weak spot of ours
     sents = re.split(r'(?<=[.!?;])\s+|\n', t)
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent): continue
-        if k and DONE_FB.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..." 
-        if brief and (ASKS_FIX.search(sent) or (k + 1 < len(sents) and ASKS_FIX.search(sents[k + 1]))): continue
-        if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and CHECK_TALK.search(sent)):
+        if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..." 
+        if brief and (ASK_LEAD.search(sent) or (k + 1 < len(sents) and ASK_THAT.search(sents[k + 1]))
+                      or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
+        talk = {x.lower() for x in CHECK_TALK.findall(sent)}
+        if talk == {'gate'} and re.search(r'\bround\b', sent, I): talk = set()   # a valuation round's gate is a step, not a check
+        if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and talk):
             out.append(sent.strip()[:120])
     return out
 

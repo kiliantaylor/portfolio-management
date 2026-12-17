@@ -292,8 +292,25 @@ def filing_flow():
     return n
 
 
+def brief_cases():
+    """fixable_risks on hand-off briefs: a gap passes only where the brief orders its fix (coordinator 12-17, exact per gap)."""
+    F = lambda t: W.fixable_risks(t, brief=True)
+    assert F('Build it. Known gap: the hook only checks posts.')                  # an order nearby, but not for this gap
+    assert F('Known gap: the hook only checks posts. Thanks.')
+    assert not F('Known gap: the hook only checks posts. Fix that too.')
+    assert not F('Fix the hook: it only checks posts.')
+    assert not F('Make the hook also check cards; today the hook only checks posts.')
+    assert not F('Kilian: "the hook only checks posts, a known gap". Done.')       # a quote reports nothing of ours
+    assert not F("The can't check now also treats \"impossible\" as a can't claim.")
+    assert not F("The 12-11 round still needs its gate before it goes live.")
+    assert F('The merge gate still needs a test for cards.')
+    assert not F('That was fixed. The hook now checks cards too.')
+    assert F('That was fixed. The hook still only checks posts.')
+    return 11
+
+
 def main():
-    n = 0
+    n = brief_cases()
     for rule, xs in BAD.items():
         for x in xs:
             P = W.problems(x); assert any(p.startswith(rule) for p in P), (rule, x, P); n += 1
