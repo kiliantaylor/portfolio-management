@@ -61,7 +61,8 @@ for t in ('A claim that something can\'t be designed out is now refused unless a
     assert C.claims(t) == [], t
 for t in ("This can't be designed out.", "It's inherent to how hooks run.", "There's no way to fix the seam before the print.",
           'We could not remove the false block.', 'No check can tell a real check-in from found work.',
-          'The thread says the check can\'t be fixed.'):
+          'The thread says the check can\'t be fixed.', 'A check cannot confirm a message no session has read.',
+          'The hook can\'t tell a real wake from a pasted one.'):
     assert C.claims(t), t
 # wired into hand-offs, relays and PR descriptions (weak_spot_check) and posts, cards and checklists (wording_check)
 assert WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM}, None)
