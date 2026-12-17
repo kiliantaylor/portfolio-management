@@ -329,6 +329,16 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "mcp__hearthbot__message_coordinator|mcp__hearthbot__message_thread|mcp__hearthbot__start_thread|mcp__hearthbot__create_thread|mcp__hearthbot__new_thread|mcp__hearthbot__spawn_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" found_work_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__read_messages_by_id|mcp__hearthbot__read_thread|mcp__hearthbot__read_project_chat",
         "hooks": [
           {

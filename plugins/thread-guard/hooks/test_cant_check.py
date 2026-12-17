@@ -34,21 +34,26 @@ p = C.problems(CLAIM, None); assert p and 'Tried' in p[0]
 p = C.problems(CLAIM + TRIED, None); assert p and 'no independent reviewer' in p[0]
 assert 'Reviewer verdict' in C.message(CLAIM, None)
 # an independent reviewer on the subject that found no way, plus a Tried part: passes
-ok = session([(PROB, 'Bottom line: nothing holds.\nReviewer verdict: no way found')])
+K = '\nClaim key: ' + C.key(CLAIM)
+# a reviewer on the same subject but not briefed with this claim's key does not count: no matching by shared words (Kilian "no")
+assert C.problems(CLAIM + TRIED, session([(PROB, 'Reviewer verdict: no way found')]))
+assert C.problems(CLAIM + TRIED, session([(PROB + '\nClaim key: ' + C.key('Some other claim cannot be fixed.'), 'Reviewer verdict: no way found')]))
+ok = session([(PROB + K, 'Bottom line: nothing holds.\nReviewer verdict: no way found')])
+# the key is the exact sentence: case, spacing and end punctuation aside, a reworded claim needs its own reviewer
+assert C.key(CLAIM) == C.key('  the record of his messages   cannot be made unforgeable from inside a session ')
+assert C.problems(CLAIM.replace('unforgeable', 'tamper-proof') + TRIED, ok)
 assert C.problems(CLAIM + TRIED, ok) == [], C.problems(CLAIM + TRIED, ok)
 # ...the same claim with no Tried part, or a Tried part with no evidence, does not
 assert 'Tried' in C.problems(CLAIM, ok)[0]
 assert C.problems(CLAIM + '\nTried: some things, all of them, for a long while.', ok)
 # a reviewer that found a way: build it, never report it can't be done
-found = session([(PROB, 'Reviewer verdict: way found: sign on the server')])
+found = session([(PROB + K, 'Reviewer verdict: way found: sign on the server')])
 assert 'found a way' in C.problems(CLAIM + TRIED, found)[0]
 # a reviewer handed the conclusion is not independent
-led = session([(PROB + ' It cannot be made unforgeable; confirm that.', 'Reviewer verdict: no way found')])
+led = session([(PROB + K + '\nIt cannot be made unforgeable; confirm that.', 'Reviewer verdict: no way found')])
 assert C.problems(CLAIM + TRIED, led)
 # a reviewer still running, or one on another subject, does not count
-assert C.problems(CLAIM + TRIED, session([(PROB, None)]))
-other = session([('Goal: make the CRDO capex seam smooth across fiscal years.', 'Reviewer verdict: no way found')])
-assert C.problems(CLAIM + TRIED, other)
+assert C.problems(CLAIM + TRIED, session([(PROB + K, None)]))
 # found from a subagent's own log path too
 sub = os.path.join(ok[:-len('.jsonl')], 'subagents', 'agent-a0x.jsonl')
 assert C.problems(CLAIM + TRIED, sub) == []

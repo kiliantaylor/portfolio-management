@@ -1,24 +1,25 @@
 #!/usr/bin/env python3
-"""A project-wide record of Kilian's messages, written only from what the project server returns (Kilian 2026-12-17 "this is
-certainly also solvable", on checks that could not see his messages from other sessions).
+"""This container's copy of Kilian's messages as the project server returned them (Kilian 2026-12-17). It is never proof
+of his ask on its own: a session could forge a file it holds, since it can edit its own checks (Kilian 2026-12-17 "fix"). It
+only lets found_work_check match the quote in a hand-off to the message attached to that same call, which the server itself
+checks (context_message_ids: "if any id is refused, nothing is sent"); the receiver then sees the server's copy beside it.
 
 PostToolUse on mcp__hearthbot__read_messages_by_id / read_thread / read_project_chat: every message in the server's answer whose
-author is "user" (a project member: Kilian, the only member) is appended to LOG as {id, at, body} (once per id). A session's own
-wake log is pasted by the session, so it is not used here; the server's answer is a tool result no session can write.
-Checks that ask "is this Kilian's ask" (found_work_check, wording_check timing, card_check allow-next) accept a message id or
-quote found here, so his message counts in any session once any session has read it. To confirm one, read it:
-mcp__hearthbot__read_messages_by_id with its id.
+author is "user" (a project member: Kilian, the only member) is appended to LOG as {id, at, body} (once per id). Only the
+"messages" list of an outermost answer object is read.
 PreToolUse on Bash / Write / Edit / MultiEdit / NotebookEdit: a call that names the log file is refused unless it only reads it
 (cat, grep, head, tail, wc, jq, less), so no session writes entries by hand. No override.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_kilian_log.py
 """
 import json, os, re, sys
 
-LOG = os.environ.get('KILIAN_LOG') or '/mnt/project-files/thread-guard/kilian_messages.jsonl'
+# This container's own copy of the server's answers, never a shared file: other sessions cannot plant entries, and it only
+# helps match a quote to a message the server itself checks on the hand-off (found_work_check.VERIFIED).
+LOG = os.environ.get('KILIAN_LOG') or os.path.join(os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log'), 'kilian_messages.jsonl')
 READS = ('mcp__hearthbot__read_messages_by_id', 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_project_chat')
 NAME = 'kilian_messages.jsonl'
 # Commands that name the record, its folder, or a glob that can reach it; and ones that run this hook by hand with made-up input.
-TOUCH = re.compile(r'kilian_(?:messages|[\w.]*[*?\[])|project-files/thread-guard\b|(?<![\w-])thread-guard/[\w.]*[*?\[]')
+TOUCH = re.compile(r'kilian_(?:messages|asks|[\w.]*[*?\[])|project-files/thread-guard\b|(?<![\w-])thread-guard/[\w.]*[*?\[]')
 BY_HAND = re.compile(r'\brun\.py\b[^;&|]*?(?<![\w-])kilian_log\b|(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?\b|\bkilian_log\b.*\b(?:record|main)\b(?:\s*\(|\s+as\b|\s*$)|\bimport\s+(?:record|main)\b', re.S)
 READ_ONLY = re.compile(r'^(?!.*(?:\$\(|`|<\())\s*(?:cat|grep|head|tail|wc|jq|less|ls|du|stat|file)\b[^;&|>]*(?:\|\s*(?:grep|head|tail|wc|jq|cut|sort)\b[^;&|>]*)*$')
 SYNCED = re.compile(r'/\.claude/plugins/.*thread-guard')

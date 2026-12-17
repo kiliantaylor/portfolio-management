@@ -11,16 +11,16 @@ PreToolUse, no override. A hand-off of found work (work a thread, check, audit o
   - work set up for later (Kilian 2026-12-17 "why" on scheduled tasks being left out): a scheduled task or reminder
     (create_trigger, update_trigger with a new prompt, send_later, fire_trigger with text that hands over work, and the
     CronCreate / ScheduleWakeup / RemoteTrigger tools). Its prompt is checked the same way, since it starts that work later
-    with no one looking; it passes without a live-impact line only when it carries Kilian's own words (a quote attributed to
-    him, e.g. Kilian 12-16 "can happen after sunday at 6p").
+    with no one looking.
 Not checked (Kilian 2026-12-17 "don't let this happen then": no false blocks on his asks or on check-ins):
-  - Kilian's ask, tied to one specific message of his (Kilian 2026-12-17 "fix", on a person's-request marker passing in any
-    session he wrote in): the hand-off attaches his message (context_message_ids / attachments, which the server verifies),
-    names the id of a message of his, or quotes words that appear in one; his messages are the ones this session received and
-    the project-wide record the server's answers write (kilian_log.py), so a message he wrote anywhere counts once any
-    session has read it.
-    A self-set marker (initiation human_request), a bare "Kilian asked" or a quote that matches none of his messages does
-    not count. His messages are read from the transcript or thread-guard's session log;
+  - Kilian's ask, proven by the project server, never by anything a session holds (Kilian 2026-12-17 "fix" on a session being
+    able to forge a record it keeps, since it can edit its own checks): a hand-off on a tool whose server checks attached
+    messages (message_coordinator, message_thread, a thread-start tool: context_message_ids, "if any id is refused, nothing is
+    sent") attaches his message AND quotes four or more words of it in quotation marks, so the receiver, outside this session,
+    gets the server's copy of his words beside the quote (an unrelated message of his does not count: the quote must be in
+    the attached message's text as the server returned it to this session). A scheduled task (no tool there checks
+    attachments) counts as his ask only when its prompt carries a quote this session already sent, server-checked that way,
+    to the coordinator or a thread. Nothing else counts: no file record, named ids, wake lines, quotes alone or markers.
   - a check-in: a scheduled task, reminder or message that names no new work (status, resume, "check whether it finished")
     and hands over nothing found (no "found", "turned up", "flagged by the nightly", "new thread" ...); a PR / CI follow-up
     may also fix or re-run what fails there. "Continue" or "resume" in front of new work is not a check-in.
@@ -49,12 +49,15 @@ LIVE_LINE = re.compile(r'^[\s*_>-]*live impact\s*[:\-]\s*(.+)$', I | re.M)
 LIVE_THING = re.compile(r'\b(?:research target|target|price target|live book|book|trades?|sizing|sized|weights?|position|buy|sell|'
                         r'page|price targets page|sheet|nightly|live job|live run|live process|publish\w*|re-?mark|engine|'
                         r'live round|current round|round in progress|unfinished round|open round|update round|card|every '
-                        r'(?:session|thread|update|round|name)|all (?:sessions|threads|names)|hooks?|checks?|gate|memory)\b', I)
+                        r'(?:session|thread|update|round|name)|all (?:sessions|threads|names)|hooks?|checks?|gate|memory|'
+                        r'scor\w*|accuracy|hit rate|calibrat\w*|forecast errors?)\b', I)
+SCORING = re.compile(r'\b(?:scor\w*|accuracy|hit rate|calibrat\w*|forecast errors?|backtest\w*|post-?mortem)\b', I)  # reads old rounds on purpose
 WHY = re.compile(r'\bbecause\b|\bsince\b|\bso\b|\bas\b|\bwhich\b|\bthat\b|\bfeeds?\b|\bmoves?\b|\bchanges?\b|\bblocks?\b|\bwould\b|'
                  r'\bcould\b|\bcan\b|\bdrives?\b|\bsets?\b|\bgoes into\b|\bread by\b|\bused by\b|\brefus\w+|\bstops?\b|->|\u2192|=>', I)
 NOTHING = re.compile(r'^\s*(?:none|n/?a|nothing|no)\b|\b(?:nothing|none of it|no)\s+(?:is\s+)?live\b|\bnot live\b|\bno live\b|'
                      r"\b(?:doesn't|does not|won't|will not|can't|cannot)\s+(?:touch|change|move|affect)\b|\bsuperseded\b|"
                      r'\b(?:old|older|finished|closed|past|replaced|earlier|previous|historical)\s+(?:round|run|update|work|thread)s?\b', I)
+SCORED_ROUNDS = re.compile(r'\b(?:old|older|finished|closed|past|replaced|earlier|previous|historical)\s+(?:round|run|update)s?\b', I)
 MONTHS = {m: i + 1 for i, m in enumerate(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'])}
 DATE = re.compile(r'\b(?:(20\d\d)-(\d\d)-(\d\d)|(\d{1,2})[-/](\d{1,2})(?![-/]\d)|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)'
                   r'[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?)\b', I)
@@ -91,36 +94,66 @@ IN_FLIGHT = re.compile(r'\bPR\s*#?\d+|\bpull request\b|\bCI\b|\bchecks? (?:on|fo
 def _norm(t): return re.sub(r'\s+', ' ', re.sub(r'[\u2018\u2019]', "'", t or '')).strip().lower()
 
 
-def kilian_msgs(path):
-    """[(id, normalised text)] of Kilian's messages this session received (his own wake messages and ones the coordinator
-    cites), from the transcript or thread-guard's stand-in log; [] when it cannot be read."""
-    try: raw = open(path, encoding='utf-8').read()
-    except (OSError, TypeError): return []
-    raw = raw.replace('\\"', '"').replace('\\n', '\n').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"').replace('&#39;', "'")
-    out = []
-    for m in BODY.finditer(raw):
-        t = m.group(1)
-        if ('from="human"' in t and 'trust="principal"' in t) or (t.startswith('<cited') and 'author="user"' in t):
-            i = re.search(r'\bid="([^"]+)"', t)
-            if i: out.append((i.group(1), _norm(m.group(2))))
+VERIFIED = {  # tools whose server checks attached messages, and the fields it checks (coordinator, 2026-12-17: start_thread
+    # takes message_id, the user message the thread starts on, and context_message_ids; the record holds only author "user"
+    # messages, so a coordinator message attached there never counts)
+    'mcp__hearthbot__message_coordinator': ('context_message_ids',), 'mcp__hearthbot__message_thread': ('context_message_ids',),
+    'mcp__hearthbot__start_thread': ('message_id', 'context_message_ids'), 'mcp__hearthbot__create_thread': ('message_id', 'context_message_ids'),
+    'mcp__hearthbot__new_thread': ('message_id', 'context_message_ids'), 'mcp__hearthbot__spawn_thread': ('message_id', 'context_message_ids')}
+ASKS = os.path.join(os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log'), 'kilian_asks.jsonl')
+
+
+def quotes(text):
+    return [_norm(q) for q in QUOTE.findall(text or '') if len(_norm(q).split()) >= 4]
+
+
+def _bodies(ids):
+    try:
+        import kilian_log
+        known = kilian_log.load()
+    except Exception: known = {}
+    return [kilian_log.norm(known[i].get('body')) for i in ids if i in known]
+
+
+def attached_quote(tool, inp, text):
+    """The quote of his attached message this hand-off carries, '' if none: the field the server checks is set and a 4+ word
+    quote in the text is in one attached message's text as the server returned it to this session."""
+    ids = []
+    for f in VERIFIED.get(tool, ()):
+        v = inp.get(f)
+        ids += [v] if isinstance(v, str) else list(v or [])
+    if not ids: return ''
+    bodies = _bodies(ids)
+    return next((q for q in quotes(text) for b in bodies if q in b), '')
+
+
+def sent_quotes():
+    out = set()
+    try:
+        for l in open(ASKS, encoding='utf-8'):
+            try: out.add(json.loads(l).get('quote'))
+            except ValueError: pass
+    except OSError: pass
     return out
 
 
-def kilian_ids(path): return [i for i, _ in kilian_msgs(path)]
+def kilians_ask(tool, inp, text=''):
+    """His ask, proven by the server: an attached message (checked by the server) that the text quotes; or, for a scheduled
+    task, a quote this session already sent that way."""
+    if attached_quote(tool, inp, text): return True
+    if SCHEDULES.match(tool):
+        sent = sent_quotes()
+        return any(q in sent for q in quotes(text))
+    return False
 
 
-def kilians_ask(inp, text='', path=None):
-    """Tied to one specific message of Kilian's: attached, its id named, or words quoted from it."""
-    if inp.get('context_message_ids') or inp.get('attachments') or inp.get('slack_message_ts'): return True
-    quotes = [_norm(q) for q in QUOTE.findall(text or '') if len(_norm(q).split()) >= 3]
-    if not text or not (quotes or re.search(r'cmsg_\w+', text)): return False
-    try:  # only the project-wide record of his messages, written from the server's answers (kilian_log.py); the session
-        # log's wake lines are written by the session itself, so a pasted one proves nothing (independent reviewer, 2026-12-17)
-        import kilian_log
-        msgs = [(i, kilian_log.norm(e.get('body'))) for i, e in kilian_log.load().items()]
-    except Exception: msgs = []
-    if any(i in text for i, _ in msgs): return True
-    return any(q in body for q in quotes for _, body in msgs)
+def remember(d):
+    """PostToolUse on a hand-off the server accepted: keep the quote of his attached message for scheduled tasks."""
+    tool, inp = d.get('tool_name') or '', d.get('tool_input') or {}
+    q = attached_quote(tool, inp, brief(inp))
+    if not q: return
+    os.makedirs(os.path.dirname(ASKS), exist_ok=True)
+    with open(ASKS, 'a', encoding='utf-8') as f: f.write(json.dumps({'tool': tool, 'quote': q}) + '\n')
 
 
 PR_CI = re.compile(r'\bPR\s*#?\d+|\bpull request\b|\bCI\b|\bchecks? (?:on|for) (?:the|this|my) (?:PR|branch)\b', I)
@@ -136,14 +169,22 @@ def check_in(text):
     return bool(PR_CI.search(text)) and all(CI_FIX.match(w) for w in work)
 
 
+MENTION = re.compile(r'\b(?:when|whenever|if|how|whether|once)\s+(?:you|we|i|a session|the coordinator|sessions?)\s+(?:\w+\s+){0,2}$', I)
+
+
+def asks_thread(text):
+    """An ask for a thread, not a conditional mention of starting one ("when you start a thread, what is ...")."""
+    return any(not MENTION.search(text[max(0, m.start() - 40):m.start()]) for m in ASK_THREAD.finditer(text))
+
+
 def is_handoff(tool, text):
     if STARTS.match(tool): return True
     if SCHEDULES.match(tool):
-        if tool == 'mcp__claude-code-remote__fire_trigger': return bool(ASK_THREAD.search(text) or HANDOVER.search(text))
+        if tool == 'mcp__claude-code-remote__fire_trigger': return bool(asks_thread(text) or HANDOVER.search(text))
         return bool(text.strip()) and not check_in(text)
-    if tool == 'mcp__hearthbot__message_coordinator': return bool(ASK_THREAD.search(text))
+    if tool == 'mcp__hearthbot__message_coordinator': return bool(asks_thread(text))
     if tool in ('mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message'):
-        return bool(ASK_THREAD.search(text) or HANDOVER.search(text))
+        return bool(asks_thread(text) or HANDOVER.search(text))
     return False
 
 
@@ -213,25 +254,27 @@ def named_rounds(text, val=VAL, today=None):
 # ---------- check ----------
 HOW = ('Add a line "Live impact: <the live research target, book, trades, page, Sheet, nightly or live job, round in progress, or the '
        'checks every session runs> because <how this work can change it>". If it can change nothing live, do not hand it on: it is '
-       'not work. If this is Kilian\'s own ask, attach his message, or name its id or quote it; his message counts once the server has '
-       'confirmed it: read it with mcp__hearthbot__read_messages_by_id (its answer records it for every session; a wake line '
-       'alone does not count). No override.')
+       'not work. If this is Kilian\'s own ask, send it with his message attached (context_message_ids on message_coordinator, '
+       'message_thread or a thread start) and quote four or more of his words from it in quotation marks; read the message '
+       'first with mcp__hearthbot__read_messages_by_id so the check has the server\'s copy. A scheduled task he asked for '
+       'carries a quote you already sent that way. Scoring or reporting on old rounds names it in the line ("Live impact: '
+       'forecast scoring because ..."). No override.')
 
 
 def check(tool, inp, val=VAL, path=None):
     text = brief(inp)
-    if not is_handoff(tool, text) or kilians_ask(inp, text, path): return None
+    if not is_handoff(tool, text) or kilians_ask(tool, inp, text): return None
     head = 'FOUND WORK, LIVE IMPACT FIRST (Kilian 2026-12-16 "reason for like five seconds", "CODE"): '
     lines = [m.group(1).strip() for m in LIVE_LINE.finditer(text)]
     if not lines:
         return head + 'this hands on found work but does not say which live number, page, book or process it can change, or why. ' + HOW
     line = ' '.join(lines)
-    if NOTHING.search(line):
+    if NOTHING.search(SCORED_ROUNDS.sub(' ', line) if SCORING.search(line) else line):
         return head + f'the live-impact line says it touches nothing live, or only superseded, old or finished work ("{line[:120]}"). ' + HOW
     if not LIVE_THING.search(line) or not WHY.search(line):
         miss = 'a live thing' if not LIVE_THING.search(line) else 'why the work can change it'
         return head + f'the live-impact line ("{line[:120]}") does not name {miss}. ' + HOW
-    rs = named_rounds(text, val)
+    rs = [] if SCORING.search(line) else named_rounds(text, val)  # scoring an old round is the point, not a replaced round's work
     if rs and all(st == 'superseded' for _, _, st in rs):
         names = ', '.join(f'{s} {d} (live round {live_round(s, val)})' for s, d, _ in rs)
         return head + f'every round this names is superseded by a later live round: {names}. Work on a replaced round changes ' \
@@ -242,6 +285,8 @@ def check(tool, inp, val=VAL, path=None):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
+    if d.get('hook_event_name') == 'PostToolUse':
+        return remember(d)
     r = check(d.get('tool_name') or '', d.get('tool_input') or {}, VAL, d.get('transcript_path'))
     if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': r}}))
 

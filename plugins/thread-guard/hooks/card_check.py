@@ -61,9 +61,8 @@ the build) needs a logged override:
 which lets exactly the next card past the gate check (the reasoning check still applies).
 Status of a round: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
 
-Override (only when Kilian asked in words for a bare card): run
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "<Kilian's words and when>"
-in this session; it logs to valuation/data/rule_overrides.jsonl and lets exactly the next card through.
+No override of the reasoning check (the bare-card pass was removed 2026-12-17: nothing a session holds can prove Kilian
+asked for one).
 
 Test a draft before posting:
     python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
@@ -772,9 +771,6 @@ def hook():
              "company's fiscal calendar, e.g. 'in the second half of next year' (said 2026-10-29: H2 2027), place the option's event in "
              'that period (later only by a lag the sentence states), then post the context message and the card again.')
         return
-    if allow is not None and len(allow.strip()) >= 20:
-        if gate_txt: deny(gate_txt)
-        return  # logged when allow-next ran
     head = ('CARD REFUSED (project rule, Kilian 11-10/11-13: every card comes with its reasoning laid out). ')
     how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with brief context on what the item '
            'is, then one line per option starting with the option label, giving the logic behind it and, for a valuation '
@@ -800,17 +796,12 @@ def allow_next(why, rule='card-reasoning'):
     if len(why.strip()) < 20:
         sys.exit('REFUSED: --why must say ' + ('what Kilian asked for and when' if rule == 'card-reasoning' else
                                               'what the card is and why no citation gate covers it') + ' (20+ chars).')
-    if rule == 'card-reasoning':  # his ask, tied to one message of his the server confirmed (Kilian 2026-12-17)
-        import re as _re
-        try:
-            import kilian_log; known = kilian_log.load()
-        except Exception: known = {}
-        # Only the server-written record counts: the session log holds wakes the session writes itself, so an id pasted
-        # there proves nothing (independent reviewer, 2026-12-17).
-        ids = _re.findall(r'cmsg_\w+', why)
-        if not any(i in known for i in ids):
-            sys.exit('REFUSED: --why must name the id of the message where Kilian asked for this card (cmsg_...), confirmed by '
-                     'reading it with mcp__hearthbot__read_messages_by_id first, which records it.')
+    if rule == 'card-reasoning':
+        # Removed 2026-12-17: the bare-card pass rested on "Kilian asked", and no server check can prove that on a card (cards
+        # carry no attached messages), while a session could forge anything it holds (Kilian "fix"). The override log shows it
+        # was never used. A card he asks for is posted with its normal context message.
+        sys.exit('REFUSED: the bare-card pass is gone. Post the card with its context message (card_check.py draft MSG.md '
+                 'LABELS first); a card Kilian asked for passes the reasoning check like any other.')
     row = dict(utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), rule=rule, why=why,
                session=os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID', ''))
     try:

@@ -347,12 +347,13 @@ def main():
     with open(dt_, 'w') as f:  # "don't wait until tonight" is not a request for tonight
         f.write(json.dumps({'type': 'user', 'message': {'content': '<message trigger="true" from="human" trust="principal" id="c2">don\'t wait until tonight</message>'}}) + '\n')
     assert run(dev); n += 1
-    with open(dt_, 'w') as f:  # Kilian asked for the close: his timing passes
+    with open(dt_, 'w') as f:  # even a time he named does not pass a deferral: nothing a session holds proves it (12-17)
         f.write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited author="user" id="c3">run the CRDO round after the close today</cited></relay>'}}) + '\n')
-    assert run(dev); n += 1  # only in the session's own log: not yet confirmed by the server
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kilian_log
     kilian_log.record('{"messages":[{"id":"c3","author":"user","body":"run the CRDO round after the close today"}]}', KLOG)
-    assert run(dev) is None; n += 1
+    out = run(dev); assert out and 'scheduled task' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
+    # ...stated as a fact about the scheduled task it passes
+    assert run(dict(dev, tool_input={'text': 'The scheduled task starts the CRDO update round after the close today.'})) is None; n += 1
     # no-offer through the hook: a coordinator post (no transcript) is refused like a thread reply; a decision card is not checked
     off = {'tool_name': 'mcp__hearthbot__post_message', 'tool_input': {'text': 'Ito sizing design is done. Test plan, if you want it run.'}}
     out = run(off); assert out and 'no-offer' in out['hookSpecificOutput']['permissionDecisionReason'], out; n += 1
@@ -361,20 +362,11 @@ def main():
     n += ladder_flow()
     n += filing_flow()
     n += absence_flow()
-    # timing Kilian named passes only for the same time (Kilian 2026-12-17 "fix": tied to a specific message of his)
-    import json as _j, tempfile as _t
-    lg = os.path.join(_t.mkdtemp(), 's.jsonl')
-    open(lg, 'w').write(_j.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited id="cmsg_A" author="user" '
-        'name="Kilian">The Criteo offer update can happen after sunday at 6p</cited></relay>'}}) + '\n')
-    ok_t = "I'll start the Criteo update on Sunday at 6 PM ET."
-    bad_t = "I'll rebuild the INTC Sheet tomorrow."
-    assert any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message', path=lg)), 'wake line alone'
-    kilian_log.record('{"messages":[{"id":"cmsg_A","author":"user","body":"The Criteo offer update can happen after sunday at 6p"}]}', KLOG)
-    assert not any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message', path=lg)), W.problems(ok_t, path=lg)
-    assert any(x.startswith('no-defer') for x in W.problems(bad_t, 'mcp__hearthbot__post_message', path=lg)), bad_t
-    assert any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message')), 'no log, no tie'
-    assert W.time_anchors('after sunday at 6p') & W.time_anchors('Sunday 6 PM ET')
-    n += 4
+    # a time Kilian set is stated as a fact about the scheduled task (no "he named it" pass, 12-17)
+    for t in ('The scheduled task starts the Criteo update on Sunday at 6 PM ET.', 'The APP update is scheduled for Sunday 6 PM ET.'):
+        assert not any(x.startswith('no-defer') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
+    assert any(x.startswith('no-defer') for x in W.problems("I'll start the Criteo update on Sunday at 6 PM ET.", 'mcp__hearthbot__post_message'))
+    n += 3
     print(f'OK {n} checks')
 
 
