@@ -378,9 +378,14 @@ def kilian_timing(path):
     try: raw = open(path, encoding='utf-8').read()
     except (OSError, TypeError): return []
     raw = raw.replace('\\"', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
+    bodies = [m.group(1) or m.group(2) or '' for m in KILIAN_MSG.finditer(raw)]
+    try:  # his messages from other sessions that this session names, from the server-written record (kilian_log.py)
+        import kilian_log
+        bodies += [e.get('body') or '' for i, e in kilian_log.load().items() if i in raw]
+    except Exception: pass
     out = []
-    for m in KILIAN_MSG.finditer(raw):
-        body = _norm(m.group(1) or m.group(2) or '').replace('\\n', '\n')
+    for b in bodies:
+        body = _norm(b).replace('\\n', '\n')
         for sent in re.split(r'(?<=[.!?;])\s+|\n', body):
             if (DEFER.search(sent) or LATER.search(sent) or WHEN_RX.search(sent)) and not NEGATED.search(sent): out.append(sent)
     return out

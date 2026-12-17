@@ -114,4 +114,12 @@ assert c.check(ST, {'text': 'Fix the INTC capex seam (cmsg_OTHER).'}, V, LOG)
 E2 = os.path.join(T, 'empty.jsonl'); open(E2, 'w').write('')
 assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V, E2)
 assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'own_initiative'}, V, LOG)
+# a message of his from another session counts once the server's answer recorded it in the project-wide log
+import kilian_log
+KL = os.path.join(T, 'kl.jsonl'); kilian_log.LOG = KL
+other = {'name': 'x', 'prompt': 'Fix the INTC capex seam, as Kilian asked (cmsg_ELSEWHERE).', 'initiation': 'own_initiative'}
+assert c.check(CT, other, V, E2)
+kilian_log.record('{"messages":[{"id":"cmsg_ELSEWHERE","author":"user","body":"please fix the intc capex seam","created_at":"t"}]}', KL)
+assert c.check(CT, other, V, E2) is None
+assert c.check(CT, {'name': 'x', 'prompt': 'Kilian said "please fix the intc capex seam".', 'initiation': 'own_initiative'}, V, E2) is None
 print('found_work_check tests passed')

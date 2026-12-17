@@ -800,6 +800,20 @@ def allow_next(why, rule='card-reasoning'):
     if len(why.strip()) < 20:
         sys.exit('REFUSED: --why must say ' + ('what Kilian asked for and when' if rule == 'card-reasoning' else
                                               'what the card is and why no citation gate covers it') + ' (20+ chars).')
+    if rule == 'card-reasoning':  # his ask, tied to one message of his the server confirmed (Kilian 2026-12-17)
+        import re as _re
+        try:
+            import kilian_log; known = kilian_log.load()
+        except Exception: known = {}
+        try:  # or one of his messages in this container's own session log (his wakes, as the hooks' other checks read them)
+            import glob as _g, found_work_check as _fw
+            for f in _g.glob(os.path.join(os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log'), '*.jsonl')):
+                known.update({i: {} for i in _fw.kilian_ids(f)})
+        except Exception: pass
+        ids = _re.findall(r'cmsg_\w+', why)
+        if not any(i in known for i in ids):
+            sys.exit('REFUSED: --why must name the id of the message where Kilian asked for this card (cmsg_...), confirmed by '
+                     'reading it with mcp__hearthbot__read_messages_by_id first, which records it.')
     row = dict(utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), rule=rule, why=why,
                session=os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID', ''))
     try:
