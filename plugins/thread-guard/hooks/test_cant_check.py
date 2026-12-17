@@ -75,4 +75,10 @@ assert WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM + TRIED}, 
 assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__post_message'))
 assert not any(x.startswith('untested-cant') for x in W.problems(CLAIM + TRIED, 'mcp__hearthbot__post_message', path=ok))
 assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__request_decision'))
+# 12-17 replay: a sentence reporting what a reviewer found passes when this session has a reviewer that found no way;
+# the same sentence with no such reviewer is still refused
+REPORT = 'The reviewer found no way to confirm a message no session has read without one lookup.'
+assert C.problems(REPORT, session([(PROB + K, 'Reviewer verdict: no way found')])) == []
+assert C.problems(REPORT, None)
+assert C.problems(REPORT, session([(PROB + K, 'Reviewer verdict: way found: sign it')]))
 print('cant_check tests passed')

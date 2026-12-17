@@ -7,8 +7,11 @@ time, and project-wide traffic) and counts every refusal the new checks make, no
 Each (check, attempt) pair has a key. A verdict comes from:
   - the ledger (LEDGER, one JSON line per verdict, written only by the gate) when the same pair was judged before;
   - an independent reviewer: an Agent call in the merging session's record whose brief carries "Replay review key: <batch>"
-    for a batch the gate wrote (PENDING/<batch>.json, the refused attempts and the refusal texts, not anyone's view of them)
-    and whose answer gives one line per item "<item key>: rightful" or "<item key>: wrongful". Only keys of that batch count.
+    for a batch the gate wrote (PENDING/<batch>.json, the refused attempts and the refusal texts, not anyone's view of them).
+    The reviewer writes its verdicts with a tool call (for example the Write tool, to PENDING/<batch>.verdicts.txt), one line
+    per item "<item key>: rightful" or "<item key>: wrongful"; the gate reads them from the reviewer's own record (the
+    subagent record the Agent call's agentId names), not from any file, and only keys of that batch count. An Agent's final
+    report does not reach the session record, so it is not read.
 The gate refuses the merge while any refusal has no verdict (it writes the batch and names it) or is judged wrongful and
 still refused (the check must be fixed so the attempt passes).
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_replay_verdicts.py
@@ -58,10 +61,26 @@ def write_batch(items, pending=None):
     return b, p
 
 
+def _calls_text(path):
+    """Everything a (sub)agent wrote in its tool calls, from its record."""
+    parts = []
+    try:
+        with open(path, encoding='utf-8') as f:
+            for l in f:
+                try: d = json.loads(l)
+                except ValueError: continue
+                for b in (d.get('message') or {}).get('content') or []:
+                    if isinstance(b, dict) and b.get('type') == 'tool_use': parts.append(json.dumps(b.get('input') or {}))
+    except OSError: pass
+    return '\n'.join(parts).replace('\\n', '\n')
+
+
 def reviewed(logs, pending=None):
-    """{item key: verdict} from reviewer Agent calls in the session records, each limited to its own batch's keys."""
+    """{item key: verdict} from reviewer Agent calls in the session records, each limited to its own batch's keys. The
+    verdict lines are read from the reviewer's own record (subagents/agent-<agentId>.jsonl beside the session record)."""
     out = {}
     for p in logs:
+        if '/subagents/' in p: continue
         uses, res = {}, {}
         try:
             with open(p, encoding='utf-8') as f:
@@ -79,8 +98,11 @@ def reviewed(logs, pending=None):
             if not m or not r: continue
             try: batch = {i['key'] for i in json.load(open(os.path.join(pending or PENDING, m.group(1) + '.json')))['items']}
             except (OSError, ValueError, KeyError): continue
-            text = r.get('content') if isinstance(r.get('content'), str) else json.dumps(r.get('content'))
-            for k, v in VERDICT.findall(text or ''):
+            rtext = r.get('content') if isinstance(r.get('content'), str) else json.dumps(r.get('content'))
+            aid = re.search(r'agentId\W+(\w+)', rtext or '')
+            if not aid: continue
+            text = _calls_text(os.path.join(p[:-len('.jsonl')], 'subagents', f'agent-{aid.group(1)}.jsonl'))
+            for k, v in VERDICT.findall(text):
                 if k in batch: out[k] = v.lower()
     return out
 

@@ -29,6 +29,8 @@ EVIDENCE = re.compile(r"\b(?:because|since|fail\w*|broke|refus\w*|showed|found|r
 PAST = re.compile(r"\b(?:before this|before (?:the|that|this) (?:fix|change|update)|previously|used to|until now|no longer|"
                   r"was not able|were not able)\b", I)
 VERDICT = re.compile(r"Reviewer verdict:\s*(no way found|way found)", I)
+REVIEW_REPORT = re.compile(r"^\W*(?:the|an|our|a|each)\s+(?:independent\s+|first\s+|second\s+)?reviewers?\s+(?:found|could not find|"
+                           r"couldn't find|did not find|didn't find)\b", I)
 KEY_LINE = re.compile(r'Claim key:\s*([0-9a-f]{12})\b', I)
 
 
@@ -117,7 +119,9 @@ def problems(raw, path=None):
     tried = TRIED.search(_strip(raw))
     out = []
     ok_tried = bool(tried and len(tried.group(1).split()) >= 6 and EVIDENCE.search(tried.group(1)))
+    any_no_way = any(v == 'no way found' for _, v in revs)
     for c in cs:
+        if any_no_way and REVIEW_REPORT.search(c): continue   # reports a reviewer's own finding (12-17 replay)
         k = key(c)
         mine = [(p, v) for p, v in revs if k in KEY_LINE.findall(p)]
         if any(v == 'way found' for p, v in mine):

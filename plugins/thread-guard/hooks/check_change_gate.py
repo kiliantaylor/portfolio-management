@@ -26,7 +26,7 @@ CHECK_FILE = re.compile(r'^plugins/thread-guard/hooks/(?!test_)[\w-]+\.py$')
 TEST_FILE = re.compile(r'(?:^|/)test_[\w-]+\.py$')
 HOOKS = 'plugins/thread-guard/hooks'
 LOGS = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
-COMMIT = re.compile(r'(?:vgit\.sh\s+commit|safe_commit\.py)\b')
+COMMIT = re.compile(r'(?:^|[;&|(]\s*|\bthen\s+)(?:\w+=\S+\s+)*(?:cd\s+\S+\s*&&\s*)?(?:(?:ba)?sh\s+|python3?\s+)?[\w./-]*(?:vgit\.sh\s+commit|safe_commit\.py)\b', re.M)
 VAL_CHECK = re.compile(r'(?:^|[\s/])(?:valuation/)?(?!test_)([\w-]+_check)\.py\b')
 
 
@@ -146,13 +146,16 @@ def _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pe
             batch, path = RV.write_batch(todo, pending_dir)
             miss.append(f'{len(todo)} of the {len(found)} refusal(s) the replay finds have no verdict yet. Give an independent '
                         f'reviewer Agent the items in {path} (the attempts and refusal texts, not your view of them), with the line '
-                        f'"Replay review key: {batch}" in its brief, asking for one line per item "<key>: rightful" or "<key>: '
-                        'wrongful" with the reason; then fix every wrongful one and merge again')
+                        f'"Replay review key: {batch}" in its brief, asking it to write one line per item "<key>: rightful" or "<key>: '
+                        f'wrongful" with the reason, with the Write tool to {path[:-5]}.verdicts.txt (its own record is what counts); '
+                        'then fix every wrongful one and merge again')
     return _message(n, miss) if miss else None
 
 
 def commit_problem(cmd):
-    if not COMMIT.search(cmd): return None
+    import kilian_log
+    if not COMMIT.search(kilian_log.command_text(cmd)): return None   # 12-17 replay: a script or file text naming a commit was refused
+    cmd = re.sub(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2\s*(?:\n|$)", '\n', cmd, flags=re.S)
     names = set(VAL_CHECK.findall(cmd))
     if not names: return None
     tests = set(re.findall(r'test_([\w-]+)\.py', cmd))

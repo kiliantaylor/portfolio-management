@@ -253,6 +253,9 @@ WEAK_SPOT = re.compile(r"\bloophole\b|\bweak (?:spot|point)s?\b|\bknown gap\b|"
 LABELS = re.compile(r"\b(risks?|caveats?|limitations?|still needs|on my own|own choices?)\b")  # a sentence listing these describes the rule
 META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|detects|looks? for|stops?)\b[^.\n]{0,30}?\b(?:any |every |a |the )?"
                   r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
+META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?\b(?:is|are)\s+(?:still\s+|now\s+|also\s+)?"
+                          r"(?:refused|caught|flagged|blocked|stopped)\b", I)
+ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
 RULE_DESC = re.compile(r"\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
 # A finding the session is working on or just made, not a leftover: a checklist step ("○ Decide real problem or false alarm"),
@@ -283,6 +286,7 @@ def fixable_risks(raw, brief=False):
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent): continue
+        if META_PASSIVE.search(sent) or ASKED.search(sent): continue   # 12-17 replay: a check's refusal, Kilian's question
         if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..." 
         if brief and (ASK_LEAD.search(sent) or (k + 1 < len(sents) and ASK_THAT.search(sents[k + 1]))
                       or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
@@ -447,7 +451,9 @@ UNDONE = re.compile(
     r"|\b(?:I|we)\s+(?:didn't|did\s+not)\s+(?:yet\s+)?(?:size|check|test|model|run|estimate|measure|look\s+(?:at|into)|price|"
     r"compute|value|calculate|verify|confirm|trace|reconcile|quantify|backtest)\b", I)
 UNDER_WAY = re.compile(
-    r"\b\w+ing\b(?:\s+[\w'.%$-]+){0,5}?\s+(?:it\s+)?now\b|\b(?:I'm|I\s+am|we're|we\s+are)\b[^.;]{0,60}\bnow\b|^\s*now\b"
+    r"\b\w+ing\b(?:\s+[\w'.%$-]+){0,5}?\s+(?:it\s+)?now\b|\b(?:I'm|I\s+am|we're|we\s+are)\b[^.;]*\bnow\b|^\s*now\b"
+    r"|\b(?:I'm|I\s+am|we're|we\s+are)\s+(?!(?:leaving|parking|saving|holding|deferring|keeping|logging|noting|waiting|"
+    r"postponing|pausing|tabling|queuing|queueing|tracking|flagging|adding|putting|moving|pushing|carrying)\b)\w+ing\b"
     r"|\b(?:right\s+away|at\s+once|in\s+this\s+turn|under\s*way|in\s+progress|already\s+(?:started|running)|"
     r"starting\s+(?:it|this|that|on)|doing\s+(?:it|this|that))\b"
     r"|\b(?:new\s+thread|own\s+thread|separate\s+thread|the\s+coordinator|message_coordinator|handed?\s+(?:it|this|that)?\s*(?:off|over)?\s*to)\b", I)

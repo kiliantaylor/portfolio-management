@@ -35,6 +35,10 @@ assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuat
 assert G.check('Bash', {'command': 'sh valuation/vgit.sh commit -m "x" -- valuation/RULES.md'}) is None
 assert G.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "x" valuation/test_carry_check.py'}) is None
 assert G.check('Bash', {'command': 'python3 valuation/carry_check.py CRDO'}) is None   # running a check is not a commit
+# 12-17 replay: a heredoc script or a file's text that names a commit command is not a commit
+assert G.check('Bash', {'command': "cd x && python3 - <<'EOF'\nt = 'sh valuation/vgit.sh commit -m x -- valuation/carry_check.py'\nEOF\ngit log -1"}) is None
+assert G.check('Bash', {'command': "cat > /tmp/m.py <<'EOF'\nrule = 'valuation/safe_commit.py and hooks/relay_choices_check.py'\nEOF\necho ok"}) is None
+assert G.check('Bash', {'command': 'cd /mnt/project-files && sh valuation/vgit.sh commit -m "fix" -- valuation/carry_check.py'})
 
 # The merge gate runs the PR's tests and the replay for real. Fake commits are copies of this hooks folder with tiny test
 # files (the real suite is run by the gate itself, not by this test) and, at the head, a wording check that refuses "banana".
@@ -101,10 +105,14 @@ if not os.environ.get('THREAD_GUARD_GATE'):
     keys = [i['key'] for i in items]
 
     def reviewer(brief, answer, name='Agent'):
-        f = os.path.join(root, f'review-{len(os.listdir(root))}.jsonl')
+        n = len(os.listdir(root))
+        f = os.path.join(root, f'review-{n}.jsonl')
         with open(f, 'w') as h:
             h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'a1', 'name': name, 'input': {'prompt': brief}}]}}) + '\n')
-            h.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'a1', 'content': answer}]}}) + '\n')
+            h.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'a1', 'content': f'done\nagentId: rv{n}'}]}}) + '\n')
+        os.makedirs(os.path.join(root, f'review-{n}', 'subagents'))
+        with open(os.path.join(root, f'review-{n}', 'subagents', f'agent-rv{n}.jsonl'), 'w') as h:
+            h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'w', 'name': 'Write', 'input': {'file_path': '/x/v.txt', 'content': answer}}]}}) + '\n')
         return f
 
     # a reviewer without the batch key, or verdicts for keys outside its batch, count for nothing

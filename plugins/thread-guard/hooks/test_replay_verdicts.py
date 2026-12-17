@@ -18,17 +18,26 @@ assert json.load(open(path))['batch'] == b and len(json.load(open(path))['items'
 keys = [i['key'] for i in json.load(open(path))['items']]
 
 
-def session(brief, answer):
-    f = os.path.join(d, f's{len(os.listdir(d))}.jsonl')
+def session(brief, answer, in_report=False):
+    """A session record with one Agent call; the reviewer writes its answer with the Write tool in its own record, or (in_report)
+    only in its final report, which the session record does not hold."""
+    n = len(os.listdir(d))
+    f = os.path.join(d, f's{n}.jsonl')
     with open(f, 'w') as h:
         h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'a', 'name': 'Agent', 'input': {'prompt': brief}}]}}) + '\n')
-        h.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'a', 'content': answer}]}}) + '\n')
+        h.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'a', 'content': ('report: ' + answer if in_report else 'done') + f'\nagentId: ag{n}'}]}}) + '\n')
+    sub = os.path.join(d, f's{n}', 'subagents'); os.makedirs(sub)
+    with open(os.path.join(sub, f'agent-ag{n}.jsonl'), 'w') as h:
+        if not in_report:
+            h.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'w', 'name': 'Write', 'input': {'file_path': '/x/v.txt', 'content': answer}}]}}) + '\n')
     return f
 
 
 # a keyed reviewer's verdicts count, only for its own batch's keys
 s = session(f'Replay review key: {b}', f'{keys[0]}: rightful\n{keys[1]} - Wrongful, plain status\n0123456789ab: rightful')
 assert V.reviewed([s], P) == {keys[0]: 'rightful', keys[1]: 'wrongful'}
+# verdicts only in the final report (not in the reviewer's own record) count for nothing
+assert V.reviewed([session(f'Replay review key: {b}', f'{keys[0]}: rightful', in_report=True)], P) == {}
 # no key, an unknown batch, or a refused Agent call count for nothing
 assert V.reviewed([session('Judge these.', f'{keys[0]}: rightful')], P) == {}
 assert V.reviewed([session('Replay review key: ffffffffffff', f'{keys[0]}: rightful')], P) == {}
