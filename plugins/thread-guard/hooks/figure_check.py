@@ -27,7 +27,7 @@ Two checks on post_message / edit_message / request_decision / post_widget and m
 Fails open. Long outputs: the PostToolUse half indexes numbers from results over the session log's 30,000-character cap.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_figure_check.py
 """
-import bisect, json, os, re, sys
+import bisect, glob, json, os, re, sys
 
 MSG = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
        'mcp__hearthbot__post_widget', 'mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator',
@@ -93,12 +93,14 @@ def clean(text):
 OWN_ESTIMATE = re.compile(r"\b(?:our|my)\s+(?:own\s+)?(?:rough|judgment|judgement|best)\s+(?:split|estimate|guess|weighting|read|call)\b|"
                           r"\b(?:our|my)\s+(?:own\s+)?(?:guess|judgment|judgement)\b|\bwe\s+(?:roughly\s+)?(?:guess|judge)\b|"
                           r"\b(?:rough|judgment|judgement)[- ]call\b|\bby\s+(?:our|my)\s+(?:own\s+)?judge?ment\b", re.I)
+# A counterfactual ("If a tool had printed 8.39%, the rounded 8.4% would have passed") gives no figure as fact (12-17 replay).
+COUNTERFACTUAL = re.compile(r"^\W*if\b[^\n]*?\bhad\b[^\n]*?\bwould(?:n't| not)?\s+have\b", re.I)  # one sentence at a time
 SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(*"])|\n+')
 
 
 def figures(text):
     """[(shown text, value, decimals, unit, approx)] for each checked figure."""
-    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x))
+    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x) and not COUNTERFACTUAL.search(x))
     out = []
     for m in FIG.finditer(text):
         num, unit, cur = m.group('num'), _unit(m.group('unit')), m.group('cur')
@@ -298,6 +300,44 @@ def reconciled(sentence, runs):
     return False
 
 
+# ---------- figures vetted in hand-offs, shared across sessions ----------
+# A figure a session sent to another session (a hand-off or relay) passed this check when it was sent, so it is sourced for the
+# receiving session too, whether or not the receiver logged that wake verbatim (12-17: the coordinator was refused for posting
+# Nvidia's move figures that the daily routines thread had computed with its tools and relayed to it; the coordinator's wake log
+# did not hold the relay). Kept per UTC day under the project's shared thread-guard folder.
+HANDOFF_TOOLS = ('mcp__hearthbot__message_coordinator', 'mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message',
+                 'mcp__hearthbot__start_thread')
+
+
+def _shared():
+    return os.environ.get('THREAD_GUARD_SHARED') or (os.path.join(os.environ['THREAD_GUARD_LOG_DIR'], 'shared')
+                                                     if 'THREAD_GUARD_LOG_DIR' in os.environ else '/mnt/project-files/thread-guard')
+
+
+def record_vetted(text, now=None):
+    vals = sorted({repr(v) for _, v, d, u, a in figures(text)})
+    if not vals: return
+    import datetime as dt
+    t = now or dt.datetime.now(dt.timezone.utc)
+    d = os.path.join(_shared(), 'vetted_figures')
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, t.strftime('%Y-%m-%d') + '.txt'), 'a') as f:
+        f.write(' '.join(vals) + '\n')
+
+
+def vetted_numbers():
+    out = []
+    for fn in sorted(glob.glob(os.path.join(_shared(), 'vetted_figures', '*.txt'))):
+        if os.path.basename(fn)[:10] < ROLLOUT_RELAY[:10]: continue
+        try:
+            for line in open(fn):
+                for x in line.split():
+                    try: out.append(float(x))
+                    except ValueError: pass
+        except OSError: pass
+    return out
+
+
 # ---------- hook ----------
 def check(tool, inp, path, sid=None):
     if tool not in MSG: return None
@@ -307,10 +347,16 @@ def check(tool, inp, path, sid=None):
     if not figs and not gaps: return None
     S, runs = session(path, sid)
     bad = []
+    if any(not S.has(v, d, u, a) for _, v, d, u, a in figs):
+        S.add(vetted_numbers()); S.done()
     for shown, v, d, u, a in figs:
         if not S.has(v, d, u, a) and shown not in bad: bad.append(shown)
     gaps = [g for g in gaps if not reconciled(g, runs)]
-    if not bad and not gaps: return None
+    if not bad and not gaps:
+        if tool in HANDOFF_TOOLS and figs:
+            try: record_vetted(text)
+            except OSError: pass
+        return None
     parts = []
     if bad:
         parts.append(f'UNSOURCED FIGURE (RULES 45): {", ".join(bad[:8])}{" ..." if len(bad) > 8 else ""} '

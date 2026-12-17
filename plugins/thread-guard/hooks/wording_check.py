@@ -200,7 +200,8 @@ PE_HEX = re.compile(r'\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![\w-])
 PE_KEY = re.compile(r'(?<![\w./-])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w/-]|\.[A-Za-z]\w*)')
 
 
-PE_FILE = re.compile(r'(?:~|\.{0,2})?/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)*\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b'
+# a path starts at a word boundary: "50/30/20" or "60/40" is a split of numbers, not a path (12-17 false block)
+PE_FILE = re.compile(r'(?:~|\.{1,2}|(?<![\w.~]))/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)*\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b'
                      r'|\b[a-z][\w-]*(?:/[\w.-]+){2,}')
 PE_STEP = re.compile(r'\b(?:step|steps|nightly|hourly)\s+\d+[a-z]\d*\b|\b\d+[a-z]\d+\b', re.I)  # "step 2h3", "nightly 6a", "2h3"
 
@@ -281,6 +282,11 @@ ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"
 ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
+# a brief addressed to a fix thread hands its gaps over as that thread's work (12-17 replay: "False block for the check-fix
+# thread: the plain-English wording check refused ..." was refused as a listed weak spot)
+FIX_ADDRESS = re.compile(r"^\W*(?:[\w-]+\s+){0,4}(?:for|to)\s+(?:the\s+)?(?:check[- ])?fix(?:ing)?[- ]thread\b|^\W*fix request\b", I)
+
+
 NAME_LIST = re.compile(r"(?:(?<=, )|(?<=: ))(?:weak spot|loophole|known gap|limitation|caveat)(?=,)", I)
 
 
@@ -295,7 +301,7 @@ def fixable_risks(raw, brief=False):
     sents = re.split(r'(?<=[.!?;])\s+|\n', t)
     # a brief that orders the fix (anywhere in it: "Please fix each cause") names its gaps as the work it hands over
     # (12-17 replay: the coordinator's list of wrongful refusals ending in a fix order was refused)
-    if brief and any(ASK_ALL.search(x) for x in sents): return out
+    if brief and (any(ASK_ALL.search(x) for x in sents) or FIX_ADDRESS.search(t)): return out
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent) or CARD_REF.search(sent): continue   # a card awaiting him is no weak spot
@@ -615,14 +621,17 @@ def unopenable_claims(raw, path=None):
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
     hits = []
     for sent in sents:
-        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
+        # a bare URL stands as the word "link" so the clause test can see it; a Markdown link keeps only its text (12-17 replay:
+        # "The fix is merged ([PR 166](url)), but ... I can't reach that Sheet's script editor" is not about the PR page)
+        prose = URL_RX.sub(' link ', re.sub(r'\]\([^)\s]*\)', ']', sent)).replace('`', ' ')
         if not UNOPEN.search(prose) or UN_OK.search(prose): continue
         urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
         # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
         # because the checks throw out a wrong-source alternative" is about checks, not a page)
         near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not MISREAD.search(prose[:m.start()])
                    and _state_subject_ok(prose, m) for m in UNOPEN.finditer(prose))
-        if not (near or urls): continue
+        bare = URL_RX.findall(re.sub(r'\]\([^)\s]*\)', ']', sent))  # a URL written out, not a Markdown link's target
+        if not (near or bare): continue
         hits.append((sent, urls))
     if not hits: return []
     try:
@@ -776,7 +785,9 @@ def filing_claims(raw):
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
     hits = []
     for sent in sents:
-        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
+        # a bare URL stands as the word "link" so the clause test can see it; a Markdown link keeps only its text (12-17 replay:
+        # "The fix is merged ([PR 166](url)), but ... I can't reach that Sheet's script editor" is not about the PR page)
+        prose = URL_RX.sub(' link ', re.sub(r'\]\([^)\s]*\)', ']', sent)).replace('`', ' ')
         if F_RULE.search(prose) and re.search(r"\b(?:never|unless|until|only|refus\w*|run|check)\b", prose, I): continue
         forms = list(dict.fromkeys(re.sub(r'\s+', ' ', f).upper() for f in FORM_FIND.findall(prose)))
         items = ITEM_FIND.findall(prose)

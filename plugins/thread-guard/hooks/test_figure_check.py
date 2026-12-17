@@ -124,4 +124,22 @@ assert m.check(POST, {'text': 'Margin 44.1%.'}, log(WAKE), 'sy') is not None
 F = [x[0] for x in m.figures('Nvidia was up 8.4% today. Our rough split is 50% the chip report, 30% China and 20% the sector.')]
 assert F == ['8.4%'], F
 assert [x[0] for x in m.figures('Our estimate is $45.20, about 12.5% above Street.')] == ['$45.20', '12.5%']
+# 12-17: figures another session sent in a vetted hand-off are sourced for the receiver, even when its wake log lacks the relay
+import tempfile as _t
+_old_sh = os.environ.get('THREAD_GUARD_SHARED')
+os.environ['THREAD_GUARD_SHARED'] = _t.mkdtemp()
+_empty = os.path.join(_t.mkdtemp(), 'e.jsonl'); open(_empty, 'w').close()
+_src = os.path.join(_t.mkdtemp(), 'r.jsonl')
+open(_src, 'w').write(json.dumps({'type': 'user', 'timestamp': '2026-12-17T15:00:00Z', 'message': {'role': 'user', 'content': [
+    {'type': 'tool_result', 'tool_use_id': 'x', 'content': 'move 8.41 ratio 2.09'}]}}) + '\n')
+_T = "Nvidia was up 8.4% at 10:04 AM ET, about 2.1 times a normal day's move."
+assert m.check(POST, {'text': _T}, _empty) is not None
+assert m.check('mcp__hearthbot__message_coordinator', {'text': _T}, _src) is None
+assert m.check(POST, {'text': _T}, _empty) is None
+assert m.check(POST, {'text': 'Up 9.7% today.'}, _empty) is not None
+assert m.check('mcp__hearthbot__message_coordinator', {'text': 'Up 9.7% today.'}, _empty) is not None
+if _old_sh is None: os.environ.pop('THREAD_GUARD_SHARED')
+else: os.environ['THREAD_GUARD_SHARED'] = _old_sh
+# 12-17 replay: a counterfactual example is not a figure given as fact
+assert [x[0] for x in m.figures('If a tool had printed 8.39%, then writing 8.4% would have passed. Up 9.7% today.')] == ['9.7%']
 print('ok')
