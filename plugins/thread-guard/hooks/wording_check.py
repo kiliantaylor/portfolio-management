@@ -294,7 +294,7 @@ def fixable_risks(raw, brief=False):
     if brief and any(ASK_ALL.search(x) for x in sents): return out
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
-        if RULE_DESC.search(sent) or FINDING.search(sent): continue
+        if RULE_DESC.search(sent) or FINDING.search(sent) or CARD_REF.search(sent): continue   # a card awaiting him is no weak spot
         if META_PASSIVE.search(sent) or ASKED.search(sent): continue   # 12-17 replay: a check's refusal, Kilian's question
         if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..." 
         if brief and (ASK_LEAD.search(sent) or (k + 1 < len(sents) and ASK_THAT.search(sents[k + 1]))
@@ -1013,12 +1013,23 @@ def strings(x, key=None):
         for v in x: yield from strings(v, key)
 
 
+# A sentence that points to a decision card already posted ("Card 1 still needs your answer", "it's on the card") is the
+# card's context, not a new ask outside a card (12-17 replay)
+CARD_REF = re.compile(r"\bcards?\s*#?\d+\b|\b(?:on|in|via)\s+(?:the|a|that|this|its|my|your)\s+(?:decision\s+)?cards?\b"
+                      r"|\bthe\s+(?:decision\s+)?card\b", I)
+
+
+def _no_card_refs(t):
+    return '\n'.join(' ' if CARD_REF.search(x) else x for x in re.split(r'(?<=[.!?])\s+|\n', t))
+
+
 def problems(text, tool='', table=None, path=None):
     t = clean(text or '')
     P, seen = [], set()
     for rule, rx, fix in RULES:
         if rule in NOT_ON and NOT_ON[rule].match(tool or ''): continue
-        hits = sorted({m.group(0).strip() for m in rx.finditer(t)})
+        tt = _no_card_refs(t) if rule == 'obvious-question' else t
+        hits = sorted({m.group(0).strip() for m in rx.finditer(tt)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
     pr = promises(text)
