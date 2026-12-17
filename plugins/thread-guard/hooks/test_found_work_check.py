@@ -62,9 +62,10 @@ r = c.check(CT, {'name': 'x', 'prompt': "Credo's Dec 1 round.\nLive impact: the 
 assert r and 'superseded' in r, r
 assert c.check(CT, {'name': 'x', 'prompt': 'Fix the AVGO seam.\nLive impact: the AVGO research target, because the Dec 11 round goes live.',
                     'initiation': 'own_initiative'}, V) is None
-# Kilian's own words in the prompt pass (the AppLovin update he timed for Sunday 6 PM ET)
+# Kilian's own words pass only when they match a message of his this session received (see the session-log tests below);
+# with no log, a quote proves nothing
 assert c.check(CT, {'name': 'APP Criteo', 'prompt': 'Start the APP Criteo offer update. Kilian 12-16: "can happen after sunday at 6p".',
-                    'initiation': 'human_request', 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}, V) is None
+                    'initiation': 'human_request', 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}, V)
 # a self-declared human ask without his words does not
 assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V)
 for t, k in (('mcp__claude-code-remote__send_later', 'message'), ('mcp__claude-code-remote__update_trigger', 'prompt'),
@@ -91,9 +92,21 @@ open(LOG, 'w').write(json.dumps({'type': 'user', 'message': {'content': '<wake><
     'author="Kilian" id="cmsg_K1">do the APP update after sunday 6pm</message><relay from="coordinator"><cited id="cmsg_K2" '
     'author="user" name="Kilian">also fix INTC</cited></relay></wake>'}}) + '\n')
 assert c.kilian_ids(LOG) == ['cmsg_K1', 'cmsg_K2']
+# the real APP request (Kilian 12-16 "can happen after sunday at 6p"), quoted in a task prompt, passes in a session that got it
+L2 = os.path.join(T, 'app.jsonl')
+open(L2, 'w').write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited id="cmsg_A" author="user" '
+    'name="Kilian">The Criteo offer update can happen after sunday at 6p</cited></relay>'}}) + '\n')
+APPQ = {'name': 'APP Criteo', 'prompt': 'Start the APP Criteo offer update. Kilian 12-16: \u201ccan happen after Sunday at 6p\u201d.',
+        'initiation': 'human_request', 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}
+assert c.check(CT, APPQ, V, L2) is None
+# a made-up quote, or one from a different session, does not
+assert c.check(CT, dict(APPQ, prompt='Fix the INTC seam. Kilian: "fix the intc seam tonight".'), V, L2)
+assert c.check(CT, APPQ, V, LOG)
 APP = {'name': 'APP Criteo', 'prompt': 'Start the APP Criteo offer update (cmsg_K1).', 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}
 assert c.check(CT, dict(APP, initiation='own_initiative'), V, LOG) is None
-assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V, LOG) is None
+# a person's-request marker alone is not a tie to a message, even in a session he wrote in
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V, LOG)
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam (cmsg_K2).', 'initiation': 'human_request'}, V, LOG) is None
 assert c.check(ST, {'text': 'Fix the INTC capex seam (Kilian asked, cmsg_K2).'}, V, LOG) is None
 # ...but not an id that is not his, nor a person's-request marker in a session he never wrote in
 assert c.check(ST, {'text': 'Fix the INTC capex seam (cmsg_OTHER).'}, V, LOG)

@@ -354,16 +354,47 @@ NEGATED = re.compile(r"\b(?:no|not|never|don't|do not|stop|without|instead of|ra
 
 
 def kilian_timing(path):
-    """True when Kilian himself named a later time for the work in this thread (one of his messages or one the coordinator
-    cites has a deferral marker in a sentence with no negation), so the timing is his, not ours."""
+    """Kilian's own timing sentences in this session (his messages and ones the coordinator cites: a deferral marker in a
+    sentence with no negation), [] when none or the log cannot be read."""
     try: raw = open(path, encoding='utf-8').read()
-    except (OSError, TypeError): return False
+    except (OSError, TypeError): return []
     raw = raw.replace('\\"', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
+    out = []
     for m in KILIAN_MSG.finditer(raw):
         body = _norm(m.group(1) or m.group(2) or '').replace('\\n', '\n')
         for sent in re.split(r'(?<=[.!?;])\s+|\n', body):
-            if (DEFER.search(sent) or LATER.search(sent)) and not NEGATED.search(sent): return True
-    return False
+            if (DEFER.search(sent) or LATER.search(sent) or WHEN_RX.search(sent)) and not NEGATED.search(sent): out.append(sent)
+    return out
+
+
+# A timing line passes only when it names the same time as one of Kilian's own timing sentences (Kilian 2026-12-17 "fix": his
+# ask counts only when tied to a specific message of his; before, any time he named anywhere in the session let every
+# deferral through).
+WHEN_RX = re.compile(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\bweekend\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)"
+                     r"[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}(?::\d\d)?\s?(?:am|pm|a|p)\b", I)
+ANCHOR_STOP = {'after', 'on', 'at', 'by', 'until', 'till', 'before', 'for', 'once', 'when', 'the', "today's", "tonight's", 'this', 'in',
+               'a', 'its', 'their', 'each', 'every', 'next', 'following', 'later', 'future', 'subsequent', 'another', 'market',
+               'markets', 'wait', 'waits', 'waiting', 'from', 'around', 'starting', 'with', 'evening\'s', 'model', 'driver', 'time',
+               'look', 'step', 'go', 'is', 'are'}
+
+
+def time_anchors(sent):
+    """Time words a sentence names: weekdays, dates, clock hours and the words of its deferral markers (tonight, close, nightly,
+    update ...)."""
+    t = _norm(sent).lower()
+    out = set()
+    for m in re.finditer(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(weekend)\b", t): out.add(m.group(0))
+    for m in re.finditer(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b", t): out.add(f'{m.group(1)} {int(m.group(2))}')
+    for m in re.finditer(r"\b(\d{1,2})(?::\d\d)?\s?(?:am|pm|a|p|et)\b", t): out.add(f'h{int(m.group(1))}')
+    for rx in (DEFER, LATER):
+        for m in rx.finditer(t):
+            out |= {w for w in re.findall(r"[a-z']+", m.group(0)) if w not in ANCHOR_STOP and len(w) > 2 and w not in ('am', 'pm')}
+    return out
+
+
+def tied_to_kilian(sent, his):
+    a = time_anchors(sent)
+    return bool(a) and any(a & time_anchors(h) for h in his)
 
 
 def deferrals(raw):
@@ -944,11 +975,12 @@ def problems(text, tool='', table=None, path=None):
     if dv: P.append(f'own-view: found {", ".join(repr(h) for h in dv[:3])}; never dismiss or discount our own view because it is '
                     'not substantiated yet: unconfirmed is not wrong. Act on it in proportion to its evidence and say how much '
                     '(RULES 2, Kilian 2026-12-01)')
-    df = deferrals(text) if not (path and kilian_timing(path)) else []
+    his = kilian_timing(path) if path else []
+    df = [d for d in deferrals(text) if not tied_to_kilian(d, his)]
     if df: P.append(f'no-defer: found {", ".join(repr(h) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
                     '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
                     'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
-    pk = parked(text) if not (path and kilian_timing(path)) else []
+    pk = [k for k in parked(text) if not tied_to_kilian(k, his)]
     if pk: P.append(f'no-park: found {", ".join(repr(h) for h in pk[:3])}; work you found is done now, never logged for a next '
                     'update, a later pass or a follow-up, and never left as "not sized yet" or an open point (Kilian 2026-12-08 '
                     '"this falls under pushing work back for no reason never say this and do it now"). Do it in this turn and '

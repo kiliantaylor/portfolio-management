@@ -14,9 +14,11 @@ PreToolUse, no override. A hand-off of found work (work a thread, check, audit o
     with no one looking; it passes without a live-impact line only when it carries Kilian's own words (a quote attributed to
     him, e.g. Kilian 12-16 "can happen after sunday at 6p").
 Not checked (Kilian 2026-12-17 "don't let this happen then": no false blocks on his asks or on check-ins):
-  - Kilian's ask: the hand-off attaches one of his messages (context_message_ids / attachments), names the id of a message of
-    his that this session received, quotes his words, or is a scheduled task marked as a person's request (initiation
-    human_request / human_schedule) in a session that received a message from him;
+  - Kilian's ask, tied to one specific message of his (Kilian 2026-12-17 "fix", on a person's-request marker passing in any
+    session he wrote in): the hand-off attaches his message (context_message_ids / attachments, which the server verifies),
+    names the id of a message of his that this session received, or quotes words that appear in one of those messages.
+    A self-set marker (initiation human_request), a bare "Kilian asked" or a quote that matches none of his messages does
+    not count. His messages are read from the transcript or thread-guard's session log;
   - a check-in: a scheduled task, reminder or message that only follows up work already in flight (a PR, CI, this thread, a
     run or job, resume / continue) or names no new work at all, and hands over nothing found (no "found", "turned up",
     "flagged by the nightly", "new thread" ...).
@@ -69,44 +71,50 @@ def brief(inp): return '\n'.join(_texts(inp)).replace('\u2019', "'")
 
 SCHEDULES = re.compile(r'^(?:mcp__claude-code-remote__(?:create_trigger|update_trigger|send_later|fire_trigger)|CronCreate|ScheduleWakeup|'
                        r'RemoteTrigger)$')
-KILIAN_QUOTE = re.compile(r'\bKilian\b[^"\u201c\n]{0,80}["\u201c][^"\u201d\n]*\w+\W+\w+\W+\w+[^"\u201d\n]*["\u201d]'
-                          r'|<cited [^>]*author="user"', re.I)
+QUOTE = re.compile(r'["\u201c]([^"\u201d\n]{8,})["\u201d]')
+BODY = re.compile(r'(<(?:message|cited)\b[^>]*>)(.*?)</(?:message|cited)>', re.S)
 
 
 TAG = re.compile(r'<(?:message|cited)\b[^>]*>')
 NEW_WORK = re.compile(r'\b(?:fix|investigat|look(?:ing)? into|dig|build|research|audit|stud(?:y|ies)|chase|trace|rework|rewrite|redo|'
                       r're-?run|implement|add(?:ing)? (?:a|an|the) (?:check|rule|test|driver)|model|debug|repair|patch|clean ?up|'
-                      r'figure out|work out|explore|test (?:whether|if)|try)\w*', I)
+                      r'figure out|work out|explore|test (?:whether|if)|try|start|begin|kick off|launch|'
+                      r'(?:new|another|fresh) (?:round|update|study|test|model|thread|build|run)|update (?:the |a |its |their )?(?:model|round|'
+                      r'target|sheet|driver)|write (?:a|the) )\w*', I)
 IN_FLIGHT = re.compile(r'\bPR\s*#?\d+|\bpull request\b|\bCI\b|\bchecks? (?:on|for) (?:the|this|my) (?:PR|branch)|\bthis (?:thread|session|task|'
                        r'round|run|job|update)\b|\bthe (?:round|run|job|update|merge) (?:in progress|underway|already running)\b|'
                        r'\b(?:resume|continue|carry on|pick up where|follow up on|status of|whether .{0,40} (?:merged|finished|landed|passed))\b', I)
 
 
-def kilian_ids(path):
-    """Ids of Kilian's messages this session received (his own wake messages and ones the coordinator cites), from the
-    transcript or thread-guard's stand-in log; [] when it cannot be read."""
+def _norm(t): return re.sub(r'\s+', ' ', re.sub(r'[\u2018\u2019]', "'", t or '')).strip().lower()
+
+
+def kilian_msgs(path):
+    """[(id, normalised text)] of Kilian's messages this session received (his own wake messages and ones the coordinator
+    cites), from the transcript or thread-guard's stand-in log; [] when it cannot be read."""
     try: raw = open(path, encoding='utf-8').read()
     except (OSError, TypeError): return []
-    raw = raw.replace('\\"', '"')
+    raw = raw.replace('\\"', '"').replace('\\n', '\n').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"').replace('&#39;', "'")
     out = []
-    for m in TAG.finditer(raw):
-        t = m.group(0)
+    for m in BODY.finditer(raw):
+        t = m.group(1)
         if ('from="human"' in t and 'trust="principal"' in t) or (t.startswith('<cited') and 'author="user"' in t):
             i = re.search(r'\bid="([^"]+)"', t)
-            if i: out.append(i.group(1))
+            if i: out.append((i.group(1), _norm(m.group(2))))
     return out
 
 
+def kilian_ids(path): return [i for i, _ in kilian_msgs(path)]
+
+
 def kilians_ask(inp, text='', path=None):
+    """Tied to one specific message of Kilian's: attached, its id named, or words quoted from it."""
     if inp.get('context_message_ids') or inp.get('attachments') or inp.get('slack_message_ts'): return True
-    if text and KILIAN_QUOTE.search(text.replace('\u2019', "'")): return True
-    ids = None
-    if text and re.search(r'cmsg_\w+', text):
-        ids = kilian_ids(path)
-        if any(i in text for i in ids): return True
-    if str(inp.get('initiation') or '') in ('human_request', 'human_schedule'):
-        return bool(ids if ids is not None else kilian_ids(path))
-    return False
+    quotes = [_norm(q) for q in QUOTE.findall(text or '') if len(_norm(q).split()) >= 3]
+    if not text or not (quotes or re.search(r'cmsg_\w+', text)): return False
+    msgs = kilian_msgs(path)
+    if any(i in text for i, _ in msgs): return True
+    return any(q in body for q in quotes for _, body in msgs)
 
 
 def check_in(text):

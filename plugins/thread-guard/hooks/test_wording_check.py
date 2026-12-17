@@ -345,6 +345,18 @@ def main():
     n += ladder_flow()
     n += filing_flow()
     n += absence_flow()
+    # timing Kilian named passes only for the same time (Kilian 2026-12-17 "fix": tied to a specific message of his)
+    import json as _j, tempfile as _t
+    lg = os.path.join(_t.mkdtemp(), 's.jsonl')
+    open(lg, 'w').write(_j.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited id="cmsg_A" author="user" '
+        'name="Kilian">The Criteo offer update can happen after sunday at 6p</cited></relay>'}}) + '\n')
+    ok_t = "I'll start the Criteo update on Sunday at 6 PM ET."
+    bad_t = "I'll rebuild the INTC Sheet tomorrow."
+    assert not any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message', path=lg)), W.problems(ok_t, path=lg)
+    assert any(x.startswith('no-defer') for x in W.problems(bad_t, 'mcp__hearthbot__post_message', path=lg)), bad_t
+    assert any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message')), 'no log, no tie'
+    assert W.time_anchors('after sunday at 6p') & W.time_anchors('Sunday 6 PM ET')
+    n += 4
     print(f'OK {n} checks')
 
 
