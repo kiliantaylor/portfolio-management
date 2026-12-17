@@ -112,7 +112,7 @@
         ]
       },
       {
-        "matcher": "Bash|Edit|Write|MultiEdit",
+        "matcher": "Bash|Edit|Write|MultiEdit|mcp__memory__memory_write|mcp__memory__memory_str_replace|mcp__memory__memory_append",
         "hooks": [
           {
             "type": "command",
@@ -278,6 +278,16 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" pick_check_guard.py",
             "timeout": 100
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__start_thread|mcp__hearthbot__create_thread|mcp__hearthbot__new_thread|mcp__hearthbot__spawn_thread|mcp__hearthbot__message_coordinator|mcp__hearthbot__message_thread|mcp__claude-code-remote__send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" found_work_check.py",
+            "timeout": 15
           }
         ]
       },

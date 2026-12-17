@@ -177,6 +177,19 @@ IWILL = re.compile(r"\b(?:I|we)(?:'ll| will| won't| will not| am going to| are g
                    r"make sure|be sure|remember|be careful|keep (?:that|this) in mind|not (?:do|say|let) (?:that|this|it) again)\b"
                    r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b|\bnoted for (?:the )?future\b", I)
 ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#\d+|\b[\w/.-]+\.py\b")
+# A behaviour change answered with a memory note or a "standing rule" instead of code (Kilian 2026-12-16 "no why do i need to ask
+# you to put stuff in code"): saved/added/noted as a rule, lesson or reminder; memory paired with a behaviour word; "I'll check first
+# before any ..."; "I'll stop ..."; "won't ... again". Same bar as other promises: name the check (link, commit or PR) or say nothing.
+COMMITS = re.compile(r"\b(?:saved|added|recorded|logged|stored|wrote|written|put|noted|filed|made|turned)\b[^.\n]{0,40}?\b(?:as|to|into|in)\s+"
+                     r"(?:a\s+|an\s+|my\s+|the\s+|our\s+|project\s+)*(?:new\s+)?(?:standing\s+|hard\s+|project\s+)?(?:rule|lesson|reminder|"
+                     r"feedback|note to self|standing instruction)s?\b"
+                     r"|\b(?:saved|added|recorded|logged|stored|wrote|noted|put)\b[^.\n]{0,60}\b(?:memory|memories|my notes)\b[^.\n]{0,80}\b(?:never|always|"
+                     r"before (?:any|every|each|starting)|from now|next time|again|in future|every time)\b"
+                     r"|\b(?:never|always|from now|next time|before (?:any|every|each|starting))\b[^.\n]{0,80}\b(?:saved|added|recorded|noted)\b[^.\n]{0,30}"
+                     r"\b(?:memory|my notes)\b"
+                     r"|\b(?:I|we)(?:'ll| will)\s+(?:now\s+)?(?:first\s+)?(?:check|ask|confirm|verify|reason|think|look)\b[^.\n]{0,40}\bbefore\s+"
+                     r"(?:any|every|each|starting|I start|we start|opening|handing|I hand|posting any)\b"
+                     r"|\b(?:I|we)(?:'ll| will)\s+stop\s+\w+ing\b|\b(?:I|we)\s+(?:won't|will not)\s+[^.\n]{0,50}\bagain\b", I)
 
 
 PE_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|rename_thread)$')  # posts, cards, checklists only: Claude Docs / Artifact payloads carry asset ids and sheet keys
@@ -216,6 +229,8 @@ def promises(raw):
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+        if COMMITS.search(sent) and not ENFORCED.search(sent):
+            out.append(sent.strip()[:120]); continue
         if (FUTURE.search(sent) or IWILL.search(sent)) and not ENFORCED.search(sent):
             if FUTURE.search(sent) and not IWILL.search(sent) and not re.search(r"\b(?:I|we|my|our|every|each|all|always|never)\b", sent, I): continue
             out.append(sent.strip()[:120])

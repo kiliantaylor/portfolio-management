@@ -10,6 +10,13 @@ Refuses, with no override:
      memory file, that neither cites a RULES.md rule that has a check ("RULES 30") nor names a [check: x.py];
   3. a Bash command that writes RULES.md or a memory file by other means (sed -i, redirect, tee, cp/mv, Python open(...,'w')),
      so 1 and 2 cannot be stepped around. Use Edit or Write.
+  4. (2026-12-17, Kilian 12-16 "no why do i need to ask you to put stuff in code") the same for project memory written with the
+     memory tools (mcp__memory__memory_write / memory_str_replace / memory_append), which is how every thread and the coordinator
+     write memory: checks 1-3 only saw files on disk, so a rule could go into memory as a note with no code behind it. Any bullet
+     added to MEMORY.md, in any section, that records a rule of Kilian's (his name with a date or card, plus never / always / must /
+     every / before any / don't ...) must cite a checked RULES.md rule or name a [check: x.py]; so must a `type: feedback` file.
+     The tools cannot show the old document, so a str_replace checks the bullets its new text adds, an append all it adds, and a
+     whole-document write the rule bullets dated in the last 2 days (older bullets were there before).
 So a new rule lands together with its check: build the check first (or card Kilian when code cannot check it), then write
 the rule citing it. The parsing is routines/rule_coverage.py in the project folder (same rules the nightly reports on);
 when it cannot be loaded, edits of RULES.md and standing memory are refused (fail closed).
@@ -23,6 +30,61 @@ RULES_RX = re.compile(r'(?:^|/)valuation/RULES\.md\b')
 WRITE_RX = re.compile(r'\bsed\b[^|;&]*\s-i|\bperl\b[^|;&]*\s-[a-z]*i|>>?\s*["\']?\S*(?:RULES\.md|/memory/\S*\.md)|\btee\b[^|;&]*(?:RULES\.md|/memory/)'
                       r'|\b(?:cp|mv|install|dd|truncate)\b[^|;&]*(?:RULES\.md|/memory/\S*\.md)\s*(?:$|[|;&])'
                       r'|open\([^)]*(?:RULES\.md|/memory/|MEMORY\.md|\bp\b|\bf\b)[^)]*,\s*["\'][wa]|\.write_text\(|\.write\(')
+MEM_TOOLS = ('mcp__memory__memory_write', 'mcp__memory__memory_str_replace', 'mcp__memory__memory_append')
+KILIAN_RULE = re.compile(r'\bKilian\s+(?:card\s+)?\d{1,2}[-/]\d{1,2}\b|\(Kilian\b|\bKilian\s+20\d\d-\d\d-\d\d', re.I)
+DIRECTIVE = re.compile(r"\b(?:never|always|must|every|don't|do not|no \w+ without|before (?:any|every|each|starting)|only (?:via|through|"
+                       r"from|by)|refuse[sd]?|enforce[sd]?)\b", re.I)
+DATED = re.compile(r'\b(\d{1,2})[-/](\d{1,2})\b')
+
+
+def bullets(text):
+    return [b.strip() for b in re.findall(r'(?ms)^\s*- (.*?)(?=^\s*- |^#|\Z)', text or '')]
+
+
+def rule_bullet(b): return bool(KILIAN_RULE.search(b) and DIRECTIVE.search(b))
+
+
+def recent(b, today=None):
+    import datetime as dt
+    today = today or dt.date.today()
+    for mo, dd in DATED.findall(b):
+        for y in (today.year, today.year - 1):
+            try:
+                if 0 <= (today - dt.date(y, int(mo), int(dd))).days <= 2: return True
+            except ValueError: pass
+    return False
+
+
+def memory_tool(tool, inp, m=None, today=None):
+    path = str(inp.get('path') or '')
+    if not path.endswith('.md'): return None
+    if tool == 'mcp__memory__memory_str_replace': old, new = inp.get('old_str') or '', inp.get('new_str') or ''
+    else: old, new = '', inp.get('content') or ''
+    is_index = os.path.basename(path) == 'MEMORY.md'
+    feedback = re.search(r'(?m)^\s*type:\s*feedback\b', new[:600])
+    if not is_index and not feedback: return None
+    if is_index:
+        cand = [b for b in bullets(new) if b not in set(bullets(old)) and rule_bullet(b)]
+        if tool == 'mcp__memory__memory_write': cand = [b for b in cand if recent(b, today)]
+        if not cand: return None
+    try: m = m or rc()
+    except Exception as e:
+        return f'RULE CHECK: cannot load routines/rule_coverage.py ({e}); rule notes in project memory are refused until it loads.'
+    cov = m.covered_ids()
+    if is_index:
+        bad = [f'"{b[:90]}": {why[0]}' for b in cand for ok, why in [m.memory_status(b, cov)] if not ok]
+        if bad: return deny_text('RULE IN MEMORY WITHOUT A CHECK (Kilian 2026-12-16 "no why do i need to ask you to put stuff in '
+                                 'code"): this memory edit records a rule of Kilian\'s that cites no checked RULES.md rule and names no '
+                                 '[check: x.py]. A memory note is not enforcement:', bad,
+                                 'Build the check now (a hook in the thread-guard plugin or a project check, with a test that shows it '
+                                 'refusing), then cite it here as [check: x.py] or "RULES N". ' + TAIL)
+        return None
+    ok, why = m.memory_status(new, cov)
+    if not ok: return deny_text('FEEDBACK MEMORY WITHOUT A CHECK: a feedback memory is a standing rule; this one:', [why[0]],
+                                'Cite the checked RULES.md rule it falls under ("RULES 30"), or build the check first. ' + TAIL)
+    return None
+
+
 EXEMPT_CMD = re.compile(r'routines/memory_trim\.py|routines/rule_coverage\.py|project_rules\.py')
 
 
@@ -52,6 +114,7 @@ TAIL = ('Build the check first (a script, a test or a hook that refuses the brea
 
 
 def check(tool, inp, m=None):
+    if tool in MEM_TOOLS: return memory_tool(tool, inp, m)
     if tool in ('Edit', 'Write', 'MultiEdit'):
         path = str(inp.get('file_path') or '')
         is_rules, is_mem = bool(RULES_RX.search(path)), bool(MEM_RX.search(path))
