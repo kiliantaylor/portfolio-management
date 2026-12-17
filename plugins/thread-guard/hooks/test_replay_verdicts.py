@@ -41,6 +41,22 @@ assert V.reviewed([session(f'Replay review key: {b}', f'{keys[0]}: rightful', in
 # no key, an unknown batch, or a refused Agent call count for nothing
 assert V.reviewed([session('Judge these.', f'{keys[0]}: rightful')], P) == {}
 assert V.reviewed([session('Replay review key: ffffffffffff', f'{keys[0]}: rightful')], P) == {}
+# a verdict holds only for the check code that made the refusal: changing the check or a hooks module it imports
+# (directly or not) changes the key; changing an unrelated module does not
+h = os.path.join(d, 'hooks'); os.makedirs(h)
+w = lambda n, t: open(os.path.join(h, n), 'w').write(t)
+w('wording_check.py', 'import cant_check\nimport os, json\n'); w('cant_check.py', 'from helper import x\n'); w('helper.py', 'x = 1\n')
+w('weak_spot_check.py', 'y = 1\n')
+v0 = V.check_version('wording', h); k0 = V.refusals([row('a', ['wording'])], h)[0][0]
+w('weak_spot_check.py', 'y = 2\n')
+assert V.check_version('wording', h) == v0 and V.refusals([row('a', ['wording'])], h)[0][0] == k0
+w('helper.py', 'x = 2\n')
+assert V.check_version('wording', h) != v0 and V.refusals([row('a', ['wording'])], h)[0][0] != k0
+v1 = V.check_version('wording', h); w('wording_check.py', 'import cant_check\n# changed\n')
+assert V.check_version('wording', h) != v1
+assert V.check_version('relay-choices', h) == V.check_version('relay-choices', h)   # a missing module still has a stable version
+
+
 # the ledger keeps the latest verdict per key
 V.record({keys[0]: 'wrongful'}, L); V.record({keys[0]: 'rightful', keys[2]: 'wrongful'}, L)
 assert V.ledger(L) == {keys[0]: 'rightful', keys[2]: 'wrongful'}
