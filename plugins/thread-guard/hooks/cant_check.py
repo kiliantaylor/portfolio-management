@@ -43,10 +43,32 @@ def _strip(raw):
     return t
 
 
+CAN_VERB = re.compile(r"\b(?:can't|cannot|can not)\s+(?:\w+\s+){0,2}?(confirm|verif|detect|distinguish|catch|tell|see|check)\w*", I)
+
+
+# 12-17 replay review: "The run history can't tell the old and new scripts apart" says what existing records show, not that a
+# fix or design can't be built. Only when a record is the subject and no fix/design word is in the sentence.
+RECORD_SUBJ = re.compile(r"^(?![^.]*\b(?:fix|design|built?|automat|prevent|remov|check|hook|rule)\w*)\W*(?:the|its|this|that|our)\s+"
+                         r"(?:\w+\s+){0,2}?(?:history|log|logs|records?|data|timestamps?)\s+(?:alone\s+)?(?:can't|cannot|can not)\s+(?:tell|show|distinguish|separate|say)\b", I)
+
+
+def _scope(prev, sent):
+    """A can't-sentence that sets the limit of what a check is built to verify, right after saying what it can verify with the
+    same verb ("It can confirm a figure came from a computation. It can't confirm arithmetic done in someone's head"), states
+    the design's scope, not a defect claimed to be unfixable (12-17 replay review)."""
+    m = CAN_VERB.search(sent)
+    if not m: return False
+    both = prev + ' ' + sent[:m.start()]
+    return bool(re.search(r"\bcan\s+(?:\w+\s+){0,2}?" + m.group(1), both, I))
+
+
 def claims(raw):
     out = []
-    for sent in re.split(r'(?<=[.!?;])\s+|\n', _strip(raw)):
+    sents = re.split(r'(?<=[.!?;])\s+|\n', _strip(raw))
+    for k, sent in enumerate(sents):
         if not CANT_DO.search(sent): continue
+        if _scope(sents[k - 1] if k else '', sent): continue
+        if RECORD_SUBJ.search(sent): continue
         if RULE_TALK.search(sent) and CHECK_TALK.search(sent): continue   # describes this rule
         if VERDICT.search(sent): continue
         if PAST.search(sent): continue   # how things were before a fix, not a claim about now

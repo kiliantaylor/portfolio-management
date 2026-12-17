@@ -452,6 +452,12 @@ def main():
     assert W.fixable_risks('More wrongful refusals of posts. 1) X was refused as a new AI name. 2) Y was refused as a page that would not open. '
                            'Please fix each cause across the class, with tests.', brief=True) == []
     assert W.fixable_risks('Build it. Known gap: the hook only checks posts.', brief=True)
+    # 12-17 replay review: a brief that hands its items to the fix thread, or orders each remaining one fixed, is the request
+    for t in ('Please pass them to the fix thread working on false blocks. The found-work check refuses a valid line that names the page later (1).',
+              'Please have the fix thread fix all of the 19 below. The weak-spot check refuses a hand-off that orders the fix (1).',
+              'Take the 19 items. The plain-English check reads a split as a file path (3). Then it should make each remaining change in the checks, test, merge.'):
+        assert W.fixable_risks(t, brief=True) == [], t
+    assert W.fixable_risks('FYI the fix thread finished. Known gap: the hook only checks posts.', brief=True)
     n += 8
     # 12-17 replay: a date is not a method value; a check's misreading described is not the claim; a test order is an order
     assert W.unsourced_values('Reading everything since the Dec 9 window means 85 threads.') == []
@@ -460,6 +466,13 @@ def main():
     assert W.unopenable_claims("The page wouldn't open.")
     assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
     n += 5
+    # 12-17 replay review d9eacaca83b4: an outside event giving evidence later; an "X instead of Y, since Z" own-choice line
+    assert not W.parked('That will only show the next time Google drops a timer start, when the timer should start a run.')
+    assert W.parked("That will only show the next time we run the update.")
+    t = 'On my own:\n- A relayed finding with its keyed reviewer passes without a "Tried:" part instead of also needing one, since the reviewer tried.'
+    assert W.fixable_risks(t) == [], W.fixable_risks(t)
+    assert W.fixable_risks('The check passes without any review instead of blocking.')
+    n += 4
     # 12-17 replay: pointing to a decision card already posted is the card's context, not a new ask or a weak spot
     t = 'Card 1 still needs your answer for three checks: the safe save script, the wake log, and live sizing quotes.'
     assert not any(x.startswith(('obvious-question', 'fix-known-false-blocks')) for x in W.problems(t, 'mcp__hearthbot__post_message')), W.problems(t, 'mcp__hearthbot__post_message')

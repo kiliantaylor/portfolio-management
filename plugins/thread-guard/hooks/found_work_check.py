@@ -45,7 +45,10 @@ ASK_THREAD = re.compile(r'\b(?:new|separate|own|another|fresh|dedicated)\s+threa
 HANDOVER = re.compile(r'\b(?:new|separate|own)\s+(?:thread|task|piece of work)\b|\btake\s+(?:this|it|that)\s+on\b|\bpick\s+(?:this|it|that)\s+up\b'
                       r'|\bsubtask\b|\b(?:i|we)\s+found\b|\bfound\s+(?:a|an|that|this|by|in)\b|\bturned up\b|\b(?:audit|nightly|check|test|review)\s+(?:found|showed|caught|spotted)\b|\b(?:test|check|audit|nightly)\s+'
                       r'(?:failure|failed|fails|flagged|turned)\b|\bflagged by\s+(?:the\s+)?(?:nightly|audit|check|test|morning)', I)
-LIVE_LINE = re.compile(r'^[\s*_>-]*live impact\s*[:\-]\s*(.+)$', I | re.M)
+LIVE_LINE = re.compile(r'^[\s*_>-]*live impact\s*[:\-]\s*(.+)$'
+                       # or as its own sentence inside a paragraph, up to that sentence's end (12-17 replay: a scheduled task's
+                       # "... at 6p\". Live impact: a new page Kilian uses because ..." was read as having no line)
+                       r'|(?<=[.!?"\u201d])[ \t]+live impact\s*:\s*([^\n]+?[.!?])(?=\s|$)', I | re.M)
 LIVE_THING = re.compile(r'\b(?:research target|target|price target|live book|book|trades?|sizing|sized|weights?|position|buy|sell|'
                         r'page|price targets page|sheet|nightly|live job|live run|live process|publish\w*|re-?mark|engine|'
                         r'live round|current round|round in progress|unfinished round|open round|update round|card|every '
@@ -310,7 +313,7 @@ def check(tool, inp, val=VAL, path=None):
     text = brief(inp)
     if not is_handoff(tool, text) or kilians_ask(tool, inp, text): return None
     head = 'FOUND WORK, LIVE IMPACT FIRST (Kilian 2026-12-16 "reason for like five seconds", "CODE"): '
-    lines = [m.group(1).strip() for m in LIVE_LINE.finditer(text)]
+    lines = [(m.group(1) or m.group(2)).strip() for m in LIVE_LINE.finditer(text)]
     if not lines:
         return head + 'this hands on found work but does not say which live number, page, book or process it can change, or why. ' + HOW
     line = ' '.join(lines)

@@ -72,6 +72,11 @@ carded = [wake('16:10:00', 'k5'), call('16:11:00', P)] + card_post('16:16:32', '
 p = tr(carded)
 expect('card went out this turn, 4 min quiet: no KEEP TALKING (OPEN CARDS refuses the line)', g.check('Read', {}, p, T('16:20:40')), False)
 expect('... nor LONG SILENT CALL', g.check('Bash', LONG, p, T('16:20:40')), False)
+# 12-17 replay: a 300 s timeout started 1 s after a chat line is within the limit; 30 s after, it is not
+p = tr([wake('16:10:00', 'k7'), call('16:10:30', P)])
+expect('300 s call 1 s after a line: passes', g.check('Bash', {'command': 'x', 'timeout': 300000}, p, T('16:10:31')), False)
+expect('300 s call 30 s after a line: LONG SILENT CALL', g.check('Bash', {'command': 'x', 'timeout': 300000}, p, T('16:11:00')), True)
+expect('400 s call right after a line: LONG SILENT CALL', g.check('Bash', {'command': 'x', 'timeout': 400000}, p, T('16:10:31')), True)
 p = tr(carded + [wake('16:21:00', 'k6')])
 expect('Kilian writes after the card: reply clock runs again', g.check('Read', {}, p, T('16:22:30')), True)
 p = tr(carded + card_post('16:16:40', 'u2', 'cmsg_CARDbbbbbbbbbbbb') + [
