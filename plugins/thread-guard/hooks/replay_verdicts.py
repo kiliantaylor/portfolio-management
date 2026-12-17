@@ -54,7 +54,9 @@ def check_version(check, hooks_dir=None):
     """Hash of the check's module and every module of the hooks folder it imports, directly or not (coordinator 12-17:
     a changed check gets its refusals reviewed again, so a verdict holds only for the code that made the refusal)."""
     h = hashlib.sha256()
-    for m, src in reach([MODULES.get(check, check.replace('-', '_') + '_check')], hooks_dir).items():   # visit order, as before
+    mod = MODULES.get(check) or (check if os.path.exists(os.path.join(hooks_dir or HERE, check + '.py'))   # a module named
+                                 else check.replace('-', '_') + '_check')                                # as it refused
+    for m, src in reach([mod], hooks_dir).items():   # visit order, as before
         h.update(m.encode() + b'\0' + src + b'\0')
     return h.hexdigest()[:12]
 

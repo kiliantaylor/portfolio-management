@@ -101,7 +101,7 @@ BAD = {
                 'No bid was reported.', 'There is no target on record for MOD.', 'The terms were undisclosed.'],
     # unopenable (RULES 40): the GOOGL review thread lines and other ways of saying a page did not open, with no ladder logged
     'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
-                   'The I/O Fund post is paywalled.', 'The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
+                   'The I/O Fund post is paywalled.', 'The page was dead when I tried.','The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
                    'Could not access https://www.goldmansachs.com/insights/x.', 'The source is behind a login wall.',
                    'The PDF timed out twice.', 'Seeking Alpha page was inaccessible.'],
 }
@@ -162,6 +162,9 @@ GOOD = ['The recomputed path is identical to the stored one.', 'The print lands 
         'Every page opened.', 'The Benzinga article opened via its node URL.', 'The PR is blocked on review.',
         'Never say a page would not open unless every route failed (RULES 40).',
         'None of the pages were blocked.', 'The forecast checks refuse a stale source.',
+        # 12-17 review: a removed rule "is gone", not a page
+        'The hour of leeway on the page check is gone: any page change now flags a republish right away.',
+        'The engine re-run refusal is gone: an edited model stays live on its last engine values.',
         # filing-claim: future filings, figures quoted from a filing, a linked filing, the rule itself
         'The 10-Q is due Dec 14.', "I'll run the post-print update once the 10-Q files.", 'Gross margin was 70% in the 10-Q.',
         'AMAT filed its 10-Q [here](https://www.sec.gov/Archives/edgar/data/6951/000000695126000012/x.htm).',
