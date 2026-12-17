@@ -9,8 +9,10 @@ PreToolUse on Bash, no override:
       1. every check file the PR changes has its test file (test_<name>.py) changed in the same PR;
       2. every test file of the plugin passes at the head commit (allow and refuse cases alike; a test file another test runs
          by name is run through that test); any failure refuses the merge;
-      3. replay.py replays this session's real traffic (posts, cards, hand-offs, commands) through the head's checks and the
-         base's: a check that errors refuses the merge, and every item that went out at the time and the head now refuses but
+      3. replay.py replays real traffic through the head's checks and the base's: this session's record (posts, cards,
+         hand-offs, commands) and the project-wide traffic since the old checks went live, which the merging session reads
+         from the server first (every active thread and the project chat; server_traffic.py says what counts as read, and
+         the gate lists what is still unread): a check that errors refuses the merge, and every item that went out at the time and the head now refuses but
          the base did not is a new refusal. The PR description must carry "Replay new refusals: K" with K exactly that count,
          so its author has seen and kept each one (the refusal message lists them).
   - a project-folder commit (vgit.sh commit / safe_commit.py) that names a check script (valuation/*_check.py) is refused
@@ -77,7 +79,7 @@ def _replay(hooks, replay_py, logs, tmp, tag):
 
 def replay_diff(head_hooks, base_hooks, tmp, logs=None):
     """(errors at head, new refusals): items that went out, that the head refuses and the base did not."""
-    logs = logs if logs is not None else sorted(glob.glob(os.path.join(LOGS, '*.jsonl')) + glob.glob(os.path.join(LOGS, '*', 'subagents', '*.jsonl')))
+    logs = logs if logs is not None else _local_logs()
     if not logs: return [], []
     rp = os.path.join(head_hooks, 'replay.py')
     head = _replay(head_hooks, rp, logs, tmp, 'head')
@@ -87,7 +89,24 @@ def replay_diff(head_hooks, base_hooks, tmp, logs=None):
     return errors, new
 
 
-def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None):
+class _Stop(Exception): pass
+
+
+def _local_logs():
+    return sorted(glob.glob(os.path.join(LOGS, '*.jsonl')) + glob.glob(os.path.join(LOGS, '*', 'subagents', '*.jsonl')))
+
+
+def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None, server=None):
+    try: return _merge_problem(repo, n, gh, fetch, logs, server)
+    except _Stop: return _message(n, _merge_problem.miss)
+
+
+def _message(n, miss):
+    return ('CHECK CHANGE GATE (Kilian 2026-12-17 "avoid false positives as much as false negatives, hitting blocks unnecessarily '
+            f'slows down work for no reason"): PR {n} changes a check and ' + '; '.join(miss) + '. No override.')
+
+
+def _merge_problem(repo, n, gh, fetch, logs, server):
     files, page = [], 1
     while True:
         batch = gh(f'repos/{repo}/pulls/{n}/files?per_page=100&page={page}')
@@ -98,7 +117,7 @@ def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None):
     checks = sorted(x for x in names if CHECK_FILE.match(x))
     if not checks: return None
     pr = gh(f'repos/{repo}/pulls/{n}') or {}
-    miss = []
+    miss = _merge_problem.miss = []
     untested = [os.path.basename(c) for c in checks if os.path.basename(c) not in ('replay.py', 'run.py')
                 and f'{HOOKS}/test_{os.path.basename(c)}' not in names]
     if untested: miss.append('no test change for ' + ', '.join(untested) + ' (add allow and refuse cases to its test_ file)')
@@ -108,7 +127,15 @@ def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None):
         if not head or not os.path.isdir(head): raise RuntimeError('head commit has no plugin hooks folder')
         failed = run_tests(head, tmp)
         if failed: miss.append('failing tests at the head commit: ' + '; '.join(failed[:6]))
-        errors, new = replay_diff(head, base, tmp, logs)
+        local = logs if logs is not None else _local_logs()
+        import server_traffic as ST
+        start = ST.window_start(repo, (pr.get('base') or {}).get('sha'), checks, gh) if server is None else server[0]
+        unread, threads, chat = ST.coverage(ST.answers(local) if server is None else server[1], start)
+        if unread:
+            miss.append(f'the replay needs the project-wide traffic since {start} (when the old checks went live), read from the '
+                        'server in this session: ' + '; '.join(unread[:12]) + (f' (and {len(unread) - 12} more)' if len(unread) > 12 else ''))
+            raise _Stop()
+        errors, new = replay_diff(head, base, tmp, local + ST.write_answers(threads, chat, os.path.join(tmp, 'server')))
         if errors: miss.append('the replay hit check errors: ' + ', '.join(errors))
         m = NEW_LINE.search(pr.get('body') or '')
         if not m or int(m.group(1)) != len(new):
@@ -116,9 +143,7 @@ def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None):
             miss.append(f'the replay finds {len(new)} new refusal(s) of items that went out (vs the base){listed}\n'
                         f'Fix each wrongful one; then put "Replay new refusals: {len(new)}" in the PR description'
                         + (f' (it says {m.group(1)})' if m else ''))
-    if not miss: return None
-    return ('CHECK CHANGE GATE (Kilian 2026-12-17 "avoid false positives as much as false negatives, hitting blocks unnecessarily '
-            f'slows down work for no reason"): PR {n} changes a check and ' + '; '.join(miss) + '. No override.')
+    return _message(n, miss) if miss else None
 
 
 def commit_problem(cmd):

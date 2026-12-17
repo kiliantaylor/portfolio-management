@@ -93,6 +93,17 @@ def main():
     check('wake log: after logging, the turn runs free', r is None, r)
     r = call('Bash', {'command': 'ls'}, e, pid='p3', agent_id='a1')
     check('wake log: a subagent is never asked', r is None, r)
+
+    # --- server answers listing threads and messages are kept whole (the merge gate replays them); other results are cut ---
+    big, log2 = 'x' * 40000, tempfile.mkdtemp(prefix='tglog_')
+    e2 = env(log2)
+    call('Bash', {'command': wake_cmd(kilian('go'))}, e2, sid='s9')
+    call('mcp__hearthbot__read_thread', {'thread_id': 'cmsg_A'}, e2, sid='s9', resp=big)
+    call('Bash', {'command': 'cat big'}, e2, sid='s9', resp=big)
+    L = rows(os.path.join(log2, 's9.jsonl'))
+    res = [b for x in L if x['type'] == 'user' and isinstance(x['message']['content'], list) for b in x['message']['content'] if b.get('type') == 'tool_result']
+    check('log: a read_thread answer is kept whole', len(res[-2]['content']) == 40000, len(res[-2]['content']))
+    check('log: other results are still cut', len(res[-1]['content']) < 40000 and 'chars cut' in res[-1]['content'], len(res[-1]['content']))
     r = call('Bash', {'command': 'ls'}, env(log, projects=False), pid='p4')
     check('wake log: not asked outside a project session', r is None, r)
     tp = os.path.join(log, 'real.jsonl')

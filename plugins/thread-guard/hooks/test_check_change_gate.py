@@ -68,23 +68,36 @@ if not os.environ.get('THREAD_GUARD_GATE'):
             f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{i}', 'name': 'mcp__hearthbot__post_message', 'input': {'text': t}}]}}) + '\n')
             f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{i}', 'content': 'ok'}]}}) + '\n')
 
-    def run(files, body, head='head'):
-        return G.merge_problem(R, 7, fake(files, body), fetcher(head), logs=[log])
+    START = '2026-12-17T00:00:00Z'
+    T = 'mcp__hearthbot__'
+    SERVER = [(T + 'list_threads', {'since': START}, {'sessions': [{'thread_id': 'cmsg_A', 'title': 'Fix A'}], 'total': 1}),
+              (T + 'read_project_chat', {}, {'messages': [{'id': 'c1', 'created_at': '2026-12-16T23:00:00Z', 'author': 'agent', 'body': 'Old post.'},
+                                                          {'id': 'c2', 'created_at': '2026-12-17T01:00:00Z', 'author': 'agent', 'body': 'A banana in chat.'}], 'has_more': False}),
+              (T + 'read_thread', {'thread_id': 'cmsg_A'}, {'messages': [{'id': 'm1', 'created_at': '2026-12-17T02:00:00Z', 'author': 'agent', 'body': 'Plain reply.'}], 'has_more': False})]
+
+    def run(files, body, head='head', server=SERVER):
+        return G.merge_problem(R, 7, fake(files, body), fetcher(head), logs=[log], server=(START, server))
+
+    # refused: the project-wide traffic was not read from the server (the gate names what is unread)
+    r = run([chk, tst], 'Replay new refusals: 2', server=SERVER[:2])
+    assert r and 'thread Fix A (cmsg_A)' in r, r
+    r = run([chk, tst], 'Replay new refusals: 2', server=SERVER[1:])
+    assert r and 'the thread list since' in r, r
 
     # refused: the head refuses one item that went out and the base passed, and the description does not say so
     r = run([chk, tst], 'Tests pass.')
-    assert r and '1 new refusal' in r and 'A banana status' in r and 'Replay new refusals: 1' in r, r
+    assert r and '2 new refusal' in r and 'A banana status' in r and 'A banana in chat' in r and 'Replay new refusals: 2' in r, r
     r = run([chk, tst], 'Replay new refusals: 0')
     assert r and '(it says 0)' in r, r
     # refused: the check changed without its test file
-    r = run([chk], 'Replay new refusals: 1')
+    r = run([chk], 'Replay new refusals: 2')
     assert r and 'no test change for found_work_check.py' in r, r
     # refused: a test fails at the head commit (refuse cases count as much as allow cases)
     r = run([chk, tst], 'Replay new refusals: 0', head='bad')
     assert r and 'failing tests' in r and 'test_found_work_check.py' in r, r
     # allowed: tests pass, the test file changed, and the description states the exact count of new refusals
-    assert run([chk, tst], 'Why\n\nReplay new refusals: 1') is None
+    assert run([chk, tst], 'Why\n\nReplay new refusals: 2') is None
     # allowed: a test run only through another test file is left to that file (test_inner.py exits 1 on its own)
-    assert run([chk, tst], 'Replay new refusals: 1', head='head') is None
+    assert run([chk, tst], 'Replay new refusals: 2', head='head') is None
     shutil.rmtree(root, ignore_errors=True)
 print('check_change_gate tests passed')
