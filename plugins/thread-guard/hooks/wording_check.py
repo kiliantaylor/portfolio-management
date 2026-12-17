@@ -209,7 +209,8 @@ def plain_english(raw):
     """Internal ids, raw keys, file names and step codes Kilian has no context for: hex check/hit ids and hashes ("pick_check
     61b5c35b92"), snake_case row keys or tool names ("xpu_share"), file names and paths ("multiple_remark.json", "data/x.json")
     and step codes ("step 2h3", "nightly 6a"). Code blocks, URLs, link targets and the text of a link to a file pass; inline code
-    is checked (Kilian 2026-12-10 "everything must come to me in plain English"; 2026-12-16 "i have no clue what this means")."""
+    is checked (Kilian 2026-12-10 "everything must come to me in plain English"; 2026-12-16 "i have no clue what this means";
+    RULES 52, whose text said file names may stay until 12-17, when it was brought in line with this check)."""
     t = _norm(raw or '')
     t = re.sub(r'```.*?```', ' ', t, flags=re.S)
     t = re.sub(r'\[[^\]\n]*\]\((?:/|https?://|#)[^)\s]*\)', ' ', t)  # a link to a file, page or thread: its text names the deliverable
