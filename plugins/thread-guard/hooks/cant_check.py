@@ -3,11 +3,12 @@
 it didn't": "fix"). A sentence claiming something can't be done, fixed, solved, prevented or designed out, in any post, card,
 checklist, doc, hand-off, relay or PR description, passes only when
   1. the same text has a "Tried:" part naming the approaches tried and the evidence each failed, and
-  2. an independent reviewer tried and failed in this session: an Agent call whose prompt states the problem without the
-     conclusion (no can't claim of its own) and shares the claim's subject (two or more content words with the claim, four or
-     more with the claim and its Tried part), whose report ends
-     "Reviewer verdict: no way found".
-A reviewer on the same subject that reports "Reviewer verdict: way found" refuses the claim: build what it found instead.
+  2. an independent reviewer tried and failed in this session on that exact claim: an Agent call whose prompt states the
+     problem without the conclusion (no can't claim of its own) and carries the line "Claim key: <key>", the key of the exact
+     claim sentence (`python3 cant_check.py key "<sentence>"`), and whose report ends "Reviewer verdict: no way found".
+     The key ties the reviewer to the claim exactly without handing it the conclusion; no word matching (Kilian 2026-12-17
+     "no" to matching a reviewer to a claim by shared wording).
+A reviewer on that claim that reports "Reviewer verdict: way found" refuses it: build what it found instead.
 Kilian's cited words, quoted text and code are skipped; so are sentences that describe this rule. Used by wording_check
 (posts, cards, checklists, docs) and weak_spot_check (hand-offs, relays, PR descriptions). No override.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_cant_check.py
@@ -26,9 +27,7 @@ CHECK_TALK = re.compile(r"\b(?:refus\w*|rule|check|hook|blocked|unless)\b", I)
 TRIED = re.compile(r"\b(?:Tried|Approaches tried|What I tried)\s*:\s*(.{20,})", I | re.S)
 EVIDENCE = re.compile(r"\b(?:because|since|fail\w*|broke|refus\w*|showed|found|returned|so |test\w*|ran|probe\w*|denied|allowed)\b", I)
 VERDICT = re.compile(r"Reviewer verdict:\s*(no way found|way found)", I)
-STOP = set('about after again against because before being between could doesn their there these those through under until '
-           'where which while would should every other check checks thread session sessions something anything nothing claim '
-           'still always never really think without designed design'.split())
+KEY_LINE = re.compile(r'Claim key:\s*([0-9a-f]{12})\b', I)
 
 
 def _strip(raw):
@@ -50,8 +49,11 @@ def claims(raw):
     return out
 
 
-def words(t):
-    return {w for w in re.findall(r"[a-z]{5,}", (t or '').lower()) if w not in STOP}
+def key(sentence):
+    """The exact claim's key: sha256 of the sentence, lower-cased, spaces collapsed, end punctuation dropped (12 hex)."""
+    import hashlib
+    t = re.sub(r'\s+', ' ', _strip(sentence)).strip().lower().rstrip('.!?; ')
+    return hashlib.sha256(t.encode()).hexdigest()[:12]
 
 
 def _lines(path):
@@ -99,7 +101,8 @@ def independent(prompt):
 
 
 HOW = ('Before saying it can\'t be done, have someone independent try: start an Agent (run_in_background) whose prompt states '
-       'the problem and the goal in the claim\'s own words, without saying or hinting that it can\'t be done, and asks it to end '
+       'the problem and the goal, without saying or hinting that it can\'t be done, carries the line "Claim key: <the key '
+       'above>" for the exact claim sentence, and asks it to end '
        'with "Reviewer verdict: way found: <how>" or "Reviewer verdict: no way found". If it finds a way, build that. If not, '
        'keep the claim and add a "Tried:" part naming each approach tried and the evidence it failed.')
 
@@ -111,16 +114,15 @@ def problems(raw, path=None):
     tried = TRIED.search(_strip(raw))
     out = []
     ok_tried = bool(tried and len(tried.group(1).split()) >= 6 and EVIDENCE.search(tried.group(1)))
-    tw = words(tried.group(1)) if tried else set()
     for c in cs:
-        cw = words(c)   # same subject: the claim shares 2+ content words with the reviewer's brief, claim and Tried 4+
-        near = [(p, v) for p, v in revs if len(cw & words(p)) >= 2]
-        if any(v == 'way found' for p, v in near):
-            out.append(f'{c[:140]!r}: a reviewer on this found a way; build it instead of reporting it can\'t be done')
+        k = key(c)
+        mine = [(p, v) for p, v in revs if k in KEY_LINE.findall(p)]
+        if any(v == 'way found' for p, v in mine):
+            out.append(f'{c[:140]!r} (claim key {k}): its reviewer found a way; build it instead of reporting it can\'t be done')
         elif not ok_tried:
-            out.append(f'{c[:140]!r}: no "Tried:" part naming the approaches tried and the evidence each failed')
-        elif not any(v == 'no way found' and independent(p) and len((cw | tw) & words(p)) >= 4 for p, v in near):
-            out.append(f'{c[:140]!r}: no independent reviewer on this subject has tried and failed in this session')
+            out.append(f'{c[:140]!r} (claim key {k}): no "Tried:" part naming the approaches tried and the evidence each failed')
+        elif not any(v == 'no way found' and independent(p) for p, v in mine):
+            out.append(f'{c[:140]!r} (claim key {k}): no independent reviewer briefed with this claim key has tried and failed in this session')
     return out
 
 
@@ -129,3 +131,9 @@ def message(raw, path=None):
     if not p: return None
     return ('UNTESTED CAN\'T (Kilian 2026-12-17: "\'Can\'t be designed out\' should have meant someone actually tried, and it '
             'didn\'t. fix"): ' + '; '.join(p[:3]) + '. ' + HOW + ' No override.')
+
+
+if __name__ == '__main__':
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == 'key': print(key(' '.join(sys.argv[2:])))
+    else: print(__doc__)

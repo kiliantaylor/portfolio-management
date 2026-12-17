@@ -243,8 +243,8 @@ def hook(ev):
 
 def unconfirmed_note(text):
     """Kilian's message ids in this wake that the server has not confirmed yet (not in the record kilian_log.py writes from
-    the server's answers). The checks that need his ask (hand-offs, scheduled tasks, card reasons, timing) count only confirmed
-    messages, so the session reads these first."""
+    the server's answers). A hand-off counts as his ask only when it attaches his message and quotes it, and the quote is
+    matched to the server's copy, so the session reads these first."""
     import re
     ids = re.findall(r'<message\b[^>]*\bfrom="human"[^>]*\bid="(cmsg_\w+)"', text or '')
     ids += re.findall(r'<message\b[^>]*\bid="(cmsg_\w+)"[^>]*\bfrom="human"', text or '')
@@ -256,9 +256,9 @@ def unconfirmed_note(text):
     except Exception: known = {}
     new = [i for i in dict.fromkeys(ids) if i not in known]
     if not new: return ''
-    return (' Kilian\'s messages not yet confirmed by the server: ' + ', '.join(new) + '. Read them with '
-            'mcp__hearthbot__read_messages_by_id in your next batch, before any hand-off, scheduled task, card or time set on his '
-            'words: those checks count his ask only once the server has confirmed it.')
+    return (' Kilian\'s messages this session has not read from the server yet: ' + ', '.join(new) + '. To hand on work as '
+            'his ask, read the message with mcp__hearthbot__read_messages_by_id first, then attach it (context_message_ids) and '
+            'quote four or more of his words from it.')
 
 
 def cli(argv):

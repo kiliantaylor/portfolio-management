@@ -367,60 +367,7 @@ EVENT_WAIT = re.compile(
     r"filing|10-[QK]|8-K|call|transcript|guides?|announces?)\b", I)
 PAST = re.compile(r"\b(?:started|ran|built|rebuilt|published|pushed|finished|launched|resumed|applied|shipped|landed|happened|"
                   r"was\s+(?:started|run|built|done|pushed|published)|has\s+(?:started|run|been)|already)\b", I)
-KILIAN_MSG = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*\btrust="principal"[^>]*>(.*?)</message>'
-                        r'|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
 NEGATED = re.compile(r"\b(?:no|not|never|don't|do not|stop|without|instead of|rather than|isn't|aren't|won't)\b", I)
-
-
-def kilian_timing(path):
-    """Kilian's own timing sentences in this session (his messages and ones the coordinator cites: a deferral marker in a
-    sentence with no negation), [] when none or the log cannot be read."""
-    try: raw = open(path, encoding='utf-8').read()
-    except (OSError, TypeError): return []
-    raw = raw.replace('\\"', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
-    # Only his messages the server confirmed (the record kilian_log.py writes from the server's answers) and this session
-    # names: wake lines in the session log are written by the session itself, so a pasted one proves nothing (independent
-    # reviewer, 2026-12-17). The wake log command lists his unrecorded ids so the session reads them first.
-    try:
-        import kilian_log
-        bodies = [e.get('body') or '' for i, e in kilian_log.load().items() if i in raw]
-    except Exception: bodies = []
-    out = []
-    for b in bodies:
-        body = _norm(b).replace('\\n', '\n')
-        for sent in re.split(r'(?<=[.!?;])\s+|\n', body):
-            if (DEFER.search(sent) or LATER.search(sent) or WHEN_RX.search(sent)) and not NEGATED.search(sent): out.append(sent)
-    return out
-
-
-# A timing line passes only when it names the same time as one of Kilian's own timing sentences (Kilian 2026-12-17 "fix": his
-# ask counts only when tied to a specific message of his; before, any time he named anywhere in the session let every
-# deferral through).
-WHEN_RX = re.compile(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\bweekend\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)"
-                     r"[a-z]*\.?\s+\d{1,2}\b|\b\d{1,2}(?::\d\d)?\s?(?:am|pm|a|p)\b", I)
-ANCHOR_STOP = {'after', 'on', 'at', 'by', 'until', 'till', 'before', 'for', 'once', 'when', 'the', "today's", "tonight's", 'this', 'in',
-               'a', 'its', 'their', 'each', 'every', 'next', 'following', 'later', 'future', 'subsequent', 'another', 'market',
-               'markets', 'wait', 'waits', 'waiting', 'from', 'around', 'starting', 'with', 'evening\'s', 'model', 'driver', 'time',
-               'look', 'step', 'go', 'is', 'are'}
-
-
-def time_anchors(sent):
-    """Time words a sentence names: weekdays, dates, clock hours and the words of its deferral markers (tonight, close, nightly,
-    update ...)."""
-    t = _norm(sent).lower()
-    out = set()
-    for m in re.finditer(r"\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(weekend)\b", t): out.add(m.group(0))
-    for m in re.finditer(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b", t): out.add(f'{m.group(1)} {int(m.group(2))}')
-    for m in re.finditer(r"\b(\d{1,2})(?::\d\d)?\s?(?:am|pm|a|p|et)\b", t): out.add(f'h{int(m.group(1))}')
-    for rx in (DEFER, LATER):
-        for m in rx.finditer(t):
-            out |= {w for w in re.findall(r"[a-z']+", m.group(0)) if w not in ANCHOR_STOP and len(w) > 2 and w not in ('am', 'pm')}
-    return out
-
-
-def tied_to_kilian(sent, his):
-    a = time_anchors(sent)
-    return bool(a) and any(a & time_anchors(h) for h in his)
 
 
 def deferrals(raw):
@@ -1008,12 +955,14 @@ def problems(text, tool='', table=None, path=None):
     if dv: P.append(f'own-view: found {", ".join(repr(h) for h in dv[:3])}; never dismiss or discount our own view because it is '
                     'not substantiated yet: unconfirmed is not wrong. Act on it in proportion to its evidence and say how much '
                     '(RULES 2, Kilian 2026-12-01)')
-    his = kilian_timing(path) if path else []
-    df = [d for d in deferrals(text) if not tied_to_kilian(d, his)]
+    # No "Kilian named that time" pass (removed 2026-12-17): nothing a session holds can prove he did, and a session could
+    # forge anything it holds (Kilian "fix"). A time he set goes in a scheduled task, stated as a fact about that task.
+    df = deferrals(text)
     if df: P.append(f'no-defer: found {", ".join(repr(h[:140]) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
-                    '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
-                    'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
-    pk = [k for k in parked(text) if not tied_to_kilian(k, his)]
+                    '(after the close, at the nightly, tonight, tomorrow, a clock time). Start it in this turn and say so. If '
+                    'Kilian set the time himself, set up a scheduled task for it and state it as a fact about that task ("The '
+                    'scheduled task starts the update on Sunday at 6 PM ET") (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
+    pk = parked(text)
     if pk: P.append(f'no-park: found {", ".join(repr(h[:140]) for h in pk[:3])}; work you found is done now, never logged for a next '
                     'update, a later pass or a follow-up, and never left as "not sized yet" or an open point (Kilian 2026-12-08 '
                     '"this falls under pushing work back for no reason never say this and do it now"). Do it in this turn and '

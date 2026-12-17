@@ -102,7 +102,7 @@ def main():
     R.append(check('workflow card with "No source:" passes', r, False, reason=r))
     allow = {'type': 'tool_use', 'id': 'b1', 'name': 'Bash',
              'input': {'command': 'python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"'}}
-    r = run([allow, res('b1')], card()); R.append(check('allow-next lets one card through', r, False, reason=r))
+    r = run([allow, res('b1')], card()); R.append(check('a logged allow-next no longer lets a bare card through (removed 12-17)', r, True, 'No context', r))
     r = run([allow, res('b1'), card(uid='c0'), res('c0')], card()); R.append(check('allow-next is used up by one card', r, True, 'No context', r))
     r = run([msg(GOOD)], card()); R.append(check('message without result yet (same batch) still counts', r, False, reason=r))
     R += cloud_tests()
@@ -185,8 +185,8 @@ def cloud_tests():
     post('Bash', {'command': 'ls /tmp'}); post('Read', {'file_path': '/x/README.md'})
     n = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
     post('Bash', {'command': 'python3 card_check.py allow-next --why "Kilian 12-08 asked for a bare card in words"'})
-    r = pre(card(['Alpha bravo', 'Charlie delta'], q='Bare?')); R.append(check('cloud: logged allow-next lets one card through', r, False, reason=r))
     m = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
+    r = pre(card(['Alpha bravo', 'Charlie delta'], q='Bare?')); R.append(check('cloud: allow-next no longer lets a bare card through', r, True, 'no section', r))
     R.append(check('cloud: each call logs one tool_use + result pair', 'x' if m != n + 2 else None, False, reason=f'{n} -> {m} lines'))
     tp = os.path.join(state, 'real.jsonl')
     with open(tp, 'w') as f:
