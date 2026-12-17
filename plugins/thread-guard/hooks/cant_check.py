@@ -18,7 +18,7 @@ I = re.I
 CANT_DO = re.compile(
     r"\b(?:can't|cannot|can not|couldn't|could not|no way to|impossible to|unable to)\b[^.\n]{0,60}?\b(?:be\s+)?"
     r"(?:design(?:ed)? (?:it |this |that )?out|fix|solv|remov|prevent|automat|enforc|close|avoid|work(?:ed)? around|eliminat|"
-    r"guarantee|made (?:safe|unforgeable|tamper)|be done|be built|build)\w*"
+    r"guarantee|made (?:safe|unforgeable|tamper)|be done|be built|build|confirm|verif|detect|distinguish|catch|tell\b[^.\n]{0,50}\b(?:from|apart))\w*"
     r"|\bunavoidable\b|\binherent(?:ly)?\b|\bnot (?:fixable|solvable|preventable|removable|designable)\b"
     r"|\bno (?:\w+ )?(?:check|code|hook|rule|design|fix) (?:can|could|would) (?:ever )?(?:fix|stop|prevent|catch|tell|close|solve|remove)", I)
 RULE_TALK = re.compile(r"\b(?:claims?|reason|why|whether|unless)\b[^.\n]{0,40}?\b(?:can't|cannot|impossible|no way|unavoidable)\b", I)  # "refused unless it says why it can't ..."
