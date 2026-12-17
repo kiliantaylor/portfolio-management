@@ -231,7 +231,7 @@ FALSE_BLOCK = re.compile(r"\b(?:could|might|may|would|can|will)\s+(?:also\s+|sti
 CANT_FIX = re.compile(r"\b(?:can't|cannot|can not|couldn't|could not|no way to|impossible to)\b[^.\n]{0,80}\b(?:remov|design|fix|avoid|tell|"
                       r"distinguish|separat|detect|know|see|read|reach)\w*|\bunavoidable\b|\binherent\w*\b|\bnot (?:removable|fixable)\b|"
                       r"\bonly (?:a person|Kilian|you|he) (?:can|could)\b|\bno (?:\w+ )?(?:check|way|code|rule|hook) (?:can|could)\b|\bwithout (?:the check )?(?:also )?(?:letting|opening)\b", I)
-DONE_FB = re.compile(r"\b(?:fixed|removed|no longer|now pass\w*|passes now|is gone|are gone|stopped|was refused|were refused|got refused|"
+DONE_FB = re.compile(r"^\s*(?:[✓✱○•*>-]\s*)?(?:let|allow|make|fix|add|close|refuse|tie|build|extend|stop|remove)\b|\b(?:fixing|closing|closed|removing|fixed|removed|no longer|now pass\w*|passes now|is gone|are gone|stopped|was refused|were refused|got refused|"
                      r"designed out|cleared)\b", I)
 
 
@@ -245,6 +245,9 @@ WEAK_SPOT = re.compile(r"\bloophole\b|\bweak (?:spot|point)s?\b|\bknown gap\b|"
                        r"aren't covered|are not covered)\b|\b(?:doesn't|does not|don't|do not|won't|will not|can't|cannot)\s+(?:yet\s+)?"
                        r"(?:cover|check|catch|see|handle|apply to|reach)\b|\bfails? open\b|\bfalls? back to\b|\bonly checks\b|"
                        r"\b(?:is|are) left out of\b|\bleaves? out\b|\bcan (?:still\s+)?(?:slip|sneak|evade|bypass|dodge)\b", I)
+LABELS = re.compile(r"\b(risks?|caveats?|limitations?|still needs|on my own|own choices?)\b")  # a sentence listing these describes the rule
+META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|detects|looks? for|stops?)\b[^.\n]{0,30}?\b(?:any |every |a |the )?"
+                  r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
 
 
@@ -254,7 +257,7 @@ def fixable_risks(raw):
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
     for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
-        if CANT_FIX.search(sent) or DONE_FB.search(sent): continue
+        if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and CHECK_TALK.search(sent)):
             out.append(sent.strip()[:120])
     return out
