@@ -87,4 +87,7 @@ assert C.problems(REPORT, None)
 assert C.problems(REPORT, session([(PROB + RK, 'Reviewer verdict: way found: sign it')]))
 assert C.problems(REPORT, session([(PROB + RK + '\nIt can\'t be done, confirm.', 'Reviewer verdict: no way found')]))   # not independent
 assert C.problems(REPORT + ' ' + CLAIM + TRIED, session([(PROB + RK, 'Reviewer verdict: no way found')]))   # the other claim still needs its own
+# "build up" is piling up, not building something (12-17 replay: a fix "so it can't build up" read as a can't claim)
+assert C.claims("I'll make the size check run on every memory write so it can't build up between nightly runs.") == []
+assert C.claims("The page can't be built from this data.") and C.claims("We can't build a check that tells them apart.")
 print('cant_check tests passed')
