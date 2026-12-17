@@ -37,8 +37,8 @@ def test():
     t = time.time()
     out = remark.attempt_all(names, chains, {s: D for s in names})
     took = time.time() - t
-    # 11 Nasdaq pulls of 0.5 s one after another would take 5.5 s; at 6 at once, two rounds: about 1 s
-    assert took < 3 * SLOW * 2, took
+    # 11 Nasdaq pulls of 0.5 s one after another would take 5.5 s; all at once: about 0.5 s
+    assert took < 3 * SLOW, took
     assert set(out) == set(names), out.keys()
     for s in ('NVDA', 'INTC'):
         legs, f = out[s]; assert f is None and 'cboe_failed' not in legs[0], out[s]
