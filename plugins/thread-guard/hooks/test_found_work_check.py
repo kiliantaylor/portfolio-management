@@ -54,4 +54,25 @@ h = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'found_work_check.p
 out = subprocess.run([sys.executable, h], input=json.dumps({'tool_name': ST, 'tool_input': {'text': 'fix x'}}), capture_output=True,
                      text=True, env=dict(os.environ, FOUND_WORK_VAL_DIR=V)).stdout
 assert json.loads(out)['hookSpecificOutput']['permissionDecision'] == 'deny'
+# work set up for later: scheduled tasks, reminders, wake-ups
+CT = 'mcp__claude-code-remote__create_trigger'
+r = c.check(CT, {'name': 'CRDO test', 'prompt': "Look into the test failure on Credo's Dec 1 round.", 'initiation': 'own_initiative',
+                 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}, V); assert r and 'Live impact' in r, r
+r = c.check(CT, {'name': 'x', 'prompt': "Credo's Dec 1 round.\nLive impact: the CRDO research target, because it feeds it.", 'initiation': 'own_initiative'}, V)
+assert r and 'superseded' in r, r
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the AVGO seam.\nLive impact: the AVGO research target, because the Dec 11 round goes live.',
+                    'initiation': 'own_initiative'}, V) is None
+# Kilian's own words in the prompt pass (the AppLovin update he timed for Sunday 6 PM ET)
+assert c.check(CT, {'name': 'APP Criteo', 'prompt': 'Start the APP Criteo offer update. Kilian 12-16: "can happen after sunday at 6p".',
+                    'initiation': 'human_request', 'run_once_at': '2026-12-20T18:00:00[America/New_York]'}, V) is None
+# a self-declared human ask without his words does not
+assert c.check(CT, {'name': 'x', 'prompt': 'Fix the INTC capex seam.', 'initiation': 'human_request'}, V)
+for t, k in (('mcp__claude-code-remote__send_later', 'message'), ('mcp__claude-code-remote__update_trigger', 'prompt'),
+             ('CronCreate', 'prompt'), ('ScheduleWakeup', 'prompt'), ('RemoteTrigger', 'prompt')):
+    assert c.check(t, {k: 'Re-check the SNOW stale figure the nightly flagged.'}, V), t
+    assert c.check(t, {k: 'Re-check it.\nLive impact: the SNOW research target, because the stale figure feeds it.'}, V) is None, t
+assert c.check('mcp__claude-code-remote__update_trigger', {'trigger_id': 'trig_1', 'enabled': False}, V) is None  # no new prompt
+FT = 'mcp__claude-code-remote__fire_trigger'
+assert c.check(FT, {'trigger_id': 'trig_1'}, V) is None and c.check(FT, {'trigger_id': 'trig_1', 'text': 'run log attached'}, V) is None
+assert c.check(FT, {'trigger_id': 'trig_1', 'text': 'Found a broken AMAT link, take this on.'}, V)
 print('found_work_check tests passed')
