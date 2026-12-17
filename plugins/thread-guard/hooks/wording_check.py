@@ -209,7 +209,8 @@ def plain_english(raw):
     """Internal ids, raw keys, file names and step codes Kilian has no context for: hex check/hit ids and hashes ("pick_check
     61b5c35b92"), snake_case row keys or tool names ("xpu_share"), file names and paths ("multiple_remark.json", "data/x.json")
     and step codes ("step 2h3", "nightly 6a"). Code blocks, URLs, link targets and the text of a link to a file pass; inline code
-    is checked (Kilian 2026-12-10 "everything must come to me in plain English"; 2026-12-16 "i have no clue what this means")."""
+    is checked (Kilian 2026-12-10 "everything must come to me in plain English"; 2026-12-16 "i have no clue what this means";
+    RULES 52, whose text said file names may stay until 12-17, when it was brought in line with this check)."""
     t = _norm(raw or '')
     t = re.sub(r'```.*?```', ' ', t, flags=re.S)
     t = re.sub(r'\[[^\]\n]*\]\((?:/|https?://|#)[^)\s]*\)', ' ', t)  # a link to a file, page or thread: its text names the deliverable
@@ -280,6 +281,9 @@ ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"
 ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
+NAME_LIST = re.compile(r"(?:(?<=, )|(?<=: ))(?:weak spot|loophole|known gap|limitation|caveat)(?=,)", I)
+
+
 def fixable_risks(raw, brief=False):
     """Sentences reporting a weak spot in a check (a false block, or a gap it lets through) with no reason it cannot be removed.
     brief=True (a hand-off): a gap sentence that is itself an order to fix it, or is followed by an order to fix that gap, is the
@@ -296,7 +300,11 @@ def fixable_risks(raw, brief=False):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent) or CARD_REF.search(sent): continue   # a card awaiting him is no weak spot
         if META_PASSIVE.search(sent) or ASKED.search(sent): continue   # 12-17 replay: a check's refusal, Kilian's question
-        if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..." 
+        if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..."
+        # 12-17 review: a count of false blocks followed by the fix under way ("21 were false blocks. I'm fixing ...")
+        if k + 1 < len(sents) and re.search(r"\b(?:fixing|being fixed|fix thread)\b", sents[k + 1], I) \
+                and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue
+        sent = NAME_LIST.sub(' ', sent)   # 12-17 review: "weak spot" as one item in a list of check names
         if brief and (ASK_LEAD.search(sent) or (k + 1 < len(sents) and ASK_THAT.search(sents[k + 1]))
                       or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
         talk = {x.lower() for x in CHECK_TALK.findall(sent)}
@@ -586,6 +594,21 @@ def _clause(t, i, j):
     return t[a + 1:min(ends) if ends else len(t)]
 
 
+UN_STATE = re.compile(r"^(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\b", I)
+UN_PRONOUN = re.compile(r"^(?:it|they|this|that|these|those|which|one)$", I)
+
+
+def _state_subject_ok(prose, m):
+    """For "X is gone / dead / unavailable ...", X itself must be the page (12-17 review: "the engine re-run refusal is gone",
+    "the hour of leeway on the page check is gone" are about a rule that was removed, not a page). A pronoun subject keeps the
+    clause test."""
+    if not UN_STATE.match(m.group(0)): return True
+    w = re.findall(r"[\w.-]+", prose[:m.start()])
+    if not w: return False
+    head = w[-1]
+    return bool(UN_PRONOUN.match(head) or UN_PAGE.fullmatch(head) or re.fullmatch(r"[\w-]+\.(?:com|org|net|io|co)", head, I))
+
+
 def unopenable_claims(raw, path=None):
     """Sentences that say a page did not open with no complete proof from valuation/source_ladder.py (RULES 40)."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
@@ -598,7 +621,7 @@ def unopenable_claims(raw, path=None):
         # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
         # because the checks throw out a wrong-source alternative" is about checks, not a page)
         near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not MISREAD.search(prose[:m.start()])
-                   for m in UNOPEN.finditer(prose))
+                   and _state_subject_ok(prose, m) for m in UNOPEN.finditer(prose))
         if not (near or urls): continue
         hits.append((sent, urls))
     if not hits: return []
