@@ -255,6 +255,7 @@ WEAK_SPOT = re.compile(r"\bloophole\b|\bweak (?:spot|point)s?\b|\bknown gap\b|"
                        r"aren't covered|are not covered)\b|(?<!\bthe )(?<!\ba )\b(?:doesn't|does not|don't|do not|won't|will not|can't|cannot)\s+(?:yet\s+)?"
                        r"(?:cover|check|catch|see|handle|apply to|reach)\b|\bfails? open\b|\bfalls? back to\b|\bonly checks\b|"
                        r"\b(?:is|are) left out of\b|\bleaves? out\b|\bcan (?:still\s+)?(?:slip|sneak|evade|bypass|dodge)\b", I)
+OWN_CHOICE = re.compile(r"\binstead of\b[^.\n]*\b(?:since|because)\b", I)
 LABELS = re.compile(r"\b(risks?|caveats?|limitations?|still needs|on my own|own choices?)\b")  # a sentence listing these describes the rule
 META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|detects|looks? for|stops?)\b[^.\n]{0,30}?\b(?:any |every |a |the )?"
                   r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
@@ -309,7 +310,9 @@ def fixable_risks(raw, brief=False):
     for k, sent in enumerate(sents):
         if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
         if RULE_DESC.search(sent) or FINDING.search(sent) or CARD_REF.search(sent): continue   # a card awaiting him is no weak spot
-        if META_PASSIVE.search(sent) or ASKED.search(sent): continue   # 12-17 replay: a check's refusal, Kilian's question
+        if META_PASSIVE.search(sent) or ASKED.search(sent): continue
+        # 12-17 replay review: an "X instead of Y, since Z" own-choice line reports a design choice made, with its reason
+        if OWN_CHOICE.search(sent) and not FALSE_BLOCK.search(sent) and not re.search(r'\b(?:still|yet|remains?|left|gap)\b', sent, I): continue   # 12-17 replay: a check's refusal, Kilian's question
         if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..."
         # 12-17 review: a count of false blocks followed by the fix under way ("21 were false blocks. I'm fixing ...")
         if k + 1 < len(sents) and re.search(r"\b(?:fixing|being fixed|fix thread)\b", sents[k + 1], I) \
@@ -439,6 +442,10 @@ SELF_WORK = re.compile(
 EVENT_WAIT = re.compile(
     r"\b(?:after|once|when|until|till)\s+(?:\w+(?:'s)?\s+){0,4}?(?:reports?|reporting|prints?|releases?|results|earnings|files|"
     r"filing|10-[QK]|8-K|call|transcript|guides?|announces?)\b", I)
+# 12-17 replay review: "That will only show the next time Google drops a timer start" says when an outside event will give
+# evidence, not work of ours put off. Only with no I/we doing the waiting work in the sentence.
+EVIDENCE_WAIT = re.compile(r"^(?![^.]*\b(?:I|we|I'll|we'll)\b)[^.]*\b(?:will|would|can)\s+only\s+(?:show|be\s+(?:seen|visible|known|proven|"
+                           r"confirmed)|prove|tell)\b[^.]{0,30}\b(?:the\s+next\s+time|when|once)\s+(?!I\b|we\b)\w+", I)
 PAST = re.compile(r"\b(?:started|ran|built|rebuilt|published|pushed|finished|launched|resumed|applied|shipped|landed|happened|"
                   r"was\s+(?:started|run|built|done|pushed|published)|has\s+(?:started|run|been)|already)\b", I)
 NEGATED = re.compile(r"\b(?:no|not|never|don't|do not|stop|without|instead of|rather than|isn't|aren't|won't)\b", I)
@@ -513,7 +520,7 @@ def parked(raw):
         if not hit: continue
         nxt = sents[i + 1] if i + 1 < len(sents) else ''
         if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt): continue
-        if EVENT_WAIT.search(sent): continue
+        if EVENT_WAIT.search(sent) or EVIDENCE_WAIT.search(sent): continue
         if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
         out.append(sent.strip())
     return out

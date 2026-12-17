@@ -466,6 +466,13 @@ def main():
     assert W.unopenable_claims("The page wouldn't open.")
     assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
     n += 5
+    # 12-17 replay review d9eacaca83b4: an outside event giving evidence later; an "X instead of Y, since Z" own-choice line
+    assert not W.parked('That will only show the next time Google drops a timer start, when the timer should start a run.')
+    assert W.parked("That will only show the next time we run the update.")
+    t = 'On my own:\n- A relayed finding with its keyed reviewer passes without a "Tried:" part instead of also needing one, since the reviewer tried.'
+    assert W.fixable_risks(t) == [], W.fixable_risks(t)
+    assert W.fixable_risks('The check passes without any review instead of blocking.')
+    n += 4
     # 12-17 replay: pointing to a decision card already posted is the card's context, not a new ask or a weak spot
     t = 'Card 1 still needs your answer for three checks: the safe save script, the wake log, and live sizing quotes.'
     assert not any(x.startswith(('obvious-question', 'fix-known-false-blocks')) for x in W.problems(t, 'mcp__hearthbot__post_message')), W.problems(t, 'mcp__hearthbot__post_message')

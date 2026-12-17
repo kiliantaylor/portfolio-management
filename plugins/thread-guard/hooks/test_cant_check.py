@@ -95,3 +95,11 @@ assert C.claims("The check uses tool output as the guarantee, because it can con
 assert C.claims("It can't confirm arithmetic a session did in its head.")
 assert C.claims("It can confirm the figure. We can't fix the gap in the check.")
 print('cant_check tests passed')
+
+
+def test_record_subject_12_17():
+    # 12-17 replay review d9eacaca83b4: what a record shows is not a can't-be-built claim
+    assert C.claims("The run history can't tell the old and new scripts apart.") == []
+    assert C.claims("The run history can't tell them apart, so the check can't be fixed.")
+    assert C.claims("The hook can't tell the old and new scripts apart.")
+
