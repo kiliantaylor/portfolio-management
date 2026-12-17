@@ -16,7 +16,10 @@ Refuses, with no override:
      added to MEMORY.md, in any section, that records a rule of Kilian's (his name with a date or card, plus never / always / must /
      every / before any / don't ...) must cite a checked RULES.md rule or name a [check: x.py]; so must a `type: feedback` file.
      The tools cannot show the old document, so a str_replace checks the bullets its new text adds, an append all it adds, and a
-     whole-document write the rule bullets dated in the last 2 days (older bullets were there before).
+     whole-document write is compared with the document as this session last read or wrote it (PostToolUse keeps a copy of
+     each memory_read result and applies each successful write, str_replace and append to it). With no copy (no read in this
+     container) a whole-document write of the index is refused until the session reads it, which the write's version token
+     needs anyway.
 So a new rule lands together with its check: build the check first (or card Kilian when code cannot check it), then write
 the rule citing it. The parsing is routines/rule_coverage.py in the project folder (same rules the nightly reports on);
 when it cannot be loaded, edits of RULES.md and standing memory are refused (fail closed).
@@ -55,17 +58,66 @@ def recent(b, today=None):
     return False
 
 
+MEMCACHE = os.environ.get('RULE_CHECK_MEMCACHE') or '/tmp/thread-guard-memcache'
+
+
+def _cache_path(path): return os.path.join(MEMCACHE, re.sub(r'[^\w.-]', '_', path))
+
+
+def cached(path):
+    try: return open(_cache_path(path), encoding='utf-8').read()
+    except OSError: return None
+
+
+def _store(path, text):
+    os.makedirs(MEMCACHE, exist_ok=True)
+    open(_cache_path(path), 'w', encoding='utf-8').write(text)
+
+
+def _resp_text(r):
+    if isinstance(r, str): return r
+    if isinstance(r, list): return '\n'.join(_resp_text(x) for x in r)
+    if isinstance(r, dict):
+        for k in ('text', 'content', 'result', 'output'):
+            if k in r: return _resp_text(r[k])
+    return ''
+
+
+def remember(tool, inp, resp):
+    """PostToolUse: keep this session's copy of each memory document current."""
+    path = str(inp.get('path') or '')
+    if not path.endswith('.md'): return
+    text = _resp_text(resp)
+    if tool == 'mcp__memory__memory_read':
+        if text.strip() and not re.match(r'\s*(?:error|not found|no such)', text, re.I):
+            _store(path, text.split('\n', 1)[1] if text.startswith('[') and '\n' in text else text)
+        return
+    if re.search(r'\b(?:error|refused|rejected|stale|conflict|not found)\b', text[:300], re.I): return
+    if tool == 'mcp__memory__memory_write': _store(path, inp.get('content') or '')
+    elif tool == 'mcp__memory__memory_str_replace':
+        old, o = cached(path), inp.get('old_str') or ''
+        if old is not None and o in old: _store(path, old.replace(o, inp.get('new_str') or '', 1))
+    elif tool == 'mcp__memory__memory_append':
+        old = cached(path)
+        if old is not None: _store(path, old.rstrip('\n') + '\n' + (inp.get('content') or ''))
+
+
 def memory_tool(tool, inp, m=None, today=None):
     path = str(inp.get('path') or '')
     if not path.endswith('.md'): return None
+    prior = None
     if tool == 'mcp__memory__memory_str_replace': old, new = inp.get('old_str') or '', inp.get('new_str') or ''
+    elif tool == 'mcp__memory__memory_write': prior = cached(path); old, new = prior or '', inp.get('content') or ''
     else: old, new = '', inp.get('content') or ''
     is_index = os.path.basename(path) == 'MEMORY.md'
     feedback = re.search(r'(?m)^\s*type:\s*feedback\b', new[:600])
     if not is_index and not feedback: return None
+    if feedback and prior is not None and prior == new: return None
     if is_index:
         cand = [b for b in bullets(new) if b not in set(bullets(old)) and rule_bullet(b)]
-        if tool == 'mcp__memory__memory_write': cand = [b for b in cand if recent(b, today)]
+        if tool == 'mcp__memory__memory_write' and prior is None:
+            return ('RULE CHECK: read this memory index with memory_read before rewriting it whole, so the check can tell the rule '
+                    'notes you add from the ones already there. Then send the same write again.')
         if not cand: return None
     try: m = m or rc()
     except Exception as e:
@@ -155,6 +207,10 @@ def check(tool, inp, m=None):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
+    if d.get('hook_event_name') == 'PostToolUse':
+        if (d.get('tool_name') or '') in MEM_TOOLS + ('mcp__memory__memory_read',):
+            remember(d.get('tool_name'), d.get('tool_input') or {}, d.get('tool_response'))
+        return
     r = check(d.get('tool_name') or '', d.get('tool_input') or {})
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
