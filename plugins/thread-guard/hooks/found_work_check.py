@@ -114,11 +114,11 @@ def kilians_ask(inp, text='', path=None):
     if inp.get('context_message_ids') or inp.get('attachments') or inp.get('slack_message_ts'): return True
     quotes = [_norm(q) for q in QUOTE.findall(text or '') if len(_norm(q).split()) >= 3]
     if not text or not (quotes or re.search(r'cmsg_\w+', text)): return False
-    msgs = kilian_msgs(path)
-    try:  # the project-wide record of his messages, written only from the server's answers (kilian_log.py)
+    try:  # only the project-wide record of his messages, written from the server's answers (kilian_log.py); the session
+        # log's wake lines are written by the session itself, so a pasted one proves nothing (independent reviewer, 2026-12-17)
         import kilian_log
-        msgs += [(i, kilian_log.norm(e.get('body'))) for i, e in kilian_log.load().items()]
-    except Exception: pass
+        msgs = [(i, kilian_log.norm(e.get('body'))) for i, e in kilian_log.load().items()]
+    except Exception: msgs = []
     if any(i in text for i, _ in msgs): return True
     return any(q in body for q in quotes for _, body in msgs)
 
@@ -213,9 +213,9 @@ def named_rounds(text, val=VAL, today=None):
 # ---------- check ----------
 HOW = ('Add a line "Live impact: <the live research target, book, trades, page, Sheet, nightly or live job, round in progress, or the '
        'checks every session runs> because <how this work can change it>". If it can change nothing live, do not hand it on: it is '
-       'not work. If this is Kilian\'s own ask, attach his message, or name its id or quote it; a message of his this session has '
-       'not seen counts once you read it with mcp__hearthbot__read_messages_by_id (the server\'s answer records it for every '
-       'session). No override.')
+       'not work. If this is Kilian\'s own ask, attach his message, or name its id or quote it; his message counts once the server has '
+       'confirmed it: read it with mcp__hearthbot__read_messages_by_id (its answer records it for every session; a wake line '
+       'alone does not count). No override.')
 
 
 def check(tool, inp, val=VAL, path=None):

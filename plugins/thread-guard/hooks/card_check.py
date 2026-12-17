@@ -805,11 +805,8 @@ def allow_next(why, rule='card-reasoning'):
         try:
             import kilian_log; known = kilian_log.load()
         except Exception: known = {}
-        try:  # or one of his messages in this container's own session log (his wakes, as the hooks' other checks read them)
-            import glob as _g, found_work_check as _fw
-            for f in _g.glob(os.path.join(os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log'), '*.jsonl')):
-                known.update({i: {} for i in _fw.kilian_ids(f)})
-        except Exception: pass
+        # Only the server-written record counts: the session log holds wakes the session writes itself, so an id pasted
+        # there proves nothing (independent reviewer, 2026-12-17).
         ids = _re.findall(r'cmsg_\w+', why)
         if not any(i in known for i in ids):
             sys.exit('REFUSED: --why must name the id of the message where Kilian asked for this card (cmsg_...), confirmed by '

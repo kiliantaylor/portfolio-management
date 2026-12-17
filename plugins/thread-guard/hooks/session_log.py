@@ -241,10 +241,29 @@ def hook(ev):
         maybe_usage(ev)
 
 
+def unconfirmed_note(text):
+    """Kilian's message ids in this wake that the server has not confirmed yet (not in the record kilian_log.py writes from
+    the server's answers). The checks that need his ask (hand-offs, scheduled tasks, card reasons, timing) count only confirmed
+    messages, so the session reads these first."""
+    import re
+    ids = re.findall(r'<message\b[^>]*\bfrom="human"[^>]*\bid="(cmsg_\w+)"', text or '')
+    ids += re.findall(r'<message\b[^>]*\bid="(cmsg_\w+)"[^>]*\bfrom="human"', text or '')
+    ids += re.findall(r'<cited\b[^>]*\bid="(cmsg_\w+)"', text or '')
+    if not ids: return ''
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import kilian_log; known = kilian_log.load()
+    except Exception: known = {}
+    new = [i for i in dict.fromkeys(ids) if i not in known]
+    if not new: return ''
+    return (' Kilian\'s messages not yet confirmed by the server: ' + ', '.join(new) + '. Read them with '
+            'mcp__hearthbot__read_messages_by_id in your next batch, before any hand-off, scheduled task, card or time set on his '
+            'words: those checks count his ask only once the server has confirmed it.')
+
+
 def cli(argv):
     if 'wake' in argv:  # a glob that matched two synced copies passes the second path first
-        sys.stdin.read()
-        print('Wake logged.')
+        print('Wake logged.' + unconfirmed_note(sys.stdin.read()))
     else:
         print(__doc__)
 

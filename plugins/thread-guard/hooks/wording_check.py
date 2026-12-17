@@ -378,11 +378,13 @@ def kilian_timing(path):
     try: raw = open(path, encoding='utf-8').read()
     except (OSError, TypeError): return []
     raw = raw.replace('\\"', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
-    bodies = [m.group(1) or m.group(2) or '' for m in KILIAN_MSG.finditer(raw)]
-    try:  # his messages from other sessions that this session names, from the server-written record (kilian_log.py)
+    # Only his messages the server confirmed (the record kilian_log.py writes from the server's answers) and this session
+    # names: wake lines in the session log are written by the session itself, so a pasted one proves nothing (independent
+    # reviewer, 2026-12-17). The wake log command lists his unrecorded ids so the session reads them first.
+    try:
         import kilian_log
-        bodies += [e.get('body') or '' for i, e in kilian_log.load().items() if i in raw]
-    except Exception: pass
+        bodies = [e.get('body') or '' for i, e in kilian_log.load().items() if i in raw]
+    except Exception: bodies = []
     out = []
     for b in bodies:
         body = _norm(b).replace('\\n', '\n')
@@ -986,8 +988,14 @@ def problems(text, tool='', table=None, path=None):
     if fr: P.append(f'fix-known-false-blocks: found {", ".join(repr(h) for h in fr[:3])}; a weak spot you can see (a false block, or a gap a check '
                     'lets through, however you label it: risk, caveat, limitation, still needs, On my own) is a defect: fix it '
                     'before the check ships and report it fixed. List a risk only if it cannot be designed out, and say why in the same '
-                    'sentence ("can\'t tell X from Y because ..."). (Kilian 2026-12-17 "don\'t let this happen then", "I don\'t want to even '
+                    'sentence ("can\'t tell X from Y because ..."), after an independent reviewer tried and failed (untested-cant). (Kilian 2026-12-17 "don\'t let this happen then", "I don\'t want to even '
                     'ask you to do this type of work i just want it handled")')
+    if not tool or PE_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
+        try:
+            import cant_check
+            cm = cant_check.message(text, path)
+        except Exception: cm = None
+        if cm: P.append('untested-cant: ' + cm)
     if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
         uv = unsourced_values(text)
         if uv: P.append(f'value-source: found {", ".join(repr(h) for h in uv[:4])}; a stated value names what sets it in the same '

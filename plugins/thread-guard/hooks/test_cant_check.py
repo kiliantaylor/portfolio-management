@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Tests for cant_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_cant_check.py)."""
+import json, os, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cant_check as C, weak_spot_check as WS, wording_check as W
+
+
+def session(reviews):
+    """A session log with one Agent call per (prompt, report), the way the session log records them."""
+    d = tempfile.mkdtemp(); main = os.path.join(d, 's.jsonl'); os.makedirs(os.path.join(d, 's', 'subagents'))
+    with open(main, 'w') as f:
+        for n, (prompt, report) in enumerate(reviews):
+            aid, uid = f'a{n}x', f'toolu_{n}'
+            f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': uid, 'name': 'Agent',
+                    'input': {'description': 'Reviewer', 'prompt': prompt + '\nEnd with "Reviewer verdict: way found: <how>" or "Reviewer verdict: no way found".'}}]}}) + '\n')
+            f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': uid,
+                    'content': json.dumps({'status': 'async_launched', 'agentId': aid})}]}}) + '\n')
+            if report is None: continue
+            with open(os.path.join(d, 's', 'subagents', f'agent-{aid}.jsonl'), 'w') as g:
+                g.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'SubagentHandback',
+                        'input': {'message': report}}]}}) + '\n')
+    return main
+
+
+PROB = ('Goal: make the record of Kilian\'s messages impossible to forge for a session: entries signed with a secret, a server '
+        'lookup at check time, a stronger guard on writes to the record.')
+CLAIM = 'The record of his messages cannot be made unforgeable from inside a session.'
+TRIED = ('\nTried: signing entries with a secret failed because the session can read the secret; a server lookup at check time '
+         'failed because the session can edit the hook that reads the answer; a stronger guard on writes failed because scripts '
+         'written first get around it.')
+
+# nothing tried: refused, and the refusal says how to get a reviewer
+p = C.problems(CLAIM, None); assert p and 'Tried' in p[0]
+p = C.problems(CLAIM + TRIED, None); assert p and 'no independent reviewer' in p[0]
+assert 'Reviewer verdict' in C.message(CLAIM, None)
+# an independent reviewer on the subject that found no way, plus a Tried part: passes
+ok = session([(PROB, 'Bottom line: nothing holds.\nReviewer verdict: no way found')])
+assert C.problems(CLAIM + TRIED, ok) == [], C.problems(CLAIM + TRIED, ok)
+# ...the same claim with no Tried part, or a Tried part with no evidence, does not
+assert 'Tried' in C.problems(CLAIM, ok)[0]
+assert C.problems(CLAIM + '\nTried: some things, all of them, for a long while.', ok)
+# a reviewer that found a way: build it, never report it can't be done
+found = session([(PROB, 'Reviewer verdict: way found: sign on the server')])
+assert 'found a way' in C.problems(CLAIM + TRIED, found)[0]
+# a reviewer handed the conclusion is not independent
+led = session([(PROB + ' It cannot be made unforgeable; confirm that.', 'Reviewer verdict: no way found')])
+assert C.problems(CLAIM + TRIED, led)
+# a reviewer still running, or one on another subject, does not count
+assert C.problems(CLAIM + TRIED, session([(PROB, None)]))
+other = session([('Goal: make the CRDO capex seam smooth across fiscal years.', 'Reviewer verdict: no way found')])
+assert C.problems(CLAIM + TRIED, other)
+# found from a subagent's own log path too
+sub = os.path.join(ok[:-len('.jsonl')], 'subagents', 'agent-a0x.jsonl')
+assert C.problems(CLAIM + TRIED, sub) == []
+# what is not a can't claim: describing this rule, quotes, code, things that are not about fixing or designing out
+for t in ('A claim that something can\'t be designed out is now refused unless a reviewer tried and failed.',
+          'Kilian wrote "this can\'t be fixed?" and I disagreed.',
+          'A weak spot described in any report without a reason it can\'t be fixed is now refused.',
+          'A report that says a check could block something legitimate is now refused, unless it says why that can\'t be designed out.', '`cannot fix` is the old wording.',
+          'I can\'t see the page yet, so I\'m opening it another way.', 'Reviewer verdict: no way found', 'The fix is in.'):
+    assert C.claims(t) == [], t
+for t in ("This can't be designed out.", "It's inherent to how hooks run.", "There's no way to fix the seam before the print.",
+          'We could not remove the false block.', 'No check can tell a real check-in from found work.',
+          'The thread says the check can\'t be fixed.'):
+    assert C.claims(t), t
+# wired into hand-offs, relays and PR descriptions (weak_spot_check) and posts, cards and checklists (wording_check)
+assert WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM}, None)
+assert WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM + TRIED}, ok) is None
+assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__post_message'))
+assert not any(x.startswith('untested-cant') for x in W.problems(CLAIM + TRIED, 'mcp__hearthbot__post_message', path=ok))
+assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__request_decision'))
+print('cant_check tests passed')
