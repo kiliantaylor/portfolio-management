@@ -9,12 +9,12 @@ PreToolUse on Bash, no override:
       1. every check file the PR changes has its test file (test_<name>.py) changed in the same PR;
       2. every test file of the plugin passes at the head commit (allow and refuse cases alike; a test file another test runs
          by name is run through that test); any failure refuses the merge;
-      3. replay.py replays real traffic through the head's checks and the base's: this session's record (posts, cards,
-         hand-offs, commands) and the project-wide traffic since the old checks went live, which the merging session reads
-         from the server first (every active thread and the project chat; server_traffic.py says what counts as read, and
-         the gate lists what is still unread): a check that errors refuses the merge, and every item that went out at the time and the head now refuses but
-         the base did not is a new refusal. The PR description must carry "Replay new refusals: K" with K exactly that count,
-         so its author has seen and kept each one (the refusal message lists them).
+      3. replay.py replays, through the head's checks, every attempt it can see: this session's record (attempts that went
+         out and attempts refused at the time), every session's refused attempts kept in the shared folder since the window
+         start, and the project-wide traffic since the old checks went live, which the merging session reads from the
+         server first (server_traffic.py; the gate lists what is still unread). A check error refuses the merge. Every
+         refusal the head's checks make, old or new, needs an independent verdict, and a wrongful one still refused blocks
+         the merge (replay_verdicts.py; the gate writes the unjudged ones as a batch for a reviewer).
   - a project-folder commit (vgit.sh commit / safe_commit.py) that names a check script (valuation/*_check.py) is refused
     unless it also names a test file for it (test_*.py), so allow-tests travel with the change.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_check_change_gate.py
@@ -24,7 +24,6 @@ import glob, io, json, os, re, subprocess, sys, tarfile, tempfile
 MERGE = re.compile(r'\bgh\s+api\b[^\n]*?\brepos/([\w.-]+/[\w.-]+)/pulls/(\d+)/merge\b')
 CHECK_FILE = re.compile(r'^plugins/thread-guard/hooks/(?!test_)[\w-]+\.py$')
 TEST_FILE = re.compile(r'(?:^|/)test_[\w-]+\.py$')
-NEW_LINE = re.compile(r'Replay new refusals:\s*(\d+)', re.I)
 HOOKS = 'plugins/thread-guard/hooks'
 LOGS = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 COMMIT = re.compile(r'(?:vgit\.sh\s+commit|safe_commit\.py)\b')
@@ -48,7 +47,7 @@ def _fetch(repo, sha, dest):
 
 
 def _env(tmp):
-    e = dict(os.environ, THREAD_GUARD_LOG_DIR=os.path.join(tmp, 'logs'), THREAD_GUARD_GATE='1')   # tests never write this session's log
+    e = dict(os.environ, THREAD_GUARD_LOG_DIR=os.path.join(tmp, 'logs'), THREAD_GUARD_SHARED=os.path.join(tmp, 'shared'), THREAD_GUARD_GATE='1')   # tests never write this session's log
     e.pop('PYTHONPATH', None)
     return e
 
@@ -77,27 +76,21 @@ def _replay(hooks, replay_py, logs, tmp, tag):
     return json.load(open(out))
 
 
-def replay_diff(head_hooks, base_hooks, tmp, logs=None):
-    """(errors at head, new refusals): items that went out, that the head refuses and the base did not."""
-    logs = logs if logs is not None else _local_logs()
-    if not logs: return [], []
-    rp = os.path.join(head_hooks, 'replay.py')
-    head = _replay(head_hooks, rp, logs, tmp, 'head')
-    base = _replay(base_hooks, rp, logs, tmp, 'base') if base_hooks and os.path.isdir(base_hooks) else [dict(r, refused=[]) for r in head]
-    errors = sorted({k for r in head for k in r['why'] if k.endswith('-error')})
-    new = [h for h, b in zip(head, base) if h['went_out'] and set(h['refused']) - set(b['refused']) - {k for k in h['refused'] if k.endswith('-error')}]
-    return errors, new
-
-
 class _Stop(Exception): pass
+
+
+def refused_attempts(start, shared_dir=None):
+    """Every session's refused attempts since the window start day (session_log keeps them in the shared folder)."""
+    d = os.path.join(shared_dir or os.environ.get('THREAD_GUARD_SHARED', '/mnt/project-files/thread-guard'), 'refusals')
+    return sorted(p for p in glob.glob(os.path.join(d, '*', '*.jsonl')) if os.path.basename(os.path.dirname(p)) >= start[:10])
 
 
 def _local_logs():
     return sorted(glob.glob(os.path.join(LOGS, '*.jsonl')) + glob.glob(os.path.join(LOGS, '*', 'subagents', '*.jsonl')))
 
 
-def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None, server=None):
-    try: return _merge_problem(repo, n, gh, fetch, logs, server)
+def merge_problem(repo, n, gh=_gh, fetch=_fetch, logs=None, server=None, shared_dir=None, ledger_path=None, pending_dir=None):
+    try: return _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pending_dir)
     except _Stop: return _message(n, _merge_problem.miss)
 
 
@@ -106,7 +99,7 @@ def _message(n, miss):
             f'slows down work for no reason"): PR {n} changes a check and ' + '; '.join(miss) + '. No override.')
 
 
-def _merge_problem(repo, n, gh, fetch, logs, server):
+def _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pending_dir):
     files, page = [], 1
     while True:
         batch = gh(f'repos/{repo}/pulls/{n}/files?per_page=100&page={page}')
@@ -123,26 +116,37 @@ def _merge_problem(repo, n, gh, fetch, logs, server):
     if untested: miss.append('no test change for ' + ', '.join(untested) + ' (add allow and refuse cases to its test_ file)')
     with tempfile.TemporaryDirectory(prefix='gate-') as tmp:
         head = fetch(repo, (pr.get('head') or {}).get('sha'), os.path.join(tmp, 'head'))
-        base = fetch(repo, (pr.get('base') or {}).get('sha'), os.path.join(tmp, 'base'))
         if not head or not os.path.isdir(head): raise RuntimeError('head commit has no plugin hooks folder')
         failed = run_tests(head, tmp)
         if failed: miss.append('failing tests at the head commit: ' + '; '.join(failed[:6]))
         local = logs if logs is not None else _local_logs()
-        import server_traffic as ST
+        import server_traffic as ST, replay_verdicts as RV
         start = ST.window_start(repo, (pr.get('base') or {}).get('sha'), checks, gh) if server is None else server[0]
         unread, threads, chat = ST.coverage(ST.answers(local) if server is None else server[1], start)
         if unread:
             miss.append(f'the replay needs the project-wide traffic since {start} (when the old checks went live), read from the '
                         'server in this session: ' + '; '.join(unread[:12]) + (f' (and {len(unread) - 12} more)' if len(unread) > 12 else ''))
             raise _Stop()
-        errors, new = replay_diff(head, base, tmp, local + ST.write_answers(threads, chat, os.path.join(tmp, 'server')))
+        shared = refused_attempts(start, shared_dir)
+        rows = _replay(head, os.path.join(head, 'replay.py'), local + shared + ST.write_answers(threads, chat, os.path.join(tmp, 'server')), tmp, 'head')
+        errors = sorted({k for r in rows for k in r['why'] if k.endswith('-error')})
         if errors: miss.append('the replay hit check errors: ' + ', '.join(errors))
-        m = NEW_LINE.search(pr.get('body') or '')
-        if not m or int(m.group(1)) != len(new):
-            listed = ''.join(f'\n  - [{",".join(r["refused"])}] {r["tool"].split("__")[-1]}: {r["text"][:150]}' for r in new[:15])
-            miss.append(f'the replay finds {len(new)} new refusal(s) of items that went out (vs the base){listed}\n'
-                        f'Fix each wrongful one; then put "Replay new refusals: {len(new)}" in the PR description'
-                        + (f' (it says {m.group(1)})' if m else ''))
+        found = RV.refusals(rows)
+        known = RV.ledger(ledger_path)
+        fresh = {k: v for k, v in RV.reviewed(local, pending_dir).items() if known.get(k) != v}
+        RV.record(fresh, ledger_path)
+        known.update(fresh)
+        wrong = [(k, c, r) for k, c, r in found if known.get(k) == 'wrongful']
+        todo = [(k, c, r) for k, c, r in found if k not in known]
+        if wrong:
+            miss.append(f'{len(wrong)} refusal(s) judged wrongful are still refused; fix the check so each passes: '
+                        + ''.join(f'\n  - {k} [{c}] {r["tool"].split("__")[-1]}: {r["text"][:150]}' for k, c, r in wrong[:12]))
+        if todo:
+            batch, path = RV.write_batch(todo, pending_dir)
+            miss.append(f'{len(todo)} of the {len(found)} refusal(s) the replay finds have no verdict yet. Give an independent '
+                        f'reviewer Agent the items in {path} (the attempts and refusal texts, not your view of them), with the line '
+                        f'"Replay review key: {batch}" in its brief, asking for one line per item "<key>: rightful" or "<key>: '
+                        'wrongful" with the reason; then fix every wrongful one and merge again')
     return _message(n, miss) if miss else None
 
 

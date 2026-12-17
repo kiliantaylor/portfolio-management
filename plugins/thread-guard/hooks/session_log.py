@@ -149,9 +149,24 @@ def record_call(ev, content=None, error=None):
     _append(log_path(ev), [use, res])
 
 
+# A test run that points the log elsewhere keeps its refusals beside that log, never in the project's shared folder.
+SHARED = os.environ.get('THREAD_GUARD_SHARED') or (os.path.join(LOG_DIR, 'shared') if 'THREAD_GUARD_LOG_DIR' in os.environ else '/mnt/project-files/thread-guard')
+
+
 def record_refusal(ev, check, reason):
-    """As the transcript shows a hook refusal (usage_log keys the check by the reason's capitalised lead words)."""
+    """As the transcript shows a hook refusal (usage_log keys the check by the reason's capitalised lead words). The refused
+    attempt is also kept in the project's shared folder (SHARED/refusals/<day>/<session>.jsonl, same line format), so the
+    merge gate replays blocked attempts from every session, not only from the one that merges (Kilian 2026-12-17)."""
     record_call(ev, f"PreToolUse:{ev.get('tool_name')} hook error: {reason}", True)
+    try:
+        t = _now()
+        uid = 'tg_' + uuid.uuid4().hex
+        _append(os.path.join(SHARED, 'refusals', t.strftime('%Y-%m-%d'), _sid(ev) + '.jsonl'), [
+            dict(_base(ev, 'assistant', t), message={'role': 'assistant', 'content': [
+                {'type': 'tool_use', 'id': uid, 'name': str(ev.get('tool_name') or '?'), 'input': _cap(ev.get('tool_input') or {})}]}),
+            dict(_base(ev, 'user', t), message={'role': 'user', 'content': [
+                {'type': 'tool_result', 'tool_use_id': uid, 'content': _cap(f'refused by {check}: {reason}'), 'is_error': True}]})])
+    except OSError: pass
 
 
 def record_wake(ev, body):

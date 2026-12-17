@@ -104,6 +104,17 @@ def main():
     res = [b for x in L if x['type'] == 'user' and isinstance(x['message']['content'], list) for b in x['message']['content'] if b.get('type') == 'tool_result']
     check('log: a read_thread answer is kept whole', len(res[-2]['content']) == 40000, len(res[-2]['content']))
     check('log: other results are still cut', len(res[-1]['content']) < 40000 and 'chars cut' in res[-1]['content'], len(res[-1]['content']))
+
+    # --- a refused attempt is also kept in the shared folder, for the merge gate's project-wide replay ---
+    shared = tempfile.mkdtemp(prefix='tgshared_')
+    e3 = env(tempfile.mkdtemp(prefix='tglog_'), THREAD_GUARD_SHARED=shared)
+    call('Bash', {'command': wake_cmd(kilian('go'))}, e3, sid='s8')
+    r = call('mcp__hearthbot__post_message', {'text': 'The figure is close enough.'}, e3, sid='s8', checks=('wording_check.py',))
+    import glob as _g
+    files = _g.glob(os.path.join(shared, 'refusals', '*', 's8.jsonl'))
+    kept = rows(files[0]) if files else []
+    check('shared refusals: a refused attempt is kept with its input and marked refused',
+          bool(r) and kept and kept[0]['message']['content'][0]['input'] == {'text': 'The figure is close enough.'} and kept[1]['message']['content'][0]['is_error'], (r, kept))
     r = call('Bash', {'command': 'ls'}, env(log, projects=False), pid='p4')
     check('wake log: not asked outside a project session', r is None, r)
     tp = os.path.join(log, 'real.jsonl')

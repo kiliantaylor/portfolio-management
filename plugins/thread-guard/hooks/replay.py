@@ -143,7 +143,7 @@ def replay(paths):
         for tool, inp, went, n in its:
             v = verdicts(tool, inp, _prefix(p, n) if n is not None else None)
             rows.append(dict(src=os.path.basename(p), tool=tool, went_out=went, refused=sorted(v), why=v,
-                             text=json.dumps(inp)[:300]))
+                             text=json.dumps(inp)[:300], input=inp))
     return rows
 
 
