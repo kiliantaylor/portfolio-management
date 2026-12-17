@@ -36,15 +36,9 @@ def check(tool, inp, path=None):
     if tool == 'Bash': text = pr_body(str(inp.get('command') or ''))
     elif tool in TOOLS: text = '\n'.join(str(inp.get(k) or '') for k in ('text', 'message', 'prompt', 'brief', 'instructions', 'note'))
     else: return None
-    # A hand-off that asks for a thread or hands over work is a brief: the weak spots it names are the work it asks for. A
-    # hand-off that asks for nothing is a report, checked sentence by sentence (a sentence asking for the fix still passes).
-    asks = False
-    if tool in TOOLS:
-        try:
-            import found_work_check as F
-            asks = F.asks_thread(text) or F.hands_over(text)
-        except Exception: pass
-    hits = [] if asks else W.fixable_risks(text, brief=tool in TOOLS)  # a PR description is a report
+    # A hand-off is checked sentence by sentence: a weak spot it names passes only where the brief orders the receiver to fix
+    # that gap (the gap sentence is the order, or the next sentence orders the fix of it). Exact, per gap (coordinator 12-17).
+    hits = W.fixable_risks(text, brief=tool in TOOLS)  # a PR description is a report
     if not hits: return cant_check.message(text, path)
     return ('FIX IT, DON\'T LIST IT (Kilian 2026-12-17 "I don\'t want to even ask you to do this type of work i just want it handled", '
             '"this btw is literally the exact same request i just told you i wanted to stop making"): this hand-off describes a weak '
