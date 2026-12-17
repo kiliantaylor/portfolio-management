@@ -6,10 +6,6 @@ on:
   # Started every 30 minutes by a time trigger in the Price Targets live Sheet (Apps Script, live/apps_script.gs): while the
   # New York market is open, and outside it only when a new fill is waiting. A one-minute trigger also starts it as soon as
   # a new fill appears (checkFills). GitHub's own schedule skipped most runs here.
-  # Watchdog (2026-12-17, no run 1:10-1:52 PM ET when a Sheet timer tick was lost): every 10 minutes on weekdays in and
-  # around market hours; live/gate.py runs the refresh only when no live run has started in the last 30 minutes.
-  schedule:
-    - cron: '3,13,23,33,43,53 13-21 * * 1-5'
   workflow_dispatch:
     inputs:
       force:
@@ -21,7 +17,6 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
-  actions: read  # live/gate.py lists live runs for the watchdog
 jobs:
   gate:  # one cheap step: is the market open, or is a fill on the Sheet waiting?
     runs-on: ubuntu-latest
@@ -38,9 +33,6 @@ jobs:
           SHEET_ID: 1eSjig2l4LWcO7YNdXprVNZKend-53uyM8-6PS4aw-0U
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
           FORCE: ${{ inputs.force }}
-          EVENT: ${{ github.event_name }}
-          RUN_ID: ${{ github.run_id }}
-          GITHUB_TOKEN: ${{ github.token }}
         run: python3 live/gate.py >> "$GITHUB_OUTPUT"
   live:
     needs: gate

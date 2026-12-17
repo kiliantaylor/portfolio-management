@@ -20,15 +20,32 @@ function newFillIds_() {  // ids (column B) of rows whose status (column J) is s
   return sh.getRange(2, 2, n - 1, 9).getValues().filter(r => String(r[8]) === 'new').map(r => String(r[0]));
 }
 
-function newFillWaiting_() { return newFillIds_().length > 0; }
+// 2026-12-17: Google dropped the 30-minute timer's start 4 times in 13 trading days (Dec 3 3:55 PM, Dec 9 1:55 PM,
+// Dec 16 1:55 PM, Dec 17 1:25 PM ET; GitHub never got a request), and nothing retried, so prices sat 40-60 minutes.
+// Now the one-minute trigger keeps the 30-minute clock too: every minute it starts a run when the last good start is
+// INTERVAL_MIN or more ago, so a dropped tick of either timer is made up within a minute; a failed GitHub call is retried
+// (TRIES) and, if it still fails, the next minute tries again. Starts are logged (LAST_START, LAST_ERROR properties).
+const INTERVAL_MIN = 30;  // source: the 30-minute live cadence (runLive's everyMinutes(30), Kilian 2026-11-30)
+const TRIES = 3;          // source: remark.py's Nasdaq empty-answer retry count (3 tries)
 
 function dispatch_() {
-  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-  const res = UrlFetchApp.fetch(WORKFLOW, {
-    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
-    payload: JSON.stringify({ ref: 'main' }) });
-  if (res.getResponseCode() !== 204) throw new Error('GitHub ' + res.getResponseCode() + ': ' + res.getContentText());
+  const props = PropertiesService.getScriptProperties();
+  const token = props.getProperty('GITHUB_TOKEN');
+  let last = '';
+  for (let k = 0; k < TRIES; k++) {
+    if (k) Utilities.sleep(3000 * k);
+    try {
+      const res = UrlFetchApp.fetch(WORKFLOW, {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
+        payload: JSON.stringify({ ref: 'main' }) });
+      if (res.getResponseCode() === 204) { props.setProperty('LAST_START', String(Date.now())); return true; }
+      last = 'GitHub ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 200);
+    } catch (e) { last = String(e).slice(0, 200); }
+  }
+  props.setProperty('LAST_ERROR', new Date().toISOString() + ' ' + last);
+  console.error('live start failed after ' + TRIES + ' tries: ' + last);
+  return false;
 }
 
 // The one-minute fill trigger installs itself from the 30-minute one, so no manual setup() is needed for it.
@@ -37,21 +54,30 @@ function ensureFillTrigger_() {
     ScriptApp.newTrigger('checkFills').timeBased().everyMinutes(1).create();
 }
 
-function runLive() {
-  ensureFillTrigger_();
-  if (!marketOpen_(new Date()) && !newFillWaiting_()) return;
-  dispatch_();
+// Both timers run this. A lock stops the two from starting the same run twice.
+function tick_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return;
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const ids = newFillIds_();
+    const started = JSON.parse(props.getProperty('STARTED_FOR') || '[]');
+    if (ids.some(id => started.indexOf(id) < 0)) {  // a fill not yet started for: start now
+      if (dispatch_()) props.setProperty('STARTED_FOR', JSON.stringify(ids));
+      return;
+    }
+    if (!marketOpen_(new Date()) && !ids.length) return;
+    const lastStart = +(props.getProperty('LAST_START') || 0);
+    if (Date.now() - lastStart >= (INTERVAL_MIN - 1) * 60000) dispatch_();  // one minute early: the timers drift by seconds
+  } finally { lock.releaseLock(); }
 }
 
-// Every minute: start the live job once for each new fill. A fill whose run did not clear it is picked up again by runLive.
-function checkFills() {
-  const ids = newFillIds_();
-  const props = PropertiesService.getScriptProperties();
-  const started = JSON.parse(props.getProperty('STARTED_FOR') || '[]');
-  if (!ids.some(id => started.indexOf(id) < 0)) return;
-  dispatch_();
-  props.setProperty('STARTED_FOR', JSON.stringify(ids));
+function runLive() {
+  ensureFillTrigger_();
+  tick_();
 }
+
+function checkFills() { tick_(); }
 
 function setup() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
