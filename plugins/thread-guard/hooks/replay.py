@@ -101,9 +101,24 @@ def items_from_answers(path):
     return out
 
 
-def verdicts(tool, inp, path):
-    """{check: refusal text} for every check that refuses this item now."""
+# Checks the replay runs on server answers (messages read back from the server, with no session record around them). A
+# check outside these and the modules they use cannot judge server traffic, so changing it needs none (12-17: a figure
+# check change made the merge check read every thread since Dec 9 although the figure check never judges those messages).
+SERVER_JUDGED = ('wording_check', 'weak_spot_check', 'rule_check', 'kilian_log', 'check_change_gate', 'relay_choices_check',
+                 'found_work_check', 'replay', 'server_traffic', 'replay_verdicts', 'run')
+
+
+def verdicts(tool, inp, path, context=True):
+    """{check: refusal text} for every check that refuses this item now. context: the record holds the session's own history
+    before the item (a check that judges against that history, like the figure check, runs only then)."""
     out = {}
+    if context and path:
+        try:
+            import figure_check as FC
+            if tool in FC.MSG:
+                r = FC.check(tool, inp, path)
+                if r: out['figure'] = r
+        except Exception as e: out['figure-error'] = str(e)
     try:
         import wording_check as W
         if tool in POSTS:
@@ -172,7 +187,7 @@ def replay(paths, since=None):
         ts = _times(p) if cut and p.endswith('.jsonl') else {}
         for tool, inp, went, n in its:
             if cut and ts.get(n) and ts[n] < cut: continue
-            v = verdicts(tool, inp, _prefix(p, n) if n is not None else None)
+            v = verdicts(tool, inp, _prefix(p, n) if n is not None else None, context='/refusals/' not in p.replace(os.sep, '/'))
             rows.append(dict(src=os.path.basename(p), tool=tool, went_out=went, refused=sorted(v), why=v,
                              text=json.dumps(inp)[:300], input=inp))
     return rows
