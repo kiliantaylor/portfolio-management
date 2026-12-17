@@ -27,25 +27,35 @@ VERDICT = re.compile(r'\b([0-9a-f]{12})\b\W{1,6}(rightful|wrongful)\b', re.I)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULES = {'wording': 'wording_check', 'weak-spot': 'weak_spot_check', 'rule': 'rule_check', 'kilian-log': 'kilian_log',
-           'check-change': 'check_change_gate', 'relay-choices': 'relay_choices_check', 'found-work': 'found_work_check'}
+           'check-change': 'check_change_gate', 'relay-choices': 'relay_choices_check', 'found-work': 'found_work_check',
+           'figure': 'figure_check'}
 IMPORT = re.compile(r"^\s*(?:from\s+(\w+)\s+import|import\s+([\w ,]+))|__import__\(\s*['\"](\w+)['\"]", re.M)
+
+
+def reach(modules, hooks_dir=None, stop=()):
+    """{module: source bytes} for the given modules of the hooks folder and every hooks module they import, directly or not
+    (a module in stop is kept but not followed into)."""
+    d = hooks_dir or HERE
+    todo, out = list(modules), {}
+    while todo:
+        m = todo.pop()
+        if m in out: continue
+        try: src = open(os.path.join(d, m + '.py'), 'rb').read()
+        except OSError: continue
+        out[m] = src
+        if m in stop: continue
+        for a, b, c in IMPORT.findall(src.decode('utf-8', 'replace')):
+            for n in [a, c] + [x.strip().split(' ')[0] for x in b.split(',')]:
+                if n and n not in out: todo.append(n)
+    return out
 
 
 def check_version(check, hooks_dir=None):
     """Hash of the check's module and every module of the hooks folder it imports, directly or not (coordinator 12-17:
     a changed check gets its refusals reviewed again, so a verdict holds only for the code that made the refusal)."""
-    d = hooks_dir or HERE
-    todo, seen, h = [MODULES.get(check, check.replace('-', '_') + '_check')], set(), hashlib.sha256()
-    while todo:
-        m = todo.pop()
-        if m in seen: continue
-        seen.add(m)
-        try: src = open(os.path.join(d, m + '.py'), 'rb').read()
-        except OSError: continue
+    h = hashlib.sha256()
+    for m, src in reach([MODULES.get(check, check.replace('-', '_') + '_check')], hooks_dir).items():   # visit order, as before
         h.update(m.encode() + b'\0' + src + b'\0')
-        for a, b, c in IMPORT.findall(src.decode('utf-8', 'replace')):
-            for n in [a, c] + [x.strip().split(' ')[0] for x in b.split(',')]:
-                if n and n not in seen: todo.append(n)
     return h.hexdigest()[:12]
 
 

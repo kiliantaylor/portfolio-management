@@ -100,6 +100,11 @@ if not os.environ.get('THREAD_GUARD_GATE'):
         return G.merge_problem(R, 7, fake(files, ''), fetcher(head), logs=logs or [log], server=(START, server),
                                shared_dir=shared, ledger_path=LEDGER, pending_dir=PEND)
 
+    # a change only to a check the replay never runs on server traffic (the figure check judges against a session's own
+    # history) needs no server reads: here no server answers at all, and the gate gets past coverage to the verdicts
+    fig, ftst = {'filename': H + 'figure_check.py'}, {'filename': H + 'test_figure_check.py'}
+    r = run([fig, ftst], head='plain', server=[])
+    assert r is None or 'project-wide traffic' not in r, r
     # refused: the project-wide traffic was not read from the server (the gate names what is unread)
     r = run([chk, tst], server=SERVER[:2])
     assert r and 'thread Fix A (cmsg_A)' in r, r
@@ -167,4 +172,12 @@ for gate, expect in (('gate-x', True), ('other', False)):
                    env=env, capture_output=True, timeout=60)
     assert ('cmsg_K2' in kilian_log.load(os.path.join(logs, kilian_log.NAME))) == expect, gate
     shutil.rmtree(kd, ignore_errors=True)
+# the replay runs the figure check on a session's own record (its history is the figure's source), never on a shared
+# refused-attempt file, which holds no history
+import replay as RP
+fd = tempfile.mkdtemp(); rec = os.path.join(fd, 's.jsonl')
+open(rec, 'w').write(json.dumps({'type': 'user', 'timestamp': '2026-12-17T10:00:00.000Z', 'message': {'role': 'user', 'content': 'hi'}}) + '\n')
+assert 'figure' in RP.verdicts('mcp__hearthbot__post_message', {'text': 'The margin is 44.1%.'}, rec)
+assert 'figure' not in RP.verdicts('mcp__hearthbot__post_message', {'text': 'The margin is 44.1%.'}, rec, context=False)
+shutil.rmtree(fd, ignore_errors=True)
 print('check_change_gate tests passed')

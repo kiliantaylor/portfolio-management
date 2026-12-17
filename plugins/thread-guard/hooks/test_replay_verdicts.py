@@ -56,6 +56,10 @@ v1 = V.check_version('wording', h); w('wording_check.py', 'import cant_check\n# 
 assert V.check_version('wording', h) != v1
 assert V.check_version('relay-choices', h) == V.check_version('relay-choices', h)   # a missing module still has a stable version
 
+# reach follows imports but not into a stop module (the merge check's list of checks that judge server traffic)
+w('replay.py', 'import figure_check\n'); w('figure_check.py', 'x = 1\n'); w('rule_check.py', 'import replay\n')
+assert set(V.reach(['rule_check'], h)) == {'rule_check', 'replay', 'figure_check'}
+assert set(V.reach(['rule_check'], h, stop=('replay',))) == {'rule_check', 'replay'}
 
 # the ledger keeps the latest verdict per key
 V.record({keys[0]: 'wrongful'}, L); V.record({keys[0]: 'rightful', keys[2]: 'wrongful'}, L)

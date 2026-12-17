@@ -143,9 +143,16 @@ def _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pe
         start = ST.window_start(repo, (pr.get('base') or {}).get('sha'), checks, gh) if server is None else server[0]
         head_at = ((gh(f'repos/{repo}/commits/{(pr.get("head") or {}).get("sha")}') or {}).get('commit') or {}).get('committer', {}).get('date', '') if server is None else ''
         server_answers = ST.answers(local, head_at) if server is None else server[1]
-        unread, threads, chat = ST.coverage(server_answers, start)
+        import replay as RP
+        judged = RV.reach(RP.SERVER_JUDGED, head, stop=('replay', 'run'))
+        on_server = [c for c in checks if os.path.basename(c)[:-3] in judged]
+        sstart = (ST.window_start(repo, (pr.get('base') or {}).get('sha'), on_server, gh) if server is None else start) if on_server else None
+        if on_server:
+            unread, threads, chat = ST.coverage(server_answers, sstart)
+        else:   # no changed check judges server traffic: nothing to read from the server
+            unread, threads, chat = [], {}, []
         if unread:
-            miss.append(f'the replay needs the project-wide traffic since {start} (when the old checks went live), read from the '
+            miss.append(f'the replay needs the project-wide traffic since {sstart} (when the old checks that judge it went live), read from the '
                         'server in this session after the head commit: ' + '; '.join(unread[:12]) + (f' (and {len(unread) - 12} more)' if len(unread) > 12 else ''))
             raise _Stop()
         shared = refused_attempts(start, shared_dir)

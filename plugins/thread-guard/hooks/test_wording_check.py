@@ -431,6 +431,11 @@ def main():
     assert W.unopenable_claims("The page wouldn't open.")
     assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
     n += 5
+    # 12-17 replay: pointing to a decision card already posted is the card's context, not a new ask or a weak spot
+    t = 'Card 1 still needs your answer for three checks: the safe save script, the wake log, and live sizing quotes.'
+    assert not any(x.startswith(('obvious-question', 'fix-known-false-blocks')) for x in W.problems(t, 'mcp__hearthbot__post_message')), W.problems(t, 'mcp__hearthbot__post_message')
+    assert any(x.startswith('obvious-question') for x in W.problems('The PR still needs your approval.', 'mcp__hearthbot__post_message'))
+    n += 2
     print(f'OK {n} checks')
 
 
