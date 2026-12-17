@@ -441,6 +441,13 @@ def main():
         assert W.unopenable_claims(t) == [], t
     for t in ('The post was blocked by a paywall.', "The Bloomberg page that claims the deal is done wouldn't open.", 'Our fetch of the page was what blocked us: the page is paywalled.'):
         assert W.unopenable_claims(t), t
+    # 12-17 false block (coordinator relay): describing the fix or what the check took a phrase as is not a page claim
+    for t in ("The fix for the check that wrongly read ordinary phrases as claims that a page wouldn't open is merged in PR 168.",
+              "A fix for pages that wouldn't open being misjudged is merged.",
+              "The check no longer treats ordinary wording as a page that won't open."):
+        assert W.unopenable_claims(t) == [], t
+    for t in ("I read the filing as best I could, but the page wouldn't open.", "The page couldn't be opened, so I used the cached copy as a fallback."):
+        assert W.unopenable_claims(t), t
     # a brief whose order covers every gap it lists ("Please fix each cause") hands them over; an order for one thing does not
     assert W.fixable_risks('More wrongful refusals of posts. 1) X was refused as a new AI name. 2) Y was refused as a page that would not open. '
                            'Please fix each cause across the class, with tests.', brief=True) == []
