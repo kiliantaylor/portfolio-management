@@ -7,8 +7,8 @@ checks (context_message_ids: "if any id is refused, nothing is sent"); the recei
 PostToolUse on mcp__hearthbot__read_messages_by_id / read_thread / read_project_chat: every message in the server's answer whose
 author is "user" (a project member: Kilian, the only member) is appended to LOG as {id, at, body} (once per id). Only the
 "messages" list of an outermost answer object is read.
-PreToolUse on Bash / Write / Edit / MultiEdit / NotebookEdit: a call that names the log file is refused unless it only reads it
-(cat, grep, head, tail, wc, jq, less), so no session writes entries by hand. No override.
+PreToolUse on Bash / Write / Edit / MultiEdit / NotebookEdit: a call that writes the log file (writes_record) is refused, so no
+session writes entries by hand; commands that only mention it pass. No override.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_kilian_log.py
 """
 import json, os, re, sys
@@ -19,9 +19,8 @@ LOG = os.environ.get('KILIAN_LOG') or os.path.join(os.environ.get('THREAD_GUARD_
 READS = ('mcp__hearthbot__read_messages_by_id', 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_project_chat')
 NAME = 'kilian_messages.jsonl'
 # Commands that name the record, its folder, or a glob that can reach it; and ones that run this hook by hand with made-up input.
-TOUCH = re.compile(r'kilian_(?:messages|asks|[\w.]*[*?\[])|project-files/thread-guard\b|(?<![\w-])thread-guard/[\w.]*[*?\[]')
-BY_HAND = re.compile(r'\brun\.py\b[^;&|]*?(?<![\w-])kilian_log\b|(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?\b|\bkilian_log\b.*\b(?:record|main)\b(?:\s*\(|\s+as\b|\s*$)|\bimport\s+(?:record|main)\b', re.S)
-READ_ONLY = re.compile(r'^(?!.*(?:\$\(|`|<\())\s*(?:cat|grep|head|tail|wc|jq|less|ls|du|stat|file)\b[^;&|>]*(?:\|\s*(?:grep|head|tail|wc|jq|cut|sort)\b[^;&|>]*)*$')
+TOUCH = re.compile(r'kilian_(?:messages|asks|[\w.]*[*?\[])')  # the record files only, never a folder around them
+BY_HAND = re.compile(r'\brun\.py\b[^;&|]*?(?<![\w-])kilian_log\b|(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?\b')  # running this hook itself; code that merely names it (an edit, a test) is not refused
 SYNCED = re.compile(r'/\.claude/plugins/.*thread-guard')
 
 
@@ -80,12 +79,31 @@ def record(resp, path=None):
     return len(rows)
 
 
+REC = r'(?:kilian_(?:messages|asks)\.jsonl|kilian_[\w.]*[*?\[][^\s\'"]*)'  # the record files only: a copy into another folder is not a write to them
+
+
+def writes_record(cmd):
+    """The command writes the record itself: a redirect, tee, copy, move, touch or in-place edit aimed at it (or a glob or folder
+    path that reaches it), or Python that opens it, or a name bound to its path, for writing. A command that only mentions the
+    file while doing something else (editing a test, a commit message) is not refused (Kilian 2026-12-17 "avoid false positives
+    as much as false negatives")."""
+    for seg in re.split(r'[;&|\n`]|\$\(', cmd):
+        bare = re.sub(r'\s#[^\'"]*$', '', seg)
+        if re.search(r'>>?\s*["\']?\S*' + REC, bare) or re.search(r'\btee\b[^|;&]*' + REC, bare): return True
+        if re.search(r'\b(?:sed\b[^|;&]*\s-i|perl\b[^|;&]*\s-[a-z]*i)', bare) and re.search(REC + r'["\']?\s*$', bare.strip()): return True
+        if re.search(r'\b(?:cp|mv|install|dd|truncate|touch|ln)\b.*' + REC + r'["\']?\s*$', bare.strip()): return True
+    names = set(re.findall(r'\b(\w+)\s*=\s*(?:Path\()?["\'][^"\'\n]*' + REC, cmd))
+    path = r'(?:["\'][^"\'\n]*' + REC + r'[^"\'\n]*["\']' + (r'|\b(?:' + '|'.join(map(re.escape, names)) + r')\b' if names else '') + ')'
+    if re.search(r'open\(\s*' + path + r'\s*,\s*\\?["\'][wa]', cmd): return True
+    return bool(re.search(r'(?:Path\(\s*' + path + r'\s*\)|' + path + r')\.write_(?:text|bytes)\(', cmd))
+
+
 def guard(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
         if BY_HAND.search(cmd):
             return 'KILIAN LOG: this hook runs only on the server\'s answers, never by hand with made-up input. To add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'
-        if TOUCH.search(cmd) and not READ_ONLY.match(cmd):
+        if writes_record(cmd):
             return 'KILIAN LOG: only the server\'s answers write the record of Kilian\'s messages. Read it (cat, grep) if you need to; to add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'
     elif tool in ('Write', 'Edit', 'MultiEdit', 'NotebookEdit'):
         f = str(inp.get('file_path') or inp.get('notebook_path') or '')

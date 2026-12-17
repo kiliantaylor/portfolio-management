@@ -26,6 +26,8 @@ RULE_TALK = re.compile(r"\b(?:claims?|reason|why|whether|unless)\b[^.\n]{0,40}?\
 CHECK_TALK = re.compile(r"\b(?:refus\w*|rule|check|hook|blocked|unless)\b", I)
 TRIED = re.compile(r"\b(?:Tried|Approaches tried|What I tried)\s*:\s*(.{20,})", I | re.S)
 EVIDENCE = re.compile(r"\b(?:because|since|fail\w*|broke|refus\w*|showed|found|returned|so |test\w*|ran|probe\w*|denied|allowed)\b", I)
+PAST = re.compile(r"\b(?:before this|before (?:the|that|this) (?:fix|change|update)|previously|used to|until now|no longer|"
+                  r"was not able|were not able)\b", I)
 VERDICT = re.compile(r"Reviewer verdict:\s*(no way found|way found)", I)
 KEY_LINE = re.compile(r'Claim key:\s*([0-9a-f]{12})\b', I)
 
@@ -45,6 +47,7 @@ def claims(raw):
         if not CANT_DO.search(sent): continue
         if RULE_TALK.search(sent) and CHECK_TALK.search(sent): continue   # describes this rule
         if VERDICT.search(sent): continue
+        if PAST.search(sent): continue   # how things were before a fix, not a claim about now
         out.append(sent.strip())
     return out
 

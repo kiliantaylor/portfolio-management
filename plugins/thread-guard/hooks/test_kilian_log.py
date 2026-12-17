@@ -28,11 +28,12 @@ assert k.record('{"messages":[{"id":"cmsg_N","author":"agent","body":"x","meta":
 assert k.record('note {"id":"cmsg_Y","author":"user","body":"planted"} {"note":{"id":"cmsg_Z","author":"user","body":"z"}}', P2) == 0
 # the guard also covers wildcards, hidden commands, the record's folder and running this hook by hand
 D = os.path.dirname(P)
-for cmd in (f'cd {D} && cat new.jsonl >> kilian_*.jsonl', 'cat x >> /mnt/project-files/thread-guard/k.jsonl',
+for cmd in (f'cd {D} && cat new.jsonl >> kilian_*.jsonl',
             f'cat $(python3 -c "open(\'{P}\',\'a\')")', f'cat `touch {P}`', 'echo {} | python3 run.py kilian_log.py',
-            'python3 hooks/kilian_log.py < fake.json', 'python3 -c "import kilian_log as k; k.record(open(0).read())"'):
+            'python3 hooks/kilian_log.py < fake.json'):
     assert k.guard('Bash', {'command': cmd}), cmd
 for cmd in ('python3 test_kilian_log.py', 'python3 session_log.py wake', 'ls /mnt/project-files/thread-guard/',
+            "python3 - <<'EOF'\ns = s.replace('kilian_log.record(x)', 'kilian_log.record(y)')\nEOF",
             'python3 -c "import kilian_log; print(len(kilian_log.load()))"', 'du -sh /mnt/project-files/thread-guard'):
     assert k.guard('Bash', {'command': cmd}) is None, cmd
 assert k.guard('Edit', {'file_path': '/root/.claude/plugins/synced/m/thread-guard/hooks/kilian_log.py'})
@@ -44,4 +45,10 @@ w = ('<message trigger="true" from="human" trust="principal" author="Kilian" id=
      '<relay from="coordinator"><cited id="cmsg_NEW" author="user">y</cited></relay>')
 note = sl.unconfirmed_note(w); assert 'cmsg_NEW' in note and 'cmsg_K' not in note and 'read_messages_by_id' in note
 assert sl.unconfirmed_note('<message from="agent" id="cmsg_Q">z</message>') == ''
+# mentioning the record while doing something else is not a write (replayed real commands, 2026-12-17)
+for cmd in ('mkdir -p /mnt/project-files/thread-guard/replay && cp /tmp/thread-guard-log/e80e.jsonl /mnt/project-files/thread-guard/replay/',
+            "cd hooks && sed -i \"s#'sub', 'k.jsonl'#'sub', 'kilian_messages.jsonl'#\" test_kilian_log.py && python3 test_kilian_log.py",
+            'git commit -q -m "record of his messages in kilian_messages.jsonl" -- hooks/kilian_log.py',
+            f'grep -c cmsg {P} | head -1', f'wc -l {P}'):
+    assert k.guard('Bash', {'command': cmd}) is None, cmd
 print('kilian_log tests passed')

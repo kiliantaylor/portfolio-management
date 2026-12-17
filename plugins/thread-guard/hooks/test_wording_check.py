@@ -116,6 +116,7 @@ GOOD = ['The recomputed path is identical to the stored one.', 'The print lands 
         'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
         'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (the wording check, PR #53).',
         'A claim that something can\'t be designed out is now refused unless a reviewer tried and failed.',
+        'I added your rule as rule 63.', "That refusal is fixed in the pending change. The record lives in each container now, so the guard won't cover the shared folder at all.", 'Checklist steps and fresh findings about false alarms were being read as leftover weak spots.', 'Your new rule is written up as rule 63, enforced by the new merge gate.',
         'Kilian wrote "this can\'t be fixed?" and I disagreed.', 'I can\'t see the page yet, so I\'m opening it another way.',
         'The false block on check-ins is fixed: they pass now.', 'Scheduled tasks are now covered.',
         'A session where you never wrote must attach your message, because the check cannot see other sessions.',

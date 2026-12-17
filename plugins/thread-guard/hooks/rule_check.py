@@ -33,6 +33,25 @@ RULES_RX = re.compile(r'(?:^|/)valuation/RULES\.md\b')
 WRITE_RX = re.compile(r'\bsed\b[^|;&]*\s-i|\bperl\b[^|;&]*\s-[a-z]*i|>>?\s*["\']?\S*(?:RULES\.md|/memory/\S*\.md)|\btee\b[^|;&]*(?:RULES\.md|/memory/)'
                       r'|\b(?:cp|mv|install|dd|truncate)\b[^|;&]*(?:RULES\.md|/memory/\S*\.md)\s*(?:$|[|;&])'
                       r'|open\([^)]*(?:RULES\.md|/memory/|MEMORY\.md|\bp\b|\bf\b)[^)]*,\s*["\'][wa]|\.write_text\(|\.write\(')
+TARGET = r'(?:RULES\.md|MEMORY\.md|/memory/[^\s\'"]*\.md)'
+
+
+def writes_rules(cmd):
+    """The command writes RULES.md or a memory file itself: an in-place edit, redirect, tee, copy or move aimed at it, or Python
+    that opens it (or a name bound to its path) for writing. A command that only mentions the file while writing something else
+    (a test file, a script, /tmp) is not refused (Kilian 2026-12-17 "avoid false positives as much as false negatives")."""
+    segs = re.split(r'[;&|\n]', cmd)
+    for seg in segs:
+        if re.search(r'\b(?:sed\b[^|;&]*\s-i|perl\b[^|;&]*\s-[a-z]*i)', seg) and re.search(TARGET, re.sub(r'\s#[^\'"]*$', '', seg)): return True
+        if re.search(r'>>?\s*["\']?\S*' + TARGET, seg) or re.search(r'\btee\b[^|;&]*' + TARGET, seg): return True
+        if re.search(r'\b(?:cp|mv|install|dd|truncate)\b.*' + TARGET + r'\S*\s*$', seg.strip()): return True
+    names = set(re.findall(r'\b(\w+)\s*=\s*(?:Path\()?["\'][^"\'\n]*' + TARGET, cmd))
+    path = r'(?:["\'][^"\'\n]*' + TARGET + r'[^"\'\n]*["\']' + (r'|\b(?:' + '|'.join(map(re.escape, names)) + r')\b' if names else '') + ')'
+    if re.search(r'open\(\s*' + path + r'\s*,\s*["\'][wa]', cmd): return True
+    if re.search(r'(?:Path\(\s*' + path + r'\s*\)|' + path + r')\.write_(?:text|bytes)\(', cmd): return True
+    return False
+
+
 MEM_TOOLS = ('mcp__memory__memory_write', 'mcp__memory__memory_str_replace', 'mcp__memory__memory_append')
 KILIAN_RULE = re.compile(r'\bKilian\s+(?:card\s+)?\d{1,2}[-/]\d{1,2}\b|\(Kilian\b|\bKilian\s+20\d\d-\d\d-\d\d', re.I)
 DIRECTIVE = re.compile(r"\b(?:never|always|must|every|don't|do not|no \w+ without|before (?:any|every|each|starting)|only (?:via|through|"
@@ -197,7 +216,7 @@ def check(tool, inp, m=None):
         cmd = str(inp.get('command') or '')
         if not (re.search(r'RULES\.md', cmd) or MEM_RX.search(cmd) or 'MEMORY.md' in cmd): return None
         if EXEMPT_CMD.search(cmd): return None
-        if WRITE_RX.search(cmd):
+        if writes_rules(cmd):
             return ('RULE CHECK: this command looks like it writes valuation/RULES.md or a memory file outside Edit/Write, '
                     'which would skip the check that every new rule names its enforcing code. Use the Edit or Write tool. '
                     'Reading (cat, grep, git show/diff) is fine.')
