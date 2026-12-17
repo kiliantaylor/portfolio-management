@@ -83,4 +83,16 @@ buf = io.StringIO()
 with contextlib.redirect_stdout(buf): R.main(['open', '--since', since])
 assert json.loads(buf.getvalue())['open'] == [], buf.getvalue()
 R.items = real
+# 12-17: a handed attempt is re-run on its refusing hook, and drops out of the items only if it passes now
+calls = []
+realp = R.passes_now
+R.passes_now = lambda mod, tool, inp: calls.append(mod) or True
+assert [c for _, c, _ in R.items(since)] == ['wording'], R.items(since)   # the fixed one drops out, the unhanded one stays
+assert calls == ['answer_first'], calls
+R.passes_now = lambda mod, tool, inp: False
+assert sorted(c for _, c, _ in R.items(since)) == ['answer_first', 'wording']   # still refused now: still an item
+R.passes_now = realp
+assert realp('answer_first', 'Bash', {'command': 'grep -r foo /mnt/project-files'}) is False   # the real hook still refuses it
+assert realp('answer_first', 'Bash', {'command': 'ls /tmp'}) is True
+assert realp('no_such_module', 'Bash', {'command': 'ls'}) is False
 print('OK refusal_review')

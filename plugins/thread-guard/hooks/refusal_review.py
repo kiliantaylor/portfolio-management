@@ -39,6 +39,25 @@ def _handed_path(): return os.path.join(_shared(), 'refusal_review', 'handed.jso
 def _last_open_path(): return os.path.join(_shared(), 'refusal_review', 'last_open.json')
 
 
+# 12-17 (5:14 PM ET review re-listed 25 fixed refusals): a refusal the replay cannot re-run is keyed on its check's code, so
+# any later change to that code gave every fixed one a new key, and the reviewer, who judges the attempt against the rule,
+# called it wrongful again. An attempt already handed to a fix thread (by its attempt id, any check version) is re-run on
+# its refusing hook, and drops out if that passes now. Attempts never handed on still go to the reviewer.
+def passes_now(mod, tool, inp):
+    """Whether the refusing hook module lets this attempt through now (run as a hook, in a scratch log and shared folder).
+    A module that is not a runnable hook, crashes or times out counts as still refusing."""
+    f = os.path.join(HERE, (mod or '') + '.py')
+    if not re.fullmatch(r'\w+', mod or '') or not os.path.exists(f): return False
+    with tempfile.TemporaryDirectory(prefix='review-rerun-') as tmp:
+        env = dict(os.environ, THREAD_GUARD_LOG_DIR=tmp, THREAD_GUARD_SHARED=tmp, THREAD_GUARD_GATE='1')
+        ev = {'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': 'review', 'transcript_path': ''}
+        try:
+            r = subprocess.run([sys.executable, f], input=json.dumps(ev), capture_output=True, text=True, env=env, timeout=60, cwd=HERE)
+        except subprocess.TimeoutExpired:
+            return False
+    return r.returncode == 0 and '"deny"' not in r.stdout and '"block"' not in r.stdout
+
+
 def _since(a):
     if '--since' in a: return a[a.index('--since') + 1]
     return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=26)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -77,7 +96,7 @@ def raw_refusals(paths, since):
                     check = BY_MODULE.get(mod, mod)
                     inp = u.get('input') or {}
                     out.append(dict(tool=u.get('name') or '?', input=inp, text=json.dumps(inp)[:4000], check=check,
-                                    why={check: t[m.end():][:1500]}, at=d.get('timestamp') or '', src=p))
+                                    why={check: t[m.end():][:1500]}, at=d.get('timestamp') or '', src=p, mod=mod))
     return out
 
 
@@ -114,12 +133,15 @@ def items(since, shared=None):
     rows = replay_rows(paths, since)
     found = RV.refusals(rows, HERE)
     seen = {_canon(r['tool'], r.get('input')) for r in rows}
+    fixed = set(handed()['attempts'])
     vers = {}
     for r in raw_refusals(paths, since):
         c = r['check']
         if covered(c, r['tool'], r['why'][c]) and _canon(r['tool'], r['input']) in seen:
             continue   # the replay re-ran this check on it: refused now (above) or already fixed
         if c not in vers: vers[c] = RV.check_version(c, HERE)
+        if attempt_id(c, r) in fixed and passes_now(r.get('mod') or c, r['tool'], r['input']):
+            continue   # handed to a fix thread under older code, and the refusing hook lets it through now
         found.append((RV.item_key(c, r['tool'], r['input'], vers[c]), c, r))
     uniq = {}
     for k, c, r in found: uniq.setdefault(k, (k, c, r))
