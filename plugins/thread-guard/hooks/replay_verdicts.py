@@ -4,7 +4,7 @@ counting only new refusals of items that went out: "does this not structurally u
 
 The gate replays every attempt it can see through the pull request's checks (items that went out, attempts refused at the
 time, and project-wide traffic) and counts every refusal the new checks make, not only those the old checks did not make.
-Each (check, attempt) pair has a key. A verdict comes from:
+Each (check, attempt, check code version) triple has a key, so a changed check is reviewed again. A verdict comes from:
   - the ledger (LEDGER, one JSON line per verdict, written only by the gate) when the same pair was judged before;
   - an independent reviewer: an Agent call in the merging session's record whose brief carries "Replay review key: <batch>"
     for a batch the gate wrote (PENDING/<batch>.json, the refused attempts and the refusal texts, not anyone's view of them).
@@ -25,13 +25,45 @@ BATCH = re.compile(r'Replay review key:\s*([0-9a-f]{12})')
 VERDICT = re.compile(r'\b([0-9a-f]{12})\b\W{1,6}(rightful|wrongful)\b', re.I)
 
 
-def item_key(check, tool, inp):
-    return hashlib.sha256(json.dumps([check, tool, inp], sort_keys=True).encode()).hexdigest()[:12]
+HERE = os.path.dirname(os.path.abspath(__file__))
+MODULES = {'wording': 'wording_check', 'weak-spot': 'weak_spot_check', 'rule': 'rule_check', 'kilian-log': 'kilian_log',
+           'check-change': 'check_change_gate', 'relay-choices': 'relay_choices_check', 'found-work': 'found_work_check'}
+IMPORT = re.compile(r"^\s*(?:from\s+(\w+)\s+import|import\s+([\w ,]+))|__import__\(\s*['\"](\w+)['\"]", re.M)
 
 
-def refusals(rows):
-    """[(key, check, row)] for every refusal in replay rows (a check that crashed is an error, not a refusal)."""
-    return [(item_key(c, r['tool'], r.get('input') or r['text']), c, r) for r in rows for c in r['refused'] if not c.endswith('-error')]
+def check_version(check, hooks_dir=None):
+    """Hash of the check's module and every module of the hooks folder it imports, directly or not (coordinator 12-17:
+    a changed check gets its refusals reviewed again, so a verdict holds only for the code that made the refusal)."""
+    d = hooks_dir or HERE
+    todo, seen, h = [MODULES.get(check, check.replace('-', '_') + '_check')], set(), hashlib.sha256()
+    while todo:
+        m = todo.pop()
+        if m in seen: continue
+        seen.add(m)
+        try: src = open(os.path.join(d, m + '.py'), 'rb').read()
+        except OSError: continue
+        h.update(m.encode() + b'\0' + src + b'\0')
+        for a, b, c in IMPORT.findall(src.decode('utf-8', 'replace')):
+            for n in [a, c] + [x.strip().split(' ')[0] for x in b.split(',')]:
+                if n and n not in seen: todo.append(n)
+    return h.hexdigest()[:12]
+
+
+def item_key(check, tool, inp, version=''):
+    return hashlib.sha256(json.dumps([check, tool, inp, version], sort_keys=True).encode()).hexdigest()[:12]
+
+
+def refusals(rows, hooks_dir=None):
+    """[(key, check, row)] for every refusal in replay rows (a check that crashed is an error, not a refusal). The key
+    includes the version of the check's code, so a verdict is reused only while that code is unchanged."""
+    vers = {}
+    out = []
+    for r in rows:
+        for c in r['refused']:
+            if c.endswith('-error'): continue
+            if c not in vers: vers[c] = check_version(c, hooks_dir)
+            out.append((item_key(c, r['tool'], r.get('input') or r['text'], vers[c]), c, r))
+    return out
 
 
 def ledger(path=None):

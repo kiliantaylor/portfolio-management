@@ -61,6 +61,8 @@ if not os.environ.get('THREAD_GUARD_GATE'):
         return d
 
     variants = {'head': make('head', banana=True), 'plain': make('plain'), 'bad': make('bad', failing=True)}
+    variants['changed'] = make('changed', banana=True)
+    open(os.path.join(variants['changed'], 'wording_check.py'), 'a').write('\n# a later change to the check\n')
 
     def fetcher(tag):
         return lambda repo, sha, dest: variants[tag]
@@ -129,6 +131,9 @@ if not os.environ.get('THREAD_GUARD_GATE'):
     # allowed: every refusal judged rightful
     open(LEDGER, 'a').write(json.dumps({'key': keys[0], 'verdict': 'rightful'}) + '\n')
     assert run([chk, tst]) is None
+    # the verdicts hold only for the check code that made the refusals: a changed check (here only a comment) is reviewed again
+    r = run([chk, tst], head='changed')
+    assert r and '3 of the 3 refusal(s)' in r and 'Replay review key:' in r, r
     # a test run only through another test file is left to that file (test_inner.py exits 1 on its own): covered above
     shutil.rmtree(root, ignore_errors=True)
 print('check_change_gate tests passed')

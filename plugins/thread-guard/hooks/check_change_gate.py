@@ -132,7 +132,7 @@ def _merge_problem(repo, n, gh, fetch, logs, server, shared_dir, ledger_path, pe
         rows = _replay(head, os.path.join(head, 'replay.py'), local + shared + ST.write_answers(threads, chat, os.path.join(tmp, 'server')), tmp, 'head')
         errors = sorted({k for r in rows for k in r['why'] if k.endswith('-error')})
         if errors: miss.append('the replay hit check errors: ' + ', '.join(errors))
-        found = RV.refusals(rows)
+        found = RV.refusals(rows, head)
         known = RV.ledger(ledger_path)
         fresh = {k: v for k, v in RV.reviewed(local, pending_dir).items() if known.get(k) != v}
         RV.record(fresh, ledger_path)
