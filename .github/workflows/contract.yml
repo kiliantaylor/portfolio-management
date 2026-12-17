@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unit tests
-        run: python3 live/test_contract.py && python3 live/test_inpage_bundle.py && python3 live/test_verify_chains.py && python3 live/test_verify_slice_key.py && python3 live/test_remark_pulls.py
+        run: python3 live/test_contract.py && python3 live/test_inpage_bundle.py && python3 live/test_verify_chains.py && python3 live/test_verify_slice_key.py && python3 live/test_remark_pulls.py && python3 live/test_gate_watchdog.py
       - name: Check live/ against the published slice's valuation/
         run: |
           git clone -q --depth 1 -b live-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" slice
