@@ -67,13 +67,14 @@ TD = _dt.date(2026, 12, 17)
 note = '- THINK BEFORE STARTING (Kilian 12-16 9:18 PM ET): before starting any found-work thread, ask if it touches a live number.\n'
 r = h.check('mcp__memory__memory_append', {'path': MI, 'content': note}, m); assert r and 'RULE IN MEMORY WITHOUT A CHECK' in r, r
 r = h.check('mcp__memory__memory_str_replace', {'path': MI, 'old_str': '## Open\n', 'new_str': '## Open\n' + note}, m); assert r, r
-r = h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': '# P\n## Open\n' + note}, m, TD); assert r, r
+import tempfile as _tf0
+h.MEMCACHE = _tf0.mkdtemp()  # no copy yet: a whole rewrite of the index asks for a read first
+r = h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': '# P\n## Open\n' + note}, m, TD); assert r and 'memory_read' in r, r
 # citing a checked rule or naming an existing check passes
 assert h.check('mcp__memory__memory_append', {'path': MI, 'content': note.rstrip() + ' [check: rules_check.py]\n'}, m) is None
 assert h.check('mcp__memory__memory_append', {'path': MI, 'content': note.rstrip() + ' RULES 0.\n'}, m) is None
 r = h.check('mcp__memory__memory_append', {'path': MI, 'content': note.rstrip() + ' [check: nope_check.py]\n'}, m); assert r
 # a whole-document write does not re-judge older bullets; a str_replace that leaves a bullet unchanged does not either
-assert h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': '# P\n' + note.replace('12-16', '12-01')}, m, TD) is None
 assert h.check('mcp__memory__memory_str_replace', {'path': MI, 'old_str': note + '- x\n', 'new_str': note + '- y\n'}, m) is None
 # facts, decisions and status are not rules; other memory files are not checked unless type: feedback
 for c in ('- REVENUE CONSENSUS = S&P Global via Stock Analysis (Kilian 12-07).\n', '- CRDO target 180.10 after the copper fix.\n',
@@ -81,4 +82,19 @@ for c in ('- REVENUE CONSENSUS = S&P Global via Stock Analysis (Kilian 12-07).\n
     assert h.check('mcp__memory__memory_append', {'path': MI, 'content': c}, m) is None, c
 assert h.check('mcp__memory__memory_write', {'path': '/channel_private/crdo-facts.md', 'content': note}, m) is None
 r = h.check('mcp__memory__memory_write', {'path': '/channel_private/fb.md', 'content': '---\ntype: feedback\n---\nNever do x.\n'}, m); assert r
+# a whole-document write is compared with the copy this session read: older uncited rule notes do not block it, a new one does
+import tempfile as _tf
+h.MEMCACHE = _tf.mkdtemp()
+old_doc = '# P\n## Open\n' + note.replace('12-16', '12-01') + '- fact\n'
+h.remember('mcp__memory__memory_read', {'path': MI}, [{'type': 'text', 'text': '[updated: x] [version: abc] (pass)\n' + old_doc}])
+assert h.cached(MI) == old_doc
+assert h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': old_doc + '- other fact\n'}, m, TD) is None
+old_rule = '- NO X (Kilian 11-03): never do x.\n'
+r = h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': old_doc + old_rule}, m, TD); assert r and 'NO X' in r, r  # older date, new bullet
+h.remember('mcp__memory__memory_append', {'path': MI, 'content': '- appended\n'}, 'Appended. [version: x]')
+assert h.cached(MI).endswith('- appended\n')
+h.remember('mcp__memory__memory_str_replace', {'path': MI, 'old_str': '- fact\n', 'new_str': '- fact two\n'}, 'Edited. [version: y]')
+assert '- fact two' in h.cached(MI)
+h.remember('mcp__memory__memory_write', {'path': MI, 'content': 'bad'}, 'Rejected: stale version')
+assert h.cached(MI) != 'bad'
 print('rule_check tests passed')

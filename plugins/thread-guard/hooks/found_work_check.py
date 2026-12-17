@@ -19,9 +19,9 @@ Not checked (Kilian 2026-12-17 "don't let this happen then": no false blocks on 
     names the id of a message of his that this session received, or quotes words that appear in one of those messages.
     A self-set marker (initiation human_request), a bare "Kilian asked" or a quote that matches none of his messages does
     not count. His messages are read from the transcript or thread-guard's session log;
-  - a check-in: a scheduled task, reminder or message that only follows up work already in flight (a PR, CI, this thread, a
-    run or job, resume / continue) or names no new work at all, and hands over nothing found (no "found", "turned up",
-    "flagged by the nightly", "new thread" ...).
+  - a check-in: a scheduled task, reminder or message that names no new work (status, resume, "check whether it finished")
+    and hands over nothing found (no "found", "turned up", "flagged by the nightly", "new thread" ...); a PR / CI follow-up
+    may also fix or re-run what fails there. "Continue" or "resume" in front of new work is not a check-in.
 Every other hand-off is refused unless:
   1. it carries a line "Live impact: ..." that names a live thing (a research target, the live book, trades or sizing, the
      Price Targets page or another live page, a Sheet, the nightly or another live job, a round in progress, the checks every
@@ -117,10 +117,17 @@ def kilians_ask(inp, text='', path=None):
     return any(q in body for q in quotes for _, body in msgs)
 
 
+PR_CI = re.compile(r'\bPR\s*#?\d+|\bpull request\b|\bCI\b|\bchecks? (?:on|for) (?:the|this|my) (?:PR|branch)\b', I)
+CI_FIX = re.compile(r'^(?:fix|re-?run|repair|patch|debug|try)', I)
+
+
 def check_in(text):
-    """Follows up work already in flight, or names no new work, and hands over nothing found."""
+    """Hands over nothing found and names no new work; the one exception is a PR / CI follow-up that may fix or re-run what
+    fails there ("re-check CI on PR 143, fix it if red"). "Continue" or "resume" in front of new work does not make it a check-in."""
     if HANDOVER.search(text) or ASK_THREAD.search(text): return False
-    return bool(IN_FLIGHT.search(text) or not NEW_WORK.search(text))
+    work = [m.group(0) for m in NEW_WORK.finditer(text)]
+    if not work: return True
+    return bool(PR_CI.search(text)) and all(CI_FIX.match(w) for w in work)
 
 
 def is_handoff(tool, text):

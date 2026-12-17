@@ -78,13 +78,14 @@ assert c.check(FT, {'trigger_id': 'trig_1'}, V) is None and c.check(FT, {'trigge
 assert c.check(FT, {'trigger_id': 'trig_1', 'text': 'Found a broken AMAT link, take this on.'}, V)
 # no false blocks (Kilian 2026-12-17 "don't let this happen then"): check-ins on work in flight pass
 SL = 'mcp__claude-code-remote__send_later'
-for m in ('Re-check CI on PR 143 and merge it if green.', 'Check whether the AVGO round finished and the target went live.',
+for m in ('Re-check CI on PR 143 and merge it if green.', 'Re-check CI on PR 143; fix it and re-run if red.', 'Check whether the AVGO round finished and the target went live.',
           'Resume the INTC update where you left off.', 'Status check on this thread.', 'Wake up and read notifications.'):
     assert c.check(SL, {'message': m, 'initiation': 'own_followup'}, V) is None, m
     assert c.check('ScheduleWakeup', {'prompt': m}, V) is None, m
 # found work set up for later is still checked, however it is worded
 for m in ('Fix the INTC capex seam.', 'Look into the COHR copper text the audit found.', 'The nightly flagged a stale SNOW figure; fix it.',
-          'Continue, and start a new thread for the AMAT seam I found.'):
+          'Continue, and start a new thread for the AMAT seam I found.', 'Continue: fix the INTC capex seam.',
+          'Resume and build the AMAT interest-expense estimate.'):
     assert c.check(SL, {'message': m, 'initiation': 'own_followup'}, V), m
 # Kilian's ask tied to his message in this session: id named, or a person's-request marker in a session he wrote in
 T = tempfile.mkdtemp(); LOG = os.path.join(T, 's.jsonl')

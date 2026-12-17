@@ -276,6 +276,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" weak_spot_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" pick_check_guard.py",
             "timeout": 100
           }
@@ -288,6 +298,11 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" found_work_check.py",
             "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" weak_spot_check.py",
+            "timeout": 10
           }
         ]
       },
@@ -303,6 +318,16 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "mcp__memory__memory_read|mcp__memory__memory_write|mcp__memory__memory_str_replace|mcp__memory__memory_append",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" rule_check.py",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": ".*",
         "hooks": [

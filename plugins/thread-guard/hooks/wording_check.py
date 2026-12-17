@@ -235,12 +235,28 @@ DONE_FB = re.compile(r"\b(?:fixed|removed|no longer|now pass\w*|passes now|is go
                      r"designed out|cleared)\b", I)
 
 
+# Any known weak spot, however it is labelled (risk, caveat, limitation, "what it still needs", "On my own", a note in a brief),
+# is fixed before the report, not reported (Kilian 2026-12-17: a loose pass shipped and told under "On my own" was "literally
+# the exact same request i just told you i wanted to stop making"). Present-tense descriptions of a gap in what was built.
+PASS_GAP = re.compile(r"\b(?:passes|pass|gets through|get through|slips? through|lets? [^.\n]{0,40}\bthrough)\b[^.\n]{0,40}\b(?:in any|any session|"
+                      r"without (?:a|any|his|the)|unchecked|regardless)\b|\bloophole\b", I)
+WEAK_SPOT = re.compile(r"\bloophole\b|\bweak (?:spot|point)s?\b|\bknown gap\b|"
+                       r"\b(?:limitation|caveat|known issue|what it still needs|still needs|not covered|isn't covered|is not covered|"
+                       r"aren't covered|are not covered)\b|\b(?:doesn't|does not|don't|do not|won't|will not|can't|cannot)\s+(?:yet\s+)?"
+                       r"(?:cover|check|catch|see|handle|apply to|reach)\b|\bfails? open\b|\bfalls? back to\b|\bonly checks\b|"
+                       r"\b(?:is|are) left out of\b|\bleaves? out\b|\bcan (?:still\s+)?(?:slip|sneak|evade|bypass|dodge)\b", I)
+CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
+
+
 def fixable_risks(raw):
-    """Sentences reporting that a check could falsely block something with no reason it cannot be removed."""
+    """Sentences reporting a weak spot in a check (a false block, or a gap it lets through) with no reason it cannot be removed."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
     for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
-        if FALSE_BLOCK.search(sent) and not CANT_FIX.search(sent) and not DONE_FB.search(sent): out.append(sent.strip()[:120])
+        if CANT_FIX.search(sent) or DONE_FB.search(sent): continue
+        if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and CHECK_TALK.search(sent)):
+            out.append(sent.strip()[:120])
     return out
 
 
@@ -409,7 +425,7 @@ def deferrals(raw):
         w = SELF_WORK.search(sent)
         if not w: continue
         if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
-        out.append(sent.strip()[:140])
+        out.append(sent.strip())
     return out
 
 
@@ -466,7 +482,7 @@ def parked(raw):
         if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt): continue
         if EVENT_WAIT.search(sent): continue
         if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
-        out.append(sent.strip()[:140])
+        out.append(sent.strip())
     return out
 
 
@@ -958,8 +974,9 @@ def problems(text, tool='', table=None, path=None):
     if pr: P.append(f'no-promise: found {", ".join(repr(h) for h in pr[:3])}; no promise about future behavior unless code enforces '
                     'it: name the check in words and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
                     '"I just said to stop saying stuff like this without enforcement")')
-    fr = fixable_risks(text) if (not tool or MSG_TOOLS.match(tool)) else []
-    if fr: P.append(f'fix-known-false-blocks: found {", ".join(repr(h) for h in fr[:3])}; a false block you can foresee is a defect: fix it '
+    fr = fixable_risks(text) if (not tool or PE_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs')) else []
+    if fr: P.append(f'fix-known-false-blocks: found {", ".join(repr(h) for h in fr[:3])}; a weak spot you can see (a false block, or a gap a check '
+                    'lets through, however you label it: risk, caveat, limitation, still needs, On my own) is a defect: fix it '
                     'before the check ships and report it fixed. List a risk only if it cannot be designed out, and say why in the same '
                     'sentence ("can\'t tell X from Y because ..."). (Kilian 2026-12-17 "don\'t let this happen then", "I don\'t want to even '
                     'ask you to do this type of work i just want it handled")')
@@ -977,11 +994,11 @@ def problems(text, tool='', table=None, path=None):
                     '(RULES 2, Kilian 2026-12-01)')
     his = kilian_timing(path) if path else []
     df = [d for d in deferrals(text) if not tied_to_kilian(d, his)]
-    if df: P.append(f'no-defer: found {", ".join(repr(h) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
+    if df: P.append(f'no-defer: found {", ".join(repr(h[:140]) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
                     '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
                     'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
     pk = [k for k in parked(text) if not tied_to_kilian(k, his)]
-    if pk: P.append(f'no-park: found {", ".join(repr(h) for h in pk[:3])}; work you found is done now, never logged for a next '
+    if pk: P.append(f'no-park: found {", ".join(repr(h[:140]) for h in pk[:3])}; work you found is done now, never logged for a next '
                     'update, a later pass or a follow-up, and never left as "not sized yet" or an open point (Kilian 2026-12-08 '
                     '"this falls under pushing work back for no reason never say this and do it now"). Do it in this turn and '
                     'report the result. If it is new work outside this thread\'s ask, hand it to the coordinator with '
