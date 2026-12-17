@@ -21,6 +21,9 @@ assert c.pre('mcp__hearthbot__message_thread', b, 'k')
 assert c.pre('mcp__hearthbot__start_thread', b, 'k')
 b2 = dict(b, text=b['text'] + ' Find the general cause across all names and stop every case of it.')
 assert c.pre('mcp__hearthbot__message_thread', b2, 'k') is None
+# 12-17 false block: "Fix the class in the checks" is the whole-class ask in other words
+assert c.pre('mcp__hearthbot__message_thread', dict(b, text=b['text'] + ' Fix the class in the checks: every rounding must pass.'), 'k') is None
+assert c.pre('mcp__hearthbot__message_thread', dict(b, text=b['text'] + ' Rename the class.'), 'k')
 assert c.pre('mcp__hearthbot__message_thread', {'text': 'Kilian flagged a miss', 'context_message_ids': []}, 'k') is None
 assert c.pre('mcp__hearthbot__message_thread', {'text': 'Please publish the deck', 'context_message_ids': ['m']}, 'k') is None
 print('own_choices_check tests passed')

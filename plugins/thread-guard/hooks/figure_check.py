@@ -87,9 +87,18 @@ def clean(text):
     return text
 
 
+# A sentence that labels its figures as our own judgment ("Our rough split is 50% the chip report, 30% China") states a view, not
+# a sourced figure: no tool can print it, so it is not checked (12-17 false block on a move-attribution post). The label must be
+# explicit and in the same sentence; a figure merely called "about" is still checked.
+OWN_ESTIMATE = re.compile(r"\b(?:our|my)\s+(?:own\s+)?(?:rough|judgment|judgement|best)\s+(?:split|estimate|guess|weighting|read|call)\b|"
+                          r"\b(?:our|my)\s+(?:own\s+)?(?:guess|judgment|judgement)\b|\bwe\s+(?:roughly\s+)?(?:guess|judge)\b|"
+                          r"\b(?:rough|judgment|judgement)[- ]call\b|\bby\s+(?:our|my)\s+(?:own\s+)?judge?ment\b", re.I)
+SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(*"])|\n+')
+
+
 def figures(text):
     """[(shown text, value, decimals, unit, approx)] for each checked figure."""
-    text = clean(text)
+    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x))
     out = []
     for m in FIG.finditer(text):
         num, unit, cur = m.group('num'), _unit(m.group('unit')), m.group('cur')

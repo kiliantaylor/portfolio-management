@@ -120,4 +120,8 @@ ev = {'hook_event_name': 'PostToolUse', 'session_id': 'sx', 'tool_name': 'Read',
 m.index(ev)
 assert m.check(POST, {'text': 'Margin 44.1%.'}, log(WAKE), 'sx') is None
 assert m.check(POST, {'text': 'Margin 44.1%.'}, log(WAKE), 'sy') is not None
+# 12-17 false block: a sentence labelled as our own judgment split is not a sourced figure; other figures still are
+F = [x[0] for x in m.figures('Nvidia was up 8.4% today. Our rough split is 50% the chip report, 30% China and 20% the sector.')]
+assert F == ['8.4%'], F
+assert [x[0] for x in m.figures('Our estimate is $45.20, about 12.5% above Street.')] == ['$45.20', '12.5%']
 print('ok')

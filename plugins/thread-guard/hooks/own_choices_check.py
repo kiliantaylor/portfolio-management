@@ -25,7 +25,10 @@ FLAGGED = re.compile(r"\b(?:mistakes?|wrong|missed|misses|error|bug|flagged|fals
                      r"without telling|smuggl\w*|stale|outdated|broke|broken|incorrect|fix(?:es|ed)?)\b", re.I)
 GENERAL = re.compile(r"\b(?:all (?:the )?names|every name|each name|whole class|all (?:mistakes|cases|errors) of (?:that|this) (?:type|kind)|"
                      r"general cause|design cause|root cause across|across (?:the project|all|every)|everywhere|project-wide|"
-                     r"all sessions|every session)\b", re.I)
+                     r"all sessions|every session|every (?:case|instance)|all (?:cases|instances)|"
+                     # 12-17 false block: "Fix the class in the checks" asks for the whole class in other words
+                     r"(?:fix|stop|cover|address|handle)\w*\s+(?:the|this|that|entire)\s+class\b|"
+                     r"(?:the|this|that|entire) class (?:of (?:mistakes?|errors?|cases?|blocks?|problems?)|across|everywhere))", re.I)
 ON_MY_OWN = re.compile(r'\bon my own\b', re.I)
 
 

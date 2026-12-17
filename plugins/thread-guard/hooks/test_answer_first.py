@@ -30,6 +30,12 @@ assert S('cd /mnt/project-files/ && ls && grep -rln foo --include=*.py . | head'
 assert S('grep -rn foo /mnt/project-files/') and S('find /mnt/attach/project-files -name x') and S('du -sh /mnt/project-files')
 assert not S('cd /mnt/project-files/valuation && grep -rn foo .')
 assert not S('grep -rn foo /mnt/project-files/valuation') and not S('ls /mnt/project-files/') and not S('du -sh /mnt/project-files/risk')
+# false blocks 12-17: a word inside a heredoc script or pasted text is not a search; a cd plus named files is not one
+assert not S("mkdir -p /tmp/s && cat > /tmp/s/p.py <<'EOF'\nimport ast\ntree = ast.parse(src)\nfiles = find(x)\nEOF\ncd /mnt/project-files && timeout 110 python3 /tmp/s/p.py > /tmp/s/o.txt 2>&1; head -3 /tmp/s/o.txt")
+assert not S('cd /mnt/project-files && git status --short | head -50; ls valuation/safe_commit.py valuation/vgit.sh')
+assert not S('echo "find other uncommitted code" ; cd /mnt/project-files && git status')
+assert S("cd /mnt/project-files && timeout 60 grep -rn x . | head") and S('if true; then find /mnt/project-files -name x; fi')
+assert S("cat <<'EOF' > /tmp/x\nhi\nEOF\ncd /mnt/project-files/ && grep -rln foo .")
 assert a.mount_search('Grep', {'path': '/mnt/project-files/'}) and not a.mount_search('Grep', {'path': '/mnt/project-files/valuation'})
 
 # SUBAGENTS (2026-12-02): a checker subagent can't post, so ANSWER WITHIN 5 MINUTES must not refuse its calls; the

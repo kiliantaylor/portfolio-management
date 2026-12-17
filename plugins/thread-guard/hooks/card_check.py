@@ -199,7 +199,20 @@ def is_valuation(text):
     if STRONG.search(text): return True
     if not VALUATION.search(text): return False
     if not PROCESS.search(text): return True
-    return any(re.search(r'(?<![A-Za-z0-9$])' + re.escape(t) + r'(?![A-Za-z0-9])', text) for t in tickers())
+    return any(ticker_named(t, text) for t in tickers())
+
+
+# "Reg T", "Form D", "Rule S", "Class A": the letter names a thing, not a ticker (12-17: "the Reg T check" made a workflow card a
+# valuation card and asked it for sizing)
+NAMED_THING = re.compile(r'(?:reg(?:ulation)?|form|schedule|exhibit|section|rule|item|class|series|tier|option|plan|part|step|'
+                         r'phase|note|grade|card)\.?\s+$', re.I)
+
+
+def ticker_named(t, text):
+    for m in re.finditer(r'(?<![A-Za-z0-9$])' + re.escape(t) + r'(?![A-Za-z0-9])', text or ''):
+        if len(t) == 1 and NAMED_THING.search(text[max(0, m.start() - 12):m.start()]): continue
+        return True
+    return False
 
 
 def problems(text, labels, valuation=None, process=False):
