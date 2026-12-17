@@ -557,7 +557,7 @@ UNOPEN = re.compile(
     r"\b(?:could(?:n't| not)|can(?:'t|not| not)|would(?:n't| not)|won't|will not|did(?:n't| not)|does(?:n't| not)|do(?:n't| not)|"
     r"unable to|fail(?:ed|s|ing)? to|refus(?:ed|es) to)\s+(?:be\s+|get\s+|even\s+)?(?:open|load|fetch|access|reach|retrieve|"
     r"render|resolve|opened|loaded|fetched|accessed|reached|retrieved|rendered|resolved)\b"
-    r"|\b(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\s+(?:\w+\s+)?(?:paywalled|blocked|inaccessible|"
+    r"|\b(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\s+(?!(?:what|who|which|that|where)\b)(?:\w+\s+)?(?:paywalled|blocked|inaccessible|"
     r"unreachable|unavailable|unopenable|dead|gone|walled|gated|broken|offline|taken down)\b"
     r"|\bbehind (?:a |the |its )?(?:pay|login|log-in|sign-?in|registration|subscriber|subscription)[- ]?wall\b|\bpaywall(?:ed)?\b"
     r"|\b(?:unopenable|inaccessible|unreachable|unretrievable)\b|\bnot (?:openable|accessible|reachable|retrievable|loadable)\b"
@@ -591,6 +591,16 @@ def _tool_calls(path):
 
 # describing what a check misread something as ("a sentence ... read as a page that wouldn't open") is not the claim itself
 MISREAD = re.compile(r"\b(?:read|refused|flagged|taken|treated|mistaken|misread|counted|blocked)\s+as\b", I)
+# talking about the check or the kind of claim it looks for ("the check for pages that won't open", "only fires on claims that a
+# page failed to open") is not itself a claim that a page did not open (12-17 coordinator relay)
+META = re.compile(r"\b(?:claims?|claiming|checks?\s+for|rules?\s+(?:about|on|for)|matcher\s+for|wording\s+about)\s+(?:that\s+)?"
+                  r"(?:a\s+|an\s+|the\s+|any\s+|every\s+)?(?:web\s+)?(?:pages?|links?|sources?|sites?|urls?)\b", I)
+
+
+def _meta(prose, i):
+    """The clause before the unopenable words names the check or the kind of claim, not a page that failed."""
+    a = max(prose.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' while ', ' but '))
+    return bool(META.search(prose[a + 1:i]))
 
 
 def _clause(t, i, j):
@@ -629,6 +639,7 @@ def unopenable_claims(raw, path=None):
         # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
         # because the checks throw out a wrong-source alternative" is about checks, not a page)
         near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not MISREAD.search(prose[:m.start()])
+                   and not _meta(prose, m.start())
                    and _state_subject_ok(prose, m) for m in UNOPEN.finditer(prose))
         bare = URL_RX.findall(re.sub(r'\]\([^)\s]*\)', ']', sent))  # a URL written out, not a Markdown link's target
         if not (near or bare): continue

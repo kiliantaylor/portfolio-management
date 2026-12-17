@@ -434,6 +434,13 @@ def main():
     assert W.unopenable_claims("Repeats are still blocked, because the code's own checks throw out an implausible or wrong-source alternative.") == []
     for t in ('The Reuters article is paywalled.', "I couldn't open the link to the filing.", 'Every route failed, the site is blocked for our fetches.'):
         assert W.unopenable_claims(t), t
+    # 12-17 false block: "is what blocked the post" and talk about the check itself are not page claims; real ones still are
+    for t in ("A figure one thread has checked now counts as sourced when another thread passes it on, which is what blocked the Nvidia post this morning.",
+              "On it: the check for pages that won't open just wrongly blocked an ordinary post about the Nvidia figure.",
+              "I'm narrowing it so it only fires on real claims that a page or source failed to open."):
+        assert W.unopenable_claims(t) == [], t
+    for t in ('The post was blocked by a paywall.', "The Bloomberg page that claims the deal is done wouldn't open.", 'Our fetch of the page was what blocked us: the page is paywalled.'):
+        assert W.unopenable_claims(t), t
     # a brief whose order covers every gap it lists ("Please fix each cause") hands them over; an order for one thing does not
     assert W.fixable_risks('More wrongful refusals of posts. 1) X was refused as a new AI name. 2) Y was refused as a page that would not open. '
                            'Please fix each cause across the class, with tests.', brief=True) == []
