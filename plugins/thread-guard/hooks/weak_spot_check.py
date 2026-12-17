@@ -9,6 +9,7 @@ Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hoo
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
+import cant_check
 
 TOOLS = ('mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator', 'mcp__claude-code-remote__send_message',
          'mcp__hearthbot__start_thread', 'mcp__hearthbot__create_thread', 'mcp__hearthbot__new_thread', 'mcp__hearthbot__spawn_thread')
@@ -31,12 +32,12 @@ def pr_body(cmd):
     return '\n'.join(out)
 
 
-def check(tool, inp):
+def check(tool, inp, path=None):
     if tool == 'Bash': text = pr_body(str(inp.get('command') or ''))
     elif tool in TOOLS: text = '\n'.join(str(inp.get(k) or '') for k in ('text', 'message', 'prompt', 'brief', 'instructions', 'note'))
     else: return None
     hits = W.fixable_risks(text)
-    if not hits: return None
+    if not hits: return cant_check.message(text, path)
     return ('FIX IT, DON\'T LIST IT (Kilian 2026-12-17 "I don\'t want to even ask you to do this type of work i just want it handled", '
             '"this btw is literally the exact same request i just told you i wanted to stop making"): this hand-off describes a weak '
             'spot in a check with no reason it cannot be designed out: ' + '; '.join(repr(h) for h in hits[:3]) + '. Fix it (or brief '
@@ -47,7 +48,7 @@ def check(tool, inp):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {})
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path'))
     if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': r}}))
 
 

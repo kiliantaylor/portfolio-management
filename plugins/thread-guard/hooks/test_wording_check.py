@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for wording_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py)."""
 import json, os, subprocess, sys, tempfile
+KLOG = os.environ['KILIAN_LOG'] = os.path.join(tempfile.mkdtemp(), 'kilian_messages.jsonl')  # never the live record
 FIX = os.path.join(tempfile.mkdtemp(), 'ai_fixture.json')  # ai-name: ai_cap.py verdicts and coverage, injected (real data: see main)
 json.dump({'ai': {'ANET': 'semis_ai loading 0.38 >= 0.30', 'AMD': 'watchlist semi', 'MU': 'watchlist semi', 'VRT': 'corr 0.47 to AI basket >= 0.30',
                   'KEYS': 'corr 0.50 to AI basket >= 0.30', 'NVDA': 'named list', 'AVGO': 'named list', 'AMAT': 'named list',
@@ -58,6 +59,9 @@ BAD = {
                                'It might falsely refuse a task you asked for whose text does not quote you.',
                                'On my own: a task marked as your request passes in any session you wrote in.',
                                'What it still needs: the check does not cover scheduled tasks.', 'Limitation: the hook only checks posts.'],
+    'untested-cant': ['It could wrongly block a scheduled task whose prompt hides found work behind "continue", which no check can tell from a real check-in.',
+                      "This can't be designed out.", 'The record cannot be made unforgeable from inside a session.',
+                      "It's inherent to how hooks run.", "There's no way to fix the seam before the print."],
     'value-source': ['The lot band floor is 1%.', 'Research weight stays at 0.75 for now.'],
     'ai-name': ['New idea: ANET for the watchlist.', 'Consider AMD as a swap-in for NFLX.', 'MU looks like a good pick.',
                 'Worth researching VRT next.', 'KEYS is worth a look.', '`ANET` is a strong candidate.', 'Buy $MU here.',
@@ -111,7 +115,8 @@ GOOD = ['The recomputed path is identical to the stored one.', 'The print lands 
         'See [doc](https://x.com/fair-value-bull) for analyses.', '```\nSTD_MODEL_MEAN_CENTRE = 0.75\n```', 'license, labeled, modeled',
         'Which of the two would you pick: 20% or 25%?', 'What price did the fill get?', 'I fixed it and republished.', 'The hook refuses it from now on (commit abc123).', 'The live job runs next at 1pm ET.',
         'Next I\'ll commit and push the hook.', 'I will always rebuild the Sheet (the wording check, PR #53).',
-        'It could wrongly block a scheduled task whose prompt hides found work behind "continue", which no check can tell from a real check-in.',
+        'A claim that something can\'t be designed out is now refused unless a reviewer tried and failed.',
+        'Kilian wrote "this can\'t be fixed?" and I disagreed.', 'I can\'t see the page yet, so I\'m opening it another way.',
         'The false block on check-ins is fixed: they pass now.', 'Scheduled tasks are now covered.',
         'A session where you never wrote must attach your message, because the check cannot see other sessions.',
         'The INTC round does not cover FY2030.', 'Nothing is left out.',
@@ -344,6 +349,9 @@ def main():
     assert run(dev); n += 1
     with open(dt_, 'w') as f:  # Kilian asked for the close: his timing passes
         f.write(json.dumps({'type': 'user', 'message': {'content': '<relay from="coordinator"><cited author="user" id="c3">run the CRDO round after the close today</cited></relay>'}}) + '\n')
+    assert run(dev); n += 1  # only in the session's own log: not yet confirmed by the server
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import kilian_log
+    kilian_log.record('{"messages":[{"id":"c3","author":"user","body":"run the CRDO round after the close today"}]}', KLOG)
     assert run(dev) is None; n += 1
     # no-offer through the hook: a coordinator post (no transcript) is refused like a thread reply; a decision card is not checked
     off = {'tool_name': 'mcp__hearthbot__post_message', 'tool_input': {'text': 'Ito sizing design is done. Test plan, if you want it run.'}}
@@ -360,6 +368,8 @@ def main():
         'name="Kilian">The Criteo offer update can happen after sunday at 6p</cited></relay>'}}) + '\n')
     ok_t = "I'll start the Criteo update on Sunday at 6 PM ET."
     bad_t = "I'll rebuild the INTC Sheet tomorrow."
+    assert any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message', path=lg)), 'wake line alone'
+    kilian_log.record('{"messages":[{"id":"cmsg_A","author":"user","body":"The Criteo offer update can happen after sunday at 6p"}]}', KLOG)
     assert not any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message', path=lg)), W.problems(ok_t, path=lg)
     assert any(x.startswith('no-defer') for x in W.problems(bad_t, 'mcp__hearthbot__post_message', path=lg)), bad_t
     assert any(x.startswith('no-defer') for x in W.problems(ok_t, 'mcp__hearthbot__post_message')), 'no log, no tie'

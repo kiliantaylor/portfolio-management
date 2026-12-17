@@ -17,7 +17,11 @@ import json, os, re, sys
 LOG = os.environ.get('KILIAN_LOG') or '/mnt/project-files/thread-guard/kilian_messages.jsonl'
 READS = ('mcp__hearthbot__read_messages_by_id', 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_project_chat')
 NAME = 'kilian_messages.jsonl'
-READ_ONLY = re.compile(r'^\s*(?:cat|grep|head|tail|wc|jq|less|ls)\b[^;&|>]*(?:\|\s*(?:grep|head|tail|wc|jq|cut|sort)\b[^;&|>]*)*$')
+# Commands that name the record, its folder, or a glob that can reach it; and ones that run this hook by hand with made-up input.
+TOUCH = re.compile(r'kilian_(?:messages|[\w.]*[*?\[])|project-files/thread-guard\b|(?<![\w-])thread-guard/[\w.]*[*?\[]')
+BY_HAND = re.compile(r'\brun\.py\b[^;&|]*?(?<![\w-])kilian_log\b|(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?\b|\bkilian_log\b.*\b(?:record|main)\b(?:\s*\(|\s+as\b|\s*$)|\bimport\s+(?:record|main)\b', re.S)
+READ_ONLY = re.compile(r'^(?!.*(?:\$\(|`|<\())\s*(?:cat|grep|head|tail|wc|jq|less|ls|du|stat|file)\b[^;&|>]*(?:\|\s*(?:grep|head|tail|wc|jq|cut|sort)\b[^;&|>]*)*$')
+SYNCED = re.compile(r'/\.claude/plugins/.*thread-guard')
 
 
 def _text(r):
@@ -31,24 +35,19 @@ def _text(r):
     return ''
 
 
-def _messages(obj, out):
-    if isinstance(obj, dict):
-        if obj.get('id') and 'author' in obj and 'body' in obj: out.append(obj)
-        for v in obj.values(): _messages(v, out)
-    elif isinstance(obj, list):
-        for v in obj: _messages(v, out)
-
-
 def parse(resp):
-    """Messages (dicts with id, author, body) in a server answer."""
+    """Messages (dicts with id, author, body) in a server answer: only the entries of the "messages" list of an outermost JSON
+    object, so nothing nested inside a message, or written as a bare object around the answer, can count as one."""
     t, out, dec, i = _text(resp), [], json.JSONDecoder(), 0
     while True:
         i = t.find('{"', i)
         if i < 0: break
-        try:
-            obj, end = dec.raw_decode(t, i)
-            _messages(obj, out); i = end
-        except ValueError: i += 2
+        try: obj, end = dec.raw_decode(t, i)
+        except ValueError:
+            i += 2; continue
+        i = end
+        for m in obj.get('messages') if isinstance(obj.get('messages'), list) else []:
+            if isinstance(m, dict) and m.get('id') and isinstance(m.get('author'), str) and isinstance(m.get('body'), str): out.append(m)
     return out
 
 
@@ -83,10 +82,15 @@ def record(resp, path=None):
 def guard(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
-        if NAME in cmd and not READ_ONLY.match(cmd):
+        if BY_HAND.search(cmd):
+            return 'KILIAN LOG: this hook runs only on the server\'s answers, never by hand with made-up input. To add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'
+        if TOUCH.search(cmd) and not READ_ONLY.match(cmd):
             return 'KILIAN LOG: only the server\'s answers write the record of Kilian\'s messages. Read it (cat, grep) if you need to; to add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'
     elif tool in ('Write', 'Edit', 'MultiEdit', 'NotebookEdit'):
-        if NAME in str(inp.get('file_path') or inp.get('notebook_path') or ''):
+        f = str(inp.get('file_path') or inp.get('notebook_path') or '')
+        if SYNCED.search(f):
+            return 'KILIAN LOG: the installed copy of the thread-guard plugin is never edited by hand; change it in its repository through a pull request. No override.'
+        if NAME in f or TOUCH.search(f):
             return 'KILIAN LOG: only the server\'s answers write the record of Kilian\'s messages; to add a message, read it with mcp__hearthbot__read_messages_by_id. No override.'
     return None
 
