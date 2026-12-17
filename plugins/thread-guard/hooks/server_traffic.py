@@ -16,6 +16,19 @@ old checks passed live. coverage() names every thread or page still unread; item
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_server_traffic.py
 """
 import json, os, re
+import datetime as _dt
+
+EARLY = _dt.datetime.min.replace(tzinfo=_dt.timezone.utc)
+LATE = _dt.datetime.max.replace(tzinfo=_dt.timezone.utc)
+
+
+def _at(s, default):
+    """An ISO time as a UTC datetime, compared as a time (text comparison misorders "...00Z" and "...00.5Z", coordinator
+    12-17: exact window edges); default when it is missing or does not parse."""
+    try:
+        t = _dt.datetime.fromisoformat(str(s).replace('Z', '+00:00'))
+        return t if t.tzinfo else t.replace(tzinfo=_dt.timezone.utc)
+    except ValueError: return default
 
 READS = ('mcp__hearthbot__list_threads', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__read_thread')
 TS = re.compile(r'^\d{4}-\d\d-\d\dT')
@@ -47,7 +60,7 @@ def answers(paths, since=''):
                     for b in (d.get('message') or {}).get('content') or []:
                         if not isinstance(b, dict): continue
                         if b.get('type') == 'tool_use' and b.get('name') in READS: uses[b.get('id')] = b
-                        elif b.get('type') == 'tool_result' and not b.get('is_error') and str(d.get('timestamp') or '9') >= since: res[b.get('tool_use_id')] = b
+                        elif b.get('type') == 'tool_result' and not b.get('is_error') and _at(d.get('timestamp'), LATE) >= _at(since, EARLY): res[b.get('tool_use_id')] = b
         except OSError: continue
         for uid, u in uses.items():
             r = res.get(uid)
@@ -66,22 +79,22 @@ def coverage(ans, start):
     """(missing, threads, chat): what is still unread for the window starting at start (ISO time), the messages per thread,
     and the chat messages. missing is empty when every thread and the chat are covered."""
     missing, threads, chat_pages = [], {}, []
-    lists = [(i, o) for t, i, o in ans if t == READS[0] and str(i.get('since') or '9') <= start]
+    lists = [(i, o) for t, i, o in ans if t == READS[0] and _at(i.get('since'), LATE) <= _at(start, EARLY)]
     if not lists: missing.append(f'the thread list since {start} (list_threads with since={start})')
     cursors = {str(i.get('cursor')) for _, i in lists if i.get('cursor')}
     for i, o in lists:
         if o.get('next_cursor') and o['next_cursor'] not in cursors: missing.append(f'the next page of the thread list (cursor {o["next_cursor"]})')
         for s in _thread_list(o):   # a list read from earlier also names threads that went quiet before the window
-            if s.get('thread_id') and str(s.get('last_activity_at') or '9') >= start: threads.setdefault(s['thread_id'], s.get('title') or '')
+            if s.get('thread_id') and _at(s.get('last_activity_at'), LATE) >= _at(start, EARLY): threads.setdefault(s['thread_id'], s.get('title') or '')
     for t, i, o in ans:
         if t == READS[1]: chat_pages.append(o)
     chat = {m['id']: m for o in chat_pages for m in o.get('messages') or [] if isinstance(m, dict) and m.get('id')}
-    if not chat_pages or not any(m.get('created_at', '9') <= start for m in chat.values()):
+    if not chat_pages or not any(_at(m.get('created_at'), LATE) <= _at(start, EARLY) for m in chat.values()):
         missing.append(f'the project chat back to {start}')
     elif not any(o.get('has_more') is False for o in chat_pages):
         missing.append('the project chat up to its last page (has_more false)')
     for m in chat.values():
-        if m.get('created_at', '') < start: continue
+        if _at(m.get('created_at'), EARLY) < _at(start, EARLY): continue
         try: j = json.loads(m.get('body') or '')
         except ValueError: continue
         if isinstance(j, dict) and j.get('thread_root_id'): threads.setdefault(j['thread_root_id'], j.get('title') or '')
@@ -94,10 +107,10 @@ def coverage(ans, start):
     for tid, title in sorted(threads.items()):
         pages = msgs.get(tid) or []
         ms = {m['id']: m for o in pages for m in o.get('messages') or [] if isinstance(m, dict) and m.get('id')}
-        if not (any(o.get('has_more') is False for o in pages) or any(m.get('created_at', '9') <= start for m in ms.values())):
+        if not (any(o.get('has_more') is False for o in pages) or any(_at(m.get('created_at'), LATE) <= _at(start, EARLY) for m in ms.values())):
             missing.append(f'thread {title or tid} ({tid}) back to {start}')
-        out[tid] = [m for m in ms.values() if m.get('created_at', '') >= start]
-    return missing, out, [m for m in chat.values() if m.get('created_at', '') >= start]
+        out[tid] = [m for m in ms.values() if _at(m.get('created_at'), EARLY) >= _at(start, EARLY)]
+    return missing, out, [m for m in chat.values() if _at(m.get('created_at'), EARLY) >= _at(start, EARLY)]
 
 
 def write_answers(threads, chat, dest):

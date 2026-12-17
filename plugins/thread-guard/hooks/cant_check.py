@@ -19,7 +19,7 @@ I = re.I
 CANT_DO = re.compile(
     r"\b(?:can't|cannot|can not|couldn't|could not|no way to|impossible to|unable to)\b[^.\n]{0,60}?\b(?:be\s+)?"
     r"(?:design(?:ed)? (?:it |this |that )?out|fix|solv|remov|prevent|automat|enforc|close|avoid|work(?:ed)? around|eliminat|"
-    r"guarantee|made (?:safe|unforgeable|tamper)|be done|be built|build|confirm|verif|detect|distinguish|catch|tell\b[^.\n]{0,50}\b(?:from|apart))\w*"
+    r"guarantee|made (?:safe|unforgeable|tamper)|be done|be built|build(?!s?\s+up\b)|confirm|verif|detect|distinguish|catch|tell\b[^.\n]{0,50}\b(?:from|apart))\w*"
     r"|\bunavoidable\b|\binherent(?:ly)?\b|\bnot (?:fixable|solvable|preventable|removable|designable)\b"
     r"|\bno (?:\w+ )?(?:check|code|hook|rule|design|fix) (?:can|could|would) (?:ever )?(?:fix|stop|prevent|catch|tell|close|solve|remove)", I)
 RULE_TALK = re.compile(r"\b(?:claims?|reason|why|whether|unless)\b[^.\n]{0,40}?\b(?:can't|cannot|impossible|no way|unavoidable)\b", I)  # "refused unless it says why it can't ..."
@@ -126,10 +126,12 @@ def problems(raw, path=None):
             out.append(f'{c[:140]!r} (claim key {k}): its reviewer found a way; build it instead of reporting it can\'t be done')
         elif REVIEW_REPORT.search(c):
             # relays a reviewer's finding: passes only for the reviewer whose brief carries this exact sentence's claim key
-            # (coordinator 12-17: no "any reviewer in the session" pass); that reviewer's attempt stands in for "Tried:"
+            # (coordinator 12-17: no "any reviewer in the session" pass), and it names what was tried like any other claim
             if not any(v == 'no way found' and independent(p) for p, v in mine):
                 out.append(f'{c[:140]!r} (claim key {k}): it relays a reviewer\'s finding, but no independent reviewer briefed '
                            'with this exact sentence\'s claim key found no way in this session')
+            elif not ok_tried:   # rule 62: every can't claim names what was tried, a relayed finding too (12-17 review)
+                out.append(f'{c[:140]!r} (claim key {k}): no "Tried:" part naming the approaches tried and the evidence each failed')
         elif not ok_tried:
             out.append(f'{c[:140]!r} (claim key {k}): no "Tried:" part naming the approaches tried and the evidence each failed')
         elif not any(v == 'no way found' and independent(p) for p, v in mine):
