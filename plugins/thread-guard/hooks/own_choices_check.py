@@ -76,8 +76,8 @@ def pre(tool, inp, sid):
         text = str(inp.get('text') or '')
         if ON_MY_OWN.search(text):
             hold(sid, []); return None
-        return ('OWN CHOICES (Kilian 2026-12-16: "tell me specifics you implement of your own volition that I did NOT ask for"): '
-                'your commit listed things you chose that he did not ask for. Name them in this message on a line starting '
+        return ('OWN CHOICES (RULES 61): your commit listed method or judgment choices that neither Kilian nor a source settled, '
+                'including any made inside work he asked for. Name them in this message on a line starting '
                 '"On my own:" in plain English: ' + '; '.join(items[:10]) + '. No override.')
     if BRIEFS.match(tool):
         text = str(inp.get('text') or inp.get('message') or inp.get('prompt') or '')
