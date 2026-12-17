@@ -272,6 +272,16 @@
         ]
       },
       {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" kilian_log.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {
@@ -318,6 +328,16 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "mcp__hearthbot__read_messages_by_id|mcp__hearthbot__read_thread|mcp__hearthbot__read_project_chat",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" kilian_log.py",
+            "timeout": 10
+          }
+        ]
+      },
       {
         "matcher": "mcp__memory__memory_read|mcp__memory__memory_write|mcp__memory__memory_str_replace|mcp__memory__memory_append",
         "hooks": [

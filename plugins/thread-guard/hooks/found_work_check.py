@@ -16,7 +16,9 @@ PreToolUse, no override. A hand-off of found work (work a thread, check, audit o
 Not checked (Kilian 2026-12-17 "don't let this happen then": no false blocks on his asks or on check-ins):
   - Kilian's ask, tied to one specific message of his (Kilian 2026-12-17 "fix", on a person's-request marker passing in any
     session he wrote in): the hand-off attaches his message (context_message_ids / attachments, which the server verifies),
-    names the id of a message of his that this session received, or quotes words that appear in one of those messages.
+    names the id of a message of his, or quotes words that appear in one; his messages are the ones this session received and
+    the project-wide record the server's answers write (kilian_log.py), so a message he wrote anywhere counts once any
+    session has read it.
     A self-set marker (initiation human_request), a bare "Kilian asked" or a quote that matches none of his messages does
     not count. His messages are read from the transcript or thread-guard's session log;
   - a check-in: a scheduled task, reminder or message that names no new work (status, resume, "check whether it finished")
@@ -113,6 +115,10 @@ def kilians_ask(inp, text='', path=None):
     quotes = [_norm(q) for q in QUOTE.findall(text or '') if len(_norm(q).split()) >= 3]
     if not text or not (quotes or re.search(r'cmsg_\w+', text)): return False
     msgs = kilian_msgs(path)
+    try:  # the project-wide record of his messages, written only from the server's answers (kilian_log.py)
+        import kilian_log
+        msgs += [(i, kilian_log.norm(e.get('body'))) for i, e in kilian_log.load().items()]
+    except Exception: pass
     if any(i in text for i, _ in msgs): return True
     return any(q in body for q in quotes for _, body in msgs)
 
@@ -207,7 +213,9 @@ def named_rounds(text, val=VAL, today=None):
 # ---------- check ----------
 HOW = ('Add a line "Live impact: <the live research target, book, trades, page, Sheet, nightly or live job, round in progress, or the '
        'checks every session runs> because <how this work can change it>". If it can change nothing live, do not hand it on: it is '
-       'not work. If this is Kilian\'s own ask, attach his message. No override.')
+       'not work. If this is Kilian\'s own ask, attach his message, or name its id or quote it; a message of his this session has '
+       'not seen counts once you read it with mcp__hearthbot__read_messages_by_id (the server\'s answer records it for every '
+       'session). No override.')
 
 
 def check(tool, inp, val=VAL, path=None):
