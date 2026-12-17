@@ -36,6 +36,9 @@ def _shared(): return os.environ.get('THREAD_GUARD_SHARED', RV.ROOT)
 def _handed_path(): return os.path.join(_shared(), 'refusal_review', 'handed.json')
 
 
+def _last_open_path(): return os.path.join(_shared(), 'refusal_review', 'last_open.json')
+
+
 def _since(a):
     if '--since' in a: return a[a.index('--since') + 1]
     return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=26)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -124,8 +127,17 @@ def items(since, shared=None):
 
 
 def handed():
-    try: return set(json.load(open(_handed_path())))
-    except (OSError, ValueError): return set()
+    """{'keys': set, 'attempts': {attempt id: UTC time handed}} (an old file is a plain list of keys)."""
+    try: d = json.load(open(_handed_path()))
+    except (OSError, ValueError): d = {}
+    if isinstance(d, list): d = {'keys': d}
+    return {'keys': set(d.get('keys') or []), 'attempts': dict(d.get('attempts') or {})}
+
+
+def attempt_id(check, row):
+    """The attempt without the check's code version: the same refused post, judged again after its check changed, is the
+    same work for a fix thread, so it is handed on once a day, not once per check version."""
+    return RV.item_key(check, row['tool'], row.get('input') or row.get('text'), '')
 
 
 def main(a):
@@ -141,10 +153,15 @@ def main(a):
         print(json.dumps({'recorded': len(fresh), 'wrongful': sorted(k for k, v in fresh.items() if v == 'wrongful')}))
         return
     if cmd == 'handed':
-        h = handed() | set(a[1:])
+        h = handed()
+        try: last = {x['key']: x['attempt_id'] for x in json.load(open(_last_open_path()))['open']}
+        except (OSError, ValueError, KeyError): last = {}
+        now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        h['keys'] |= set(a[1:])
+        h['attempts'].update({last[k]: now for k in a[1:] if k in last})
         os.makedirs(os.path.dirname(_handed_path()), exist_ok=True)
-        json.dump(sorted(h), open(_handed_path(), 'w'))
-        print(json.dumps({'handed': len(h)}))
+        json.dump({'keys': sorted(h['keys']), 'attempts': h['attempts']}, open(_handed_path(), 'w'))
+        print(json.dumps({'handed': len(h['keys'])}))
         return
     since = _since(a)
     found = items(since, shared)
@@ -157,9 +174,14 @@ def main(a):
         print(json.dumps({'batch': b, 'path': p, 'verdicts_file': p[:-5] + '.verdicts.txt', 'items': len(todo), 'refusals': len(found)}))
     elif cmd == 'open':
         h = handed()
-        wrong = [{'key': k, 'check': c, 'tool': r['tool'].split('__')[-1], 'attempt': (r.get('text') or '')[:600],
-                  'refusal': str((r.get('why') or {}).get(c))[:400]}
-                 for k, c, r in found if known.get(k) == 'wrongful' and k not in h]
+        day = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        recent = {i for i, t in h['attempts'].items() if t >= day}
+        wrong = [{'key': k, 'attempt_id': attempt_id(c, r), 'check': c, 'tool': r['tool'].split('__')[-1],
+                  'attempt': (r.get('text') or '')[:600], 'refusal': str((r.get('why') or {}).get(c))[:400]}
+                 for k, c, r in found if known.get(k) == 'wrongful' and k not in h['keys']]
+        wrong = [x for x in wrong if x['attempt_id'] not in recent]   # a fix thread has it (handed in the last 24 hours)
+        os.makedirs(os.path.dirname(_last_open_path()), exist_ok=True)
+        json.dump({'open': wrong}, open(_last_open_path(), 'w'))
         print(json.dumps({'open': wrong}, indent=1))
     else:
         sys.exit(__doc__)
