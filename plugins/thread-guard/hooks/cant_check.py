@@ -119,13 +119,17 @@ def problems(raw, path=None):
     tried = TRIED.search(_strip(raw))
     out = []
     ok_tried = bool(tried and len(tried.group(1).split()) >= 6 and EVIDENCE.search(tried.group(1)))
-    any_no_way = any(v == 'no way found' for _, v in revs)
     for c in cs:
-        if any_no_way and REVIEW_REPORT.search(c): continue   # reports a reviewer's own finding (12-17 replay)
         k = key(c)
         mine = [(p, v) for p, v in revs if k in KEY_LINE.findall(p)]
         if any(v == 'way found' for p, v in mine):
             out.append(f'{c[:140]!r} (claim key {k}): its reviewer found a way; build it instead of reporting it can\'t be done')
+        elif REVIEW_REPORT.search(c):
+            # relays a reviewer's finding: passes only for the reviewer whose brief carries this exact sentence's claim key
+            # (coordinator 12-17: no "any reviewer in the session" pass); that reviewer's attempt stands in for "Tried:"
+            if not any(v == 'no way found' and independent(p) for p, v in mine):
+                out.append(f'{c[:140]!r} (claim key {k}): it relays a reviewer\'s finding, but no independent reviewer briefed '
+                           'with this exact sentence\'s claim key found no way in this session')
         elif not ok_tried:
             out.append(f'{c[:140]!r} (claim key {k}): no "Tried:" part naming the approaches tried and the evidence each failed')
         elif not any(v == 'no way found' and independent(p) for p, v in mine):
