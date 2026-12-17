@@ -284,7 +284,11 @@ ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r
 
 # a brief addressed to a fix thread hands its gaps over as that thread's work (12-17 replay: "False block for the check-fix
 # thread: the plain-English wording check refused ..." was refused as a listed weak spot)
-FIX_ADDRESS = re.compile(r"^\W*(?:[\w-]+\s+){0,4}(?:for|to)\s+(?:the\s+)?(?:check[- ])?fix(?:ing)?[- ]thread\b|^\W*fix request\b", I)
+FIX_ADDRESS = re.compile(r"^\W*(?:[\w-]+\s+){0,4}(?:for|to)\s+(?:the\s+)?(?:check[- ])?fix(?:ing)?[- ]thread\b|^\W*fix request\b"
+                         # a brief that hands its items to a fix thread, or orders each one fixed, anywhere in it (12-17 replay:
+                         # "Please have the fix thread ... fix all of the 19", "Please pass them to the fix thread")
+                         r"|\b(?:have|ask|pass|hand|send|give|route)\b[^.\n]{0,40}?\bfix(?:ing)?[- ]thread\b"
+                         r"|\b(?:should|must|to|please)\s+(?:then\s+)?(?:fix|make|change|handle)\s+(?:each|every|all)\b", I | re.M)
 
 
 NAME_LIST = re.compile(r"(?:(?<=, )|(?<=: ))(?:weak spot|loophole|known gap|limitation|caveat)(?=,)", I)
