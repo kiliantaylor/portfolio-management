@@ -41,9 +41,9 @@ LATE = (T + 'list_threads', {'since': '2026-12-17T05:00:00Z'}, LIST[2])
 assert any('thread list' in m for m in S.coverage(S.answers([log([LATE, CHAT, A, B_OLD])]), START)[0])
 # not covered: the chat not read back to the start, or not to its last page; an unfollowed next page of the thread list
 NEWCHAT = (T + 'read_project_chat', {}, dict(CHAT[2], messages=CHAT[2]['messages'][1:]))
-assert any('project chat back' in m for m in S.coverage(S.answers([log([LIST, NEWCHAT, A, B_OLD])]), START)[0])
+assert any('project chat from' in m for m in S.coverage(S.answers([log([LIST, NEWCHAT, A, B_OLD])]), START)[0])
 MORE = (T + 'read_project_chat', {}, dict(CHAT[2], has_more=True))
-assert any('last page' in m for m in S.coverage(S.answers([log([LIST, MORE, A, B_OLD])]), START)[0])
+assert any('project chat from' in m for m in S.coverage(S.answers([log([LIST, MORE, A, B_OLD])]), START)[0])
 PAGED = (T + 'list_threads', {'since': START}, dict(LIST[2], next_cursor='p2'))
 assert any('next page' in m for m in S.coverage(S.answers([log([PAGED, CHAT, A, B_OLD])]), START)[0])
 # a refused read counts for nothing
@@ -90,7 +90,19 @@ P2 = (T + 'read_project_chat', {'order': 'newest_first', 'limit': 2, 'cursor': '
 miss, th, chat = S.coverage(S.answers([log([LIST, P1, P2, A, B_OLD])]), START)
 assert miss == [] and sorted(m['id'] for m in chat) == ['c1', 'c2'] and 'cmsg_B' in th, miss
 miss = S.coverage(S.answers([log([LIST, P1, A, B_OLD])]), START)[0]
-assert any('project chat back to' in m and 'newest_first' in m for m in miss), miss
+assert any('project chat from' in m and S.start_cursor(START) in m for m in miss), miss
 P2B = (T + 'read_project_chat', {'order': 'newest_first', 'cursor': 'other'}, P2[2])
 assert any('project chat' in m for m in S.coverage(S.answers([log([LIST, P1, P2B, A, B_OLD])]), START)[0])
+# the chat read oldest first from a cursor at the window start, each next cursor followed to has_more false, covers it;
+# a cursor after the start, or a skipped page, does not
+SC = S.start_cursor(START)
+assert S.cursor_time(SC) == S._at(START, S.EARLY)
+F1 = (T + 'read_project_chat', {'cursor': SC, 'limit': 1}, {'messages': [CHAT[2]['messages'][1]], 'has_more': True, 'cursor': 'f2'})
+F2 = (T + 'read_project_chat', {'cursor': 'f2', 'limit': 1}, {'messages': [CHAT[2]['messages'][2]], 'has_more': False, 'cursor': 'f3'})
+miss, th, chat = S.coverage(S.answers([log([LIST, F1, F2, A, B_OLD])]), START)
+assert miss == [] and sorted(m['id'] for m in chat) == ['c1', 'c2'], miss
+assert any('project chat' in m for m in S.coverage(S.answers([log([LIST, F1, A, B_OLD])]), START)[0])
+LATEC = S.start_cursor('2026-12-17T01:02:00Z')
+F1L = (T + 'read_project_chat', {'cursor': LATEC}, {'messages': [CHAT[2]['messages'][2]], 'has_more': False})
+assert any('project chat' in m for m in S.coverage(S.answers([log([LIST, F1L, A, B_OLD])]), START)[0])
 print('server_traffic tests passed')
