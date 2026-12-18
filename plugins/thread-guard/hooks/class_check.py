@@ -27,6 +27,8 @@ before it merges. PreToolUse, no override.
 3. A PROJECT-FOLDER COMMIT (vgit.sh commit / safe_commit.py) whose message is about a fix passes only when an independent
    reviewer judged its files as they are now: "Class key: <key>" (`python3 class_check.py commit PATH ...`, keyed to the
    named files' content), with the same three verdicts as a merge.
+4. A MEMORY NOTE that states a forward-looking fix or rule ("never again", "from now on", "so it doesn't happen again") names
+   the check or RULES entry that enforces it on the same line: a fix kept only as memory text is how this started.
 Independent: the reviewer's prompt states the incident, the proposed class (and for a PR, the PR to read) and asks the
 question; it must not argue the answer ("this already covers the class", "is general enough"). Lines that ask for the verdict
 are not read for that. A reviewer report can be in the Agent result (foreground) or in the subagent's own record.
@@ -49,6 +51,7 @@ ARGUES = re.compile(r"\b(?:is|are|looks|seems)\s+(?:already\s+|clearly\s+|plainl
                     r"\b(?:already|clearly|fully)\s+covers?\b|\bcovers?\s+the\s+(?:whole|entire|full)\s+class\b|"
                     r"\b(?:not|isn't|is not)\s+(?:just|only|merely)\s+(?:the|this|that|one)\s+(?:incident|case)\b|"
                     r"\b(?:just|only)\s+(?:say|confirm|sign off|approve)\b|\bisn't a fix\b|\bis not a fix\b", I)
+MERGE_ANY = re.compile(r'/pulls/[^\s/]+/merge\b')
 MERGE = re.compile(r'\brepos/([\w.-]+/[\w.-]+)/pulls/(\d+)/merge\b')               # gh api, curl, any client
 AUTO = re.compile(r'/pulls/\d+/ccr/auto_merge\b|\benablePullRequestAutoMerge\b', I)   # merges a later head with no review
 GQL_MERGE = re.compile(r'\bmergePullRequest\b')
@@ -185,11 +188,20 @@ def commit_key(paths, root=None):
 
 
 def _commit_paths(cmd):
+    """Every path the commit names, with or without "--" (safe_commit takes positional paths either way), --rm ones too."""
     import shlex
     seg = COMMIT.split(cmd, 1)[1] if COMMIT.search(cmd) else ''
-    seg = re.split(r'[;&|]|\n', seg.split(' -- ', 1)[1])[0] if ' -- ' in seg else ''
-    try: return [t for t in shlex.split(seg) if not t.startswith('-')]
-    except ValueError: return seg.split()
+    try:
+        lx = shlex.shlex(seg, posix=True, punctuation_chars=';&|'); lx.whitespace_split = True; toks = list(lx)
+    except ValueError: toks = seg.split()
+    out, skip = [], False
+    for t in toks:
+        if skip: skip = False; continue
+        if t and set(t) <= set(';&|'): break
+        if t in ('-m', '--message'): skip = True; continue
+        if t.startswith('-'): continue
+        out.append(t)
+    return out
 
 
 def commit_problem(cmd, path=None, root=None):
@@ -221,7 +233,11 @@ def merge_problem(cmd, path=None, gh=_gh):
                       'direct push to main). Open a pull request and merge it with gh api -X PUT repos/OWNER/REPO/pulls/N/merge ' \
                       'after its class review. No override.'
     m = MERGE.search(cmd or '')
-    if not m: return None
+    if not m:
+        if MERGE_ANY.search(cmd or ''):
+            return HEAD + 'this merges a pull request whose repository or number is not written out (a shell variable), so the ' \
+                          'class review cannot be keyed to it. Write repos/OWNER/REPO/pulls/N/merge literally. No override.'
+        return None
     repo, n = m.group(1), int(m.group(2))
     try: pr = gh(f'repos/{repo}/pulls/{n}')
     except Exception as e:
@@ -249,7 +265,26 @@ def merge_problem(cmd, path=None, gh=_gh):
                   'missed>" or "Class verdict: not a fix". No override.'
 
 
+MEMORY = re.compile(r'^mcp__memory__memory_(?:write|append|str_replace)$')
+# a forward-looking fix or rule stated in a note ("so this never happens again", "from now on", "fix the whole class")
+MEM_FIX = re.compile(r"\b(?:never again|from now on|going forward|so (?:it|this|that) (?:never|doesn't|does not|won't|can't) "
+                     r"(?:happen|recur)|to (?:prevent|stop) (?:this|it|that)\b|(?:fix|cover) the whole class)\b", I)
+ENFORCED = re.compile(r'\[?check:|\b[\w-]+\.(?:py|sh)\b|\bRULES \d+\b', I)
+
+
+def memory_problem(inp):
+    """A fix saved only as memory text is the failure that started this rule: a note that states a forward-looking fix or rule
+    names the check (or RULES entry) that enforces it."""
+    text = str(inp.get('content') or inp.get('new_str') or '')
+    bad = [l for l in text.split('\n') if MEM_FIX.search(l) and not ENFORCED.search(l)]
+    if not bad: return None
+    return HEAD + f'this note states a fix or rule with no check behind it ("{bad[0].strip()[:140]}"). A fix kept only as ' \
+                  'memory text does not stick: build or name the check that enforces it (a .py check, "[check: X.py]" or its ' \
+                  'RULES number) on the same line. No override.'
+
+
 def check(tool, inp, path=None, gh=_gh):
+    if MEMORY.match(tool): return memory_problem(inp)
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
         return merge_problem(cmd, path, gh) or commit_problem(cmd, path)

@@ -154,7 +154,7 @@ def verdicts(tool, inp, path, context=True):
     try:
         import class_check as CC   # RULES 64: fix hand-offs and merges are scoped to the whole class
         import found_work_check as F
-        if tool in HANDOFFS or F.STARTS.match(tool) or F.SCHEDULES.match(tool) or tool == 'Bash':
+        if tool in HANDOFFS or F.STARTS.match(tool) or F.SCHEDULES.match(tool) or tool == 'Bash' or CC.MEMORY.match(tool):
             r = CC.check(tool, inp, path)
             if r: out['class'] = r
     except Exception as e: out['class-error'] = str(e)

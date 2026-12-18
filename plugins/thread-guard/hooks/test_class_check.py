@@ -121,6 +121,7 @@ assert C.check('Bash', {'command': 'git push origin HEAD:main'}, None, gh)
 assert C.check('Bash', {'command': 'git push -u origin claude/project-thread-qvvio2'}, None, gh) is None
 assert C.check('Bash', {'command': 'git push origin feature/main-page'}, None, gh) is None
 assert C.check('Bash', {'command': 'git fetch origin main && git merge --no-edit FETCH_HEAD'}, None, gh) is None
+assert 'literally' in C.check('Bash', {'command': 'gh api -X PUT "repos/$R/pulls/$N/merge"'}, None, gh)
 # reading a PR is not a merge
 assert C.check('Bash', {'command': f'gh api repos/{REPO}/pulls/{N}'}, None, gh) is None
 
@@ -144,8 +145,21 @@ assert C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class ver
 assert 'too narrow' in C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class verdict: too narrow: other names')]))
 open(os.path.join(root, 'valuation', 'a.py'), 'w').write('x = 2\n')   # edited after the review: review again
 assert C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class verdict: covers the class')]))
+# paths without "--" (PR 182 second review)
+open(os.path.join(root, 'valuation', 'a.py'), 'w').write('x = 1\n')
+assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "fix the totals" valuation/a.py'})
+assert C._commit_paths('python3 valuation/safe_commit.py -m "fix; a | b" valuation/a.py --rm valuation/b.py && echo ok') == ['valuation/a.py', 'valuation/b.py']
 # a commit not about a fix passes untouched
 assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "nightly targets 12-18" -- valuation/a.py'}) is None
+
+
+# memory notes (PR 182 second review)
+M = 'mcp__memory__memory_write'
+assert C.check(M, {'content': 'Fix the whole class: sessions must scope fixes widely.'})
+assert C.check('mcp__memory__memory_str_replace', {'new_str': 'From now on, quote the real error.'})
+assert C.check(M, {'content': 'Fix the whole class (RULES 64) [check: class_check.py].'}) is None
+assert C.check(M, {'content': 'From now on every post cites its source; enforced by wording_check.py.'}) is None
+assert C.check(M, {'content': 'Fixed 0.2.98: overrides work from any copy.\nAPP Criteo update Sun Dec 20 6 PM ET.'}) is None
 
 
 def test_hooks_json_wires_it():
@@ -153,6 +167,7 @@ def test_hooks_json_wires_it():
     ms = [m['matcher'] for m in h['hooks']['PreToolUse'] for x in m['hooks'] if 'class_check.py' in x['command']]
     assert any('mcp__hearthbot__start_thread' in m and 'mcp__hearthbot__message_coordinator' in m for m in ms), ms
     assert any(m == 'Bash' for m in ms), ms
+    assert any('mcp__memory__memory_write' in m for m in ms), ms
 
 
 def test_replay_runs_it():

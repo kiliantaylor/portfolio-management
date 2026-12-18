@@ -360,6 +360,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "mcp__memory__memory_write|mcp__memory__memory_append|mcp__memory__memory_str_replace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" class_check.py",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "PostToolUse": [
