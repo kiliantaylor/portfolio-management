@@ -53,7 +53,7 @@ ALLOW = [
     "The tool refused and the error didn't say why.",
     "I redid the card because you asked.",
     "If the push fails because of auth, I'll say so.",
-    "Tests passed, so the PR is ready.",
+    "Tests passed, so the job is ready.",
     "The stock rose because of the guidance raise (https://example.com/story).",
     '<cited author="user">it failed because you guessed</cited>',
     "Why did it fail because of that?",
@@ -82,6 +82,48 @@ if C.problems(REFUSE[0], None) or C.problems(REFUSE[0], '/nonexistent/x.jsonl'):
 if not C.problems("That card was posted from the chat itself, so it can't be reshown.", log([OWN_POST])): bad.append(('read-back backed a cause',))
 # a quote of the guessed post read back from the chat is not a quote of a tool result
 if not C.problems('The card was posted from the chat, so it can\'t be reshown.', log([CARD_ERR])): bad.append(('variant',))
+
+# ---- state claims (Kilian 2026-12-18 "yo this seriously cannot keep happening") ----
+def log2(events):
+    """events: ('wake', text) or (tool name, input dict, result text)."""
+    d = tempfile.mkdtemp(); p = os.path.join(d, 's.jsonl')
+    with open(p, 'w') as f:
+        for k, e in enumerate(events):
+            if e[0] == 'wake':
+                f.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': '<wake source="thread-guard-log">' + e[1] + '</wake>'}}) + '\n'); continue
+            f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{k}', 'name': e[0], 'input': e[1]}]}}) + '\n')
+            f.write(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{k}', 'content': e[2], 'is_error': False}]}}) + '\n')
+    return p
+
+LIST = ('mcp__hearthbot__list_threads', {}, 'Fix A (cmsg_A) review_ready; Fix B (cmsg_B) review_ready; INTC (cmsg_C) review_ready')
+RT = lambda t: ('mcp__hearthbot__read_thread', {'thread_id': t}, 'messages of ' + t)
+GH = lambda n: ('Bash', {'command': f'gh api repos/k/r/pulls/{n} --jq .merged'}, 'true')
+labels_only = log2([('wake', 'Kilian: what work is left?'), LIST])
+read_three = log2([('wake', 'Kilian: what work is left?'), LIST, RT('cmsg_A'), RT('cmsg_B'), RT('cmsg_C'), GH(180)])
+read_before = log2([RT('cmsg_A'), RT('cmsg_B'), RT('cmsg_C'), GH(180), ('wake', 'Kilian: and now?')])
+created = log2([('wake', 'x'), ('Bash', {'command': 'gh api repos/k/r/pulls -f title=t --jq .number,.html_url'}, '181\nhttps://github.com/k/r/pull/181')])
+S_REFUSE = [(labels_only, 'Three threads are ready, and merging each is one short step.'),
+            (labels_only, 'PR 180 is merged.'),
+            (labels_only, '[Intel update](#cmsg_C) is ready to merge.'),
+            (labels_only, 'Nothing needs you on the PR.'),
+            (read_before, 'PR 180 is merged.'),
+            (read_before, 'Both threads are done.')]
+S_ALLOW = [(read_three, 'Three threads are ready, and merging each is one short step.'),
+           (read_three, 'PR 180 is merged.'),
+           (read_three, '[Intel update](#cmsg_C) is paused.'),
+           (labels_only, "I'll merge PR 181 once the gate passes."),
+           (labels_only, 'Merging PR 181 now.'),
+           (labels_only, "I'm waiting on PR 180."),
+           (labels_only, 'Is PR 180 merged?'),
+           (labels_only, 'Tests passed and the fix is committed.'),
+           (created, 'Opened PR 181, and it is waiting for the merge gate.'),
+           (None, 'PR 180 is merged.')]
+for lp, s_ in S_REFUSE:
+    if not C.state_problems(s_, lp): bad.append(('state should refuse', s_))
+for lp, s_ in S_ALLOW:
+    pr_ = C.state_problems(s_, lp)
+    if pr_: bad.append(('state should allow', s_, pr_))
+if 'UNREAD STATE' not in (C.message('PR 180 is merged.', labels_only) or ''): bad.append(('state message',))
 
 # its own hook: posts, cards, hand-offs and PR descriptions, refused with a deny; the allow cases go through
 import subprocess

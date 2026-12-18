@@ -307,12 +307,89 @@ HOW = ('Before giving a cause, check it: read the actual error or refusal text, 
        'guess, even marked "probably", is not a cause.')
 
 
+STATE_HOW = ('Read each one first, in this turn (gh api repos/<owner>/<repo>/pulls/N for a PR, read_thread for a thread), and '
+             'state what that read shows; a status label in a thread list is not a read. No override.')
+
+
 def message(raw, path=None):
+    sp = state_problems(raw, path)
+    sm = ('UNREAD STATE (Kilian 2026-12-18 "yo this seriously cannot keep happening", after threads were called ready to merge '
+          'from their list labels alone): ' + '; '.join(sp[:3]) + '. ' + STATE_HOW) if sp else ''
     p = problems(raw, path)
-    if not p: return None
-    return ('UNVERIFIED CAUSE (Kilian 2026-12-18, after a refusal was explained from a guess: "i asked you to not lie; why did '
+    if not p: return sm or None
+    return (sm + ' ' if sm else '') + ('UNVERIFIED CAUSE (Kilian 2026-12-18, after a refusal was explained from a guess: "i asked you to not lie; why did '
             'this still happen", "fix", "be general for the umpteenth time"; standing rule never an incorrect number or fact, '
             '12-17): ' + '; '.join(p[:3]) + '. ' + HOW + ' No override.')
+
+
+# ---- claims about the state of work (Kilian 2026-12-18 "yo this seriously cannot keep happening", after three threads were
+# called ready with "merging each is one short step" from their list labels alone: two had nothing to merge, one was paused)
+STATE = re.compile(r"\b(?:ready|merged|mergeable|fixed|done|finished|complete[d]?|passing|passes|passed|green|failing|landed|"
+                   r"resolved|closed|paused|held|blocked|stuck|waiting\s+(?:on|for)|nothing\s+(?:to\s+\w+|left|needs?\s+you)|"
+                   r"one\s+(?:short\s+|quick\s+|small\s+)?step|(?:only|just)\s+needs?|needs?\s+you|up\s+to\s+date)\b", I)
+PR_REF = re.compile(r"\b(?:PR|pull\s+request)\s*#?(\d+)\b|(?<![\w/])#(\d{1,5})\b(?!\w)|/pull/(\d+)\b", I)
+THREAD_REF = re.compile(r"\(#(cmsg_\w+)")
+SINGULAR = re.compile(r"\b(?:the|that|your|my|its|their)\s+(?:\w+\s+)?(PR|pull\s+request|thread)\b(?!s)", I)
+PLURAL = re.compile(r"\b(?:(\d+|two|three|four|five|six|seven|eight|nine|ten|both|all|these|those|the|each|every)\s+)?"
+                    r"(?:\w+\s+){0,2}?(threads|PRs|pull\s+requests)\b", I)
+NUM = {'two': 2, 'both': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10}
+STATE_SKIP = re.compile(r"\b(?:will|i'll|we'll|once|after|until|unless|if|should|would|could|i'm|we're|let\s+me|about\s+to|"
+                        r"this\s+thread|claims?\s+about|state\s+claims?)\b|\?\s*$", I)
+
+
+def reads(path):
+    """(PR numbers, thread ids) this session read since its last logged wake: a gh call naming pulls/N or a result listing
+    pull numbers, read_thread / read_messages_by_id. A thread list's status labels are not a read of the thread."""
+    if not path: return None
+    main = path.split('/subagents/')[0]
+    main = main if main.endswith('.jsonl') else main + '.jsonl'
+    rows = list(_lines(main))
+    if not rows: return None
+    last = max((k for k, d in enumerate(rows) if d.get('type') == 'user' and isinstance((d.get('message') or {}).get('content'), str)
+                and '<wake' in d['message']['content']), default=0)
+    prs, threads, uses = set(), set(), {}
+    for d in rows[last:]:
+        for b in (d.get('message') or {}).get('content') or [] if not isinstance((d.get('message') or {}).get('content'), str) else []:
+            if not isinstance(b, dict): continue
+            if b.get('type') == 'tool_use':
+                n, inp = b.get('name') or '', b.get('input') or {}
+                if POST_TOOLS.match(n): continue
+                uses[b.get('id')] = n
+                j = json.dumps(inp)
+                prs.update(re.findall(r"pulls?/(\d+)\b", j))
+                if n in ('mcp__hearthbot__read_thread',) and inp.get('thread_id'): threads.add(inp['thread_id'])
+                if n == 'mcp__hearthbot__read_messages_by_id': threads.update(inp.get('message_ids') or [])
+            elif b.get('type') == 'tool_result' and uses.get(b.get('tool_use_id')) == 'Bash':
+                t = _text(b.get('content'))
+                prs.update(a or c for a, c in re.findall(r'"number":\s*(\d+)|/pull/(\d+)', t))
+    return prs, threads
+
+
+def state_problems(raw, path=None):
+    R = reads(path)
+    if R is None: return []
+    prs, threads = R
+    out = []
+    for s, o in _sentences(raw):
+        st = s.strip()
+        if not st or not STATE.search(st) or STATE_SKIP.search(st) or CHOICE_NOTE.search(st) or META.search(st): continue
+        miss = []
+        nums = {a or b or c for a, b, c in PR_REF.findall(o)}
+        miss += [f'PR {n}' for n in sorted(nums - prs)]
+        ids = set(THREAD_REF.findall(o))
+        miss += [f'the linked thread {i[:14]}...' for i in sorted(ids) if not any(i.startswith(t) or t.startswith(i) for t in threads)]
+        if not nums and not ids:
+            for m in PLURAL.finditer(st):
+                w = (m.group(1) or '').lower()
+                need = int(w) if w.isdigit() else NUM.get(w, 1)
+                kind = m.group(2).lower()
+                have = len(threads) if kind == 'threads' else len(prs)
+                if have < need: miss.append(f'{need} {kind} (read this turn: {have})')
+            for m in SINGULAR.finditer(st):
+                kind = 'thread' if m.group(1).lower() == 'thread' else 'PR'
+                if not (threads if kind == 'thread' else prs): miss.append(f'the {kind} (none read this turn)')
+        if miss: out.append(f'{st[:160]!r}: states where {", ".join(miss)} stand without reading them this turn')
+    return out
 
 
 HANDOFF_KEYS = ('text', 'message', 'prompt', 'brief', 'instructions', 'note')
