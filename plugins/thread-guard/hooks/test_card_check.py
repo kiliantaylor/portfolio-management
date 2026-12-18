@@ -542,6 +542,14 @@ def stable_cases():
     import card_check as C
     assert glob.glob(C._stable('card_check.py')) and C._stable('card_check.py').endswith('/card_check.py')   # allow
     assert not glob.glob(C._stable('missing_check.py'))                                                     # refuse
+    import subprocess, tempfile, os, sys
+    d = tempfile.mkdtemp(); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
+    env = dict(os.environ, CARD_CHECK_LOG=os.path.join(d, 'ov.jsonl'), THREAD_GUARD_NO_SELF_UPDATE='1')
+    r = subprocess.run([sys.executable, p, p, 'allow-ungated', '--why', 'workflow card with no gate for this test'],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and 'Logged' in r.stdout, r.stdout[-200:]      # allow: a glob over two copies still works
+    r = subprocess.run([sys.executable, p, p, 'allow-ungated', '--why', 'x'], capture_output=True, text=True, env=env)
+    assert r.returncode != 0                                                # refuse: --why too short
     print('OK card stable paths')
 
 

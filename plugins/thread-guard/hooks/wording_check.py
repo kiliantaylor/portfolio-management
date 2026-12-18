@@ -96,9 +96,9 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
 
 Not checked (plain-english aside, which checks inline code): URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
 logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the next checked call through.
-Check a draft: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
+Check a draft: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
 """
 import datetime as dt, json, os, re, sys
 
@@ -1096,7 +1096,11 @@ def _no_card_refs(t):
 QUOTED_MENTION = re.compile(
     r'(?:\b(?:rules?|notes?|titled?|titles|phrases?|words?|wording|called|named|labell?ed|says|said|wrote|Kilian(?:\'s)?|'
     r'standing\s+rule|the\s+rule)\s*(?:\(|:|,)?\s*)"[^"\n]{1,80}"'
-    r'|"(?:no|never|not|don\'t|do\s+not)\b[^"\n]{1,80}"', I)
+    r'|"(?:no|never|not|don\'t|do\s+not)\b[^"\n]{1,80}"'
+    # 12-18 replay: an example of what a check does, "like "X"" or ""X" is still refused", is a mention too
+    r'|\b(?:like|such\s+as|e\.g\.,?|for\s+example,?|for\s+instance,?|example:?)\s+"[^"\n]{1,80}"'
+    r'|"[^"\n]{1,80}"(?=(?:\s+in\s+quotes)?\s+(?:(?:is|are|gets?|would\s+be|was)\s+(?:still\s+|now\s+|also\s+)?'
+    r'(?:refused|caught|flagged|blocked|rejected|allowed|passed|let\s+through)|(?:still\s+|now\s+)?(?:fails|passes)\b))', I)
 
 
 def problems(text, tool='', table=None, path=None):
@@ -1237,4 +1241,6 @@ def main(a):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log   # 12-18: a glob matching two synced copies passes the other copy's path first
+    main(session_log.cli_args(sys.argv[1:], 'wording_check.py'))

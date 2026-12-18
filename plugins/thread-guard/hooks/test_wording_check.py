@@ -496,6 +496,13 @@ def main():
     assert not any(x.startswith(('obvious-question', 'fix-known-false-blocks')) for x in W.problems(t, 'mcp__hearthbot__post_message')), W.problems(t, 'mcp__hearthbot__post_message')
     assert any(x.startswith('obvious-question') for x in W.problems('The PR still needs your approval.', 'mcp__hearthbot__post_message'))
     n += 2
+    # 12-18 replay: an example of what the check still refuses is a mention; a claim in scare quotes is still a claim
+    for t in ('That way "The gap is close enough" in quotes is still refused.', 'A post like "the gap is close enough" is refused.',
+              '"The gap is close enough" still fails the check.'):
+        assert not any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t          # allow
+    for t in ('The gap is "close enough" for now.', '"Close enough" is my view of the gap.'):
+        assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
+    n += 5
     print(f'OK {n} checks')
 
 
@@ -521,3 +528,12 @@ _r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspat
                     input=_j.dumps(_ev), capture_output=True, text=True, env=_env)
 assert '"deny"' not in _r.stdout, _r.stdout[-300:]
 print('OK override via session record')
+
+# 12-18: the override run through a glob that matches two synced copies (second copy's path passed first) still logs
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py')
+_r = subprocess.run([sys.executable, _p, _p, 'allow-next', '--why', 'quoting the title of Kilian rule note verbatim'],
+                    capture_output=True, text=True, env=dict(_env, THREAD_GUARD_NO_SELF_UPDATE='1'))
+assert _r.returncode == 0 and 'Logged' in _r.stdout, _r.stdout[-300:]                                   # allow
+_r = subprocess.run([sys.executable, _p, _p, 'allow-next', '--why', 'short'], capture_output=True, text=True, env=_env)
+assert _r.returncode != 0                                                                               # refuse: --why too short
+print('OK override through a two-copy glob')

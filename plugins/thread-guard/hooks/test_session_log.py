@@ -241,7 +241,59 @@ def stable_cases():
     print('OK stable paths')
 
 
+def self_update_cases():
+    """12-18: a session's loaded copy is brought up to the newest synced copy beside it; the override and wake commands work
+    when a glob matches two copies."""
+    import session_log as SL, tempfile, subprocess, shutil
+    root = tempfile.mkdtemp()
+    def copy(name, ver, body):
+        c = os.path.join(root, 'plugins', 'synced', 'org_x', name)
+        os.makedirs(os.path.join(c, 'hooks')); os.makedirs(os.path.join(c, '.claude-plugin'))
+        open(os.path.join(c, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': ver}))
+        open(os.path.join(c, 'hooks', 'wording_check.py'), 'w').write(body)
+        return c
+    old, new = copy('thread-guard~g2', '0.2.95', 'OLD'), copy('thread-guard', '0.2.97', 'NEW')
+    oh = os.path.join(old, 'hooks')
+    assert SL.newest_copy(oh) == new and len(SL.synced_copies(oh)) == 2
+    os.environ.pop('THREAD_GUARD_NO_SELF_UPDATE', None)
+    assert SL.self_update(oh) == new                                            # allow: older loaded copy is updated
+    assert open(os.path.join(oh, 'wording_check.py')).read() == 'NEW'
+    assert SL.code_version(old) == (0, 2, 97) and SL.copy_version(old) == (0, 2, 95)
+    assert SL.self_update(oh) is None                                           # refuse: already up to date, no second copy
+    assert SL.self_update(os.path.join(new, 'hooks')) is None                   # refuse: the newest copy never copies over itself
+    assert SL.self_update(HERE) is None                                         # refuse: the settings repo is not a synced copy
+    os.environ['THREAD_GUARD_NO_SELF_UPDATE'] = '1'
+    open(os.path.join(new, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': '0.2.100'}))
+    assert SL.self_update(oh) is None                                           # refuse: switched off (tests)
+    del os.environ['THREAD_GUARD_NO_SELF_UPDATE']
+    assert SL._vtuple('0.2.100') > SL._vtuple('0.2.99')                        # versions compare as numbers, not text
+    open(os.path.join(new, 'hooks', 'wording_check.py'), 'w').write('NEWER')
+    assert SL.sync_all(oh) == [old] and open(os.path.join(oh, 'wording_check.py')).read() == 'NEWER'   # allow: sync by hand
+    assert SL.sync_all(oh) == []
+    lock = os.path.join(oh, '.sync_lock'); open(lock, 'w').close()
+    open(os.path.join(new, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': '0.2.101'}))
+    assert SL.self_update(oh) is None and os.path.exists(lock)                 # refuse: another process is copying
+    os.utime(lock, (0, 0)); SL.self_update(oh)
+    assert not os.path.exists(lock)                                             # a stale lock is cleared
+    shutil.rmtree(root)
+    # a glob over two copies passes the second copy's path first
+    assert SL.cli_args(['/a/thread-guard~g2/hooks/wording_check.py', 'allow-next', '--why', 'x'], 'wording_check.py') == ['allow-next', '--why', 'x']
+    assert SL.cli_args(['allow-next', 'wording_check.py'], 'wording_check.py') == ['allow-next', 'wording_check.py']
+    d = tempfile.mkdtemp()
+    env = dict(os.environ, CARD_CHECK_LOG=os.path.join(d, 'ov.jsonl'), THREAD_GUARD_LOG_DIR=d, THREAD_GUARD_NO_SELF_UPDATE='1')
+    for script, sub in (('wording_check.py', 'allow-next'), ('card_check.py', 'allow-ungated')):
+        p = os.path.join(HERE, script)
+        r = subprocess.run([sys.executable, p, p, sub, '--why', 'quoting Kilian verbatim for this test case'],
+                           capture_output=True, text=True, env=env)
+        assert r.returncode == 0 and 'Logged' in r.stdout, (script, r.stdout[-200:], r.stderr[-200:])
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'session_log.py'), os.path.join(HERE, 'session_log.py'), 'sync'],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and 'newest' in r.stdout, r.stdout[-200:]
+    print('OK self-update and two-copy globs')
+
+
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
     stable_cases()
+    self_update_cases()
     main()

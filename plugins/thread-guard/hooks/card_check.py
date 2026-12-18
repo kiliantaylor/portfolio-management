@@ -57,15 +57,15 @@ must-card row or is named by one of the set's open cards (judgment_calls_for_kil
 for cards (2026-12-03, AMZN 12-02: rows only Kilian's answer could close, and no card allowed while they were open).
 Open (no gate yet or still running) or failed -> refused. A card that is not gated (e.g. a driver-set approval before
 the build) needs a logged override:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
 which lets exactly the next card past the gate check (the reasoning check still applies).
-Status of a round: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
+Status of a round: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
 
 No override of the reasoning check (the bare-card pass was removed 2026-12-17: nothing a session holds can prove Kilian
 asked for one).
 
 Test a draft before posting:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
 CLOUD THREADS (2026-12-08, "Enforce tracing releases to every driver": three cards refused with "No context message" after a
 correct one went out): a cloud thread runs Claude Code as a tool server (`claude mcp serve --session-tunnel`) and writes
@@ -869,4 +869,6 @@ def main(a):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log   # 12-18: a glob matching two synced copies passes the other copy's path first
+    main(session_log.cli_args(sys.argv[1:], 'card_check.py'))
