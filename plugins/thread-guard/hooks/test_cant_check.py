@@ -71,7 +71,8 @@ for t in ("This can't be designed out.", "It's inherent to how hooks run.", "The
     assert C.claims(t), t
 # wired into hand-offs, relays and PR descriptions (weak_spot_check) and posts, cards and checklists (wording_check)
 assert WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM}, None)
-assert WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM + TRIED}, ok) is None
+# (the Tried part's own causes are cause_check's to judge against the session's record; this test is about the can't claim)
+assert "UNTESTED CAN'T" not in (WS.check('mcp__hearthbot__message_coordinator', {'text': CLAIM + TRIED}, ok) or '')
 assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__post_message'))
 assert not any(x.startswith('untested-cant') for x in W.problems(CLAIM + TRIED, 'mcp__hearthbot__post_message', path=ok))
 assert any(x.startswith('untested-cant') for x in W.problems(CLAIM, 'mcp__hearthbot__request_decision'))

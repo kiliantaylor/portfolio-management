@@ -1149,6 +1149,11 @@ def problems(text, tool='', table=None, path=None):
             cm = cant_check.message(text, path)
         except Exception: cm = None
         if cm: P.append('untested-cant: ' + cm)
+    try:
+        import cause_check
+        cc = cause_check.message(text, path)
+    except Exception: cc = None
+    if cc: P.append('unverified-cause: ' + cc)
     if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
         uv = unsourced_values(text)
         if uv: P.append(f'value-source: found {", ".join(repr(h) for h in uv[:4])}; a stated value names what sets it in the same '
@@ -1251,7 +1256,10 @@ def hook():
     import session_log
     tp = session_log.transcript(ev)   # 12-18: cloud sessions keep no transcript on disk, so allow-next was never seen
     P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=tp)
-    if not P or allowed(tp): return
+    if not P: return
+    if allowed(tp):   # allow-next is for quoting Kilian or an outside title; an unverified cause has no override
+        P = [p for p in P if p.startswith('unverified-cause:')]
+        if not P: return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
         'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16; thread-guard ' + _version() + '):\n- ' + '\n- '.join(P) +

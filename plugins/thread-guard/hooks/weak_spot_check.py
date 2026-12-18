@@ -10,6 +10,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 import cant_check
+import cause_check
 
 TOOLS = ('mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator', 'mcp__claude-code-remote__send_message',
          'mcp__hearthbot__start_thread', 'mcp__hearthbot__create_thread', 'mcp__hearthbot__new_thread', 'mcp__hearthbot__spawn_thread')
@@ -32,6 +33,12 @@ def pr_body(cmd):
     return '\n'.join(out)
 
 
+def _cause(text, path):
+    try: return cause_check.message(text, path)
+    except Exception as e:
+        sys.stderr.write(f'cause_check error: {e}\n'); return None
+
+
 def check(tool, inp, path=None):
     if tool == 'Bash': text = pr_body(str(inp.get('command') or ''))
     elif tool in TOOLS: text = '\n'.join(str(inp.get(k) or '') for k in ('text', 'message', 'prompt', 'brief', 'instructions', 'note'))
@@ -39,7 +46,9 @@ def check(tool, inp, path=None):
     # A hand-off is checked sentence by sentence: a weak spot it names passes only where the brief orders the receiver to fix
     # that gap (the gap sentence is the order, or the next sentence orders the fix of it). Exact, per gap (coordinator 12-17).
     hits = W.fixable_risks(text, brief=tool in TOOLS)  # a PR description is a report
-    if not hits: return cant_check.message(text, path)
+    if not hits:
+        msgs = [m for m in (cant_check.message(text, path), _cause(text, path)) if m]
+        return ' '.join(msgs) or None
     return ('FIX IT, DON\'T LIST IT (Kilian 2026-12-17 "I don\'t want to even ask you to do this type of work i just want it handled", '
             '"this btw is literally the exact same request i just told you i wanted to stop making"): this hand-off describes a weak '
             'spot in a check with no reason it cannot be designed out: ' + '; '.join(repr(h) for h in hits[:3]) + '. Fix it (or brief '
