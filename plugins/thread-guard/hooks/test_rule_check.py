@@ -60,4 +60,53 @@ for c in ('cat /mnt/project-files/valuation/RULES.md', 'grep -n RULES /tmp/claud
           'git -C /mnt/project-files diff valuation/RULES.md', 'python3 /mnt/project-files/routines/memory_trim.py --apply'):
     assert h.check('Bash', {'command': c}, m) is None, c
 assert h.check('Edit', {'file_path': '/mnt/project-files/valuation/METHOD.md', 'old_string': 'a', 'new_string': 'b'}, m) is None
+# memory written with the memory tools (how threads and the coordinator write it): a Kilian rule note needs a check
+import datetime as _dt
+MI = '/channel_private/' + 'MEMORY.md'
+TD = _dt.date(2026, 12, 17)
+note = '- THINK BEFORE STARTING (Kilian 12-16 9:18 PM ET): before starting any found-work thread, ask if it touches a live number.\n'
+r = h.check('mcp__memory__memory_append', {'path': MI, 'content': note}, m); assert r and 'RULE IN MEMORY WITHOUT A CHECK' in r, r
+r = h.check('mcp__memory__memory_str_replace', {'path': MI, 'old_str': '## Open\n', 'new_str': '## Open\n' + note}, m); assert r, r
+import tempfile as _tf0
+h.MEMCACHE = _tf0.mkdtemp()  # no copy yet: a whole rewrite of the index asks for a read first
+r = h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': '# P\n## Open\n' + note}, m, TD); assert r and 'memory_read' in r, r
+# citing a checked rule or naming an existing check passes
+assert h.check('mcp__memory__memory_append', {'path': MI, 'content': note.rstrip() + ' [check: rules_check.py]\n'}, m) is None
+assert h.check('mcp__memory__memory_append', {'path': MI, 'content': note.rstrip() + ' RULES 0.\n'}, m) is None
+r = h.check('mcp__memory__memory_append', {'path': MI, 'content': note.rstrip() + ' [check: nope_check.py]\n'}, m); assert r
+# a whole-document write does not re-judge older bullets; a str_replace that leaves a bullet unchanged does not either
+assert h.check('mcp__memory__memory_str_replace', {'path': MI, 'old_str': note + '- x\n', 'new_str': note + '- y\n'}, m) is None
+# facts, decisions and status are not rules; other memory files are not checked unless type: feedback
+for c in ('- REVENUE CONSENSUS = S&P Global via Stock Analysis (Kilian 12-07).\n', '- CRDO target 180.10 after the copper fix.\n',
+          '- APP Criteo update: Kilian 12-16 "can happen after sunday at 6p".\n'):
+    assert h.check('mcp__memory__memory_append', {'path': MI, 'content': c}, m) is None, c
+assert h.check('mcp__memory__memory_write', {'path': '/channel_private/crdo-facts.md', 'content': note}, m) is None
+r = h.check('mcp__memory__memory_write', {'path': '/channel_private/fb.md', 'content': '---\ntype: feedback\n---\nNever do x.\n'}, m); assert r
+# a whole-document write is compared with the copy this session read: older uncited rule notes do not block it, a new one does
+import tempfile as _tf
+h.MEMCACHE = _tf.mkdtemp()
+old_doc = '# P\n## Open\n' + note.replace('12-16', '12-01') + '- fact\n'
+h.remember('mcp__memory__memory_read', {'path': MI}, [{'type': 'text', 'text': '[updated: x] [version: abc] (pass)\n' + old_doc}])
+assert h.cached(MI) == old_doc
+assert h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': old_doc + '- other fact\n'}, m, TD) is None
+old_rule = '- NO X (Kilian 11-03): never do x.\n'
+r = h.memory_tool('mcp__memory__memory_write', {'path': MI, 'content': old_doc + old_rule}, m, TD); assert r and 'NO X' in r, r  # older date, new bullet
+h.remember('mcp__memory__memory_append', {'path': MI, 'content': '- appended\n'}, 'Appended. [version: x]')
+assert h.cached(MI).endswith('- appended\n')
+h.remember('mcp__memory__memory_str_replace', {'path': MI, 'old_str': '- fact\n', 'new_str': '- fact two\n'}, 'Edited. [version: y]')
+assert '- fact two' in h.cached(MI)
+h.remember('mcp__memory__memory_write', {'path': MI, 'content': 'bad'}, 'Rejected: stale version')
+assert h.cached(MI) != 'bad'
+# Bash: refused only when it writes the rules file or memory itself, not when it only mentions it (Kilian 2026-12-17)
+import rule_check as RC
+refuse = ["sed -i 's/a/b/' /mnt/project-files/valuation/RULES.md", "echo x >> valuation/RULES.md", "cat x | tee valuation/RULES.md",
+          "cp /tmp/r.md valuation/RULES.md", "python3 -c \"open('/mnt/project-files/valuation/RULES.md','w').write('x')\"",
+          "python3 - <<'EOF'\np='/mnt/project-files/valuation/RULES.md'\nopen(p,'wb').write(b)\nEOF",
+          "python3 -c \"from pathlib import Path; Path('valuation/RULES.md').write_text('x')\"", "sed -i s/a/b/ /x/memory/note.md"]
+allow = ["cat valuation/RULES.md", "grep -n '^62' valuation/RULES.md",
+         "python3 - <<'EOF'\np='test_check_change_gate.py'; s=open(p).read()\ns=s.replace('a','-- valuation/RULES.md')\nopen(p,'w').write(s)\nEOF",
+         "sed -i 's/x/y/' hooks/test_x.py  # see RULES.md", "sh valuation/vgit.sh commit -m \"msg\" -- valuation/RULES.md",
+         "echo 'RULES.md mentioned' > /tmp/note.txt"]
+assert all(RC.writes_rules(c) for c in refuse), [c for c in refuse if not RC.writes_rules(c)]
+assert not any(RC.writes_rules(c) for c in allow), [c for c in allow if RC.writes_rules(c)]
 print('rule_check tests passed')

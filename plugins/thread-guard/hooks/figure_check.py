@@ -27,7 +27,7 @@ Two checks on post_message / edit_message / request_decision / post_widget and m
 Fails open. Long outputs: the PostToolUse half indexes numbers from results over the session log's 30,000-character cap.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_figure_check.py
 """
-import bisect, json, os, re, sys
+import bisect, glob, json, os, re, sys
 
 MSG = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
        'mcp__hearthbot__post_widget', 'mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator',
@@ -87,9 +87,20 @@ def clean(text):
     return text
 
 
+# A sentence that labels its figures as our own judgment ("Our rough split is 50% the chip report, 30% China") states a view, not
+# a sourced figure: no tool can print it, so it is not checked (12-17 false block on a move-attribution post). The label must be
+# explicit and in the same sentence; a figure merely called "about" is still checked.
+OWN_ESTIMATE = re.compile(r"\b(?:our|my)\s+(?:own\s+)?(?:rough|judgment|judgement|best)\s+(?:split|estimate|guess|weighting|read|call)\b|"
+                          r"\b(?:our|my)\s+(?:own\s+)?(?:guess|judgment|judgement)\b|\bwe\s+(?:roughly\s+)?(?:guess|judge)\b|"
+                          r"\b(?:rough|judgment|judgement)[- ]call\b|\bby\s+(?:our|my)\s+(?:own\s+)?judge?ment\b", re.I)
+# A counterfactual ("If a tool had printed 8.39%, the rounded 8.4% would have passed") gives no figure as fact (12-17 replay).
+COUNTERFACTUAL = re.compile(r"^\W*if\b[^\n]*?\bhad\b[^\n]*?\bwould(?:n't| not)?\s+have\b", re.I)  # one sentence at a time
+SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(*"])|\n+')
+
+
 def figures(text):
     """[(shown text, value, decimals, unit, approx)] for each checked figure."""
-    text = clean(text)
+    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x) and not COUNTERFACTUAL.search(x))
     out = []
     for m in FIG.finditer(text):
         num, unit, cur = m.group('num'), _unit(m.group('unit')), m.group('cur')
@@ -160,23 +171,36 @@ def _text(c):
 
 
 KILIAN = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
-RELAY = re.compile(r'<relay\b[^>]*\bcurrent-time="([^"]+)"[^>]*>')
+RELAY = re.compile(r'<relay\b([^>]*)>')
+RELAY_TIME = re.compile(r'\bcurrent-time="([^"]+)"')
+WAKE_TIME = re.compile(r'<wake\b[^>]*\bcurrent-time="([^"]+)"')
+AGENT_MSG = re.compile(r'<message\b(?![^>]*\bfrom="human")[^>]*>(.*?)</message>', re.S)
 NOTE = re.compile(r'<note>(.*?)</note>', re.S)
 EVENT = re.compile(r'<event\b[^>]*>(.*?)</event>', re.S)
 
 
-def wake_numbers(text):
-    """Numbers a wake can source: Kilian's own messages, external events (GitHub), and relay notes from other sessions
-    only once those were checked too. A plain prompt with no wake markup is the person's own text."""
+def wake_numbers(text, logged_at=''):
+    """Numbers a wake can source: Kilian's own messages, external events (GitHub), and relays from other sessions (whose
+    figures this check vetted when those sessions sent them) once those were checked too. A relay's time is its
+    current-time, or, when the session logged the wake without it, the time the wake was logged (a relay is never logged
+    before it arrived); its text is its note, or the relay's own text when the log kept no note element (12-17 replay: a
+    thread's figures relayed to the coordinator were refused as unsourced). A plain prompt with no wake markup is the
+    person's own text."""
     if not re.search(r'<(?:wake|message|relay|cited|event)\b', text): return numbers(text)
     out = set()
     for m in KILIAN.finditer(text): out |= numbers(m.group(1) or m.group(2))
     for m in EVENT.finditer(text): out |= numbers(m.group(1))
+    w = WAKE_TIME.search(text)
+    if (w.group(1) if w else logged_at or '') >= ROLLOUT_MSG:   # another session's posts in the wake: vetted when sent
+        for m in AGENT_MSG.finditer(text): out |= numbers(m.group(1))
     R = list(RELAY.finditer(text))
     for i, m in enumerate(R):
-        if m.group(1) < ROLLOUT_RELAY: continue
+        t = RELAY_TIME.search(m.group(1))
+        if (t.group(1) if t else logged_at or '') < ROLLOUT_RELAY: continue
         seg = text[m.end():R[i + 1].start() if i + 1 < len(R) else len(text)]
-        for n in NOTE.finditer(seg): out |= numbers(n.group(1))
+        seg = seg.split('</relay>')[0]
+        notes = NOTE.findall(seg)
+        for n in notes or [re.sub(r'<[^>]+>', ' ', seg)]: out |= numbers(n)
     return out
 
 
@@ -222,13 +246,13 @@ def session(path, sid=None):
             continue
         if e.get('type') != 'user': continue
         if isinstance(c, str):
-            S.add(wake_numbers(c))
+            S.add(wake_numbers(c, str(e.get('timestamp') or '')))
             if 'from="human"' in c or 'author="user"' in c or '<wake' in c: wake_i = k
             k += 1; continue
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
             if b.get('type') == 'text':
-                S.add(wake_numbers(str(b.get('text') or ''))); wake_i = k; k += 1; continue
+                S.add(wake_numbers(str(b.get('text') or ''), str(e.get('timestamp') or ''))); wake_i = k; k += 1; continue
             if b.get('type') != 'tool_result' or b.get('is_error'): continue
             out = _text(b.get('content'))
             name, inp = uses.get(b.get('tool_use_id'), ('', {}))
@@ -276,6 +300,44 @@ def reconciled(sentence, runs):
     return False
 
 
+# ---------- figures vetted in hand-offs, shared across sessions ----------
+# A figure a session sent to another session (a hand-off or relay) passed this check when it was sent, so it is sourced for the
+# receiving session too, whether or not the receiver logged that wake verbatim (12-17: the coordinator was refused for posting
+# Nvidia's move figures that the daily routines thread had computed with its tools and relayed to it; the coordinator's wake log
+# did not hold the relay). Kept per UTC day under the project's shared thread-guard folder.
+HANDOFF_TOOLS = ('mcp__hearthbot__message_coordinator', 'mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message',
+                 'mcp__hearthbot__start_thread')
+
+
+def _shared():
+    return os.environ.get('THREAD_GUARD_SHARED') or (os.path.join(os.environ['THREAD_GUARD_LOG_DIR'], 'shared')
+                                                     if 'THREAD_GUARD_LOG_DIR' in os.environ else '/mnt/project-files/thread-guard')
+
+
+def record_vetted(text, now=None):
+    vals = sorted({repr(v) for _, v, d, u, a in figures(text)})
+    if not vals: return
+    import datetime as dt
+    t = now or dt.datetime.now(dt.timezone.utc)
+    d = os.path.join(_shared(), 'vetted_figures')
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, t.strftime('%Y-%m-%d') + '.txt'), 'a') as f:
+        f.write(' '.join(vals) + '\n')
+
+
+def vetted_numbers():
+    out = []
+    for fn in sorted(glob.glob(os.path.join(_shared(), 'vetted_figures', '*.txt'))):
+        if os.path.basename(fn)[:10] < ROLLOUT_RELAY[:10]: continue
+        try:
+            for line in open(fn):
+                for x in line.split():
+                    try: out.append(float(x))
+                    except ValueError: pass
+        except OSError: pass
+    return out
+
+
 # ---------- hook ----------
 def check(tool, inp, path, sid=None):
     if tool not in MSG: return None
@@ -285,10 +347,16 @@ def check(tool, inp, path, sid=None):
     if not figs and not gaps: return None
     S, runs = session(path, sid)
     bad = []
+    if any(not S.has(v, d, u, a) for _, v, d, u, a in figs):
+        S.add(vetted_numbers()); S.done()
     for shown, v, d, u, a in figs:
         if not S.has(v, d, u, a) and shown not in bad: bad.append(shown)
     gaps = [g for g in gaps if not reconciled(g, runs)]
-    if not bad and not gaps: return None
+    if not bad and not gaps:
+        if tool in HANDOFF_TOOLS and figs:
+            try: record_vetted(text)
+            except OSError: pass
+        return None
     parts = []
     if bad:
         parts.append(f'UNSOURCED FIGURE (RULES 45): {", ".join(bad[:8])}{" ..." if len(bad) > 8 else ""} '

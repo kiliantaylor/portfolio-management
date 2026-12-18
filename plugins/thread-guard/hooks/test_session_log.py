@@ -93,6 +93,28 @@ def main():
     check('wake log: after logging, the turn runs free', r is None, r)
     r = call('Bash', {'command': 'ls'}, e, pid='p3', agent_id='a1')
     check('wake log: a subagent is never asked', r is None, r)
+
+    # --- server answers listing threads and messages are kept whole (the merge gate replays them); other results are cut ---
+    big, log2 = 'x' * 40000, tempfile.mkdtemp(prefix='tglog_')
+    e2 = env(log2)
+    call('Bash', {'command': wake_cmd(kilian('go'))}, e2, sid='s9')
+    call('mcp__hearthbot__read_thread', {'thread_id': 'cmsg_A'}, e2, sid='s9', resp=big)
+    call('Bash', {'command': 'cat big'}, e2, sid='s9', resp=big)
+    L = rows(os.path.join(log2, 's9.jsonl'))
+    res = [b for x in L if x['type'] == 'user' and isinstance(x['message']['content'], list) for b in x['message']['content'] if b.get('type') == 'tool_result']
+    check('log: a read_thread answer is kept whole', len(res[-2]['content']) == 40000, len(res[-2]['content']))
+    check('log: other results are still cut', len(res[-1]['content']) < 40000 and 'chars cut' in res[-1]['content'], len(res[-1]['content']))
+
+    # --- a refused attempt is also kept in the shared folder, for the merge gate's project-wide replay ---
+    shared = tempfile.mkdtemp(prefix='tgshared_')
+    e3 = env(tempfile.mkdtemp(prefix='tglog_'), THREAD_GUARD_SHARED=shared)
+    call('Bash', {'command': wake_cmd(kilian('go'))}, e3, sid='s8')
+    r = call('mcp__hearthbot__post_message', {'text': 'The figure is close enough.'}, e3, sid='s8', checks=('wording_check.py',))
+    import glob as _g
+    files = _g.glob(os.path.join(shared, 'refusals', '*', 's8.jsonl'))
+    kept = rows(files[0]) if files else []
+    check('shared refusals: a refused attempt is kept with its input and marked refused',
+          bool(r) and kept and kept[0]['message']['content'][0]['input'] == {'text': 'The figure is close enough.'} and kept[1]['message']['content'][0]['is_error'], (r, kept))
     r = call('Bash', {'command': 'ls'}, env(log, projects=False), pid='p4')
     check('wake log: not asked outside a project session', r is None, r)
     tp = os.path.join(log, 'real.jsonl')
@@ -101,6 +123,22 @@ def main():
     check('wake log: not asked when a transcript is on disk', r is None, r)
     check('a transcript on disk: nothing is logged for it', len(rows(os.path.join(log, 's1.jsonl'))) == len(L) + 2 + 2,
           len(rows(os.path.join(log, 's1.jsonl'))))  # the p2 ls and the p4 ls only (the subagent has its own file)
+    # false blocks 12-17: the wake log with the turn's other first calls chained after it counts as the wake log
+    r = call('Bash', {'command': wake_cmd(kilian('next one')) + '\ncd /tmp && git status | head'}, e, pid='p9',
+             checks=('answer_first.py',))
+    check('wake log: a wake log followed by more commands is not refused', r is None, r)
+    L2 = rows(os.path.join(log, 's1.jsonl'))
+    check('wake log: the chained form logs the wake', 'next one' in [x for x in L2 if x['type'] == 'user'
+          and isinstance(x['message']['content'], str)][-1]['message']['content'], L2[-3:])
+    logged_cmd = [b['input'] for x in L2 if x['type'] == 'assistant' for b in x['message']['content']][-1]
+    check('wake log: the chained call is logged as the wake plus its own commands',
+          logged_cmd == {'command': 'session_log.py wake\ncd /tmp && git status | head'}, logged_cmd)
+    r = call('Bash', {'command': wake_cmd(kilian('find other files')) + '\ncd /mnt/project-files && git status'}, e,
+             pid='p9', checks=('answer_first.py',))
+    check('wake log: pasted wake text after a chained wake log does not trip the folder-search check', r is None, r)
+    r = call('Bash', {'command': wake_cmd(kilian('x')) + '\ncd /mnt/project-files && grep -rn foo .'}, e, pid='p9',
+             checks=('answer_first.py',))
+    check('run.py: a real search after the wake is still refused', r and 'WHOLE-MOUNT' in r, r)
     check('subagent calls go to <session>/subagents/agent-<id>.jsonl',
           len(rows(os.path.join(log, 's1', 'subagents', 'agent-a1.jsonl'))) == 2)
 
@@ -178,7 +216,7 @@ def main():
 
     # --- hooks.json: every check runs through run.py; session_log.py on Pre, Post and PostFailure ---
     H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']
-    cmds = [(k, x['command']) for k, L in H.items() for m in L for x in m['hooks']]
+    cmds = [(k, x['command']) for k, L in H.items() for m in L for x in m['hooks'] if 'command' in x]
     bad = [c for k, c in cmds if 'session_log.py' not in c and '/hooks/run.py" ' not in c]
     check('hooks.json: every check goes through run.py', not bad, bad)
     miss = [c for k, c in cmds if not os.path.exists(os.path.join(HERE, c.split()[-1].strip('"').split('/')[-1]))]
@@ -192,6 +230,82 @@ def main():
     sys.exit(0 if all(R) else 1)
 
 
+def stable_cases():
+    """12-18: a refusal's command names the running copy's own script, with sync folder names globbed; a bad name is refused."""
+    import session_log as SL
+    p = SL.stable('wording_check.py')
+    assert glob.glob(p) and p.endswith('/wording_check.py'), p   # allow: an existing script
+    assert not glob.glob(SL.stable('no_such_check.py'))          # refuse: a missing one resolves to nothing
+    assert SL.re.sub(r'/plugins/synced/[^/]+/thread-guard[^/]*/', '/plugins/synced/*/thread-guard*/',
+                     '/root/.claude/plugins/synced/a1/thread-guard~g2/x.py') == '/root/.claude/plugins/synced/*/thread-guard*/x.py'
+    print('OK stable paths')
+
+
+def self_update_cases():
+    """12-18: a session's loaded copy is brought up to the newest synced copy beside it; the override and wake commands work
+    when a glob matches two copies."""
+    import session_log as SL, tempfile, subprocess, shutil
+    root = tempfile.mkdtemp()
+    def copy(name, ver, body):
+        c = os.path.join(root, 'plugins', 'synced', 'org_x', name)
+        os.makedirs(os.path.join(c, 'hooks')); os.makedirs(os.path.join(c, '.claude-plugin'))
+        open(os.path.join(c, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': ver}))
+        open(os.path.join(c, 'hooks', 'wording_check.py'), 'w').write(body)
+        return c
+    old, new = copy('thread-guard~g2', '0.2.95', 'OLD'), copy('thread-guard', '0.2.97', 'NEW')
+    oh = os.path.join(old, 'hooks')
+    assert SL.newest_copy(oh) == new and len(SL.synced_copies(oh)) == 2
+    os.environ.pop('THREAD_GUARD_NO_SELF_UPDATE', None)
+    assert SL.self_update(oh) == new                                            # allow: older loaded copy is updated
+    assert open(os.path.join(oh, 'wording_check.py')).read() == 'NEW'
+    assert SL.code_version(old) == (0, 2, 97) and SL.copy_version(old) == (0, 2, 95)
+    assert SL.self_update(oh) is None                                           # refuse: already up to date, no second copy
+    assert SL.self_update(os.path.join(new, 'hooks')) is None                   # refuse: the newest copy never copies over itself
+    assert SL.self_update(HERE) is None                                         # refuse: the settings repo is not a synced copy
+    os.environ['THREAD_GUARD_NO_SELF_UPDATE'] = '1'
+    open(os.path.join(new, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': '0.2.100'}))
+    assert SL.self_update(oh) is None                                           # refuse: switched off (tests)
+    del os.environ['THREAD_GUARD_NO_SELF_UPDATE']
+    assert SL._vtuple('0.2.100') > SL._vtuple('0.2.99')                        # versions compare as numbers, not text
+    open(os.path.join(new, 'hooks', 'wording_check.py'), 'w').write('NEWER')
+    assert SL.sync_all(oh) == [old] and open(os.path.join(oh, 'wording_check.py')).read() == 'NEWER'   # allow: sync by hand
+    assert SL.sync_all(oh) == []
+    lock = os.path.join(oh, '.sync_lock'); open(lock, 'w').close()
+    open(os.path.join(new, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': '0.2.101'}))
+    assert SL.self_update(oh) is None and os.path.exists(lock)                 # refuse: another process is copying
+    os.utime(lock, (0, 0)); SL.self_update(oh)
+    assert not os.path.exists(lock)                                             # a stale lock is cleared
+    shutil.rmtree(root)
+    # a glob over two copies passes the second copy's path first
+    assert SL.cli_args(['/a/thread-guard~g2/hooks/wording_check.py', 'allow-next', '--why', 'x'], 'wording_check.py') == ['allow-next', '--why', 'x']
+    assert SL.cli_args(['allow-next', 'wording_check.py'], 'wording_check.py') == ['allow-next', 'wording_check.py']
+    d = tempfile.mkdtemp()
+    env = dict(os.environ, CARD_CHECK_LOG=os.path.join(d, 'ov.jsonl'), THREAD_GUARD_LOG_DIR=d, THREAD_GUARD_NO_SELF_UPDATE='1')
+    for script, sub in (('wording_check.py', 'allow-next'), ('card_check.py', 'allow-ungated')):
+        p = os.path.join(HERE, script)
+        r = subprocess.run([sys.executable, p, p, sub, '--why', 'quoting Kilian verbatim for this test case'],
+                           capture_output=True, text=True, env=env)
+        assert r.returncode == 0 and 'Logged' in r.stdout, (script, r.stdout[-200:], r.stderr[-200:])
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'session_log.py'), os.path.join(HERE, 'session_log.py'), 'sync'],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and 'newest' in r.stdout, r.stdout[-200:]
+    # 12-18: sync lists each copy's synced version and the code it holds, so a stale-looking version file is explained
+    root2 = tempfile.mkdtemp()
+    for n_, v_, mk_ in (('thread-guard~g3', '0.2.99', None), ('thread-guard', '0.2.97', '0.2.98')):
+        c_ = os.path.join(root2, 'plugins', 'synced', 'o', n_); os.makedirs(c_ + '/hooks'); os.makedirs(c_ + '/.claude-plugin')
+        json.dump({'version': v_}, open(c_ + '/.claude-plugin/plugin.json', 'w'))
+        shutil.copy(os.path.join(HERE, 'session_log.py'), c_ + '/hooks/session_log.py')
+        if mk_: open(c_ + '/hooks/.synced_version', 'w').write(mk_)
+    r = subprocess.run([sys.executable, os.path.join(root2, 'plugins/synced/o/thread-guard~g3/hooks/session_log.py'), 'sync'],
+                       capture_output=True, text=True, env=env)
+    assert 'Brought 1' in r.stdout and 'thread-guard: synced as 0.2.97, code 0.2.99' in r.stdout, r.stdout   # allow: stale copy updated
+    assert open(os.path.join(root2, 'plugins/synced/o/thread-guard/hooks/.synced_version')).read() == '0.2.99'
+    shutil.rmtree(root2)
+    print('OK self-update and two-copy globs')
+
+
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
+    stable_cases()
+    self_update_cases()
     main()

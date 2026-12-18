@@ -73,6 +73,15 @@ def check(name, got_deny, want_deny, needle=None, reason=''):
 
 def main():
     R = []
+    # 12-17: "the Reg T check" in a workflow card's message made it a valuation card (T is a covered ticker)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import card_check as C
+    old, C.tickers = C.tickers, (lambda: {'T', 'INTC'})
+    try:
+        R.append(check('Reg T is not the ticker T', True if C.is_valuation('the momentum tilt input, the Reg T check, an unused exit-growth helper; card below') else None, False))
+        R.append(check('the ticker T still makes a valuation card', True if C.is_valuation('T exit multiple for the card below') else None, True))
+    finally:
+        C.tickers = old
     r = run([msg(GOOD), res('m1')], card()); R.append(check('good message passes', r, False, reason=r))
     r = run([], card()); R.append(check('no message refused', r, True, 'No context message', r))
     r = run([msg(GOOD), res('m1'), card(uid='c0'), res('c0')], card())
@@ -102,7 +111,7 @@ def main():
     R.append(check('workflow card with "No source:" passes', r, False, reason=r))
     allow = {'type': 'tool_use', 'id': 'b1', 'name': 'Bash',
              'input': {'command': 'python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"'}}
-    r = run([allow, res('b1')], card()); R.append(check('allow-next lets one card through', r, False, reason=r))
+    r = run([allow, res('b1')], card()); R.append(check('a logged allow-next no longer lets a bare card through (removed 12-17)', r, True, 'No context', r))
     r = run([allow, res('b1'), card(uid='c0'), res('c0')], card()); R.append(check('allow-next is used up by one card', r, True, 'No context', r))
     r = run([msg(GOOD)], card()); R.append(check('message without result yet (same batch) still counts', r, False, reason=r))
     R += cloud_tests()
@@ -196,8 +205,8 @@ def cloud_tests():
     post('Bash', {'command': 'ls /tmp'}); post('Read', {'file_path': '/x/README.md'})
     n = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
     post('Bash', {'command': 'python3 card_check.py allow-next --why "Kilian 12-08 asked for a bare card in words"'})
-    r = pre(card(['Alpha bravo', 'Charlie delta'], q='Bare?')); R.append(check('cloud: logged allow-next lets one card through', r, False, reason=r))
     m = sum(1 for _ in open(os.path.join(state, 's1.jsonl')))
+    r = pre(card(['Alpha bravo', 'Charlie delta'], q='Bare?')); R.append(check('cloud: allow-next no longer lets a bare card through', r, True, 'no section', r))
     R.append(check('cloud: each call logs one tool_use + result pair', 'x' if m != n + 2 else None, False, reason=f'{n} -> {m} lines'))
     tp = os.path.join(state, 'real.jsonl')
     with open(tp, 'w') as f:
@@ -538,5 +547,23 @@ def rules51():
     return R
 
 
+def stable_cases():
+    """12-18: card_check's refusal commands name the running copy's own path, not the settings repo's."""
+    import glob
+    import card_check as C
+    assert glob.glob(C._stable('card_check.py')) and C._stable('card_check.py').endswith('/card_check.py')   # allow
+    assert not glob.glob(C._stable('missing_check.py'))                                                     # refuse
+    import subprocess, tempfile, os, sys
+    d = tempfile.mkdtemp(); p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
+    env = dict(os.environ, CARD_CHECK_LOG=os.path.join(d, 'ov.jsonl'), THREAD_GUARD_NO_SELF_UPDATE='1')
+    r = subprocess.run([sys.executable, p, p, 'allow-ungated', '--why', 'workflow card with no gate for this test'],
+                       capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and 'Logged' in r.stdout, r.stdout[-200:]      # allow: a glob over two copies still works
+    r = subprocess.run([sys.executable, p, p, 'allow-ungated', '--why', 'x'], capture_output=True, text=True, env=env)
+    assert r.returncode != 0                                                # refuse: --why too short
+    print('OK card stable paths')
+
+
 if __name__ == '__main__':
+    stable_cases()
     main()

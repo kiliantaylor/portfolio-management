@@ -23,6 +23,9 @@ This module writes a stand-in transcript, in the transcript's own line format so
     with no Bash) it stops asking.
 run.py points each check's transcript_path at this log when the real transcript is missing or empty; a transcript on disk
 is always read first. The log lives in /tmp: a new container starts a fresh log (the checks then see a fresh session).
+SELF-UPDATE (12-18): a session keeps the plugin copy it loaded at start, so on every PreToolUse this module copies the
+newest synced copy's hooks over the loaded copy's when that copy is newer (self_update); `session_log.py sync` does the
+same by hand for every older copy.
 Also refreshes the usage summary (usage_log.py) at most every USAGE_EVERY_S, since Stop may not fire in this mode.
 Fails open: any error lets the call through.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
@@ -35,7 +38,122 @@ GIVE_UP = 2                     # turns asked with no wake ever logged -> stop a
 USAGE_EVERY_S = int(os.environ.get('THREAD_GUARD_USAGE_EVERY_S', '120'))
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAKE_CMD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*)\n[ \t]*\2\s*\Z", re.S)
+# the wake log as the start of a longer command (the turn's other first calls chained after it, as the startup note invites);
+# 12-17: 8 such wake logs were refused as "no wake logged" though they were the wake log
+WAKE_LEAD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|\Z)(.*)\Z", re.S)
 CUR = re.compile(r'current-time="([^"]+)"')
+SYNC_MARK = '.synced_version'   # the plugin version this copy's hooks were last brought up to by self_update
+
+
+def _vtuple(v):
+    try: return tuple(int(x) for x in str(v).strip().split('.'))
+    except ValueError: return ()
+
+
+def copy_version(copy):
+    """A synced plugin copy's version from its plugin.json, as a tuple of ints (() when unreadable)."""
+    try:
+        with open(os.path.join(copy, '.claude-plugin', 'plugin.json'), encoding='utf-8') as f:
+            return _vtuple(json.load(f).get('version', ''))
+    except (OSError, ValueError, AttributeError): return ()
+
+
+def code_version(copy):
+    """The version of the code a copy's hooks hold: its plugin.json version, or the newer copy self_update brought it to."""
+    try:
+        with open(os.path.join(copy, 'hooks', SYNC_MARK), encoding='utf-8') as f: mark = _vtuple(f.read())
+    except OSError: mark = ()
+    return max(copy_version(copy), mark)
+
+
+def synced_copies(here=HERE):
+    """Every synced copy of this plugin in the sync folders (thread-guard, thread-guard~g2, ...), or [] when this copy is
+    not a synced one (the settings repo, tests)."""
+    mine = os.path.dirname(os.path.abspath(here))
+    m = re.match(r'(.*/plugins/synced)/[^/]+/thread-guard[^/]*\Z', mine)
+    if not m: return []
+    import glob
+    return [c for c in sorted(glob.glob(os.path.join(m.group(1), '*', 'thread-guard*')))
+            if os.path.isdir(os.path.join(c, 'hooks')) and copy_version(c)]
+
+
+def newest_copy(here=HERE):
+    """The synced copy with the highest plugin.json version, or None."""
+    return max(synced_copies(here), key=copy_version, default=None)
+
+
+def sync_copy(src, dst):
+    """Copy src's hook files over dst's (each file replaced whole, so a hook reading one sees old or new, never half),
+    then mark dst with src's version. True when copied; False when another process holds the lock."""
+    sh, dh = os.path.join(src, 'hooks'), os.path.join(dst, 'hooks')
+    lock = os.path.join(dh, '.sync_lock')
+    try: fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        try:
+            if time.time() - os.path.getmtime(lock) > 60: os.remove(lock)   # a lock left by a killed process
+        except OSError: pass
+        return False
+    try:
+        import shutil
+        for n in sorted(os.listdir(sh)):
+            p = os.path.join(sh, n)
+            if n.startswith('.') or not os.path.isfile(p): continue
+            tmp = os.path.join(dh, '.' + n + '.tmp')
+            shutil.copyfile(p, tmp)
+            os.replace(tmp, os.path.join(dh, n))
+        tmp = os.path.join(dh, SYNC_MARK + '.tmp')
+        with open(tmp, 'w', encoding='utf-8') as f: f.write('.'.join(map(str, copy_version(src))))
+        os.replace(tmp, os.path.join(dh, SYNC_MARK))
+        return True
+    finally:
+        os.close(fd)
+        try: os.remove(lock)
+        except OSError: pass
+
+
+def self_update(here=HERE):
+    """Bring this copy's hooks up to the newest synced copy beside it. A session keeps running the copy it loaded at
+    start, so a fix merged and synced later never reached it (12-18: the daily routines session had 0.2.97 synced next
+    to its loaded 0.2.95 and was still refused on a sentence 0.2.97 passes). Run on every PreToolUse by session_log, so
+    the session's next call runs the new checks. Returns the source copy when it copied, else None. Fails open."""
+    if os.environ.get('THREAD_GUARD_NO_SELF_UPDATE'): return None
+    try:
+        mine = os.path.dirname(os.path.abspath(here))
+        src = newest_copy(here)
+        if not src or os.path.realpath(src) == os.path.realpath(mine): return None
+        if copy_version(src) <= code_version(mine): return None
+        return src if sync_copy(src, mine) else None
+    except Exception as e:
+        sys.stderr.write(f'thread-guard self_update: {e}\n')
+        return None
+
+
+def sync_all(here=HERE):
+    """Bring every older synced copy up to the newest one (`session_log.py sync`, for a session whose loaded copy predates
+    self_update). Returns the copies updated."""
+    src = newest_copy(here)
+    if not src: return []
+    v = copy_version(src)
+    return [c for c in synced_copies(here)
+            if os.path.realpath(c) != os.path.realpath(src) and code_version(c) < v and sync_copy(src, c)]
+
+
+def cli_args(argv, name):
+    """argv without the leading paths to other copies of NAME: a synced-folder glob that matches two plugin copies runs
+    the first with the second's path as its first argument (12-18: the wording override run that way printed the help,
+    failed, and so never let the next message through)."""
+    a = list(argv)
+    while a and os.path.basename(str(a[0])) == name: a.pop(0)
+    return a
+
+
+def stable(name):
+    """A hooks-folder script's path, with the sync folder names globbed, for commands a refusal tells a session to run
+    (12-18: the wording override pointed at the settings repo's own path, which a session without that repo lacks)."""
+    p = os.path.join(HERE, name)
+    return re.sub(r'/plugins/synced/[^/]+/thread-guard[^/]*/', '/plugins/synced/*/thread-guard*/', p)
+
+
 def stable_path():
     """This script's path with the sync folder names globbed (2026-12-14: the synced folder changes name between syncs,
     e.g. thread-guard~g2 -> thread-guard, so a pasted exact path went stale). The hook logs the wake from the command
@@ -82,6 +200,17 @@ def wake_body(tool, inp):
     return m.group(3) if m else None
 
 
+def wake_lead(tool, inp):
+    """(pasted wake text, rest of the command) when the command starts with the wake-log heredoc, else None. The rest is
+    what the other checks judge; an empty rest is the bare wake-log command."""
+    if tool != 'Bash' or not isinstance(inp, dict): return None
+    c = str(inp.get('command') or '')
+    m = WAKE_CMD.match(c)
+    if m: return m.group(3), ''
+    m = WAKE_LEAD.match(c)
+    return (m.group(3), m.group(4).strip()) if m else None
+
+
 def _now(): return dt.datetime.now(dt.timezone.utc)
 
 
@@ -118,6 +247,9 @@ def _text(resp):
 # Edit/Write hook responses carry the whole old and new file (originalFile, content, structuredPatch), but the model only
 # sees a one-line result. Logging the hook payload made the token log count ~10M ieq of results nobody read (2026-12-14).
 FILE_WRITERS = ('Edit', 'Write', 'MultiEdit', 'NotebookEdit')
+# The server's answers listing threads and their messages are kept whole: the merge gate replays project-wide traffic from
+# them (server_traffic.py), and a cut answer would not parse.
+SERVER_READS = ('mcp__hearthbot__list_threads', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__read_thread')
 
 
 def _seen(ev):
@@ -141,13 +273,29 @@ def record_call(ev, content=None, error=None):
     use = dict(_base(ev, 'assistant', start), message={'role': 'assistant', 'content': [
         {'type': 'tool_use', 'id': uid, 'name': str(ev.get('tool_name') or '?'), 'input': _cap(ev.get('tool_input') or {})}]})
     res = dict(_base(ev, 'user', t), message={'role': 'user', 'content': [
-        {'type': 'tool_result', 'tool_use_id': uid, 'content': _cap(content), 'is_error': bool(error), 'chars': len(content)}]})
+        {'type': 'tool_result', 'tool_use_id': uid, 'content': content if str(ev.get('tool_name') or '') in SERVER_READS else _cap(content),
+         'is_error': bool(error), 'chars': len(content)}]})
     _append(log_path(ev), [use, res])
 
 
+# A test run that points the log elsewhere keeps its refusals beside that log, never in the project's shared folder.
+SHARED = os.environ.get('THREAD_GUARD_SHARED') or (os.path.join(LOG_DIR, 'shared') if 'THREAD_GUARD_LOG_DIR' in os.environ else '/mnt/project-files/thread-guard')
+
+
 def record_refusal(ev, check, reason):
-    """As the transcript shows a hook refusal (usage_log keys the check by the reason's capitalised lead words)."""
+    """As the transcript shows a hook refusal (usage_log keys the check by the reason's capitalised lead words). The refused
+    attempt is also kept in the project's shared folder (SHARED/refusals/<day>/<session>.jsonl, same line format), so the
+    merge gate replays blocked attempts from every session, not only from the one that merges (Kilian 2026-12-17)."""
     record_call(ev, f"PreToolUse:{ev.get('tool_name')} hook error: {reason}", True)
+    try:
+        t = _now()
+        uid = 'tg_' + uuid.uuid4().hex
+        _append(os.path.join(SHARED, 'refusals', t.strftime('%Y-%m-%d'), _sid(ev) + '.jsonl'), [
+            dict(_base(ev, 'assistant', t), message={'role': 'assistant', 'content': [
+                {'type': 'tool_use', 'id': uid, 'name': str(ev.get('tool_name') or '?'), 'input': _cap(ev.get('tool_input') or {})}]}),
+            dict(_base(ev, 'user', t), message={'role': 'user', 'content': [
+                {'type': 'tool_result', 'tool_use_id': uid, 'content': _cap(f'refused by {check}: {reason}'), 'is_error': True}]})])
+    except OSError: pass
 
 
 def record_wake(ev, body):
@@ -226,9 +374,10 @@ def hook(ev):
     name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
     kind = ev.get('hook_event_name')
     if kind == 'PreToolUse':
-        body = wake_body(name, inp)
-        if body is not None:
-            return record_wake(ev, body)
+        self_update()
+        lead = wake_lead(name, inp)
+        if lead is not None:
+            return record_wake(ev, lead[0])
         r = wake_needed(ev)
         if r:
             record_refusal(ev, 'session_log.py', r)
@@ -236,15 +385,44 @@ def hook(ev):
                                                      'permissionDecisionReason': r}}))
     elif kind in ('PostToolUse', 'PostToolUseFailure'):
         if has_transcript(ev): return
-        if wake_body(name, inp) is not None: ev = dict(ev, tool_input={'command': 'session_log.py wake'})
+        lead = wake_lead(name, inp)
+        if lead is not None: ev = dict(ev, tool_input={'command': ('session_log.py wake\n' + lead[1]).strip()})
         record_call(ev)
         maybe_usage(ev)
 
 
+def unconfirmed_note(text):
+    """Kilian's message ids in this wake that the server has not confirmed yet (not in the record kilian_log.py writes from
+    the server's answers). A hand-off counts as his ask only when it attaches his message and quotes it, and the quote is
+    matched to the server's copy, so the session reads these first."""
+    import re
+    ids = re.findall(r'<message\b[^>]*\bfrom="human"[^>]*\bid="(cmsg_\w+)"', text or '')
+    ids += re.findall(r'<message\b[^>]*\bid="(cmsg_\w+)"[^>]*\bfrom="human"', text or '')
+    ids += re.findall(r'<cited\b[^>]*\bid="(cmsg_\w+)"', text or '')
+    if not ids: return ''
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import kilian_log; known = kilian_log.load()
+    except Exception: known = {}
+    new = [i for i in dict.fromkeys(ids) if i not in known]
+    if not new: return ''
+    return (' Kilian\'s messages this session has not read from the server yet: ' + ', '.join(new) + '. To hand on work as '
+            'his ask, read the message with mcp__hearthbot__read_messages_by_id first, then attach it (context_message_ids) and '
+            'quote the sentence or clause of it that asks for this.')
+
+
 def cli(argv):
+    argv = cli_args(argv, 'session_log.py')
     if 'wake' in argv:  # a glob that matched two synced copies passes the second path first
-        sys.stdin.read()
-        print('Wake logged.')
+        print('Wake logged.' + unconfirmed_note(sys.stdin.read()))
+    elif argv[:1] == ['sync']:
+        done = sync_all()
+        print(f'Brought {len(done)} older plugin copy(ies) up to the newest synced copy.' if done else
+              'Every synced plugin copy already runs the newest code.')
+        # 12-18: a copy's plugin.json keeps the version it was synced at; .synced_version is the code it now holds
+        for c in synced_copies():
+            pj, code = '.'.join(map(str, copy_version(c))), '.'.join(map(str, code_version(c)))
+            print(f'  {os.path.basename(c)}: synced as {pj}, code {code}' + ('' if pj == code else ' (brought up by sync)'))
     else:
         print(__doc__)
 

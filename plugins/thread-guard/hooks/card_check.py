@@ -57,16 +57,15 @@ must-card row or is named by one of the set's open cards (judgment_calls_for_kil
 for cards (2026-12-03, AMZN 12-02: rows only Kilian's answer could close, and no card allowed while they were open).
 Open (no gate yet or still running) or failed -> refused. A card that is not gated (e.g. a driver-set approval before
 the build) needs a logged override:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/card_check.py allow-ungated --why "<what the card is and why no gate applies>"
 which lets exactly the next card past the gate check (the reasoning check still applies).
-Status of a round: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
+Status of a round: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/card_check.py gate-status DATE SYM | drv SYM [quarterly]
 
-Override (only when Kilian asked in words for a bare card): run
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "<Kilian's words and when>"
-in this session; it logs to valuation/data/rule_overrides.jsonl and lets exactly the next card through.
+No override of the reasoning check (the bare-card pass was removed 2026-12-17: nothing a session holds can prove Kilian
+asked for one).
 
 Test a draft before posting:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/card_check.py draft MSG.md "Label 1" "Label 2" [--valuation]
 Model cards from supervisor.json: `python3 valuation/judgment_check.py cards D SYM` prints a message in this form.
 CLOUD THREADS (2026-12-08, "Enforce tracing releases to every driver": three cards refused with "No context message" after a
 correct one went out): a cloud thread runs Claude Code as a tool server (`claude mcp serve --session-tunnel`) and writes
@@ -200,7 +199,20 @@ def is_valuation(text):
     if STRONG.search(text): return True
     if not VALUATION.search(text): return False
     if not PROCESS.search(text): return True
-    return any(re.search(r'(?<![A-Za-z0-9$])' + re.escape(t) + r'(?![A-Za-z0-9])', text) for t in tickers())
+    return any(ticker_named(t, text) for t in tickers())
+
+
+# "Reg T", "Form D", "Rule S", "Class A": the letter names a thing, not a ticker (12-17: "the Reg T check" made a workflow card a
+# valuation card and asked it for sizing)
+NAMED_THING = re.compile(r'(?:reg(?:ulation)?|form|schedule|exhibit|section|rule|item|class|series|tier|option|plan|part|step|'
+                         r'phase|note|grade|card)\.?\s+$', re.I)
+
+
+def ticker_named(t, text):
+    for m in re.finditer(r'(?<![A-Za-z0-9$])' + re.escape(t) + r'(?![A-Za-z0-9])', text or ''):
+        if len(t) == 1 and NAMED_THING.search(text[max(0, m.start() - 12):m.start()]): continue
+        return True
+    return False
 
 
 def problems(text, labels, valuation=None, process=False):
@@ -657,6 +669,11 @@ def rules51_fix(old, new):
 
 # ---------- cloud threads: no transcript on disk ----------
 
+def _stable(name):
+    import session_log
+    return session_log.stable(name)
+
+
 def transcript(ev):
     """The session transcript when it is on disk and not empty, else session_log.py's stand-in for it."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -767,7 +784,7 @@ def hook():
                 'Not clean:\n- ' + '\n- '.join(G) + '\nFix: wait for the gate, run the fix agent until citation_audit.json '
                 '(or driver_models gate.json) is clean, re-check the card\'s numbers and options against the fixed set, '
                 'then post the context message and the card. Only for a card no gate covers (e.g. a driver-set approval '
-                'before the build): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is, why no gate>"\n')
+                'before the build): python3 ' + _stable('card_check.py') + ' allow-ungated --why "<what the card is, why no gate>"\n')
     NE = no_estimate(msg, labels, inp)  # RULES 46: no override, so it is checked before allow-next
     if NE:
         deny(gate_txt + 'CARD REFUSED (RULES 46, Kilian 2026-12-09 "you should be estimating ... this is the llm forecasting part"):\n- '
@@ -802,9 +819,6 @@ def hook():
              "company's fiscal calendar, e.g. 'in the second half of next year' (said 2026-10-29: H2 2027), place the option's event in "
              'that period (later only by a lag the sentence states), then post the context message and the card again.')
         return
-    if allow is not None and len(allow.strip()) >= 20:
-        if gate_txt: deny(gate_txt)
-        return  # logged when allow-next ran
     head = ('CARD REFUSED (project rule, Kilian 11-10/11-13: every card comes with its reasoning laid out). ')
     how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with brief context on what the item '
            'is, then one line per option starting with the option label, giving the logic behind it and, for a valuation '
@@ -812,7 +826,7 @@ def hook():
            'rational pick over the others>"; a quoted vague source phrase is followed by what it means (a short source '
            'link is fine). Several cards may share one '
            'message. Then post the card again. '
-           'Check a draft with: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
+           'Check a draft with: python3 ' + _stable('card_check.py') + ' draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:
         deny(gate_txt + head + 'No context message was posted since the last card (an earlier card\'s message counts '
              'only when it has a section for each option of this card).' + how + ('\n' + zm_txt if zm_txt else ''))
@@ -830,6 +844,12 @@ def allow_next(why, rule='card-reasoning'):
     if len(why.strip()) < 20:
         sys.exit('REFUSED: --why must say ' + ('what Kilian asked for and when' if rule == 'card-reasoning' else
                                               'what the card is and why no citation gate covers it') + ' (20+ chars).')
+    if rule == 'card-reasoning':
+        # Removed 2026-12-17: the bare-card pass rested on "Kilian asked", and no server check can prove that on a card (cards
+        # carry no attached messages), while a session could forge anything it holds (Kilian "fix"). The override log shows it
+        # was never used. A card he asks for is posted with its normal context message.
+        sys.exit('REFUSED: the bare-card pass is gone. Post the card with its context message (card_check.py draft MSG.md '
+                 'LABELS first); a card Kilian asked for passes the reasoning check like any other.')
     row = dict(utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), rule=rule, why=why,
                session=os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID', ''))
     try:
@@ -879,4 +899,6 @@ def main(a):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log   # 12-18: a glob matching two synced copies passes the other copy's path first
+    main(session_log.cli_args(sys.argv[1:], 'card_check.py'))

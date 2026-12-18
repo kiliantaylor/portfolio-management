@@ -41,8 +41,11 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
 
   plain-english    internal ids and raw keys in anything Kilian reads: a hex check/hit id or hash ("pick_check 61b5c35b92",
                    "eca89c849c") or a snake_case row key or tool name ("xpu_share", "hs_self_funded"), inline code included.
-                   Say what the thing is in words; link a commit or PR instead of pasting its hash. URLs, link targets, paths,
-                   file names and ``` blocks pass; only posts, edits, cards, widgets, checklists and thread titles are checked,
+                   Say what the thing is in words; link a commit or PR instead of pasting its hash. File names, paths and
+                   step codes ("multiple_remark.json", "step 2h3", "nightly 6a") are refused in the text too (Kilian 2026-12-16 "i have
+                   no clue what this means i told you to stop writing stuff to me like this"); URLs, link targets, the text of a
+                   link to a file, and ``` blocks pass. A readability review (hooks.json prompt hook) then judges every sentence;
+                   only posts, edits, cards, widgets, checklists and thread titles are checked,
                    never Claude Docs or Artifact payloads (asset ids in a Sheet importFile, workbook keys) (Kilian 2026-12-10 "don't say this stuff i have no context for what it is.
                    everything must come to me in plain English"; RULES 52).
 
@@ -93,18 +96,22 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
 
 Not checked (plain-english aside, which checks inline code): URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
 logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the next checked call through.
-Check a draft: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
+Check a draft: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
 """
 import datetime as dt, json, os, re, sys
 
 TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|'
                    r'rename_thread)$|^mcp__Claude_Docs__(batch|update)$')
 SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thread_id', 'engine', 'version', 'object',
-             'answering', 'attached_outputs', 'emoji', 'user', 'type'}
+             'answering', 'attached_outputs', 'emoji', 'user', 'type',
+             # routing fields Kilian never reads (12-17 replay: ids in these were refused as if they were in the text)
+             'in_reply_to', 'referenced_thread_ids', 'decision_ids', 'context_message_ids', 'message_ids', 'thread_ts',
+             'session_id', 'thread_root_id'}
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
-ALLOW_CMD = re.compile(r'wording_check\.py\s+allow-next\b')
+# the command itself, not the words inside a heredoc or a script's text (12-18)
+ALLOW_CMD = re.compile(r'(?:\A|[;&|]\s*|\n)\s*python3\s+\S*wording_check\.py\s+allow-next\b')
 I = re.I
 RULES = [
     ('research-target', re.compile(r'\bfair[ -]values?\b', I), 'say "research target (12m)", never fair value'),
@@ -142,6 +149,14 @@ RULES.append(('obvious-question', re.compile(  # offers of follow-up work (Kilia
     r"|\b(?:happy|glad) to\b[^.\n]{0,120}\b(?:if|when) you\b|\bshall I\b|\bshould I\b|\bwant me to\b|\bwould you like me to\b", I),
     'do not offer follow-up work ("if you want, I\'ll...", "let me know if...", "want me to"): when the likely answer is yes, do it '
     'now and say so in one line; a genuine either/or goes on a decision card (RULES 30, Kilian 2026-11-30)'))
+RULES.append(('obvious-question', re.compile(  # asks for Kilian to DO something go on a card too (Kilian 2026-12-16 "that's supposed to be a card btw", after text asks to merge PR 133 / turn on the Drive API got through: the patterns above only matched questions and offers)
+    r"\bplease\s+(?:\w+\s+){0,2}?(?:merge|approve|enable|turn on|switch on|click|tap|sign in|log in|connect|reconnect|install|delete|remove|confirm|pick|choose|grant|allow|authori[sz]e|accept|decide)\b"
+    r"|\b(?:still\s+)?(?:needs?|waiting on|waits on|blocked on)\s+your\s+(?:\w+\s+)?(?:merge|approval|click|ok|okay|yes|go-?ahead|sign-?in|answer|reply|decision|pick|tap)\b"
+    r"|\*\*\s*needs you\b|^\s*needs you\s*:|\b(?:can|could|would) you\s+(?:please\s+)?(?:merge|approve|enable|turn on|click|sign in|connect|install|confirm)\b"
+    r"|\btell me (?:when|once) (?:it'?s|you'?ve|you have|that'?s|this is|it is)\b|\b(?:one|a single) click from you\b|\blet me know (?:when|once)\b", I | re.M),
+    'an ask for Kilian to do something (merge, approve, turn on, click, sign in, tell me when) goes on a decision card '
+    '(request_decision: the action as the question, options such as Done / Not now); keep the message to context and results '
+    '(RULES 30, Kilian 2026-12-16)'))
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
@@ -165,7 +180,20 @@ FUTURE = re.compile(r"\b(?:from now on|going forward|moving forward|in (?:the )?
 IWILL = re.compile(r"\b(?:I|we)(?:'ll| will| won't| will not| am going to| are going to| shall)\s+(?:also\s+)?(?:always|never|"
                    r"make sure|be sure|remember|be careful|keep (?:that|this) in mind|not (?:do|say|let) (?:that|this|it) again)\b"
                    r"|\b(?:won't|will not|never) happen again\b|\bI(?:'ve| have) learned\b|\blesson learned\b|\bnoted for (?:the )?future\b", I)
-ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#\d+|\b[\w/.-]+\.py\b")
+ENFORCED = re.compile(r"\b[0-9a-f]{7,40}\b|\bPR\s*#?\d+|\b[\w/.-]+\.py\b|\bRULES?\s*\d+\b|\brule\s+\d+\b", re.I)  # a numbered project rule names its check (rule_check)
+# A behaviour change answered with a memory note or a "standing rule" instead of code (Kilian 2026-12-16 "no why do i need to ask
+# you to put stuff in code"): saved/added/noted as a rule, lesson or reminder; memory paired with a behaviour word; "I'll check first
+# before any ..."; "I'll stop ..."; "won't ... again". Same bar as other promises: name the check (link, commit or PR) or say nothing.
+COMMITS = re.compile(r"\b(?:saved|added|recorded|logged|stored|wrote|written|put|noted|filed|made|turned)\b[^.\n]{0,40}?\b(?:as|to|into|in)\s+"
+                     r"(?:a\s+|an\s+|my\s+|the\s+|our\s+|project\s+)*(?:new\s+)?(?:standing\s+|hard\s+|project\s+)?(?:rule|lesson|reminder|"
+                     r"feedback|note to self|standing instruction)s?\b"
+                     r"|\b(?:saved|added|recorded|logged|stored|wrote|noted|put)\b[^.\n]{0,60}\b(?:memory|memories|my notes)\b[^.\n]{0,80}\b(?:never|always|"
+                     r"before (?:any|every|each|starting)|from now|next time|again|in future|every time)\b"
+                     r"|\b(?:never|always|from now|next time|before (?:any|every|each|starting))\b[^.\n]{0,80}\b(?:saved|added|recorded|noted)\b[^.\n]{0,30}"
+                     r"\b(?:memory|my notes)\b"
+                     r"|\b(?:I|we)(?:'ll| will)\s+(?:now\s+)?(?:first\s+)?(?:check|ask|confirm|verify|reason|think|look)\b[^.\n]{0,40}\bbefore\s+"
+                     r"(?:any|every|each|starting|I start|we start|opening|handing|I hand|posting any)\b"
+                     r"|\b(?:I|we)(?:'ll| will)\s+stop\s+\w+ing\b|\b(?:I|we)\s+(?:won't|will not)\s+[^.\n]{0,50}\bagain\b", I)
 
 
 PE_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|rename_thread)$')  # posts, cards, checklists only: Claude Docs / Artifact payloads carry asset ids and sheet keys
@@ -173,19 +201,131 @@ PE_HEX = re.compile(r'\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![\w-])
 PE_KEY = re.compile(r'(?<![\w./-])[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+(?![\w/-]|\.[A-Za-z]\w*)')
 
 
+# a path starts at a word boundary: "50/30/20" or "60/40" is a split of numbers, not a path (12-17 false block)
+PE_FILE = re.compile(r'(?:~|\.{1,2}|(?<![\w.~]))/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)*\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b'
+                     r'|\b[a-z][\w-]*(?:/[\w.-]+){2,}')
+PE_STEP = re.compile(r'\b(?:step|steps|nightly|hourly)\s+\d+[a-z]\d*\b|\b\d+[a-z]\d+\b', re.I)  # "step 2h3", "nightly 6a", "2h3"
+
+
 def plain_english(raw):
-    """Internal ids and raw keys Kilian has no context for: hex check/hit ids and hashes ("pick_check 61b5c35b92") and
-    snake_case row keys or tool names ("xpu_share", "hs_self_funded"). Code blocks, URLs, link targets, paths and file names
-    (name_update.py, data/x.json) are not checked; inline code is (Kilian 2026-12-10 "everything must come to me in plain English")."""
+    """Internal ids, raw keys, file names and step codes Kilian has no context for: hex check/hit ids and hashes ("pick_check
+    61b5c35b92"), snake_case row keys or tool names ("xpu_share"), file names and paths ("multiple_remark.json", "data/x.json")
+    and step codes ("step 2h3", "nightly 6a"). Code blocks, URLs, link targets and the text of a link to a file pass; inline code
+    is checked (Kilian 2026-12-10 "everything must come to me in plain English"; 2026-12-16 "i have no clue what this means";
+    RULES 52, whose text said file names may stay until 12-17, when it was brought in line with this check)."""
     t = _norm(raw or '')
     t = re.sub(r'```.*?```', ' ', t, flags=re.S)
+    t = re.sub(r'\[[^\]\n]*\]\((?:/|https?://|#)[^)\s]*\)', ' ', t)  # a link to a file, page or thread: its text names the deliverable
     t = re.sub(r'\]\([^)\s]*\)', ']', t)
-    t = re.sub(r'https?://\S+|(?:~|\.{0,2})?/[\w.~-]+(?:/[\w.~-]*)+|\b[\w-]+(?:/[\w.-]+)+|\b[\w.-]+\.(?:py|json|md|csv|html|jsonl|xlsx|sh|txt|yml|yaml)\b', ' ', t)
-    hits = [m.group(0) for m in PE_HEX.finditer(t)] + [m.group(0) for m in PE_KEY.finditer(t)]
+    t = re.sub(r'https?://\S+', ' ', t)
+    hits = [m.group(0) for m in PE_FILE.finditer(t)]
+    t = PE_FILE.sub(' ', t)
+    hits += [m.group(0) for m in PE_STEP.finditer(t)]
+    hits += [m.group(0) for m in PE_HEX.finditer(t)] + [m.group(0) for m in PE_KEY.finditer(t)]
     return list(dict.fromkeys(hits))
 
 
 def _norm(t): return (t or '').replace('\u2019', "'").replace('\u2018', "'").replace('\u201c', '"').replace('\u201d', '"')
+
+
+# Known false blocks are fixed, not reported as risks (Kilian 2026-12-17: a check shipped with "it could wrongly block a routine
+# check-in" listed as a risk; "don't let this happen then", "I don't want to even ask you to do this type of work i just want
+# it handled"). A sentence that says a check could wrongly block or refuse something must say why it cannot be designed out.
+FALSE_BLOCK = re.compile(r"\b(?:could|might|may|would|can|will)\s+(?:also\s+|still\s+)?(?:wrongly|falsely|mistakenly|incorrectly|wrongfully)\s+"
+                         r"(?:block|refuse|stop|flag|catch|reject)|\bfalse(?:ly)?[- ](?:block|refus|alarm|positive|stop)\w*|\bcould\s+(?:block|refuse)\s+"
+                         r"(?:a |an |the )?(?:legitimate|real|routine|valid|genuine)\b|\b(?:block|refuse)s?\s+(?:a |an )?(?:legitimate|routine|valid|genuine)\b", I)
+CANT_FIX = re.compile(r"\b(?:can't|cannot|can not|couldn't|could not|no way to|impossible to)\b[^.\n]{0,80}\b(?:remov|design|fix|avoid|tell|"
+                      r"distinguish|separat|detect|know|see|read|reach)\w*|\bunavoidable\b|\binherent\w*\b|\bnot (?:removable|fixable)\b|"
+                      r"\bonly (?:a person|Kilian|you|he) (?:can|could)\b|\bno (?:\w+ )?(?:check|way|code|rule|hook) (?:can|could)\b|\bwithout (?:the check )?(?:also )?(?:letting|opening)\b", I)
+DONE_FB = re.compile(r"^\s*(?:[✓✱○•*>-]\s*)?(?:let|allow|make|fix|add|close|refuse|tie|build|extend|stop|remove)\b|\b(?:fixing|closing|closed|removing|fixed|removed|no longer|now pass\w*|passes now|is gone|are gone|stopped|was refused|were refused|got refused|"
+                     r"designed out|cleared|removes|fixes|closes|stops (?:refusing|blocking|flagging)|was being|were being|used to)\b", I)
+
+
+# The part of DONE_FB that reports something already done (not a sentence-leading order like "Build it."): only that
+# exempts the sentence after it.
+DONE_PAST = re.compile(DONE_FB.pattern[DONE_FB.pattern.index(r'|\b(?:fixing') + 1:], I)
+
+
+# Any known weak spot, however it is labelled (risk, caveat, limitation, "what it still needs", "On my own", a note in a brief),
+# is fixed before the report, not reported (Kilian 2026-12-17: a loose pass shipped and told under "On my own" was "literally
+# the exact same request i just told you i wanted to stop making"). Present-tense descriptions of a gap in what was built.
+PASS_GAP = re.compile(r"\b(?:passes|pass|gets through|get through|slips? through|lets? [^.\n]{0,40}\bthrough)\b[^.\n]{0,40}\b(?:in any|any session|"
+                      r"without (?:a|any|his|the)|unchecked|regardless)\b|\bloophole\b", I)
+WEAK_SPOT = re.compile(r"\bloophole\b|\bweak (?:spot|point)s?\b|\bknown gap\b|"
+                       r"\b(?:limitation|caveat|known issue|what it still needs|still needs|not covered|isn't covered|is not covered|"
+                       r"aren't covered|are not covered)\b|(?<!\bthe )(?<!\ba )\b(?:doesn't|does not|don't|do not|won't|will not|can't|cannot)\s+(?:yet\s+)?"
+                       r"(?:cover|check|catch|see|handle|apply to|reach)\b|\bfails? open\b|\bfalls? back to\b|\bonly checks\b|"
+                       r"\b(?:is|are) left out of\b|\bleaves? out\b|\bcan (?:still\s+)?(?:slip|sneak|evade|bypass|dodge)\b", I)
+OWN_CHOICE = re.compile(r"\binstead of\b[^.\n]*\b(?:since|because)\b", I)
+LABELS = re.compile(r"\b(risks?|caveats?|limitations?|still needs|on my own|own choices?)\b")  # a sentence listing these describes the rule
+META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|detects|looks? for|stops?)\b[^.\n]{0,30}?\b(?:any |every |a |the )?"
+                  r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
+META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?\b(?:is|are)\s+(?:still\s+|now\s+|also\s+)?"
+                          r"(?:refused|caught|flagged|blocked|stopped)\b", I)
+ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
+CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
+RULE_DESC = re.compile(r"\bas long as\b|\bprovided (?:that )?\b|\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
+# A finding the session is working on or just made, not a leftover: a checklist step ("○ Decide real problem or false alarm"),
+# a question ("same false alarm or real"), a find ("I found a second false alarm"). Replayed on real posts 2026-12-17.
+FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\b|\bfalse alarm or\b|\b(?:found|traced|caught|spotted)\b[^.\n]{0,30}\bfalse (?:alarm|positive|block)", I)
+
+
+# In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
+# work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
+# rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
+FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
+# A brief asks for the fix when the gap sentence is itself an order to fix it ("Fix the hook so it also checks cards.",
+# "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
+# ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
+ASK_LEAD = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b", I)
+# an order that covers every gap the brief lists ("Please fix each cause", "fix them all", "fix all of these")
+ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|"
+                     r"both|the above)\b", I)
+ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
+
+
+# a brief addressed to a fix thread hands its gaps over as that thread's work (12-17 replay: "False block for the check-fix
+# thread: the plain-English wording check refused ..." was refused as a listed weak spot)
+FIX_ADDRESS = re.compile(r"^\W*(?:[\w-]+\s+){0,4}(?:for|to)\s+(?:the\s+)?(?:check[- ])?fix(?:ing)?[- ]thread\b|^\W*fix request\b"
+                         # a brief that hands its items to a fix thread, or orders each one fixed, anywhere in it (12-17 replay:
+                         # "Please have the fix thread ... fix all of the 19", "Please pass them to the fix thread")
+                         r"|\b(?:have|ask|pass|hand|send|give|route)\b[^.\n]{0,40}?\bfix(?:ing)?[- ]thread\b"
+                         r"|\b(?:should|must|to|please)\s+(?:then\s+)?(?:fix|make|change|handle)\s+(?:each|every|all)\b", I | re.M)
+
+
+NAME_LIST = re.compile(r"(?:(?<=, )|(?<=: ))(?:weak spot|loophole|known gap|limitation|caveat)(?=,)", I)
+
+
+def fixable_risks(raw, brief=False):
+    """Sentences reporting a weak spot in a check (a false block, or a gap it lets through) with no reason it cannot be removed.
+    brief=True (a hand-off): a gap sentence that is itself an order to fix it, or is followed by an order to fix that gap, is the
+    request, not a report; any other gap a brief names is refused like a report."""
+    out = []
+    t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'<cited\b.*?</cited>', ' ', t, flags=re.S)
+    t = re.sub(r'"[^"\n]{3,}"', '"..."', t)  # a quote (Kilian's words, a check's refusal) reports no weak spot of ours
+    sents = re.split(r'(?<=[.!?;])\s+|\n', t)
+    # a brief that orders the fix (anywhere in it: "Please fix each cause") names its gaps as the work it hands over
+    # (12-17 replay: the coordinator's list of wrongful refusals ending in a fix order was refused)
+    if brief and (any(ASK_ALL.search(x) for x in sents) or FIX_ADDRESS.search(t)): return out
+    for k, sent in enumerate(sents):
+        if CANT_FIX.search(sent) or DONE_FB.search(sent) or len(set(LABELS.findall(sent.lower()))) >= 2 or META.search(sent): continue
+        if RULE_DESC.search(sent) or FINDING.search(sent) or CARD_REF.search(sent): continue   # a card awaiting him is no weak spot
+        if META_PASSIVE.search(sent) or ASKED.search(sent): continue
+        # 12-17 replay review: an "X instead of Y, since Z" own-choice line reports a design choice made, with its reason
+        if OWN_CHOICE.search(sent) and not FALSE_BLOCK.search(sent) and not re.search(r'\b(?:still|yet|remains?|left|gap)\b', sent, I): continue   # 12-17 replay: a check's refusal, Kilian's question
+        if k and DONE_PAST.search(sents[k - 1]) and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue  # follows "fixed ..."
+        # 12-17 review: a count of false blocks followed by the fix under way ("21 were false blocks. I'm fixing ...")
+        if k + 1 < len(sents) and re.search(r"\b(?:fixing|being fixed|fix thread)\b", sents[k + 1], I) \
+                and not re.search(r'\b(?:still|yet|remains?|left)\b', sent, I): continue
+        sent = NAME_LIST.sub(' ', sent)   # 12-17 review: "weak spot" as one item in a list of check names
+        if brief and (ASK_LEAD.search(sent) or (k + 1 < len(sents) and ASK_THAT.search(sents[k + 1]))
+                      or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
+        talk = {x.lower() for x in CHECK_TALK.findall(sent)}
+        if talk == {'gate'} and re.search(r'\bround\b', sent, I): talk = set()   # a valuation round's gate is a step, not a check
+        if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and talk):
+            out.append(sent.strip()[:120])
+    return out
 
 
 def promises(raw):
@@ -194,7 +334,10 @@ def promises(raw):
     unless it is forcibly fixed"; 22:17Z "I just said to stop saying stuff like this without enforcement")."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
+    t = re.sub(r'"[^"\n]{3,}"', ' ', t)  # quoted phrases (the words a check refuses, Kilian's words) are not a promise
     for sent in re.split(r'(?<=[.!?;])\s+|\n', t):
+        if COMMITS.search(sent) and not ENFORCED.search(sent):
+            out.append(sent.strip()[:120]); continue
         if (FUTURE.search(sent) or IWILL.search(sent)) and not ENFORCED.search(sent):
             if FUTURE.search(sent) and not IWILL.search(sent) and not re.search(r"\b(?:I|we|my|our|every|each|all|always|never)\b", sent, I): continue
             out.append(sent.strip()[:120])
@@ -209,13 +352,25 @@ SOURCE = re.compile(r"https?://|\]\(|\b[\w/.-]+\.(?:py|json|md|csv|jsonl|xlsx)\b
                     r"\b10-[KQ]\b|\b8-K\b|\bXBRL\b|\bfil(?:ed|ing)\b|\bmeasured\b|\bestimated (?:on|from)\b|\bsource[ds]?\b|\bfrom (?:the )?\w+", I)
 
 
+# a day of a month ("the Dec 9 window", "since 9 Dec") is a date, not a method value (12-17 replay)
+MONTHS = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+
+
+def _date_number(sent, m):
+    """The value match's number is a day of a month: "Dec 9 window" (month before it) or "9 Dec" (month after it)."""
+    n = re.search(r'\d+(?:\.\d+)?', m.group(0))
+    if not n: return False
+    i, j = m.start() + n.start(), m.start() + n.end()
+    return bool(re.search(rf"\b{MONTHS}\s+$", sent[:i], I) or re.match(rf"\s+{MONTHS}\b", sent[j:], I))
+
+
 def unsourced_values(raw):
     """A sentence that states a method value (a floor, cap, weight, factor ... set to a number) must name what sets it: a file,
     link, filing, Kilian's card or words, a RULES number, or the data it was measured from (Kilian 2026-11-30)."""
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     for sent in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*-])|\n', t):
-        m = VALUE.search(re.sub(r'`[^`\n]*`', lambda x: x.group(0), sent))
+        m = next((x for x in VALUE.finditer(sent) if not _date_number(sent, x)), None)
         if m and not SOURCE.search(sent): out.append(m.group(0).strip()[:80])
     return out
 
@@ -288,24 +443,26 @@ SELF_WORK = re.compile(
 EVENT_WAIT = re.compile(
     r"\b(?:after|once|when|until|till)\s+(?:\w+(?:'s)?\s+){0,4}?(?:reports?|reporting|prints?|releases?|results|earnings|files|"
     r"filing|10-[QK]|8-K|call|transcript|guides?|announces?)\b", I)
+# 12-18 (nightly stale-quote report): "keep their targets ... until the next session's quotes come in" says when outside
+# market data arrives, not work of ours put off. Only with no I/we and no deferral word (left, parked, not sized...) in the
+# sentence, so "I'll size it once quotes come in" and "The sizing is left for the next update until quotes come in" are
+# still caught.
+DATA_WAIT = re.compile(r"^(?![^.]*\b(?:I|we|I'll|we'll|I'd|we'd|I'm|we're)\b)"
+                       r"(?![^.]*\b(?:left|leave|leaving|parked|park|deferred|defer|logged|queued|tabled|pushed|for\s+later|"
+                       r"follow[- ]?up|not\s+(?:yet\s+)?(?:done|sized|built|run|checked|fixed|updated|started)|haven't|hasn't)\b)[^.]*\b(?:after|once|when|until|till)\s+"
+                       r"(?:\w+(?:'s)?\s+){0,4}?(?:quotes?|prices?|pricing|option\s+chains?|chains|market\s+data|data|feeds?|"
+                       r"fills?|(?:the\s+)?(?:market\s+)?(?:opens?|open)|markets?\s+(?:re)?opens?)\b", I)
+# A rule's data threshold: "once 40 clean prints are in", "until 40 prints are scored", "after at least 20 quarters".
+THRESHOLD = re.compile(r"\b(?:once|until|till|when|after|unless)\s+(?:at\s+least\s+|there\s+are\s+)?(?:\{[^}]*\}|\d[\d,]*)\s+"
+                       r"(?:\w+\s+){0,3}?(?:prints?|quarters?|observations?|samples?|data\s+points?|names?|trades?|days?|weeks?|months?|"
+                       r"years?|runs?|events?|results?)\b(?:\s+(?:are|is|have|has)\s+(?:in|been\s+\w+|scored|collected|available|reached))?", I)
+# 12-17 replay review: "That will only show the next time Google drops a timer start" says when an outside event will give
+# evidence, not work of ours put off. Only with no I/we doing the waiting work in the sentence.
+EVIDENCE_WAIT = re.compile(r"^(?![^.]*\b(?:I|we|I'll|we'll)\b)[^.]*\b(?:will|would|can)\s+only\s+(?:show|be\s+(?:seen|visible|known|proven|"
+                           r"confirmed)|prove|tell)\b[^.]{0,30}\b(?:the\s+next\s+time|when|once)\s+(?!I\b|we\b)\w+", I)
 PAST = re.compile(r"\b(?:started|ran|built|rebuilt|published|pushed|finished|launched|resumed|applied|shipped|landed|happened|"
                   r"was\s+(?:started|run|built|done|pushed|published)|has\s+(?:started|run|been)|already)\b", I)
-KILIAN_MSG = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*\btrust="principal"[^>]*>(.*?)</message>'
-                        r'|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
 NEGATED = re.compile(r"\b(?:no|not|never|don't|do not|stop|without|instead of|rather than|isn't|aren't|won't)\b", I)
-
-
-def kilian_timing(path):
-    """True when Kilian himself named a later time for the work in this thread (one of his messages or one the coordinator
-    cites has a deferral marker in a sentence with no negation), so the timing is his, not ours."""
-    try: raw = open(path, encoding='utf-8').read()
-    except (OSError, TypeError): return False
-    raw = raw.replace('\\"', '"').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"')
-    for m in KILIAN_MSG.finditer(raw):
-        body = _norm(m.group(1) or m.group(2) or '').replace('\\n', '\n')
-        for sent in re.split(r'(?<=[.!?;])\s+|\n', body):
-            if (DEFER.search(sent) or LATER.search(sent)) and not NEGATED.search(sent): return True
-    return False
 
 
 def deferrals(raw):
@@ -320,7 +477,7 @@ def deferrals(raw):
         w = SELF_WORK.search(sent)
         if not w: continue
         if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
-        out.append(sent.strip()[:140])
+        out.append(sent.strip())
     return out
 
 
@@ -354,7 +511,9 @@ UNDONE = re.compile(
     r"|\b(?:I|we)\s+(?:didn't|did\s+not)\s+(?:yet\s+)?(?:size|check|test|model|run|estimate|measure|look\s+(?:at|into)|price|"
     r"compute|value|calculate|verify|confirm|trace|reconcile|quantify|backtest)\b", I)
 UNDER_WAY = re.compile(
-    r"\b\w+ing\b(?:\s+[\w'.%$-]+){0,5}?\s+(?:it\s+)?now\b|\b(?:I'm|I\s+am|we're|we\s+are)\b[^.;]{0,60}\bnow\b|^\s*now\b"
+    r"\b\w+ing\b(?:\s+[\w'.%$-]+){0,5}?\s+(?:it\s+)?now\b|\b(?:I'm|I\s+am|we're|we\s+are)\b[^.;]*\bnow\b|^\s*now\b"
+    r"|\b(?:I'm|I\s+am|we're|we\s+are)\s+(?!(?:leaving|parking|saving|holding|deferring|keeping|logging|noting|waiting|"
+    r"postponing|pausing|tabling|queuing|queueing|tracking|flagging|adding|putting|moving|pushing|carrying)\b)\w+ing\b"
     r"|\b(?:right\s+away|at\s+once|in\s+this\s+turn|under\s*way|in\s+progress|already\s+(?:started|running)|"
     r"starting\s+(?:it|this|that|on)|doing\s+(?:it|this|that))\b"
     r"|\b(?:new\s+thread|own\s+thread|separate\s+thread|the\s+coordinator|message_coordinator|handed?\s+(?:it|this|that)?\s*(?:off|over)?\s*to)\b", I)
@@ -375,9 +534,13 @@ def parked(raw):
         if not hit: continue
         nxt = sents[i + 1] if i + 1 < len(sents) else ''
         if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt): continue
-        if EVENT_WAIT.search(sent): continue
+        if EVENT_WAIT.search(sent) or EVIDENCE_WAIT.search(sent) or DATA_WAIT.search(sent): continue
+        # 12-18 (scoring doc): "applies once 40 clean prints are in; measured so far +4.5% on 14 prints, not applied yet"
+        # states a rule's data threshold not met, not work of ours put off
+        if THRESHOLD.search(sent) or (i and THRESHOLD.search(sents[i - 1]) and UNDONE.search(sent)
+                                      and not re.search(r"\b(?:I|we)\b", sent)): continue
         if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
-        out.append(sent.strip()[:140])
+        out.append(sent.strip())
     return out
 
 
@@ -423,7 +586,7 @@ UNOPEN = re.compile(
     r"\b(?:could(?:n't| not)|can(?:'t|not| not)|would(?:n't| not)|won't|will not|did(?:n't| not)|does(?:n't| not)|do(?:n't| not)|"
     r"unable to|fail(?:ed|s|ing)? to|refus(?:ed|es) to)\s+(?:be\s+|get\s+|even\s+)?(?:open|load|fetch|access|reach|retrieve|"
     r"render|resolve|opened|loaded|fetched|accessed|reached|retrieved|rendered|resolved)\b"
-    r"|\b(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\s+(?:\w+\s+)?(?:paywalled|blocked|inaccessible|"
+    r"|\b(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\s+(?!(?:what|who|which|that|where)\b)(?:\w+\s+)?(?:paywalled|blocked|inaccessible|"
     r"unreachable|unavailable|unopenable|dead|gone|walled|gated|broken|offline|taken down)\b"
     r"|\bbehind (?:a |the |its )?(?:pay|login|log-in|sign-?in|registration|subscriber|subscription)[- ]?wall\b|\bpaywall(?:ed)?\b"
     r"|\b(?:unopenable|inaccessible|unreachable|unretrievable)\b|\bnot (?:openable|accessible|reachable|retrievable|loadable)\b"
@@ -431,7 +594,7 @@ UNOPEN = re.compile(
     r"(?:HTTP\s+)?(?:4\d\d|5\d\d|error|timeout|captcha|cloudflare)\b|\btim(?:ed|es) out\b|\b(?:404|403|410)s?\b"
     r"|\b(?:blocks?|blocked|refus(?:es|ed)|rejects?|rejected|denie[sd]|den(?:y|ying))\s+(?:the\s+|our\s+|my\s+|a\s+|an\s+|its\s+|every\s+)?"
     r"(?:\w+\s+)?(?:fetch(?:es)?|requests?|access|downloads?|crawl|loads?|scrap\w*|bots?|scripts?)\b", I)
-UN_PAGE = re.compile(r"\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
+UN_PAGE = re.compile(r"(?<!-)\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
                      r"documents?|papers?|substack|medium|feeds?|transcripts?|releases?|pieces?|web|address(?:es)?|copy|copies|"
                      r"columns?|interviews?|decks?)\b|https?://|\b[\w-]+\.(?:com|org|net|io|co)\b", I)
 UN_OK = re.compile(r"\b(?:none of (?:the|them|these)|no (?:page|source|link)s? (?:was|were|is|are)|nothing (?:was|is)|every (?:page|source|link)s? "
@@ -455,16 +618,61 @@ def _tool_calls(path):
     return F, Q
 
 
+# describing what a check misread something as ("a sentence ... read as a page that wouldn't open") is not the claim itself
+MISREAD = re.compile(r"\b(?:read|reads|reading|refus(?:e|es|ed|ing)|flag(?:s|ged|ging)?|taken|takes|treat(?:s|ed|ing)?|mistak(?:e|es|en|ing)|"
+                     r"misread\w*|count(?:s|ed|ing)?|blocked|judg(?:e|es|ed|ing)|catch(?:es)?|caught)\b[^.;\n]{0,80}?\bas\b", I)
+# talking about the check or the kind of claim it looks for ("the check for pages that won't open", "only fires on claims that a
+# page failed to open") is not itself a claim that a page did not open (12-17 coordinator relay)
+META = re.compile(r"\b(?:claims?|claiming|checks?\s+for|rules?\s+(?:about|on|for)|matcher\s+for|wording\s+about|fix(?:es)?\s+for|"
+                  r"refusals?\s+(?:of|for)|blocks?\s+(?:of|for)|misjudg\w*)\s+(?:that\s+)?"
+                  r"(?:a\s+|an\s+|the\s+|any\s+|every\s+)?(?:web\s+)?(?:pages?|links?|sources?|sites?|urls?)\b", I)
+
+
+def _meta(prose, i):
+    """The clause before the unopenable words names the check or the kind of claim, or says what something was taken as."""
+    a = max(prose.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' while ', ' but '))
+    return bool(META.search(prose[a + 1:i]) or MISREAD.search(prose[a + 1:i]))
+
+
+def _clause(t, i, j):
+    """The clause around t[i:j]: from the last clause break before it to the next one after it."""
+    a = max(t.rfind(c, 0, i) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but '))
+    ends = [k for k in (t.find(c, j) for c in (',', ';', ':', '(', ')', ' because ', ' so ', ' while ', ' but ')) if k >= 0]
+    return t[a + 1:min(ends) if ends else len(t)]
+
+
+UN_STATE = re.compile(r"^(?:is|was|are|were|be|been|got|gets?|seems?|looks?|stays?|remained|remains?)\b", I)
+UN_PRONOUN = re.compile(r"^(?:it|they|this|that|these|those|which|one)$", I)
+
+
+def _state_subject_ok(prose, m):
+    """For "X is gone / dead / unavailable ...", X itself must be the page (12-17 review: "the engine re-run refusal is gone",
+    "the hour of leeway on the page check is gone" are about a rule that was removed, not a page). A pronoun subject keeps the
+    clause test."""
+    if not UN_STATE.match(m.group(0)): return True
+    w = re.findall(r"[\w.-]+", prose[:m.start()])
+    if not w: return False
+    head = w[-1]
+    return bool(UN_PRONOUN.match(head) or UN_PAGE.fullmatch(head) or re.fullmatch(r"[\w-]+\.(?:com|org|net|io|co)", head, I))
+
+
 def unopenable_claims(raw, path=None):
     """Sentences that say a page did not open with no complete proof from valuation/source_ladder.py (RULES 40)."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
     hits = []
     for sent in sents:
-        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
+        # a bare URL stands as the word "link" so the clause test can see it; a Markdown link keeps only its text (12-17 replay:
+        # "The fix is merged ([PR 166](url)), but ... I can't reach that Sheet's script editor" is not about the PR page)
+        prose = URL_RX.sub(' link ', re.sub(r'\]\([^)\s]*\)', ']', sent)).replace('`', ' ')
         if not UNOPEN.search(prose) or UN_OK.search(prose): continue
         urls = list(dict.fromkeys(u.rstrip('.,;:') for u in URL_RX.findall(sent)))
-        if not (UN_PAGE.search(prose) or urls): continue
+        # the page it is about sits in the same clause as the unopenable words (12-17 replay: "repeats are still blocked,
+        # because the checks throw out a wrong-source alternative" is about checks, not a page)
+        near = any(UN_PAGE.search(_clause(prose, m.start(), m.end())) and not _meta(prose, m.start())
+                   and _state_subject_ok(prose, m) for m in UNOPEN.finditer(prose))
+        bare = URL_RX.findall(re.sub(r'\]\([^)\s]*\)', ']', sent))  # a URL written out, not a Markdown link's target
+        if not (near or bare): continue
         hits.append((sent, urls))
     if not hits: return []
     try:
@@ -522,12 +730,23 @@ AB_DEAL_RX = re.compile(rf"\b{AB_HAVE}\b[^.\n]{{0,60}}?\b{AB_DEAL}\b|\bno\s+(?:r
                         rf"to (?:measure|compare|check|test))\b|\b{AB_DEAL}\b[^.\n]{{0,50}}?{AB_REPORTED}", I)
 AB_SKIP = re.compile(r"\b(?:until|unless|will|won't|would|should|could|if|once|when)\b|\babsence_search\b|\bRULES(?:\.md)?\s*43\b"
                      r"|\b(?:the search|absence_search|it|the log) (?:found|shows?)\b", I)
+# RULES 43 is about a name or a reported figure; a clause whose subject is an item inside a model ("the interest-expense swap
+# still has no reasoned estimate", 12-17 replay) reports an audit finding about that item, not that a name was never covered.
+AB_ITEM = re.compile(r"(?:^|[,;:(]\s*)[Tt]he\s+(?!name\b|company\b|stock\b|ticker\b|firm\b|business\b|coverage\b)[a-z][\w-]*"
+                     r"(?:\s+(?!we\b|it\b)[a-z][\w-]*){0,4}\s+(?:(?:still|also|yet|now|currently)\s+)?$")
 AB_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{2,5})(?![\w/-])')
 
 
 def absence_claims(raw, path=None):
     """Sentences that say a target/model never existed or a bid/price was never reported, with no complete
     valuation/absence_search.py proof for the name in this session (RULES 43)."""
+    hits = absence_hits(raw)
+    if not hits: return []
+    return _absence_unproved(hits, path)
+
+
+def absence_hits(raw):
+    """(sentence, prose, deal) for each sentence that makes an absence claim RULES 43 covers, before any proof is looked up."""
     t = re.sub(r'```.*?```', ' ', _norm(raw or ''), flags=re.S)
     t = re.sub(r'`[^`\n]*`', ' ', t); t = re.sub(r'"[^"\n]{0,300}"', ' ', t)
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
@@ -536,8 +755,13 @@ def absence_claims(raw, path=None):
         prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent))
         if AB_SKIP.search(prose): continue
         deal = bool(AB_DEAL_RX.search(prose))
-        if deal or AB_TGT_RX.search(prose): hits.append((sent, prose, deal))
-    if not hits: return []
+        m = AB_TGT_RX.search(prose)
+        if m and not deal and AB_ITEM.search(prose[:m.start()]): m = None   # a value inside a model, not a name's coverage
+        if deal or m: hits.append((sent, prose, deal))
+    return hits
+
+
+def _absence_unproved(hits, path):
     try:
         sys.path.insert(0, VAL); import absence_search as A
     except Exception as e:
@@ -602,7 +826,9 @@ def filing_claims(raw):
     sents = [s for s in re.split(r'(?<=[.!?;])\s+(?=[A-Z(*\[`-])|\n', t) if s.strip()]
     hits = []
     for sent in sents:
-        prose = re.sub(r'\]\([^)\s]*\)', ']', URL_RX.sub(' ', sent)).replace('`', ' ')
+        # a bare URL stands as the word "link" so the clause test can see it; a Markdown link keeps only its text (12-17 replay:
+        # "The fix is merged ([PR 166](url)), but ... I can't reach that Sheet's script editor" is not about the PR page)
+        prose = URL_RX.sub(' link ', re.sub(r'\]\([^)\s]*\)', ']', sent)).replace('`', ' ')
         if F_RULE.search(prose) and re.search(r"\b(?:never|unless|until|only|refus\w*|run|check)\b", prose, I): continue
         forms = list(dict.fromkeys(re.sub(r'\s+', ' ', f).upper() for f in FORM_FIND.findall(prose)))
         items = ITEM_FIND.findall(prose)
@@ -659,6 +885,10 @@ AI_STOP = {'AI', 'ET', 'EPS', 'PR', 'PRS', 'OK', 'UTC', 'GMT', 'GAAP', 'FCF', 'E
            'CPU', 'CPUS', 'TPU', 'OEM', 'OEMS', 'ID', 'NO', 'NOT', 'AND', 'OR', 'THE', 'IT', 'IS', 'TO', 'IN', 'ON', 'AT', 'OF', 'BY',
            'WE', 'I', 'A', 'AN', 'IF', 'SO', 'BE', 'DO', 'MY', 'OUR', 'ANY', 'NEW', 'BUY', 'SELL', 'ADD', 'TRIM', 'HOLD', 'REFUSED',
            'FAIL', 'PASS', 'TBD', 'NA', 'FAQ', 'API', 'URL', 'PDF', 'CSV', 'JSON', 'MD', 'RT', 'PT', 'TP', 'SL', 'Q', 'K', 'M', 'B'}
+# units and size or time abbreviations (12-17 replay: "6.5 KB" read as a ticker); a capitalised token right after a number is
+# also a unit wherever it appears
+UNITS = {'KB', 'MB', 'GB', 'PB', 'EB', 'KIB', 'MIB', 'GIB', 'TIB', 'KBPS', 'MBPS', 'GBPS', 'MS', 'KHZ', 'MHZ', 'GHZ', 'KW', 'KWH',
+         'MWH', 'GWH', 'TWH', 'AM', 'PM', 'EST', 'EDT', 'KM', 'KG', 'LB', 'LBS', 'BPS'}
 AI_TICKER = re.compile(r'(?<![\w$/.-])\$?([A-Z]{1,5})(?![\w/-])')
 AI_SUGGEST = re.compile(
     r"\b(?:ideas?|pitch(?:es|ed|ing)?|picks?|candidates?|consider(?:s|ed|ing)?|suggest(?:s|ed|ing|ion)?|recommend(?:s|ed|ing)?|"
@@ -757,7 +987,8 @@ def ai_suggestions(raw):
         if AI_THEME.search(sent) and AI_PITCH.search(sent): out.append(sent.strip()[:120]); continue
         if not AI_SUGGEST.search(sent): continue
         if AI_PEER.search(sent) and not AI_STRONG.search(AI_PEER.sub(' ', sent)): continue
-        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP]
+        toks = [m.group(1) for m in AI_TICKER.finditer(sent) if m.group(1) not in AI_STOP and m.group(1) not in UNITS
+                and not re.search(r'\d[\d.,]*\s*$', sent[:m.start()])]   # "6.5 KB", "3:02 AM": a unit after a number, not a ticker
         if toks: todo.append((sent, toks))
     if todo:
         cov = ai_covered()
@@ -857,18 +1088,67 @@ def strings(x, key=None):
         for v in x: yield from strings(v, key)
 
 
+# A sentence that points to a decision card already posted ("Card 1 still needs your answer", "it's on the card") is the
+# card's context, not a new ask outside a card (12-17 replay)
+CARD_REF = re.compile(r"\bcards?\s*#?\d+\b|\b(?:on|in|via)\s+(?:the|a|that|this|its|my|your)\s+(?:decision\s+)?cards?\b"
+                      r"|\bthe\s+(?:decision\s+)?card\b", I)
+
+
+def _no_card_refs(t):
+    return '\n'.join(' ' if CARD_REF.search(x) else x for x in re.split(r'(?<=[.!?])\s+|\n', t))
+
+
+# 12-18: a short quoted phrase that names a rule or a phrase ("no close enough", the word "immaterial") is a mention, not a
+# claim. A quote counts as a mention when it starts with no/never/not/don't, or a naming word comes just before it (rule,
+# note, title, phrase, word, wording, called, named, says, said, Kilian). Scare quotes around a claim ('the gap is "close
+# enough"') are still read.
+QUOTED_MENTION = re.compile(
+    r'(?:\b(?:rules?|notes?|titled?|titles|phrases?|words?|wording|called|named|labell?ed|says|said|wrote|Kilian(?:\'s)?|'
+    r'standing\s+rule|the\s+rule)\s*(?:\(|:|,)?\s*)"[^"\n]{1,80}"'
+    r'|"(?:no|never|not|don\'t|do\s+not)\b[^"\n]{1,80}"'
+    # 12-18 replay: an example of what a check does, "like "X"" or ""X" is still refused", is a mention too
+    r'|\b(?:like|such\s+as|e\.g\.,?|for\s+example,?|for\s+instance,?|example:?)\s+"[^"\n]{1,80}"'
+    r'|"[^"\n]{1,80}"(?=(?:\s+in\s+quotes)?\s+(?:(?:is|are|gets?|would\s+be|was)\s+(?:still\s+|now\s+|also\s+)?'
+    r'(?:refused|caught|flagged|blocked|rejected|allowed|passed|let\s+through)|(?:still\s+|now\s+)?(?:fails|passes)\b))'
+    # 12-18: the same in single quotes, and a rule named without quotes ("the no close enough rule", "no-close-enough note")
+    r'|(?:\b(?:rules?|notes?|titled?|titles|phrases?|words?|wording|called|named|labell?ed|says|said|wrote|Kilian(?:\'s)?|'
+    r'standing\s+rule|the\s+rule)\s*(?:\(|:|,)?\s*|(?<![\w\'])(?=\'(?:no|never|not)\b))\'[^\'\n]{1,80}\'(?!\w)'
+    r'|\b(?:no|never)(?:[- ]+[a-z]+){1,4}[- ]+(?:rule|note|principle)s?\b'
+    # 12-18: a list of rule names after a naming word, in parentheses or after a colon: "rule notes (stop means stop, no
+    # close enough, say what binds)". A list needs 2+ comma items of up to 5 words each (or, in parentheses, one name
+    # starting with no, never or not), so "Rule: the gap is close enough." stays a claim.
+    r'|\b(?:rules?|rule\s+notes?|notes?|titles|principles)\s*\((?:[\w\'-]+(?:\s+[\w\'-]+){0,4}'
+    r'(?:\s*,\s*(?:and\s+|or\s+)?[\w\'-]+(?:\s+[\w\'-]+){0,4})+|(?:no|never|not)\b[^()\n]{1,60})\)'
+    r'|\b(?:rules?|rule\s+notes?|notes?|titles|principles)\s*:\s*[\w\'-]+(?:\s+[\w\'-]+){0,4}'
+    r'(?:\s*,\s*(?:and\s+|or\s+)?[\w\'-]+(?:\s+[\w\'-]+){0,4})+(?=\s*(?:[.;)\n]|\Z))', I)
+
+
 def problems(text, tool='', table=None, path=None):
     t = clean(text or '')
     P, seen = [], set()
+    tm = QUOTED_MENTION.sub(' ', t)
     for rule, rx, fix in RULES:
         if rule in NOT_ON and NOT_ON[rule].match(tool or ''): continue
-        hits = sorted({m.group(0).strip() for m in rx.finditer(t)})
+        tt = _no_card_refs(tm) if rule == 'obvious-question' else tm
+        hits = sorted({m.group(0).strip() for m in rx.finditer(tt)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
     pr = promises(text)
     if pr: P.append(f'no-promise: found {", ".join(repr(h) for h in pr[:3])}; no promise about future behavior unless code enforces '
-                    'it: name the hook or check file and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
+                    'it: name the check in words and link its commit or give its PR number in the same sentence, or say nothing (Kilian 2026-11-30 '
                     '"I just said to stop saying stuff like this without enforcement")')
+    fr = fixable_risks(text) if (not tool or PE_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs')) else []
+    if fr: P.append(f'fix-known-false-blocks: found {", ".join(repr(h) for h in fr[:3])}; a weak spot you can see (a false block, or a gap a check '
+                    'lets through, however you label it: risk, caveat, limitation, still needs, On my own) is a defect: fix it '
+                    'before the check ships and report it fixed. List a risk only if it cannot be designed out, and say why in the same '
+                    'sentence ("can\'t tell X from Y because ..."), after an independent reviewer tried and failed (untested-cant). (Kilian 2026-12-17 "don\'t let this happen then", "I don\'t want to even '
+                    'ask you to do this type of work i just want it handled")')
+    if not tool or PE_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
+        try:
+            import cant_check
+            cm = cant_check.message(text, path)
+        except Exception: cm = None
+        if cm: P.append('untested-cant: ' + cm)
     if not tool or MSG_TOOLS.match(tool) or tool.startswith('mcp__Claude_Docs'):
         uv = unsourced_values(text)
         if uv: P.append(f'value-source: found {", ".join(repr(h) for h in uv[:4])}; a stated value names what sets it in the same '
@@ -881,12 +1161,17 @@ def problems(text, tool='', table=None, path=None):
     if dv: P.append(f'own-view: found {", ".join(repr(h) for h in dv[:3])}; never dismiss or discount our own view because it is '
                     'not substantiated yet: unconfirmed is not wrong. Act on it in proportion to its evidence and say how much '
                     '(RULES 2, Kilian 2026-12-01)')
-    df = deferrals(text) if not (path and kilian_timing(path)) else []
-    if df: P.append(f'no-defer: found {", ".join(repr(h) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
-                    '(after the close, at the nightly, tonight, tomorrow, a clock time) unless Kilian named that time himself. '
-                    'Start it in this turn and say so (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
-    pk = parked(text) if not (path and kilian_timing(path)) else []
-    if pk: P.append(f'no-park: found {", ".join(repr(h) for h in pk[:3])}; work you found is done now, never logged for a next '
+    # No "Kilian named that time" pass (removed 2026-12-17): nothing a session holds can prove he did, and a session could
+    # forge anything it holds (Kilian "fix"). A time he set goes in a scheduled task, stated as a fact about that task.
+    df = deferrals(text)
+    if df: P.append(f'no-defer: found {", ".join(repr(h[:140]) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
+                    '(after the close, at the nightly, tonight, tomorrow, a clock time). Start it in this turn and say so. If '
+                    'Kilian set the time himself, set up a scheduled task for it and state it as a fact about that task ("The '
+                    'scheduled task starts the update on Sunday at 6 PM ET") (RULES 33, Kilian 2026-12-02 "work goes ahead immediately"; '
+                    'RULES 62: no deferral passes as his ask, "a time he set goes in a scheduled task, stated as a fact '
+                    'about it")')
+    pk = parked(text)
+    if pk: P.append(f'no-park: found {", ".join(repr(h[:140]) for h in pk[:3])}; work you found is done now, never logged for a next '
                     'update, a later pass or a follow-up, and never left as "not sized yet" or an open point (Kilian 2026-12-08 '
                     '"this falls under pushing work back for no reason never say this and do it now"). Do it in this turn and '
                     'report the result. If it is new work outside this thread\'s ask, hand it to the coordinator with '
@@ -914,7 +1199,7 @@ def problems(text, tool='', table=None, path=None):
                     'or that every route failed (RULES 42)')
     pe = plain_english(text) if not tool or PE_TOOLS.match(tool) else []
     if pe: P.append(f'plain-english: found {", ".join(repr(h) for h in pe[:5])}; Kilian has no context for internal ids, hashes or raw '
-                    'keys: say what the thing is in plain English ("the check that re-reads changed rows against their sources '
+                    'keys, file names or step codes: say what the thing is in plain English ("the check that re-reads changed rows against their sources '
                     'flagged the XPU share row", not "pick_check 61b5c35b92 on xpu_share"). Link a commit or PR instead of pasting '
                     'its hash (Kilian 2026-12-10 "everything must come to me in plain English"; RULES 52)')
     ai = ai_suggestions(text)
@@ -932,7 +1217,9 @@ def _entries(path):
 
 
 def allowed(path):
-    """True when an allow-next ran (and succeeded) after the last call this hook let through."""
+    """True when an allow-next ran (and succeeded) after the last call it let through: the last checked call that went
+    through although this check finds a problem in it. 12-18: a status checklist or clean reply sent between the
+    override and the refused message used up the override, so the message the override was for was refused again."""
     uses, results = [], {}
     for e in _entries(path):
         c = (e.get('message') or {}).get('content')
@@ -940,22 +1227,36 @@ def allowed(path):
             if b.get('type') == 'tool_use': uses.append(b)
             elif b.get('type') == 'tool_result': results[b.get('tool_use_id')] = b
     ok = lambda u: u.get('id') in results and not results[u['id']].get('is_error')
-    last = max((k for k, u in enumerate(uses) if TOOLS.match(u.get('name') or '') and ok(u)), default=-1)
+    def flagged(u):
+        try: return bool(problems('\n'.join(strings(u.get('input') or {})), u.get('name') or '', path=path))
+        except Exception: return True   # fail toward using the override up
+    last = max((k for k, u in enumerate(uses) if TOOLS.match(u.get('name') or '') and ok(u) and flagged(u)), default=-1)
     return any(u.get('name') == 'Bash' and ALLOW_CMD.search((u.get('input') or {}).get('command', '')) and ok(u)
                for u in uses[last + 1:])
+
+
+def _version():
+    """The running copy's plugin version, so a refusal shows which code refused (12-18: a session was thought to run an old
+    copy when the cause was elsewhere)."""
+    try:
+        import session_log
+        return '.'.join(map(str, session_log.code_version(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))) or '?'
+    except Exception: return '?'
 
 
 def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
     if not TOOLS.match(ev.get('tool_name') or ''): return
-    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=ev.get('transcript_path') or '')
-    if not P or allowed(ev.get('transcript_path') or ''): return
+    import session_log
+    tp = session_log.transcript(ev)   # 12-18: cloud sessions keep no transcript on disk, so allow-next was never seen
+    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=tp)
+    if not P or allowed(tp): return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
-        'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16):\n- ' + '\n- '.join(P) +
+        'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16; thread-guard ' + _version() + '):\n- ' + '\n- '.join(P) +
         '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
-        'answers are genuinely likely: name them in --why): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<reason>"'}}))
+        'answers are genuinely likely: name them in --why): python3 ' + session_log.stable('wording_check.py') + ' allow-next --why "<reason>"'}}))
 
 
 def main(a):
@@ -976,4 +1277,6 @@ def main(a):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log   # 12-18: a glob matching two synced copies passes the other copy's path first
+    main(session_log.cli_args(sys.argv[1:], 'wording_check.py'))
