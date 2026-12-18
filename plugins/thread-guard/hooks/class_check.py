@@ -42,7 +42,7 @@ I = re.I
 FIX = re.compile(r"\bfix(?:ing)?\b(?!\s+(?:is|was|has|landed|merged|went|shipped|PR|pull request|thread|commit)\b)|\brepair\b|\bpatch\b(?!ed)|\bprevent\b|"
                  r"\bstop\s+(?:\w+\s+){0,3}?from\b|\bmake sure\b[^.\n]{0,80}\b(?:never|not|no longer)\b|"
                  r"\b(?:never|doesn't|does not|can't|cannot|won't) (?:happen|recur)s? again\b|\bnever again\b|"
-                 r"\bfrom happening\b|\bclose (?:the|this|that) (?:gap|hole)\b|\bharden\b", I)
+                 r"\bfrom happening\b|\bclose (?:the|this|that) (?:gap|hole)\b|\bharden\b|\btighten\b", I)
 INCIDENT = re.compile(r'^[\s*_>-]*incident\s*[:\-]\s*(.+)$', I | re.M)
 CLASS = re.compile(r'^[\s*_>-]*class\s*[:\-]\s*(.+)$', I | re.M)
 KEY_LINE = re.compile(r'Class key:\s*([0-9a-f]{12})\b', I)
@@ -187,27 +187,31 @@ def commit_key(paths, root=None):
     return h.hexdigest()[:12]
 
 
-def _commit_paths(cmd):
+def _commit_paths(cmd, with_message=False):
     """Every path the commit names, with or without "--" (safe_commit takes positional paths either way), --rm ones too."""
     import shlex
     seg = COMMIT.split(cmd, 1)[1] if COMMIT.search(cmd) else ''
     try:
         lx = shlex.shlex(seg, posix=True, punctuation_chars=';&|'); lx.whitespace_split = True; toks = list(lx)
     except ValueError: toks = seg.split()
-    out, skip = [], False
+    out, msg, skip = [], [], False
     for t in toks:
-        if skip: skip = False; continue
+        if skip: skip = False; msg.append(t); continue
         if t and set(t) <= set(';&|'): break
         if t in ('-m', '--message'): skip = True; continue
+        if t.startswith('-m') and not t.startswith('--'): msg.append(t[2:]); continue
         if t.startswith('-'): continue
         out.append(t)
-    return out
+    # a message from a file or heredoc ($(cat f), -F) is not a token here: read the whole command for fix words then
+    m = '\n'.join(msg) if msg and not any('$(' in x for x in msg) else cmd
+    return (out, m) if with_message else out
 
 
 def commit_problem(cmd, path=None, root=None):
     """A project-folder commit whose message is about a fix passes only when a reviewer judged the named files as they are now."""
-    if not COMMIT.search(cmd) or not FIX.search(CITED.sub(' ', cmd)): return None
-    paths = _commit_paths(cmd)
+    if not COMMIT.search(cmd): return None
+    paths, msg = _commit_paths(cmd, with_message=True)
+    if not FIX.search(msg): return None   # the message, not file names ("fixes/..." folders)
     if not paths: return None   # safe_commit refuses a commit with no paths itself
     k = commit_key(paths, root)
     mine = _mine(reviewers(path), k)

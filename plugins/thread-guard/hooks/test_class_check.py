@@ -149,6 +149,12 @@ assert C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class ver
 open(os.path.join(root, 'valuation', 'a.py'), 'w').write('x = 1\n')
 assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "fix the totals" valuation/a.py'})
 assert C._commit_paths('python3 valuation/safe_commit.py -m "fix; a | b" valuation/a.py --rm valuation/b.py && echo ok') == ['valuation/a.py', 'valuation/b.py']
+# fix words in a file name are not a fix (PR 182 third review); "tighten" and "so it always" are
+os.makedirs(os.path.join(root, 'runs', 'fixes'), exist_ok=True); open(os.path.join(root, 'runs', 'fixes', 'b.json'), 'w').write('{}')
+assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "INTC round 12-18" -- runs/fixes/b.json'}) is None
+assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "tighten the card check" -- valuation/a.py'})
+assert C.check(TOOL, {'text': 'New thread: build the AMAT page so the chart always shows Q4.\nLive impact: the AMAT page.'}) is None   # new work, not a fix
+assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "$(cat /tmp/m.txt)" -- valuation/a.py  # fix'})
 # a commit not about a fix passes untouched
 assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "nightly targets 12-18" -- valuation/a.py'}) is None
 
