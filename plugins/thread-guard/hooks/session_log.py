@@ -419,6 +419,10 @@ def cli(argv):
         done = sync_all()
         print(f'Brought {len(done)} older plugin copy(ies) up to the newest synced copy.' if done else
               'Every synced plugin copy already runs the newest code.')
+        # 12-18: a copy's plugin.json keeps the version it was synced at; .synced_version is the code it now holds
+        for c in synced_copies():
+            pj, code = '.'.join(map(str, copy_version(c))), '.'.join(map(str, code_version(c)))
+            print(f'  {os.path.basename(c)}: synced as {pj}, code {code}' + ('' if pj == code else ' (brought up by sync)'))
     else:
         print(__doc__)
 

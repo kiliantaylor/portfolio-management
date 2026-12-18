@@ -510,6 +510,13 @@ def main():
     for t in ("The gap is 'close enough' for now.", 'No, the gap is close enough under the rule.'):
         assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
     n += 5
+    # 12-18: rule names listed after a naming word, in parentheses or after a colon, are mentions; a claim is not a list
+    for t in ('- three short rule notes (stop means stop, no close enough, say what binds) were merged.',
+              '- Merged three rule notes: stop means stop, no close enough, and say what binds.', "- Kilian's notes (no close enough) are in."):
+        assert not any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t          # allow
+    for t in ('Rule: the gap is close enough.', 'The rules (the gap is close enough here) apply.', 'The notes (gap close enough) are done.'):
+        assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
+    n += 6
     print(f'OK {n} checks')
 
 

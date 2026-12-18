@@ -1104,7 +1104,14 @@ QUOTED_MENTION = re.compile(
     # 12-18: the same in single quotes, and a rule named without quotes ("the no close enough rule", "no-close-enough note")
     r'|(?:\b(?:rules?|notes?|titled?|titles|phrases?|words?|wording|called|named|labell?ed|says|said|wrote|Kilian(?:\'s)?|'
     r'standing\s+rule|the\s+rule)\s*(?:\(|:|,)?\s*|(?<![\w\'])(?=\'(?:no|never|not)\b))\'[^\'\n]{1,80}\'(?!\w)'
-    r'|\b(?:no|never)(?:[- ]+[a-z]+){1,4}[- ]+(?:rule|note|principle)s?\b', I)
+    r'|\b(?:no|never)(?:[- ]+[a-z]+){1,4}[- ]+(?:rule|note|principle)s?\b'
+    # 12-18: a list of rule names after a naming word, in parentheses or after a colon: "rule notes (stop means stop, no
+    # close enough, say what binds)". A list needs 2+ comma items of up to 5 words each (or, in parentheses, one name
+    # starting with no, never or not), so "Rule: the gap is close enough." stays a claim.
+    r'|\b(?:rules?|rule\s+notes?|notes?|titles|principles)\s*\((?:[\w\'-]+(?:\s+[\w\'-]+){0,4}'
+    r'(?:\s*,\s*(?:and\s+|or\s+)?[\w\'-]+(?:\s+[\w\'-]+){0,4})+|(?:no|never|not)\b[^()\n]{1,60})\)'
+    r'|\b(?:rules?|rule\s+notes?|notes?|titles|principles)\s*:\s*[\w\'-]+(?:\s+[\w\'-]+){0,4}'
+    r'(?:\s*,\s*(?:and\s+|or\s+)?[\w\'-]+(?:\s+[\w\'-]+){0,4})+(?=\s*(?:[.;)\n]|\Z))', I)
 
 
 def problems(text, tool='', table=None, path=None):

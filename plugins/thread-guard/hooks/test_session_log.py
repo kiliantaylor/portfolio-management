@@ -289,6 +289,18 @@ def self_update_cases():
     r = subprocess.run([sys.executable, os.path.join(HERE, 'session_log.py'), os.path.join(HERE, 'session_log.py'), 'sync'],
                        capture_output=True, text=True, env=env)
     assert r.returncode == 0 and 'newest' in r.stdout, r.stdout[-200:]
+    # 12-18: sync lists each copy's synced version and the code it holds, so a stale-looking version file is explained
+    root2 = tempfile.mkdtemp()
+    for n_, v_, mk_ in (('thread-guard~g3', '0.2.99', None), ('thread-guard', '0.2.97', '0.2.98')):
+        c_ = os.path.join(root2, 'plugins', 'synced', 'o', n_); os.makedirs(c_ + '/hooks'); os.makedirs(c_ + '/.claude-plugin')
+        json.dump({'version': v_}, open(c_ + '/.claude-plugin/plugin.json', 'w'))
+        shutil.copy(os.path.join(HERE, 'session_log.py'), c_ + '/hooks/session_log.py')
+        if mk_: open(c_ + '/hooks/.synced_version', 'w').write(mk_)
+    r = subprocess.run([sys.executable, os.path.join(root2, 'plugins/synced/o/thread-guard~g3/hooks/session_log.py'), 'sync'],
+                       capture_output=True, text=True, env=env)
+    assert 'Brought 1' in r.stdout and 'thread-guard: synced as 0.2.97, code 0.2.99' in r.stdout, r.stdout   # allow: stale copy updated
+    assert open(os.path.join(root2, 'plugins/synced/o/thread-guard/hooks/.synced_version')).read() == '0.2.99'
+    shutil.rmtree(root2)
     print('OK self-update and two-copy globs')
 
 
