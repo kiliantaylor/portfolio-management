@@ -1100,7 +1100,11 @@ QUOTED_MENTION = re.compile(
     # 12-18 replay: an example of what a check does, "like "X"" or ""X" is still refused", is a mention too
     r'|\b(?:like|such\s+as|e\.g\.,?|for\s+example,?|for\s+instance,?|example:?)\s+"[^"\n]{1,80}"'
     r'|"[^"\n]{1,80}"(?=(?:\s+in\s+quotes)?\s+(?:(?:is|are|gets?|would\s+be|was)\s+(?:still\s+|now\s+|also\s+)?'
-    r'(?:refused|caught|flagged|blocked|rejected|allowed|passed|let\s+through)|(?:still\s+|now\s+)?(?:fails|passes)\b))', I)
+    r'(?:refused|caught|flagged|blocked|rejected|allowed|passed|let\s+through)|(?:still\s+|now\s+)?(?:fails|passes)\b))'
+    # 12-18: the same in single quotes, and a rule named without quotes ("the no close enough rule", "no-close-enough note")
+    r'|(?:\b(?:rules?|notes?|titled?|titles|phrases?|words?|wording|called|named|labell?ed|says|said|wrote|Kilian(?:\'s)?|'
+    r'standing\s+rule|the\s+rule)\s*(?:\(|:|,)?\s*|(?<![\w\'])(?=\'(?:no|never|not)\b))\'[^\'\n]{1,80}\'(?!\w)'
+    r'|\b(?:no|never)(?:[- ]+[a-z]+){1,4}[- ]+(?:rule|note|principle)s?\b', I)
 
 
 def problems(text, tool='', table=None, path=None):
@@ -1195,7 +1199,9 @@ def _entries(path):
 
 
 def allowed(path):
-    """True when an allow-next ran (and succeeded) after the last call this hook let through."""
+    """True when an allow-next ran (and succeeded) after the last call it let through: the last checked call that went
+    through although this check finds a problem in it. 12-18: a status checklist or clean reply sent between the
+    override and the refused message used up the override, so the message the override was for was refused again."""
     uses, results = [], {}
     for e in _entries(path):
         c = (e.get('message') or {}).get('content')
@@ -1203,9 +1209,21 @@ def allowed(path):
             if b.get('type') == 'tool_use': uses.append(b)
             elif b.get('type') == 'tool_result': results[b.get('tool_use_id')] = b
     ok = lambda u: u.get('id') in results and not results[u['id']].get('is_error')
-    last = max((k for k, u in enumerate(uses) if TOOLS.match(u.get('name') or '') and ok(u)), default=-1)
+    def flagged(u):
+        try: return bool(problems('\n'.join(strings(u.get('input') or {})), u.get('name') or '', path=path))
+        except Exception: return True   # fail toward using the override up
+    last = max((k for k, u in enumerate(uses) if TOOLS.match(u.get('name') or '') and ok(u) and flagged(u)), default=-1)
     return any(u.get('name') == 'Bash' and ALLOW_CMD.search((u.get('input') or {}).get('command', '')) and ok(u)
                for u in uses[last + 1:])
+
+
+def _version():
+    """The running copy's plugin version, so a refusal shows which code refused (12-18: a session was thought to run an old
+    copy when the cause was elsewhere)."""
+    try:
+        import session_log
+        return '.'.join(map(str, session_log.code_version(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))) or '?'
+    except Exception: return '?'
 
 
 def hook():
@@ -1218,7 +1236,7 @@ def hook():
     if not P or allowed(tp): return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
-        'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16):\n- ' + '\n- '.join(P) +
+        'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16; thread-guard ' + _version() + '):\n- ' + '\n- '.join(P) +
         '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
         'answers are genuinely likely: name them in --why): python3 ' + session_log.stable('wording_check.py') + ' allow-next --why "<reason>"'}}))
 
