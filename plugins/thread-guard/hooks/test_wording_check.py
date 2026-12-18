@@ -404,6 +404,10 @@ def main():
     n += filing_flow()
     n += absence_flow()
     # a time Kilian set is stated as a fact about the scheduled task (no "he named it" pass, 12-17)
+    # 12-18 review: a first-person promise at a time Kilian set is refused, and the refusal cites RULES 62, which requires
+    # the scheduled-task wording (a reviewer reading only RULES 33 judged it wrongful)
+    _p = W.problems("Got it, I'll start building the message search on Sunday at 6 PM ET.", 'mcp__hearthbot__post_message')
+    assert any(x.startswith('no-defer') and 'RULES 62' in x for x in _p), _p; n += 1
     for t in ('The scheduled task starts the Criteo update on Sunday at 6 PM ET.', 'The APP update is scheduled for Sunday 6 PM ET.'):
         assert not any(x.startswith('no-defer') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
     assert any(x.startswith('no-defer') for x in W.problems("I'll start the Criteo update on Sunday at 6 PM ET.", 'mcp__hearthbot__post_message'))
