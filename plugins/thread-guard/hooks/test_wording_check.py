@@ -521,6 +521,16 @@ def main():
     for t in ('Rule: the gap is close enough.', 'The rules (the gap is close enough here) apply.', 'The notes (gap close enough) are done.'):
         assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
     n += 6
+    # 12-18 nightly stale-quote report: holding values until outside market data arrives is not parked work
+    _park = lambda t: [x for x in W.problems(t, 'mcp__hearthbot__post_message') if x.startswith('no-park')]
+    for t in ("Held ABT, AMAT, CRDO and T keep the research targets they had before Thursday's close, along with APP, BKNG, "
+              "COHR, DY, SNOW, TT and VST, until the next session's quotes come in.",
+              'The 11 names keep their old option legs until fresh quotes arrive at the open.'):
+        assert not _park(t), t                                                                  # allow
+    for t in ("I'll revisit the sizing in the next update once quotes come in.",
+              'The CRDO sizing is left for the next update until quotes come in.', 'AMAT is not sized yet, until the open.'):
+        assert _park(t), t                                                                      # refuse
+    n += 5
     print(f'OK {n} checks')
 
 
