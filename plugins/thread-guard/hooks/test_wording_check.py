@@ -503,6 +503,13 @@ def main():
     for t in ('The gap is "close enough" for now.', '"Close enough" is my view of the gap.'):
         assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
     n += 5
+    # 12-18: the rule named in single quotes or with no quotes is a mention; a claim in single quotes is still refused
+    for t in ("- Followed the rule 'no close enough' here.", '- Applied the no close enough rule to the gap.',
+              "- Kept Kilian's no-close-enough note."):
+        assert not any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t          # allow
+    for t in ("The gap is 'close enough' for now.", 'No, the gap is close enough under the rule.'):
+        assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
+    n += 5
     print(f'OK {n} checks')
 
 
@@ -537,3 +544,22 @@ assert _r.returncode == 0 and 'Logged' in _r.stdout, _r.stdout[-300:]           
 _r = subprocess.run([sys.executable, _p, _p, 'allow-next', '--why', 'short'], capture_output=True, text=True, env=_env)
 assert _r.returncode != 0                                                                               # refuse: --why too short
 print('OK override through a two-copy glob')
+
+# 12-18: a clean checklist sent between the override and the refused message does not use the override up; a flagged
+# message that went through does; the refusal names the running version
+def _rows(*calls):
+    out = []
+    for i, (name, inp, err) in enumerate(calls):
+        out.append(_j.dumps({'message': {'content': [{'type': 'tool_use', 'id': f'c{i}', 'name': name, 'input': inp}]}}))
+        out.append(_j.dumps({'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'c{i}', 'content': 'x', 'is_error': err}]}}))
+    return '\n'.join(out) + '\n'
+_ov = ('Bash', {'command': 'python3 /x/wording_check.py allow-next --why "quoting Kilian verbatim: close enough"'}, False)
+_ck = ('mcp__hearthbot__update_progress_checklist', {'text': 'Status\n\n✱ Resend the relay'}, False)
+_bad = ('mcp__hearthbot__post_message', {'text': 'The gap is close enough.'}, False)
+for _calls, _want in (((_ov, _ck), False), ((_ov, _bad), True), ((_ov,), False)):
+    open(os.path.join(_d, 's1.jsonl'), 'w').write(_rows(*_calls))
+    _r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py')],
+                        input=_j.dumps(_ev), capture_output=True, text=True, env=dict(_env, THREAD_GUARD_NO_SELF_UPDATE='1'))
+    assert ('"deny"' in _r.stdout) == _want, (_calls, _r.stdout[-300:])
+    if _want: assert 'thread-guard ' in _r.stdout
+print('OK override kept until the flagged message')
