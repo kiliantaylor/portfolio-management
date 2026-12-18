@@ -96,9 +96,9 @@ space"). Each rule below was a standing memory rule; the hook refuses the call a
 
 Not checked (plain-english aside, which checks inline code): URLs, Markdown link targets and `inline code` / ``` blocks (file and key names keep fair_value, bull/bear
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
-    python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
+    python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
 logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the next checked call through.
-Check a draft: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
+Check a draft: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
 """
 import datetime as dt, json, os, re, sys
 
@@ -1237,4 +1237,6 @@ def main(a):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1:])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import session_log   # 12-18: a glob matching two synced copies passes the other copy's path first
+    main(session_log.cli_args(sys.argv[1:], 'wording_check.py'))
