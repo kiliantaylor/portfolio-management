@@ -111,8 +111,41 @@ r = C.check('Bash', CMD, session([(f'Review PR {N}. Class key: {K}', 'Class verd
 assert r and 'description' in r, r
 # auto-merge is a merge too
 assert C.check('Bash', {'command': f'gh api -X PUT repos/{REPO}/pulls/{N}/ccr/auto_merge -f merge_method=squash'}, None, gh)
+# other merge routes (PR 182 review): curl merge is keyed like gh; GraphQL merge and a push to main are refused outright
+assert C.check('Bash', {'command': f'curl -X PUT https://api.github.com/repos/{REPO}/pulls/{N}/merge'}, None, gh)
+assert C.check('Bash', {'command': f'curl -X PUT https://api.github.com/repos/{REPO}/pulls/{N}/merge'},
+               session([(f'Class key: {K}', 'Class verdict: covers the class')]), gh) is None
+assert 'GraphQL' in C.check('Bash', {'command': 'gh api graphql -f query="mutation { mergePullRequest(input:{}) { x } }"'}, None, gh)
+assert C.check('Bash', {'command': 'git push origin main'}, None, gh)
+assert C.check('Bash', {'command': 'git push origin HEAD:main'}, None, gh)
+assert C.check('Bash', {'command': 'git push -u origin claude/project-thread-qvvio2'}, None, gh) is None
+assert C.check('Bash', {'command': 'git push origin feature/main-page'}, None, gh) is None
+assert C.check('Bash', {'command': 'git fetch origin main && git merge --no-edit FETCH_HEAD'}, None, gh) is None
 # reading a PR is not a merge
 assert C.check('Bash', {'command': f'gh api repos/{REPO}/pulls/{N}'}, None, gh) is None
+
+
+# fix orders to an existing thread or the coordinator without hand-off wording (PR 182 review)
+for t in ('Fix the card wording so it never happens again.', 'Please fix the AMAT totals.', 'Can you prevent the double post?'):
+    assert C.check('mcp__hearthbot__message_thread', {'text': t}), t
+assert C.check('mcp__hearthbot__message_thread', brief(BROAD), log) is None
+for t in ("I'll fix it in this thread.", 'The fix PR merged.', 'Done: the fixed sheet is live.', 'Thanks, that fixed it.'):
+    assert C.check('mcp__hearthbot__message_coordinator', {'text': t}) is None, t
+
+# project-folder commits about a fix: keyed to the named files' content
+root = tempfile.mkdtemp(); os.makedirs(os.path.join(root, 'valuation'))
+open(os.path.join(root, 'valuation', 'a.py'), 'w').write('x = 1\n')
+C.ROOT = root
+CM = 'sh /mnt/project-files/valuation/vgit.sh commit -m "fix the AMAT totals everywhere" -- valuation/a.py'
+CK = C.commit_key(['valuation/a.py'], root)
+r = C.check('Bash', {'command': CM}); assert r and CK in r, r
+assert C.check('Bash', {'command': CM}, session([(f'Files: valuation/a.py. Class key: {CK}', 'Class verdict: covers the class')])) is None
+assert C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class verdict: not a fix')])) is None
+assert 'too narrow' in C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class verdict: too narrow: other names')]))
+open(os.path.join(root, 'valuation', 'a.py'), 'w').write('x = 2\n')   # edited after the review: review again
+assert C.check('Bash', {'command': CM}, session([(f'Class key: {CK}', 'Class verdict: covers the class')]))
+# a commit not about a fix passes untouched
+assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "nightly targets 12-18" -- valuation/a.py'}) is None
 
 
 def test_hooks_json_wires_it():

@@ -13,13 +13,20 @@ before it merges. PreToolUse, no override.
    and passes only when an independent reviewer judged that exact pair in this session: an Agent call whose prompt carries
    "Class key: <key>" (`python3 class_check.py key "<incident>" "<class>"`) and whose report ends "Class verdict: general"
    ("Class verdict: too narrow: <the wider class>" refuses it: widen the Class line, which gives a new key, and review again).
-   Kilian's own ask counts too: the incident that started this check was his ask, briefed narrow.
+   Kilian's own ask counts too: the incident that started this check was his ask, briefed narrow. A message to an existing
+   thread or the coordinator that orders a fix ("please fix ...", "Fix the card wording so it never happens") is a fix
+   hand-off even without hand-off wording (PR 182 review, 12-18).
 2. A PULL REQUEST MERGE (gh api .../pulls/N/merge, or .../pulls/N/ccr/auto_merge) passes only when an independent reviewer of
    that PR at its current head commit reported "Class verdict: covers the class" (the description's Class line names the
    general failure and the diff fixes it everywhere it can occur, not only the incident) or "Class verdict: not a fix" (new
    work that fixes no failure). Its brief carries "Class key: <key>" (`python3 class_check.py pr OWNER/REPO N`, which keys
    the PR's head commit, so a new push needs a new review). "Class verdict: too narrow: <what is missed>" refuses: widen the
    change. A fix PR's description also carries the Incident and Class lines.
+   Auto-merge (ccr/auto_merge, enablePullRequestAutoMerge) is refused, since it merges a later head with no review; so are a
+   GraphQL mergePullRequest and a git push to main/master, which skip the review. Merge directly after the review instead.
+3. A PROJECT-FOLDER COMMIT (vgit.sh commit / safe_commit.py) whose message is about a fix passes only when an independent
+   reviewer judged its files as they are now: "Class key: <key>" (`python3 class_check.py commit PATH ...`, keyed to the
+   named files' content), with the same three verdicts as a merge.
 Independent: the reviewer's prompt states the incident, the proposed class (and for a PR, the PR to read) and asks the
 question; it must not argue the answer ("this already covers the class", "is general enough"). Lines that ask for the verdict
 are not read for that. A reviewer report can be in the Agent result (foreground) or in the subagent's own record.
@@ -42,7 +49,15 @@ ARGUES = re.compile(r"\b(?:is|are|looks|seems)\s+(?:already\s+|clearly\s+|plainl
                     r"\b(?:already|clearly|fully)\s+covers?\b|\bcovers?\s+the\s+(?:whole|entire|full)\s+class\b|"
                     r"\b(?:not|isn't|is not)\s+(?:just|only|merely)\s+(?:the|this|that|one)\s+(?:incident|case)\b|"
                     r"\b(?:just|only)\s+(?:say|confirm|sign off|approve)\b|\bisn't a fix\b|\bis not a fix\b", I)
-MERGE = re.compile(r'\bgh\s+api\b[^\n]*?\brepos/([\w.-]+/[\w.-]+)/pulls/(\d+)/(?:merge|ccr/auto_merge)\b')
+MERGE = re.compile(r'\brepos/([\w.-]+/[\w.-]+)/pulls/(\d+)/merge\b')               # gh api, curl, any client
+AUTO = re.compile(r'/pulls/\d+/ccr/auto_merge\b|\benablePullRequestAutoMerge\b', I)   # merges a later head with no review
+GQL_MERGE = re.compile(r'\bmergePullRequest\b')
+PUSH_MAIN = re.compile(r'\bgit\b[^\n;&|]*\bpush\b[^\n;&|]*?(?:\s|:|refs/heads/)(?:main|master)\b(?![\w./-])')
+COMMIT = re.compile(r'(?:vgit\.sh\s+commit|safe_commit\.py)\b')
+ROOT = os.environ.get('CLASS_CHECK_ROOT', '/mnt/project-files')
+# a fix ordered to an existing thread or the coordinator without hand-off wording ("fix the card wording so it never happens")
+ORDER = re.compile(r'(?:^|[.!?:\n]\s*|\b(?:please|pls|can you|could you|would you|you should|you need to|need you to|go ahead and|'
+                   r'and then|then|now|also|next)\s+)(?:fix|repair|patch|prevent|stop|make sure|close the gap|harden)\b', I | re.M)
 CITED = re.compile(r'<cited\b.*?</cited>', re.S)
 
 
@@ -129,9 +144,12 @@ HEAD = ('FIX THE WHOLE CLASS (Kilian 2026-12-18 "be general for the umpteenth ti
         'that"; RULES 64: a fix covers the general failure, not the incident that surfaced it): ')
 
 
+MESSAGES = ('mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator', 'mcp__claude-code-remote__send_message')
+
+
 def brief_problem(tool, inp, path=None):
     text = F.brief(inp)
-    if not F.is_handoff(tool, text): return None
+    if not F.is_handoff(tool, text) and not (tool in MESSAGES and ORDER.search(CITED.sub(' ', text))): return None
     if not FIX.search(text): return None
     own = CITED.sub(' ', text)
     inc, cls = INCIDENT.findall(own), CLASS.findall(own)
@@ -151,12 +169,57 @@ def brief_problem(tool, inp, path=None):
 
 
 def _gh(p):
-    r = subprocess.run(['gh', 'api', p], capture_output=True, text=True, timeout=30)
+    r = subprocess.run(['gh', 'api', p], capture_output=True, text=True, timeout=20)
     if r.returncode: raise RuntimeError(r.stderr.strip()[:200])
     return json.loads(r.stdout)
 
 
+def commit_key(paths, root=None):
+    """A project-folder commit's key: the named files' current content (a later edit needs a new review)."""
+    root, h = root or ROOT, hashlib.sha256()
+    for p in sorted(paths):
+        h.update(p.encode() + b'\0')
+        try: h.update(open(p if os.path.isabs(p) else os.path.join(root, p), 'rb').read())
+        except OSError: h.update(b'<missing>')
+    return h.hexdigest()[:12]
+
+
+def _commit_paths(cmd):
+    import shlex
+    seg = COMMIT.split(cmd, 1)[1] if COMMIT.search(cmd) else ''
+    seg = re.split(r'[;&|]|\n', seg.split(' -- ', 1)[1])[0] if ' -- ' in seg else ''
+    try: return [t for t in shlex.split(seg) if not t.startswith('-')]
+    except ValueError: return seg.split()
+
+
+def commit_problem(cmd, path=None, root=None):
+    """A project-folder commit whose message is about a fix passes only when a reviewer judged the named files as they are now."""
+    if not COMMIT.search(cmd) or not FIX.search(CITED.sub(' ', cmd)): return None
+    paths = _commit_paths(cmd)
+    if not paths: return None   # safe_commit refuses a commit with no paths itself
+    k = commit_key(paths, root)
+    mine = _mine(reviewers(path), k)
+    narrow = [v for v in mine if v[0] == 'too narrow']
+    if narrow:
+        return HEAD + f'the reviewer of this commit\'s files (class key {k}) judged the change too narrow' + \
+            (f': "{narrow[-1][1][:160]}"' if narrow[-1][1] else '') + '. Widen the change, then review the files again. No override.'
+    if any(v[0] in ('covers the class', 'not a fix') for v in mine): return None
+    return HEAD + f'this commit is about a fix, and no independent reviewer has judged its files as they are now. Start an Agent ' \
+                  f'whose prompt names the files ({", ".join(paths[:6])}), the incident and the general failure (class) the fix is ' \
+                  f'for, asks whether the class is the general failure and whether the change fixes it everywhere it can occur, ' \
+                  f'carries the line "Class key: {k}" (python3 class_check.py commit PATH ...), does not argue the answer, and asks ' \
+                  'it to end with "Class verdict: covers the class", "Class verdict: too narrow: <what is missed>" or "Class ' \
+                  'verdict: not a fix". No override.'
+
+
 def merge_problem(cmd, path=None, gh=_gh):
+    if AUTO.search(cmd or ''):
+        return HEAD + 'auto-merge merges whatever head the PR has when checks pass, including pushes after the class review. ' \
+                      'Merge directly (gh api -X PUT repos/OWNER/REPO/pulls/N/merge) once the review of the final head is in. No override.'
+    if GQL_MERGE.search(cmd or '') or PUSH_MAIN.search(cmd or ''):
+        return HEAD + 'this merges or pushes to the default branch by a route the class review cannot key (GraphQL merge or a ' \
+                      'direct push to main). Open a pull request and merge it with gh api -X PUT repos/OWNER/REPO/pulls/N/merge ' \
+                      'after its class review. No override.'
     m = MERGE.search(cmd or '')
     if not m: return None
     repo, n = m.group(1), int(m.group(2))
@@ -187,7 +250,9 @@ def merge_problem(cmd, path=None, gh=_gh):
 
 
 def check(tool, inp, path=None, gh=_gh):
-    if tool == 'Bash': return merge_problem(str(inp.get('command') or ''), path, gh)
+    if tool == 'Bash':
+        cmd = str(inp.get('command') or '')
+        return merge_problem(cmd, path, gh) or commit_problem(cmd, path)
     return brief_problem(tool, inp, path)
 
 
@@ -204,6 +269,7 @@ if __name__ == '__main__':
     elif len(a) == 3 and a[0] == 'pr':
         pr = _gh(f'repos/{a[1]}/pulls/{int(a[2])}')
         print(pr_key(a[1], a[2], (pr.get('head') or {}).get('sha') or ''))
+    elif len(a) >= 2 and a[0] == 'commit': print(commit_key(a[1:]))
     elif a: print(__doc__)
     else:
         try: main()
