@@ -531,6 +531,18 @@ def main():
               'The CRDO sizing is left for the next update until quotes come in.', 'AMAT is not sized yet, until the open.'):
         assert _park(t), t                                                                      # refuse
     n += 5
+    # 12-18: usage cost wording and a link's text are not a dismissed view; real dismissals still are
+    for t in ('**Your reviews, near zero cost:** [the model update you set aside](#cmsg_01Ab)',
+              'Each review is near-zero cost, so we run them all.'):
+        assert not W.dismissed_views(t), t                                                       # allow
+    for t in ('11 prints with near-zero correlation, so we ignore it.', 'Our CRDO read is unconfirmed, so we set it aside.'):
+        assert W.dismissed_views(t), t                                                           # refuse
+    n += 4
+    # 12-18: describing the check change, with named or example quotes, passes; scare quotes on a claim do not
+    assert not W.dismissed_views('"Near zero cost" describes usage and no longer reads as weak evidence, and a link\'s text '
+                                 'like "the model update you set aside" no longer counts as dismissing a view.')                # allow
+    assert W.dismissed_views('The CRDO read is "unconfirmed", so we ignore it.')                                               # refuse
+    n += 2
     print(f'OK {n} checks')
 
 

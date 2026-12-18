@@ -58,6 +58,13 @@ r = m.check(POST, MSG, 's1', STALE); assert r and 'no usable book_sync stamp' in
 stamp(30)                                                               # fresh stamp never excuses other failures
 r = m.check(POST, MSG, 's1', lambda: 'BOOK-STALE: fills on the page that fill_intake rejects: q1 bad price'); assert r and 'fill_intake' in r, r
 r = m.check(POST, MSG, 's1', lambda: "BOOK-STALE: page fills still missing from trades.json after the fold: ['q2']"); assert r and 'q2' in r, r
+# 12-18: a thread title or other link text names a destination, not the book; the rest of the message is still checked
+book(('a', '2026-11-24', 'T', 'buy', 100, 22.0), ('b', '2026-11-24', 'NFLX', 'buy', 35, 58.0), ('c', '2026-11-25', 'AMAT', 'buy', 10, 200.0))
+m.check('Bash', B, 's7', OK)   # a fresh session's first look at this book
+assert m.check(POST, {'text': 'Reminder: [Add reported quarters to AMAT model](#cmsg_01AbC) is due Sunday.'}, 's7', STALE) is None   # allow
+assert m.check(POST, {'text': 'Merged in [PR 179 for NFLX](https://github.com/x/y/pull/179).'}, 's7', STALE) is None                # allow
+r = m.check(POST, {'text': 'See [Add reported quarters to AMAT model](#cmsg_01AbC). Sell 5 AMAT.'}, 's7', STALE); assert r and 'AMAT' in r, r   # refuse
+r = m.check(POST, {'text': 'AMAT model: add reported quarters.'}, 's7', STALE); assert r and 'BOOK-STALE' in r, r                       # refuse
 # other tools and sessions without the project folder are not checked
 assert m.check('Read', {'file_path': '/x'}, 's1', STALE) is None
 os.remove(os.path.join(V, 'book_sync.py')); assert m.check(POST, {'text': 'Sell T'}, 's9', STALE) is None

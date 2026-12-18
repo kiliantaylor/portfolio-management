@@ -385,7 +385,7 @@ VIEW_WEAK = re.compile(
     r"\b(?:un(?:substantiated|proven|confirmed|validated|tested)|anecdotal|speculative)\b"
     r"|\bnot\s+(?:yet\s+|been\s+)?(?:substantiated|proven|confirmed|validated|established|backed|(?:statistically\s+)?significant)\b"
     r"|\b(?:too|very)\s+(?:few|small|thin|noisy|early|weak)\b|\bsmall\s+sample\b|\bonly\s+\d+\s+(?:prints|quarters|observations|"
-    r"data points|events|samples|years)\b|\b\d+\s+prints\b|\bnear[- ]zero\b|\b(?:low|weak|no)\s+(?:correlation|evidence|signal|"
+    r"data points|events|samples|years)\b|\b\d+\s+prints\b|\bnear[- ]zero\b(?![- ](?:cost|costs|usage|tokens?|spend|effort|time|overhead|load|fees?|price)\b)|\b(?:low|weak|no)\s+(?:correlation|evidence|signal|"
     r"track record)\b|\bnot enough\s+(?:evidence|data|history|prints|proof)\b|\binsufficient\s+(?:evidence|data|history)\b", I)
 VIEW_DISMISS = re.compile(
     r"\b(?:ignor\w*|discount\w*|dismiss\w*|disregard\w*|set (?:it |this |that )?aside|put (?:it |this |that )?aside|shelv\w*)\b"
@@ -398,7 +398,9 @@ VIEW_DISMISS = re.compile(
 VIEW_AFFIRM = re.compile(
     r"\bin proportion\b|\bnot (?:the same as )?wrong\b|\b(?:never|don't|do not|not|won't|shouldn't)\s+(?:mean\s+(?:we\s+)?)?"
     r"(?:ignore|discount|dismiss|disregard|set aside)\b|\bstill\s+(?:act|count|use|weigh|lean|size|carr)\w*\b|\brather than\s+"
-    r"(?:ignor|discount|dismiss|disregard)\w*\b|\bact(?:ing)? on it\b", I)
+    r"(?:ignor|discount|dismiss|disregard)\w*\b|\bact(?:ing)? on it\b"
+    # 12-18: describing a check change ("no longer reads as weak evidence", "no longer counts as dismissing a view")
+    r"|\bno\s+longer\s+(?:reads?|counts?|is\s+(?:read|counted|treated))\s+as\b", I)
 
 
 def dismissed_views(raw):
@@ -410,6 +412,9 @@ def dismissed_views(raw):
     out = []
     t = re.sub(r'```.*?```', ' ', _norm(raw), flags=re.S)
     t = re.sub(r'`[^`\n]*`', ' ', t)
+    t = QUOTED_MENTION.sub(' ', t)   # 12-18: a named or example quote is a mention; scare quotes on a claim are not
+    # 12-18: a link's text names where it goes ("[the model update you set aside](#cmsg_...)"), not a view being dismissed
+    t = re.sub(r'\[[^\]\n]{1,200}\]\((?:#[\w/-]+|https?://[^)\s]+|\.\.\.)\)', ' ', t)
     for sent in re.split(r'(?<=[.!?])\s+|\n', t):
         if VIEW_AFFIRM.search(sent): continue
         if VIEW_DIRECT.search(sent) or (VIEW_WEAK.search(sent) and VIEW_DISMISS.search(sent)): out.append(sent.strip()[:120])

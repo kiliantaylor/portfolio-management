@@ -45,6 +45,9 @@ def attach_hint():
            'then send again. ' if tid else '')
     return (ask + 'If this session has the add_repo tool, attaching kiliantaylor/portfolio-management-settings lets book_sync '
             'read the fills itself. Meanwhile post without book content, or ')
+# a Markdown link's text names where it goes (a thread title such as "Add reported quarters to AMAT model", a PR, a doc),
+# not a claim about the book (12-18: a reminder linking that thread was refused for naming AMAT and "add")
+LINK = re.compile(r'\[[^\]\n]{1,200}\]\((?:#cmsg_\w+|#[\w/-]+|https?://[^)\s]+)\)')
 BOOK_WORDS = re.compile(r'\b(book|held|holding|holdings|shares?|buy|buys|sell|sells|trim|trims|add|adds|position|positions|fills?)\b', re.I)
 
 
@@ -122,7 +125,7 @@ def check(tool, inp, session, sync_fn=sync):
                 + (f'; removed fill ids: {gone}' if gone else '') + '. Re-read the book (book.load() / trades.json) and redo '
                 'anything sized, counted or written on the old book before you run or say it.')
     if stale and tool in MESSAGES:
-        txt = CANT_CHECK.sub(' ', _plain(inp))
+        txt = CANT_CHECK.sub(' ', LINK.sub(' ', _plain(inp)))
         names = [s for s in held(T) if re.search(r'(?<![A-Za-z0-9])' + re.escape(s) + r'(?![A-Za-z0-9])', txt)]
         if names or BOOK_WORDS.search(txt):
             return (f'{stale} (RULES 32). This message names {", ".join(names) or "the book"}, which cannot be confirmed '
