@@ -88,8 +88,12 @@ assert C.check('mcp__hearthbot__message_coordinator', {'text': 'Please start a n
 assert C.check('mcp__claude-code-remote__send_later', {'prompt': 'Check whether PR 180 merged and report.'}) is None
 assert C.check('mcp__hearthbot__message_coordinator', {'text': 'Can you ask Kilian about the card?'}) is None
 assert C.check('Bash', {'command': 'git status'}) is None
-for t in ('fix', 'fixing', 'prevent', 'repair'):   # the fix words alone make a hand-off a fix
-    assert C.check(TOOL, {'text': f'New thread: {t} the AMAT sheet totals.'}), t
+for t in ('fix the AMAT sheet totals', 'fixing the AMAT sheet totals', 'repair the AMAT sheet totals', 'prevent this',
+          'tighten the card check', 'harden the merge gate'):   # the fix words alone make a hand-off a fix
+    assert C.check(TOOL, {'text': f'New thread: {t}.'}), t
+# research briefs with the same words are not fixes (4th review)
+for t in ('tighten the stop-loss to 5% on NVDA', 'check what could prevent the deal closing', 'harden our view on AVGO margins'):
+    assert C.check(TOOL, {'text': f'New thread: {t}.\nLive impact: the research target because it moves.'}) is None, t
 
 # merges: keyed to the PR at its head commit
 REPO, N, SHA = 'kiliantaylor/portfolio-management-settings', 180, 'abc1234def'
@@ -162,7 +166,8 @@ assert C.check('Bash', {'command': 'python3 valuation/safe_commit.py -m "nightly
 # memory notes (PR 182 second review)
 M = 'mcp__memory__memory_write'
 assert C.check(M, {'content': 'Fix the whole class: sessions must scope fixes widely.'})
-assert C.check('mcp__memory__memory_str_replace', {'new_str': 'From now on, quote the real error.'})
+assert C.check('mcp__memory__memory_str_replace', {'new_str': 'Quote the real error so this never happens again.'})
+assert C.check(M, {'content': 'Kilian: from now on show prices in EUR.'}) is None   # a preference, not a fix (4th review)
 assert C.check(M, {'content': 'Fix the whole class (RULES 64) [check: class_check.py].'}) is None
 assert C.check(M, {'content': 'From now on every post cites its source; enforced by wording_check.py.'}) is None
 assert C.check(M, {'content': 'Fixed 0.2.98: overrides work from any copy.\nAPP Criteo update Sun Dec 20 6 PM ET.'}) is None

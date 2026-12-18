@@ -27,7 +27,7 @@ before it merges. PreToolUse, no override.
 3. A PROJECT-FOLDER COMMIT (vgit.sh commit / safe_commit.py) whose message is about a fix passes only when an independent
    reviewer judged its files as they are now: "Class key: <key>" (`python3 class_check.py commit PATH ...`, keyed to the
    named files' content), with the same three verdicts as a merge.
-4. A MEMORY NOTE that states a forward-looking fix or rule ("never again", "from now on", "so it doesn't happen again") names
+4. A MEMORY NOTE that states a forward-looking fix or rule ("never again", "so it doesn't happen again", "fix the whole class") names
    the check or RULES entry that enforces it on the same line: a fix kept only as memory text is how this started.
 Independent: the reviewer's prompt states the incident, the proposed class (and for a PR, the PR to read) and asks the
 question; it must not argue the answer ("this already covers the class", "is general enough"). Lines that ask for the verdict
@@ -39,10 +39,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import found_work_check as F
 
 I = re.I
-FIX = re.compile(r"\bfix(?:ing)?\b(?!\s+(?:is|was|has|landed|merged|went|shipped|PR|pull request|thread|commit)\b)|\brepair\b|\bpatch\b(?!ed)|\bprevent\b|"
+TARGET = r"(?:the |this |that |a |an |our |its )?(?:[\w-]+ ){0,2}(?:checks?|rules?|gates?|hooks?|tests?|guards?|wording|brief)\b"
+FIX = re.compile(r"\bfix(?:ing)?\b(?!\s+(?:is|was|has|landed|merged|went|shipped|PR|pull request|thread|commit)\b)|\brepair\b|\bpatch\b(?!ed)|"
+                 r"\bprevent\s+(?:this|it|that|them|the same|a repeat|recurr\w*)\b|(?:^|[.!?:\n]\s*|\b(?:please|can you|could you|would you|you "
+                 r"should|need to|go ahead and|and|then)\s+)prevent\b|\bto prevent\b(?=[^.\n]{0,40}\b(?:again|recurr|repeat))|"
                  r"\bstop\s+(?:\w+\s+){0,3}?from\b|\bmake sure\b[^.\n]{0,80}\b(?:never|not|no longer)\b|"
                  r"\b(?:never|doesn't|does not|can't|cannot|won't) (?:happen|recur)s? again\b|\bnever again\b|"
-                 r"\bfrom happening\b|\bclose (?:the|this|that) (?:gap|hole)\b|\bharden\b|\btighten\b", I)
+                 r"\bfrom happening\b|\bclose (?:the|this|that) (?:gap|hole)\b|\b(?:harden|tighten)\s+" + TARGET, I)
 INCIDENT = re.compile(r'^[\s*_>-]*incident\s*[:\-]\s*(.+)$', I | re.M)
 CLASS = re.compile(r'^[\s*_>-]*class\s*[:\-]\s*(.+)$', I | re.M)
 KEY_LINE = re.compile(r'Class key:\s*([0-9a-f]{12})\b', I)
@@ -271,8 +274,8 @@ def merge_problem(cmd, path=None, gh=_gh):
 
 MEMORY = re.compile(r'^mcp__memory__memory_(?:write|append|str_replace)$')
 # a forward-looking fix or rule stated in a note ("so this never happens again", "from now on", "fix the whole class")
-MEM_FIX = re.compile(r"\b(?:never again|from now on|going forward|so (?:it|this|that) (?:never|doesn't|does not|won't|can't) "
-                     r"(?:happen|recur)|to (?:prevent|stop) (?:this|it|that)\b|(?:fix|cover) the whole class)\b", I)
+MEM_FIX = re.compile(r"\b(?:never again|so (?:it|this|that) (?:never|doesn't|does not|won't|can't) "
+                     r"(?:happen|recur)s?|to (?:prevent|stop) (?:this|it|that)\b|(?:fix|cover) the whole class)\b", I)
 ENFORCED = re.compile(r'\[?check:|\b[\w-]+\.(?:py|sh)\b|\bRULES \d+\b', I)
 
 
