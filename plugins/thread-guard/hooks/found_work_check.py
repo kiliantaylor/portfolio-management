@@ -36,6 +36,8 @@ Every other hand-off is refused unless:
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_found_work_check.py
 """
 import glob, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stop_order
 
 VAL = os.environ.get('FOUND_WORK_VAL_DIR', '/mnt/project-files/valuation')
 I = re.I
@@ -382,6 +384,7 @@ HOW = ('Add a line "Live impact: <the live research target, book, trades, page, 
 
 def check(tool, inp, val=VAL, path=None):
     text = brief(inp)
+    if stop_order.is_stop_order(text): return None   # stop means stop (RULES 41): never held up, not even by a pending quote
     pend = verify_pending()
     if pend: return 'UNMATCHED QUOTE (RULES 62: his ask counts only when quoted from his attached message as whole sentences or ' \
                     'clauses of his own words): ' + pend + ' No override.'

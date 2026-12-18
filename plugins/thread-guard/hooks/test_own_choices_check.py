@@ -27,3 +27,8 @@ assert c.pre('mcp__hearthbot__message_thread', dict(b, text=b['text'] + ' Rename
 assert c.pre('mcp__hearthbot__message_thread', {'text': 'Kilian flagged a miss', 'context_message_ids': []}, 'k') is None
 assert c.pre('mcp__hearthbot__message_thread', {'text': 'Please publish the deck', 'context_message_ids': ['m']}, 'k') is None
 print('own_choices_check tests passed')
+# 12-18: a stop order relaying Kilian's stop is never held up as a fix brief (RULES 41)
+import own_choices_check as _oc
+assert _oc.pre('mcp__hearthbot__message_thread', {'context_message_ids': ['a'], 'text': 'Kilian did not ask for the Intel card; I sent it by mistake. Stop: withdraw your card, take nothing live, and do no more work here.'}, 'stop-s') is None
+assert _oc.pre('mcp__hearthbot__message_thread', {'context_message_ids': ['a'], 'text': 'Kilian flagged a wrong figure in AVGO. Fix it.'}, 'stop-s')
+print('stop-order own_choices tests passed')

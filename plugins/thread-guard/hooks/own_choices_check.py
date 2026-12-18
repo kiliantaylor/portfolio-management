@@ -72,6 +72,13 @@ def post(tool, inp, out, sid, read=None):
     if items: hold(sid, held(sid) + items)
 
 
+def _stop_order(text):
+    # a stop or withdraw order is never held up (RULES 41; stop_order.py)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import stop_order
+    return stop_order.is_stop_order(text)
+
+
 def pre(tool, inp, sid):
     if tool in POSTS:
         items = held(sid)
@@ -84,7 +91,7 @@ def pre(tool, inp, sid):
                 '"On my own:" in plain English: ' + '; '.join(items[:10]) + '. No override.')
     if BRIEFS.match(tool):
         text = str(inp.get('text') or inp.get('message') or inp.get('prompt') or '')
-        if inp.get('context_message_ids') and FLAGGED.search(text) and not GENERAL.search(text):
+        if inp.get('context_message_ids') and FLAGGED.search(text) and not GENERAL.search(text) and not _stop_order(text):
             return ('FIX THE WHOLE CLASS (Kilian 2026-12-15, and 12-16 "why do i need to repeat myself"): this brief passes on '
                     'something Kilian flagged. Ask the thread for the general cause across all names / the whole class of '
                     'mistake and a fix that stops every case of it, not a patch on the one he saw. Say that in the brief. No override.')

@@ -10,6 +10,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 import cant_check
+import stop_order
 
 TOOLS = ('mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator', 'mcp__claude-code-remote__send_message',
          'mcp__hearthbot__start_thread', 'mcp__hearthbot__create_thread', 'mcp__hearthbot__new_thread', 'mcp__hearthbot__spawn_thread')
@@ -36,6 +37,7 @@ def check(tool, inp, path=None):
     if tool == 'Bash': text = pr_body(str(inp.get('command') or ''))
     elif tool in TOOLS: text = '\n'.join(str(inp.get(k) or '') for k in ('text', 'message', 'prompt', 'brief', 'instructions', 'note'))
     else: return None
+    if tool in TOOLS and stop_order.is_stop_order(text): return None   # stop means stop (RULES 41)
     # A hand-off is checked sentence by sentence: a weak spot it names passes only where the brief orders the receiver to fix
     # that gap (the gap sentence is the order, or the next sentence orders the fix of it). Exact, per gap (coordinator 12-17).
     hits = W.fixable_risks(text, brief=tool in TOOLS)  # a PR description is a report
