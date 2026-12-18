@@ -496,6 +496,13 @@ def main():
     assert not any(x.startswith(('obvious-question', 'fix-known-false-blocks')) for x in W.problems(t, 'mcp__hearthbot__post_message')), W.problems(t, 'mcp__hearthbot__post_message')
     assert any(x.startswith('obvious-question') for x in W.problems('The PR still needs your approval.', 'mcp__hearthbot__post_message'))
     n += 2
+    # 12-18 replay: an example of what the check still refuses is a mention; a claim in scare quotes is still a claim
+    for t in ('That way "The gap is close enough" in quotes is still refused.', 'A post like "the gap is close enough" is refused.',
+              '"The gap is close enough" still fails the check.'):
+        assert not any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t          # allow
+    for t in ('The gap is "close enough" for now.', '"Close enough" is my view of the gap.'):
+        assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t              # refuse
+    n += 5
     print(f'OK {n} checks')
 
 
