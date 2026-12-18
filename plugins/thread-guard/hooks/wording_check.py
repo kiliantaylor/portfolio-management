@@ -1158,7 +1158,9 @@ def problems(text, tool='', table=None, path=None):
     if df: P.append(f'no-defer: found {", ".join(repr(h[:140]) for h in df[:3])}; approved work goes ahead now, never scheduled for later '
                     '(after the close, at the nightly, tonight, tomorrow, a clock time). Start it in this turn and say so. If '
                     'Kilian set the time himself, set up a scheduled task for it and state it as a fact about that task ("The '
-                    'scheduled task starts the update on Sunday at 6 PM ET") (RULES 33, Kilian 2026-12-02 "work goes ahead immediately")')
+                    'scheduled task starts the update on Sunday at 6 PM ET") (RULES 33, Kilian 2026-12-02 "work goes ahead immediately"; '
+                    'RULES 62: no deferral passes as his ask, "a time he set goes in a scheduled task, stated as a fact '
+                    'about it")')
     pk = parked(text)
     if pk: P.append(f'no-park: found {", ".join(repr(h[:140]) for h in pk[:3])}; work you found is done now, never logged for a next '
                     'update, a later pass or a follow-up, and never left as "not sized yet" or an open point (Kilian 2026-12-08 '

@@ -165,7 +165,8 @@ def message(raw, path=None):
     p = problems(raw, path)
     if not p: return None
     return ('UNTESTED CAN\'T (Kilian 2026-12-17: "\'Can\'t be designed out\' should have meant someone actually tried, and it '
-            'didn\'t. fix"): ' + '; '.join(p[:3]) + '. ' + HOW + ' No override.')
+            'didn\'t. fix"; RULES 62: "Any claim that something can\'t be done, fixed or designed out, in any post ... names '
+            'what was tried and the evidence each approach failed"): ' + '; '.join(p[:3]) + '. ' + HOW + ' No override.')
 
 
 if __name__ == '__main__':

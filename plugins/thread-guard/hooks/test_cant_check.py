@@ -103,3 +103,10 @@ def test_record_subject_12_17():
     assert C.claims("The run history can't tell them apart, so the check can't be fixed.")
     assert C.claims("The hook can't tell the old and new scripts apart.")
 
+
+
+def test_message_cites_rule_62_12_18():
+    # 12-18 review: a reviewer reading only the quoted words judged a design "can't" wrongful; the refusal now quotes RULES 62
+    m = C.message("It can't just change the fix because the problems it finds are judgment gaps, like a figure with no source.")
+    assert m and 'RULES 62' in m and 'Any claim that something can' in m              # refuse, citing the rule
+    assert C.message('The preview lists the problems the real fix step would hit.') is None   # allow
