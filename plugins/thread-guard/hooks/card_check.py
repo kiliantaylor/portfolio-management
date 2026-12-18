@@ -669,6 +669,11 @@ def rules51_fix(old, new):
 
 # ---------- cloud threads: no transcript on disk ----------
 
+def _stable(name):
+    import session_log
+    return session_log.stable(name)
+
+
 def transcript(ev):
     """The session transcript when it is on disk and not empty, else session_log.py's stand-in for it."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -749,7 +754,7 @@ def hook():
                 'Not clean:\n- ' + '\n- '.join(G) + '\nFix: wait for the gate, run the fix agent until citation_audit.json '
                 '(or driver_models gate.json) is clean, re-check the card\'s numbers and options against the fixed set, '
                 'then post the context message and the card. Only for a card no gate covers (e.g. a driver-set approval '
-                'before the build): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "<what the card is, why no gate>"\n')
+                'before the build): python3 ' + _stable('card_check.py') + ' allow-ungated --why "<what the card is, why no gate>"\n')
     NE = no_estimate(msg, labels, inp)  # RULES 46: no override, so it is checked before allow-next
     if NE:
         deny(gate_txt + 'CARD REFUSED (RULES 46, Kilian 2026-12-09 "you should be estimating ... this is the llm forecasting part"):\n- '
@@ -791,7 +796,7 @@ def hook():
            'rational pick over the others>"; a quoted vague source phrase is followed by what it means (a short source '
            'link is fine). Several cards may share one '
            'message. Then post the card again. '
-           'Check a draft with: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py draft MSG.md "' + '" "'.join(labels) + '"')
+           'Check a draft with: python3 ' + _stable('card_check.py') + ' draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:
         deny(gate_txt + head + 'No context message was posted since the last card (an earlier card\'s message counts '
              'only when it has a section for each option of this card).' + how + ('\n' + zm_txt if zm_txt else ''))

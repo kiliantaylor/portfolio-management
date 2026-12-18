@@ -110,7 +110,8 @@ SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thr
              'in_reply_to', 'referenced_thread_ids', 'decision_ids', 'context_message_ids', 'message_ids', 'thread_ts',
              'session_id', 'thread_root_id'}
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
-ALLOW_CMD = re.compile(r'wording_check\.py\s+allow-next\b')
+# the command itself, not the words inside a heredoc or a script's text (12-18)
+ALLOW_CMD = re.compile(r'(?:\A|[;&|]\s*|\n)\s*python3\s+\S*wording_check\.py\s+allow-next\b')
 I = re.I
 RULES = [
     ('research-target', re.compile(r'\bfair[ -]values?\b', I), 'say "research target (12m)", never fair value'),
@@ -1088,12 +1089,23 @@ def _no_card_refs(t):
     return '\n'.join(' ' if CARD_REF.search(x) else x for x in re.split(r'(?<=[.!?])\s+|\n', t))
 
 
+# 12-18: a short quoted phrase that names a rule or a phrase ("no close enough", the word "immaterial") is a mention, not a
+# claim. A quote counts as a mention when it starts with no/never/not/don't, or a naming word comes just before it (rule,
+# note, title, phrase, word, wording, called, named, says, said, Kilian). Scare quotes around a claim ('the gap is "close
+# enough"') are still read.
+QUOTED_MENTION = re.compile(
+    r'(?:\b(?:rules?|notes?|titled?|titles|phrases?|words?|wording|called|named|labell?ed|says|said|wrote|Kilian(?:\'s)?|'
+    r'standing\s+rule|the\s+rule)\s*(?:\(|:|,)?\s*)"[^"\n]{1,80}"'
+    r'|"(?:no|never|not|don\'t|do\s+not)\b[^"\n]{1,80}"', I)
+
+
 def problems(text, tool='', table=None, path=None):
     t = clean(text or '')
     P, seen = [], set()
+    tm = QUOTED_MENTION.sub(' ', t)
     for rule, rx, fix in RULES:
         if rule in NOT_ON and NOT_ON[rule].match(tool or ''): continue
-        tt = _no_card_refs(t) if rule == 'obvious-question' else t
+        tt = _no_card_refs(tm) if rule == 'obvious-question' else tm
         hits = sorted({m.group(0).strip() for m in rx.finditer(tt)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
@@ -1196,13 +1208,15 @@ def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
     if not TOOLS.match(ev.get('tool_name') or ''): return
-    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=ev.get('transcript_path') or '')
-    if not P or allowed(ev.get('transcript_path') or ''): return
+    import session_log
+    tp = session_log.transcript(ev)   # 12-18: cloud sessions keep no transcript on disk, so allow-next was never seen
+    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=tp)
+    if not P or allowed(tp): return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
         'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16):\n- ' + '\n- '.join(P) +
         '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
-        'answers are genuinely likely: name them in --why): python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py allow-next --why "<reason>"'}}))
+        'answers are genuinely likely: name them in --why): python3 ' + session_log.stable('wording_check.py') + ' allow-next --why "<reason>"'}}))
 
 
 def main(a):

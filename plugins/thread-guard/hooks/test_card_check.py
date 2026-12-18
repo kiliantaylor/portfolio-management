@@ -536,5 +536,15 @@ def rules51():
     return R
 
 
+def stable_cases():
+    """12-18: card_check's refusal commands name the running copy's own path, not the settings repo's."""
+    import glob
+    import card_check as C
+    assert glob.glob(C._stable('card_check.py')) and C._stable('card_check.py').endswith('/card_check.py')   # allow
+    assert not glob.glob(C._stable('missing_check.py'))                                                     # refuse
+    print('OK card stable paths')
+
+
 if __name__ == '__main__':
+    stable_cases()
     main()
