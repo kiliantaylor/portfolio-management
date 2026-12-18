@@ -443,6 +443,15 @@ SELF_WORK = re.compile(
 EVENT_WAIT = re.compile(
     r"\b(?:after|once|when|until|till)\s+(?:\w+(?:'s)?\s+){0,4}?(?:reports?|reporting|prints?|releases?|results|earnings|files|"
     r"filing|10-[QK]|8-K|call|transcript|guides?|announces?)\b", I)
+# 12-18 (nightly stale-quote report): "keep their targets ... until the next session's quotes come in" says when outside
+# market data arrives, not work of ours put off. Only with no I/we and no deferral word (left, parked, not sized...) in the
+# sentence, so "I'll size it once quotes come in" and "The sizing is left for the next update until quotes come in" are
+# still caught.
+DATA_WAIT = re.compile(r"^(?![^.]*\b(?:I|we|I'll|we'll|I'd|we'd|I'm|we're)\b)"
+                       r"(?![^.]*\b(?:left|leave|leaving|parked|park|deferred|defer|logged|queued|tabled|pushed|for\s+later|"
+                       r"follow[- ]?up|not\s+(?:yet\s+)?(?:done|sized|built|run|checked|fixed|updated|started)|haven't|hasn't)\b)[^.]*\b(?:after|once|when|until|till)\s+"
+                       r"(?:\w+(?:'s)?\s+){0,4}?(?:quotes?|prices?|pricing|option\s+chains?|chains|market\s+data|data|feeds?|"
+                       r"fills?|(?:the\s+)?(?:market\s+)?(?:opens?|open)|markets?\s+(?:re)?opens?)\b", I)
 # A rule's data threshold: "once 40 clean prints are in", "until 40 prints are scored", "after at least 20 quarters".
 THRESHOLD = re.compile(r"\b(?:once|until|till|when|after|unless)\s+(?:at\s+least\s+|there\s+are\s+)?(?:\{[^}]*\}|\d[\d,]*)\s+"
                        r"(?:\w+\s+){0,3}?(?:prints?|quarters?|observations?|samples?|data\s+points?|names?|trades?|days?|weeks?|months?|"
@@ -525,7 +534,7 @@ def parked(raw):
         if not hit: continue
         nxt = sents[i + 1] if i + 1 < len(sents) else ''
         if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt): continue
-        if EVENT_WAIT.search(sent) or EVIDENCE_WAIT.search(sent): continue
+        if EVENT_WAIT.search(sent) or EVIDENCE_WAIT.search(sent) or DATA_WAIT.search(sent): continue
         # 12-18 (scoring doc): "applies once 40 clean prints are in; measured so far +4.5% on 14 prints, not applied yet"
         # states a rule's data threshold not met, not work of ours put off
         if THRESHOLD.search(sent) or (i and THRESHOLD.search(sents[i - 1]) and UNDONE.search(sent)
