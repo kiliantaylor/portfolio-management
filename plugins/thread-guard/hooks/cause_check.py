@@ -19,7 +19,8 @@ keep X because ...", "pick if"), a reason for a choice the session made ("I used
 request ("because you asked"), sentences that talk about causes or this rule, and a cause with no content words ("because of
 that"). Results of the thread-reading tools are not sources (a session's own earlier post can't back itself). With no session
 record at all (a replayed server answer) nothing is judged. Saying the cause isn't known ("the error didn't say why") is never
-refused. Used by wording_check (posts, cards, checklists, docs) and weak_spot_check (hand-offs, relays). No override.
+refused. Its own PreToolUse hook (hooks.json) on posts, cards, checklists, docs, hand-offs, relays and PR descriptions, so
+no other check's override lifts it. No override.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_cause_check.py
 """
 import bisect, json, math, os, re
@@ -314,9 +315,42 @@ def message(raw, path=None):
             '12-17): ' + '; '.join(p[:3]) + '. ' + HOW + ' No override.')
 
 
+HANDOFF_KEYS = ('text', 'message', 'prompt', 'brief', 'instructions', 'note')
+
+
+def text_of(tool, inp):
+    """The words of a checked call that people or other sessions read ('' for any other call)."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    if tool == 'Bash':
+        import weak_spot_check as WS
+        return WS.pr_body(str(inp.get('command') or ''))
+    if POST_TOOLS.match(tool or '') and not re.search(r'message_coordinator|message_thread|send_message|start_thread', tool):
+        import wording_check as W
+        return '\n'.join(W.strings(inp))
+    if re.search(r'message_coordinator|message_thread|send_message|start_thread|create_thread|new_thread|spawn_thread', tool or ''):
+        return '\n'.join(str(inp.get(k) or '') for k in HANDOFF_KEYS)
+    return ''
+
+
+def hook():
+    import sys
+    try: ev = json.load(sys.stdin)
+    except ValueError: return
+    tool, inp = ev.get('tool_name') or '', ev.get('tool_input') or {}
+    text = text_of(tool, inp)
+    if not text.strip(): return
+    r = message(text, ev.get('transcript_path'))
+    if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                                   'permissionDecisionReason': r}}))
+
+
 if __name__ == '__main__':
     import sys
-    if len(sys.argv) > 2 and sys.argv[1] == 'draft':
+    if len(sys.argv) == 1:
+        try: hook()
+        except Exception as e: sys.stderr.write(f'cause_check error: {e}\n')
+    elif len(sys.argv) > 2 and sys.argv[1] == 'draft':
         txt = open(sys.argv[2], encoding='utf-8').read()
         path = sys.argv[3] if len(sys.argv) > 3 else None
         print(message(txt, path) or 'OK')

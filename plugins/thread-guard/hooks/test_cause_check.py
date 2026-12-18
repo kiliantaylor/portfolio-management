@@ -83,15 +83,22 @@ if not C.problems("That card was posted from the chat itself, so it can't be res
 # a quote of the guessed post read back from the chat is not a quote of a tool result
 if not C.problems('The card was posted from the chat, so it can\'t be reshown.', log([CARD_ERR])): bad.append(('variant',))
 
-# wired into posts (wording_check) and hand-offs (weak_spot_check)
-import wording_check as W, weak_spot_check as WS
-if not any(p.startswith('unverified-cause:') for p in W.problems(REFUSE[0], 'mcp__hearthbot__post_message', path=P)):
-    bad.append(('wording_check not wired',))
-if any(p.startswith('unverified-cause:') for p in W.problems(ALLOW[0], 'mcp__hearthbot__post_message', path=P)):
-    bad.append(('wording_check false block',))
-r = WS.check('mcp__hearthbot__message_coordinator', {'text': REFUSE[0]}, P)
-if not r or 'UNVERIFIED CAUSE' not in r: bad.append(('weak_spot_check not wired', r))
-if WS.check('mcp__hearthbot__message_coordinator', {'text': ALLOW[1]}, P): bad.append(('weak_spot_check false block',))
+# its own hook: posts, cards, hand-offs and PR descriptions, refused with a deny; the allow cases go through
+import subprocess
+def run_hook(tool, inp):
+    ev = {'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'transcript_path': P, 'session_id': 't'}
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'cause_check.py')], input=json.dumps(ev), capture_output=True, text=True)
+    return r.stdout
+if 'UNVERIFIED CAUSE' not in run_hook('mcp__hearthbot__post_message', {'text': REFUSE[0]}): bad.append(('post not refused',))
+if run_hook('mcp__hearthbot__post_message', {'text': ALLOW[0]}).strip(): bad.append(('post false block',))
+if 'UNVERIFIED CAUSE' not in run_hook('mcp__hearthbot__message_coordinator', {'text': REFUSE[0]}): bad.append(('hand-off not refused',))
+if run_hook('mcp__hearthbot__message_coordinator', {'text': ALLOW[1]}).strip(): bad.append(('hand-off false block',))
+if 'UNVERIFIED CAUSE' not in run_hook('mcp__hearthbot__request_decision', {'question': 'Keep?', 'reason': REFUSE[1]}): bad.append(('card not refused',))
+if run_hook('Bash', {'command': 'ls'}).strip(): bad.append(('plain Bash judged',))
+hj = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']['PreToolUse']
+m = [e['matcher'] for e in hj if any('cause_check.py' in h['command'] for h in e['hooks'])]
+if not m or not all(t in m[0] for t in ('mcp__hearthbot__post_message', 'mcp__hearthbot__message_coordinator', 'Bash')):
+    bad.append(('hooks.json entry missing', m))
 
 for b in bad: print('FAIL', b)
 print('cause_check:', 'FAILED' if bad else 'all passed', f'({len(REFUSE)} refuse, {len(ALLOW)} allow cases)')

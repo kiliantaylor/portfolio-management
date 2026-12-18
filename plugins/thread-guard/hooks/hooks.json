@@ -222,6 +222,16 @@
         ]
       },
       {
+        "matcher": "Bash|mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision|mcp__hearthbot__post_widget|mcp__hearthbot__update_progress_checklist|mcp__hearthbot__rename_thread|mcp__hearthbot__post_thread_card|mcp__Claude_Docs__batch|mcp__Claude_Docs__update|mcp__hearthbot__message_coordinator|mcp__hearthbot__message_thread|mcp__claude-code-remote__send_message|mcp__hearthbot__start_thread|mcp__hearthbot__create_thread|mcp__hearthbot__new_thread|mcp__hearthbot__spawn_thread",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" cause_check.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision|mcp__hearthbot__post_widget|mcp__hearthbot__update_progress_checklist|mcp__hearthbot__rename_thread|mcp__Claude_Docs__batch|mcp__Claude_Docs__update",
         "hooks": [
           {
