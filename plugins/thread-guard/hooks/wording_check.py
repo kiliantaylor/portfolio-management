@@ -442,6 +442,10 @@ SELF_WORK = re.compile(
 EVENT_WAIT = re.compile(
     r"\b(?:after|once|when|until|till)\s+(?:\w+(?:'s)?\s+){0,4}?(?:reports?|reporting|prints?|releases?|results|earnings|files|"
     r"filing|10-[QK]|8-K|call|transcript|guides?|announces?)\b", I)
+# A rule's data threshold: "once 40 clean prints are in", "until 40 prints are scored", "after at least 20 quarters".
+THRESHOLD = re.compile(r"\b(?:once|until|till|when|after|unless)\s+(?:at\s+least\s+|there\s+are\s+)?(?:\{[^}]*\}|\d[\d,]*)\s+"
+                       r"(?:\w+\s+){0,3}?(?:prints?|quarters?|observations?|samples?|data\s+points?|names?|trades?|days?|weeks?|months?|"
+                       r"years?|runs?|events?|results?)\b(?:\s+(?:are|is|have|has)\s+(?:in|been\s+\w+|scored|collected|available|reached))?", I)
 # 12-17 replay review: "That will only show the next time Google drops a timer start" says when an outside event will give
 # evidence, not work of ours put off. Only with no I/we doing the waiting work in the sentence.
 EVIDENCE_WAIT = re.compile(r"^(?![^.]*\b(?:I|we|I'll|we'll)\b)[^.]*\b(?:will|would|can)\s+only\s+(?:show|be\s+(?:seen|visible|known|proven|"
@@ -521,6 +525,10 @@ def parked(raw):
         nxt = sents[i + 1] if i + 1 < len(sents) else ''
         if UNDER_WAY.search(sent) or UNDER_WAY.search(nxt): continue
         if EVENT_WAIT.search(sent) or EVIDENCE_WAIT.search(sent): continue
+        # 12-18 (scoring doc): "applies once 40 clean prints are in; measured so far +4.5% on 14 prints, not applied yet"
+        # states a rule's data threshold not met, not work of ours put off
+        if THRESHOLD.search(sent) or (i and THRESHOLD.search(sents[i - 1]) and UNDONE.search(sent)
+                                      and not re.search(r"\b(?:I|we)\b", sent)): continue
         if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
         out.append(sent.strip())
     return out

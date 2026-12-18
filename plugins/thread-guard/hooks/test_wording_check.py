@@ -466,6 +466,13 @@ def main():
     assert W.unopenable_claims("The page wouldn't open.")
     assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
     n += 5
+    # 12-18: a rule's data threshold not met yet ("once 40 clean prints are in; ... not applied yet") is not parked work
+    t = "'Calibrated' will lift it by our usual miss once 40 clean prints are in; measured so far +4.5% on 14 prints, not applied yet."
+    assert not W.parked(t), W.parked(t)
+    assert not W.parked('The lift is not applied yet, until 40 prints are scored.')
+    assert W.parked("Once 40 clean prints are in we can check. I haven't sized that yet.")
+    assert W.parked("I haven't sized that yet.")
+    n += 4
     # 12-17 replay review d9eacaca83b4: an outside event giving evidence later; an "X instead of Y, since Z" own-choice line
     assert not W.parked('That will only show the next time Google drops a timer start, when the timer should start a run.')
     assert W.parked("That will only show the next time we run the update.")
