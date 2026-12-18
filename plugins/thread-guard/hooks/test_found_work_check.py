@@ -100,7 +100,19 @@ ask = 'Please start a new thread for the APP Criteo offer update. Kilian: "the C
 assert c.check(MC, dict(text=ask, context_message_ids=['cmsg_K1']), V) is None            # attached + quoted from it
 assert c.check(MC, dict(text=ask, context_message_ids=['cmsg_OK']), V)                    # an unrelated real message of his
 assert c.check(MC, dict(text=ask), V)                                                     # quoted but not attached
-assert c.check(MC, dict(text=ask, context_message_ids=['cmsg_NOTREAD']), V)               # attached but its text not read yet
+# 12-18 replay review: attached but not read yet goes through and is matched once read; until then the next hand-off waits
+unread = dict(text=ask, context_message_ids=['cmsg_NOTREAD'])
+assert c.check(MC, unread, V) is None
+assert c.check(MC, dict(text=ask), V)                                                     # still needs the attachment
+c.remember({'hook_event_name': 'PostToolUse', 'tool_name': MC, 'tool_input': unread})
+assert 'not read' in (c.check(MT, {'text': 'Status of the AVGO round?'}, V) or '')       # read it first
+kilian_log.record('{"messages":[{"id":"cmsg_NOTREAD","author":"user","body":"the Criteo offer update can happen after sunday at 6p"}]}', kilian_log.LOG)
+assert c.check(MT, {'text': 'Status of the AVGO round?'}, V) is None and not c._pending()  # matched: dropped
+c.remember({'hook_event_name': 'PostToolUse', 'tool_name': MC, 'tool_input': dict(text='Start it. Kilian: "do all of it now".', context_message_ids=['cmsg_NOTREAD2'])})
+kilian_log.record('{"messages":[{"id":"cmsg_NOTREAD2","author":"user","body":"maybe later"}]}', kilian_log.LOG)
+assert 'correction' in (c.check(MT, {'text': 'Status of the AVGO round?'}, V) or '')     # misquote: refused once
+assert c.check(MT, {'text': 'Status of the AVGO round?'}, V) is None
+assert c.check(CT, dict(name='x', prompt='Start it. "do all of it now"'), V)               # a pending quote is never a sent quote
 assert c.check(MC, dict(text='Please start a new thread for the APP update.', context_message_ids=['cmsg_K1']), V)  # no quote
 assert c.check(ST, {'text': 'Look again at Credo\'s Dec 1 round. "Look again at Credo\'s Dec 1 round copper text"',
                     'context_message_ids': ['cmsg_D1']}, V) is None                        # his ask on an old round passes

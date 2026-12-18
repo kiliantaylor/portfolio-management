@@ -154,6 +154,71 @@ def attached_quote(tool, inp, text):
     return next((q for q in quotes(text) for b in bodies if whole_clauses(q, b)), '')
 
 
+def _attached_ids(tool, inp):
+    ids = []
+    for f in VERIFIED.get(tool, ()):
+        v = inp.get(f)
+        ids += [v] if isinstance(v, str) else list(v or [])
+    return [i for i in ids if i]
+
+
+def _known():
+    try:
+        import kilian_log
+        return kilian_log.load()
+    except Exception: return {}
+
+
+def unread_quote(tool, inp, text):
+    """The quotes of a hand-off whose attached message this session has no server copy of yet ([] if none): it attached his
+    message on a tool the server checks and quotes something in quotation marks, but at least one attached id was never read,
+    so the quote cannot be matched now. It goes through and is matched once the session reads that message (verify_pending);
+    a quote found in none of the attached messages is then refused until corrected (12-18 replay review: a hand-off quoting
+    his "fix" was refused only because the coordinator had his message from its wake, not from a read)."""
+    ids = _attached_ids(tool, inp)
+    if not ids or all(i in _known() for i in ids): return []
+    return [q for q in quotes(text) if q not in ACK]
+
+
+PENDING = os.path.join(os.path.dirname(ASKS), 'kilian_asks_pending.jsonl')
+
+
+def _pending():
+    out = []
+    try:
+        for l in open(PENDING, encoding='utf-8'):
+            try: out.append(json.loads(l))
+            except ValueError: pass
+    except OSError: pass
+    return out
+
+
+def verify_pending():
+    """Refusal for a hand-off sent on a quote not yet matched to his message: the message is still unread, or now read and the
+    quote is not whole sentences or clauses of it. Matched entries are dropped. '' when nothing is pending."""
+    known, keep, why = _known(), [], ''
+    for e in _pending():
+        ids, qs = e.get('ids') or [], e.get('quotes') or []
+        bodies = [known[i].get('body') or '' for i in ids if i in known]
+        if any(whole_clauses(q, b) for q in qs for b in bodies): continue   # matched: proven like any other quote
+        keep.append(e)
+        missing = [i for i in ids if i not in known]
+        if missing and not why:
+            why = (f'an earlier hand-off quoted Kilian ({"; ".join(qs)[:120]!r}) from a message this session has not read: read '
+                   f'{", ".join(missing)} with mcp__hearthbot__read_messages_by_id first, so the check can match the quote.')
+        elif not missing and not why:
+            why = (f'an earlier hand-off quoted Kilian ({"; ".join(qs)[:120]!r}), and those words are not whole sentences or clauses '
+                   f'of the message it attached. Send the receiver a correction quoting his actual words, attaching the same message.')
+            keep.pop()   # one refusal per misquote: the correction is the next hand-off
+    try:
+        if keep or _pending():
+            os.makedirs(os.path.dirname(PENDING), exist_ok=True)
+            with open(PENDING, 'w', encoding='utf-8') as f: f.writelines(json.dumps(e) + '\n' for e in keep)
+    except OSError: pass
+    return why
+
+
+
 def sent_quotes():
     out = set()
     try:
@@ -167,7 +232,7 @@ def sent_quotes():
 def kilians_ask(tool, inp, text=''):
     """His ask, proven by the server: an attached message (checked by the server) that the text quotes; or, for a scheduled
     task, a quote this session already sent that way."""
-    if attached_quote(tool, inp, text): return True
+    if attached_quote(tool, inp, text) or unread_quote(tool, inp, text): return True
     if SCHEDULES.match(tool):
         sent = sent_quotes()
         return any(q in sent for q in quotes(text))
@@ -178,7 +243,13 @@ def remember(d):
     """PostToolUse on a hand-off the server accepted: keep the quote of his attached message for scheduled tasks."""
     tool, inp = d.get('tool_name') or '', d.get('tool_input') or {}
     q = attached_quote(tool, inp, brief(inp))
-    if not q: return
+    if not q:
+        qs = unread_quote(tool, inp, brief(inp))
+        if qs:
+            os.makedirs(os.path.dirname(PENDING), exist_ok=True)
+            with open(PENDING, 'a', encoding='utf-8') as f:
+                f.write(json.dumps({'tool': tool, 'ids': _attached_ids(tool, inp), 'quotes': qs}) + '\n')
+        return
     os.makedirs(os.path.dirname(ASKS), exist_ok=True)
     with open(ASKS, 'a', encoding='utf-8') as f: f.write(json.dumps({'tool': tool, 'quote': q}) + '\n')
 
@@ -311,6 +382,9 @@ HOW = ('Add a line "Live impact: <the live research target, book, trades, page, 
 
 def check(tool, inp, val=VAL, path=None):
     text = brief(inp)
+    pend = verify_pending()
+    if pend: return 'UNMATCHED QUOTE (RULES 62: his ask counts only when quoted from his attached message as whole sentences or ' \
+                    'clauses of his own words): ' + pend + ' No override.'
     if not is_handoff(tool, text) or kilians_ask(tool, inp, text): return None
     head = 'FOUND WORK, LIVE IMPACT FIRST (Kilian 2026-12-16 "reason for like five seconds", "CODE"): '
     lines = [(m.group(1) or m.group(2)).strip() for m in LIVE_LINE.finditer(text)]

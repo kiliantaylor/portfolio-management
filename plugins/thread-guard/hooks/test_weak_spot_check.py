@@ -30,3 +30,6 @@ assert c.check(MT, {'text': "The can't check now also treats \"impossible\" as a
 assert c.check(MT, {'text': "Also, the 12-11 round has no finished gate yet, so this change still needs the thread's gate before it goes live."}) is None
 assert c.check(MT, {'text': 'The merge gate still needs a test for cards.'})
 print('weak_spot_check tests passed')
+# 12-18 replay review: a brief's goal about false blocks is not a weak spot it reports
+assert c.check('mcp__hearthbot__start_thread', {'instructions': "Build the scope gate. Keep false blocks as low as missed ones; test against today's cases. Merge it."}) is None
+assert c.check('mcp__hearthbot__start_thread', {'instructions': 'Build the scope gate. It can still falsely block a routine brief.'})

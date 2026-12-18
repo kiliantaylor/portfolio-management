@@ -262,6 +262,12 @@ META = re.compile(r"\b(?:catch|catches|caught|refuse|refuses|flag|flags|detect|d
                   r"(?:weak spots?|false blocks?|gaps?)\b", re.I)  # describes what a weak-spot check does
 META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?\b(?:is|are)\s+(?:still\s+|now\s+|also\s+)?"
                           r"(?:refused|caught|flagged|blocked|stopped)\b", I)
+# False blocks named as a goal or as what a step looks for ("replaying past posts for false blocks", "keep false blocks as low
+# as missed ones", "avoid false blocks"), not as one that exists; stripped before the gap tests, so a real gap in the same
+# sentence ("..., but it can still falsely block X") is still caught (12-18 replay review: a status line and a brief's goal).
+FB_GOAL = re.compile(r"\b(?:for|avoid\w*|reduc\w*|minimi[sz]\w*|keep\w*|cut\w*|fewer|without|prevent\w*|limit\w*|zero)\s+"
+                     r"(?:any\s+|new\s+|more\s+|other\s+)?false(?:ly)?[- ](?:blocks?|refusals?|alarms?|positives?|stops?)\b"
+                     r"(?:\s+as\s+(?:low|few|rare|much|little)\s+as\b)?", I)
 ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
 RULE_DESC = re.compile(r"\bas long as\b|\bprovided (?:that )?\b|\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
@@ -323,6 +329,7 @@ def fixable_risks(raw, brief=False):
                       or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
         talk = {x.lower() for x in CHECK_TALK.findall(sent)}
         if talk == {'gate'} and re.search(r'\bround\b', sent, I): talk = set()   # a valuation round's gate is a step, not a check
+        sent = FB_GOAL.sub(' ', sent)
         if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and talk):
             out.append(sent.strip()[:120])
     return out

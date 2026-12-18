@@ -425,6 +425,12 @@ def main():
     assert W.fixable_risks('- Plugin hooks: backtest cost, found work, weak spot, wording, stop.') == []
     assert W.fixable_risks("34 were right and 21 were false blocks. I'm fixing one here and the rest go to a fix thread.") == []
     assert W.fixable_risks('21 were false blocks. They still need a fix.')
+    # 12-18 replay review: false blocks as a goal or as what a step looks for are no report; a real one beside it still is
+    assert W.fixable_risks('Running the full test suite and replaying past posts for false blocks now.') == []
+    assert W.fixable_risks("Keep false blocks as low as missed ones; test against today's cases.", brief=True) == []
+    assert W.fixable_risks('Avoid false positives as much as missed ones.') == []
+    assert W.fixable_risks('Testing for false blocks now, but it can still falsely block a routine card.')
+    assert W.fixable_risks('The wording check gives false positives on splits.')
     assert W.fixable_risks('The weak spot in the check is that it fails open.')
     # an audit finding about an item inside a model is not a claim that a name was never covered; claims about the name still are
     for t in ('In the Nov 24 Applied Materials update, the interest-expense swap still has no reasoned estimate.',
