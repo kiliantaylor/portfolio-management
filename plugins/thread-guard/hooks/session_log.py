@@ -39,6 +39,13 @@ WAKE_CMD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]
 # 12-17: 8 such wake logs were refused as "no wake logged" though they were the wake log
 WAKE_LEAD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|\Z)(.*)\Z", re.S)
 CUR = re.compile(r'current-time="([^"]+)"')
+def stable(name):
+    """A hooks-folder script's path, with the sync folder names globbed, for commands a refusal tells a session to run
+    (12-18: the wording override pointed at the settings repo's own path, which a session without that repo lacks)."""
+    p = os.path.join(HERE, name)
+    return re.sub(r'/plugins/synced/[^/]+/thread-guard[^/]*/', '/plugins/synced/*/thread-guard*/', p)
+
+
 def stable_path():
     """This script's path with the sync folder names globbed (2026-12-14: the synced folder changes name between syncs,
     e.g. thread-guard~g2 -> thread-guard, so a pasted exact path went stale). The hook logs the wake from the command

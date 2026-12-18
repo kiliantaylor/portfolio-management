@@ -171,8 +171,12 @@ GOOD = ['The recomputed path is identical to the stored one.', 'The print lands 
         'Never say a filing is missing unless the filing search answered (RULES 42).']
 
 
+_LOGS = tempfile.mkdtemp()   # never the running session's own record
+
+
 def run(ev):
-    r = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True)
+    r = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True,
+                       env=dict(os.environ, THREAD_GUARD_LOG_DIR=_LOGS, THREAD_GUARD_SHARED=_LOGS))
     return json.loads(r.stdout) if r.stdout.strip() else None
 
 
@@ -466,6 +470,13 @@ def main():
     assert W.unopenable_claims("The page wouldn't open.")
     assert W.fixable_risks('Fix the clock. Test against recent real work for both false blocks and misses before merging.', brief=True) == []
     n += 5
+    # 12-18: a quoted rule name or phrase is a mention, not a claim; scare quotes around a claim are still read
+    for t in ['Fix the "no close enough" wrongful block and the override path',
+              'It names your rule note "no close enough" in the item.', 'The check flags the word "immaterial" only in claims.']:
+        assert not any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), (t, W.problems(t, 'mcp__hearthbot__post_message'))
+    for t in ['The gap is "close enough" for now.', 'The gap is close enough.']:
+        assert any(x.startswith('close-enough') for x in W.problems(t, 'mcp__hearthbot__post_message')), t
+    n += 5
     # 12-18: a rule's data threshold not met yet ("once 40 clean prints are in; ... not applied yet") is not parked work
     t = "'Calibrated' will lift it by our usual miss once 40 clean prints are in; measured so far +4.5% on 14 prints, not applied yet."
     assert not W.parked(t), W.parked(t)
@@ -490,3 +501,23 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+# 12-18: the hook finds allow-next in session_log's stand-in record when there is no transcript, and its refusal names a
+# path that exists in the running copy
+import subprocess, tempfile, json as _j
+_d = tempfile.mkdtemp()
+_env = dict(os.environ, THREAD_GUARD_LOG_DIR=_d, THREAD_GUARD_SHARED=_d, CARD_CHECK_LOG=os.path.join(_d, 'ov.jsonl'))
+_ev = {'hook_event_name': 'PreToolUse', 'tool_name': 'mcp__hearthbot__post_message', 'session_id': 's1', 'transcript_path': '',
+       'tool_input': {'text': 'The gap is close enough.'}}
+_r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py')],
+                    input=_j.dumps(_ev), capture_output=True, text=True, env=_env)
+assert '"deny"' in _r.stdout and os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py') in _r.stdout, _r.stdout[-300:]
+with open(os.path.join(_d, 's1.jsonl'), 'w') as _f:
+    _f.write(_j.dumps({'message': {'content': [{'type': 'tool_use', 'id': 'b1', 'name': 'Bash', 'input': {
+        'command': 'python3 /x/wording_check.py allow-next --why "quoting Kilian verbatim: close enough"'}}]}}) + '\n')
+    _f.write(_j.dumps({'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'b1', 'content': 'Logged.'}]}}) + '\n')
+_r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py')],
+                    input=_j.dumps(_ev), capture_output=True, text=True, env=_env)
+assert '"deny"' not in _r.stdout, _r.stdout[-300:]
+print('OK override via session record')
