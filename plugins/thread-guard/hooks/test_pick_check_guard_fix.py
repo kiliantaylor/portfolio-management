@@ -1,5 +1,8 @@
 # A fix is checked on a copy of the round with its build applied (2026-12-16, INTC 11-24 DCAI seam); run from test_pick_check_guard.py.
-import tempfile as _tf
+import os, tempfile as _tf
+if 'g' not in globals():   # run on its own: it is a part of test_pick_check_guard.py, so run that (which execs this file)
+    import runpy, sys
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test_pick_check_guard.py'), run_name='__main__'); sys.exit(0)
 _val = _tf.mkdtemp(prefix='pcg_val_'); _rd = os.path.join(_val, 'runs', '2026-11-24', 'INTC'); os.makedirs(os.path.join(_rd, 'fixes'))
 open(os.path.join(_rd, 'supervisor.json'), 'w').write('{"bad": true}')
 open(os.path.join(_val, 'pick_check.py'), 'w').write(
