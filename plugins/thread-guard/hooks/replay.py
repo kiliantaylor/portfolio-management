@@ -105,7 +105,7 @@ def items_from_answers(path):
 # check outside these and the modules they use cannot judge server traffic, so changing it needs none (12-17: a figure
 # check change made the merge check read every thread since Dec 9 although the figure check never judges those messages).
 SERVER_JUDGED = ('wording_check', 'weak_spot_check', 'rule_check', 'kilian_log', 'check_change_gate', 'relay_choices_check',
-                 'found_work_check', 'replay', 'server_traffic', 'replay_verdicts', 'run')
+                 'found_work_check', 'class_check', 'replay', 'server_traffic', 'replay_verdicts', 'run')
 
 
 def verdicts(tool, inp, path, context=True):
@@ -151,6 +151,13 @@ def verdicts(tool, inp, path, context=True):
             r = F.check(tool, inp, F.VAL, path)
             if r: out['found-work'] = r
     except Exception as e: out['found-work-error'] = str(e)
+    try:
+        import class_check as CC   # RULES 64: fix hand-offs and merges are scoped to the whole class
+        import found_work_check as F
+        if tool in HANDOFFS or F.STARTS.match(tool) or F.SCHEDULES.match(tool) or tool == 'Bash':
+            r = CC.check(tool, inp, path)
+            if r: out['class'] = r
+    except Exception as e: out['class-error'] = str(e)
     return out
 
 
