@@ -268,6 +268,11 @@ META_PASSIVE = re.compile(r"\b(?:weak spots?|false blocks?|gaps?)\b[^.\n]{0,30}?
 FB_GOAL = re.compile(r"\b(?:for|avoid\w*|reduc\w*|minimi[sz]\w*|keep\w*|cut\w*|fewer|without|prevent\w*|limit\w*|zero)\s+"
                      r"(?:any\s+|new\s+|more\s+|other\s+)?false(?:ly)?[- ](?:blocks?|refusals?|alarms?|positives?|stops?)\b"
                      r"(?:\s+as\s+(?:low|few|rare|much|little)\s+as\b)?", I)
+# A step the flow still asks of the session or a person ("the gate reports what it still needs", "the batch still needs
+# independent verdicts", "still needs your merge") is no gap in a check; stripped like FB_GOAL (12-18 replay review).
+STEP_NEED = re.compile(r"\b(?:reports?|shows?|tells?|lists?|says?|asks?\s+for)\s+(?:me\s+|us\s+)?what\s+(?:it|they|the\s+\w+)\s+still\s+needs?\b"
+                       r"|\bstill\s+needs?\s+(?:an?\s+|the\s+|its\s+|your\s+|his\s+|Kilian's\s+)?(?:independent\s+|reviewer'?s?\s+)*"
+                       r"(?:verdicts?|reviews?|reviewers?|answers?|approval|merges?|re-?reads?|sign-?off)\b", I)
 ASKED = re.compile(r"^\W*(?:Kilian|you|he|she|they)\s+(?:asked|wondered|questioned|raised|pointed out)\b", I)
 CHECK_TALK = re.compile(r"\b(?:check|checks|checker|hook|hooks|rule|rules|guard|gate)\b", I)
 RULE_DESC = re.compile(r"\bas long as\b|\bprovided (?:that )?\b|\bonly (?:if|when|with|once|after)\b|\bcounts? (?:as|when)\b|\bdescribed as\b|\b(?:is|are) refused (?:when|if|unless)\b", I)  # states the rule, not a gap
@@ -279,14 +284,15 @@ FINDING = re.compile(r"^\s*[✓✱○]|\bor (?:a )?(?:real|false alarm|genuine)\
 # In a brief (a hand-off to another session), naming a weak spot is how the fix is asked for: a sentence that asks for the
 # work, or is followed by one that does, is the brief, not a leftover (coordinator 2026-12-17: two briefs to build this very
 # rule were refused; Kilian 2026-12-17 "avoid false positives as much as false negatives").
-FIX_VERB = r"(?:fix|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
+FIX_VERB = r"(?:fix|clear|resolve|build|stop|make|add|write|close|remove|tighten|change|rework|rewrite|catch|handle|cover|block|refuse|allow|let|test|replay|check|verify)"
 # A brief asks for the fix when the gap sentence is itself an order to fix it ("Fix the hook so it also checks cards.",
 # "Please make the check cover cards: today it only checks posts.") or the very next sentence orders the fix of that gap
 # ("The hook only checks posts. Fix that."; "... Make it cover cards too."). An order is a sentence that starts with the verb.
 ASK_LEAD = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b", I)
 # an order that covers every gap the brief lists ("Please fix each cause", "fix them all", "fix all of these")
-ASK_ALL = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|"
-                     r"both|the above)\b", I)
+# 12-18 replay review: an order may follow a time clause ("After PR 180 merges, clear whatever remains")
+ASK_ALL = re.compile(r"^\W*(?:(?:after|once|when)\b[^,.\n]{0,60},\s*)?(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB +
+                     r"\b[^.\n]{0,20}?\b(?:each|every|all|them|these|those|both|the above|whatever (?:remains|is left)|the rest)\b", I)
 ASK_THAT = re.compile(r"^\W*(?:(?:please|also|then|now|and)\W+)*" + FIX_VERB + r"\b.*\b(?:it|this|that|these|those|them|the gap|this gap|that gap)\b", I)
 
 
@@ -329,7 +335,7 @@ def fixable_risks(raw, brief=False):
                       or (k and sents[k - 1].rstrip().endswith((';', ':')) and ASK_LEAD.search(sents[k - 1]))): continue  # "Fix X; today ..." 
         talk = {x.lower() for x in CHECK_TALK.findall(sent)}
         if talk == {'gate'} and re.search(r'\bround\b', sent, I): talk = set()   # a valuation round's gate is a step, not a check
-        sent = FB_GOAL.sub(' ', sent)
+        sent = STEP_NEED.sub(' ', FB_GOAL.sub(' ', sent))
         if FALSE_BLOCK.search(sent) or PASS_GAP.search(sent) or (WEAK_SPOT.search(sent) and talk):
             out.append(sent.strip()[:120])
     return out

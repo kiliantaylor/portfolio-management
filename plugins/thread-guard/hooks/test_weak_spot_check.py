@@ -33,3 +33,5 @@ print('weak_spot_check tests passed')
 # 12-18 replay review: a brief's goal about false blocks is not a weak spot it reports
 assert c.check('mcp__hearthbot__start_thread', {'instructions': "Build the scope gate. Keep false blocks as low as missed ones; test against today's cases. Merge it."}) is None
 assert c.check('mcp__hearthbot__start_thread', {'instructions': 'Build the scope gate. It can still falsely block a routine brief.'})
+assert c.check(MT, {'text': 'PR 131 is held by the check-change gate on wrongful refusals, and batch a27 still needs independent verdicts. After PR 180 merges, clear whatever remains, then merge PR 131.'}) is None
+assert c.check(MT, {'text': 'PR 131 is held by the gate. The check does not cover scheduled tasks yet. After PR 180 merges, merge PR 131.'})

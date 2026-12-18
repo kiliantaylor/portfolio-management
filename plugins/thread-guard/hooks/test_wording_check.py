@@ -431,6 +431,11 @@ def main():
     assert W.fixable_risks('Avoid false positives as much as missed ones.') == []
     assert W.fixable_risks('Testing for false blocks now, but it can still falsely block a routine card.')
     assert W.fixable_risks('The wording check gives false positives on splits.')
+    # a step the flow asks for is no gap; an order after a time clause covers the gaps it follows
+    assert W.fixable_risks('Trying the merge of PR 181 now so the gate reports what it still needs.') == []
+    assert W.fixable_risks('Batch a27 still needs independent verdicts from the gate reviewer.') == []
+    assert W.fixable_risks('The check still needs a fix for scheduled tasks.')
+    assert W.fixable_risks('PR 131 is held by the gate on wrongful refusals in the wording check. After PR 180 merges, clear whatever remains, then merge PR 131.', brief=True) == []
     assert W.fixable_risks('The weak spot in the check is that it fails open.')
     # an audit finding about an item inside a model is not a claim that a name was never covered; claims about the name still are
     for t in ('In the Nov 24 Applied Materials update, the interest-expense swap still has no reasoned estimate.',
