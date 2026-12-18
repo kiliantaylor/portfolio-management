@@ -230,6 +230,18 @@ def main():
     sys.exit(0 if all(R) else 1)
 
 
+def stable_cases():
+    """12-18: a refusal's command names the running copy's own script, with sync folder names globbed; a bad name is refused."""
+    import session_log as SL
+    p = SL.stable('wording_check.py')
+    assert glob.glob(p) and p.endswith('/wording_check.py'), p   # allow: an existing script
+    assert not glob.glob(SL.stable('no_such_check.py'))          # refuse: a missing one resolves to nothing
+    assert SL.re.sub(r'/plugins/synced/[^/]+/thread-guard[^/]*/', '/plugins/synced/*/thread-guard*/',
+                     '/root/.claude/plugins/synced/a1/thread-guard~g2/x.py') == '/root/.claude/plugins/synced/*/thread-guard*/x.py'
+    print('OK stable paths')
+
+
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
+    stable_cases()
     main()
