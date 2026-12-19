@@ -141,6 +141,7 @@ def reason(s, reasons, old):  # one readable line for why the run left s without
     out = f"{f.get('code')}: {f.get('detail')}"
     if f.get('first'): out += f" (after a retry; first try {f['first'].get('code')}: {f['first'].get('detail')})"
     if f.get('nasdaq'): out += f" (Nasdaq fallback: {f['nasdaq']})"
+    if f.get('yahoo'): out += f" (Yahoo fallback: {f['yahoo']})"
     if f.get('pull'): out += f" (pull: {f['pull'].get('code')}: {f['pull'].get('detail')})"
     if f.get('kept_leg_utc'): out += f", kept the leg pulled {f['kept_leg_utc']}"
     return out
