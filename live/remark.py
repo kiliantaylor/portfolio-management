@@ -40,7 +40,10 @@ Nasdaq fallback (Kilian 2026-11-30 "this should literally never happen because o
 pull (valuation/nasdaq_chain.py) in the same attempt; a Nasdaq chain quoted in the session is used like a Cboe one (its
 legs carry chain_source='nasdaq', the page tags them) and the name is listed in 'nasdaq' with the Cboe failure. Until
 then only the nightly had the fallback, so a Cboe chain stuck on Nov 20-23 left 11 names unre-marked all day on 11-30.
-A name is in 'failed' only when both sources failed; its code is the Cboe one and 'nasdaq' holds Nasdaq's reason.
+Yahoo second fallback (2026-12-19, Nasdaq hanging up on every request and Cboe still frozen for 11 names): a name Nasdaq
+also failed is pulled from Yahoo (valuation/yahoo_chain.py) in the same attempt; its legs carry chain_source='yahoo' and it
+is listed in 'nasdaq' with source 'yahoo' and Nasdaq's reason. Nasdaq stays the first fallback (Kilian card 2026-11-24).
+A name is in 'failed' only when all three sources failed; its code is the Cboe one, 'nasdaq' and 'yahoo' hold their reasons.
 No leg is ever built from a chain not quoted in the live session, and live.yml's last step turns the run red while any
 researched name is left without a fresh chain after both sources (live/verify.py --chains). live/run.py writes all three into the patch and
 live/verify.py prints them. A pushed research round whose pull failed is still re-marked on the slice's own leg.
@@ -99,18 +102,38 @@ def nasdaq_get(s, session_date):  # Nasdaq's network pull alone (run in a thread
     except (Exception, SystemExit) as e: return None, f'{type(e).__name__}: {e}'[:200]
 
 
-def nasdaq_legs(s, chains, session_date, j):  # (m12, m1) from a pulled Nasdaq chain (nasdaq_chain.py, Cboe format), else the reason
-    d = f'{chains}/nasdaq'
+def nasdaq_legs(s, chains, session_date, j, src='nasdaq', name='Nasdaq'):  # (m12, m1) from a pulled fallback chain in Cboe format (nasdaq_chain.py, yahoo_chain.py), else the reason
+    d = f'{chains}/{src}'
     try:
         dd = j['data']
         if dd['last_trade_time'][:10] != session_date or not dd['options']:
-            return None, f"Nasdaq chain last trade {dd['last_trade_time']}, {len(dd['options'])} quotes"
+            return None, f"{name} chain last trade {dd['last_trade_time']}, {len(dd['options'])} quotes"
         os.makedirs(d, exist_ok=True); json.dump(j, open(f'{d}/{s}.json', 'w'))
         m12, m1 = market_dist.market_dist(s, d), market_dist.market_dist(s, d, 30)
     except (Exception, SystemExit) as e:
         return None, f'{type(e).__name__}: {e}'[:200]
-    if m12['market_date'] != session_date: return None, f"Nasdaq chain quoted {m12['market_date']}, not {session_date}"
+    if m12['market_date'] != session_date: return None, f"{name} chain quoted {m12['market_date']}, not {session_date}"
     return (m12, m1), None
+
+
+# 2026-12-19: Nasdaq hangs up on every chain request from the cloud nightly and GitHub runners (TLS completes, then an
+# empty reply), and Cboe's free chains for ABT AMAT APP BKNG COHR CRDO DY SNOW T TT VST stay frozen, so those names got no
+# intraday leg. Every name both failed is now pulled from Yahoo (valuation/yahoo_chain.py, the nightly's second fallback
+# since 12-19), Nasdaq staying first (Kilian card 2026-11-24). One cookie + crumb session per attempt, shared by all the
+# names, and YQ_WORKERS pulls at once: 11 parallel crumb requests drew HTTP 429s on the nightly the same day.
+YQ_WORKERS = 4
+
+
+def yahoo_all(names, chains, dates):  # {s: ((m12, m1), None) or (None, reason)} from Yahoo's chain
+    try: sess = yahoo_chain.session()
+    except (Exception, SystemExit) as e:
+        return {s: (None, f'session: {type(e).__name__}: {e}'[:200]) for s in names}
+    def one(s):
+        try: j = yahoo_chain.fetch(dates[s], s, sess)
+        except (Exception, SystemExit) as e: return None, f'{type(e).__name__}: {e}'[:200]
+        return nasdaq_legs(s, chains, dates[s], j, 'yahoo', 'Yahoo')
+    with concurrent.futures.ThreadPoolExecutor(min(YQ_WORKERS, len(names))) as ex:
+        return dict(zip(names, ex.map(one, names)))
 
 
 # 2026-12-17: from about 9:25 AM ET Nasdaq answered each chain pull in 10-95 s (a 90 s timeout on some) instead of a few
@@ -125,10 +148,10 @@ def nasdaq_legs(s, chains, session_date, j):  # (m12, m1) from a pulled Nasdaq c
 NQ_WORKERS, RETRY_BY = 12, 360
 
 
-def attempt_all(names, chains, dates):  # {s: (legs, None) or (None, failure dict)}: Cboe for each name, else Nasdaq
+def attempt_all(names, chains, dates):  # {s: (legs, None) or (None, failure dict)}: Cboe for each name, else Nasdaq, else Yahoo
     out, need = {}, []
     for s in names:
-        for f in (f'{chains}/{s}.json', f'{chains}/nasdaq/{s}.json'):  # a retry must not read the first pull's cached chain
+        for f in (f'{chains}/{s}.json', f'{chains}/nasdaq/{s}.json', f'{chains}/yahoo/{s}.json'):  # a retry must not read the first pull's cached chain
             try: os.remove(f)
             except FileNotFoundError: pass
         t = time.time()
@@ -138,13 +161,21 @@ def attempt_all(names, chains, dates):  # {s: (legs, None) or (None, failure dic
     if need:
         with concurrent.futures.ThreadPoolExecutor(min(NQ_WORKERS, len(need))) as ex:
             got = list(ex.map(lambda n: nasdaq_get(n[0], dates[n[0]]), need))
+        yq = []
         for (s, f, t), (j, nq) in zip(need, got):
             legs = None
             if j is not None: legs, nq = nasdaq_legs(s, chains, dates[s], j)
             if legs:
                 for m in legs: m['cboe_failed'] = f
                 out[s] = legs, None
-            else: out[s] = None, dict(f, nasdaq=nq, at=t)
+            else: yq.append((s, f, t, nq))
+        ys = yahoo_all([n[0] for n in yq], chains, dates) if yq else {}
+        for s, f, t, nq in yq:
+            legs, yr = ys[s]
+            if legs:
+                for m in legs: m['cboe_failed'], m['nasdaq_failed'] = f, nq
+                out[s] = legs, None
+            else: out[s] = None, dict(f, nasdaq=nq, yahoo=yr, at=t)
     return out
 
 
@@ -152,7 +183,7 @@ if __name__ == '__main__':
     T0 = time.time()
     SLICE, OUT = (os.path.abspath(a) for a in sys.argv[1:3])
     V = f'{SLICE}/valuation'; sys.path.insert(0, V); os.chdir(V)
-    import book, combine, divs, last_print, market_dist, nasdaq_chain
+    import book, combine, divs, last_print, market_dist, nasdaq_chain, yahoo_chain
     combine._LOG_OPS = {}  # collect forecast_log.csv rows and drop them
     META = json.load(open(f'{SLICE}/slice.json')); D = META['date']
     PUSHED = {k: v for k, v in (META.get('research') or {}).items() if v > D}  # intraday research rounds (live/nightly.sh research)
@@ -196,7 +227,8 @@ if __name__ == '__main__':
         for m in legs: m['intraday'] = dict(pulled_utc=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), move=checked[s])
         json.dump(legs[0], open(f'{R}/{s}.json', 'w'), indent=1); json.dump(legs[1], open(f'{R}/{s}_1m.json', 'w'), indent=1)
         pulled.append(s)
-        if legs[0].get('cboe_failed'): nq[s] = dict(cboe=legs[0]['cboe_failed'], spot=legs[0]['spot'], market_date=legs[0]['market_date'])
+        if legs[0].get('cboe_failed'): nq[s] = dict(cboe=legs[0]['cboe_failed'], spot=legs[0]['spot'], market_date=legs[0]['market_date'],
+                                                   source=legs[0].get('chain_source'), **({'nasdaq': legs[0]['nasdaq_failed']} if legs[0].get('nasdaq_failed') else {}))
     for s in scope:
         q = quotes.get(s) or {}; P = q.get('price')
         if not P: skipped[s] = dict(code='no_live_quote', detail='live_quotes.json has no price'); continue
