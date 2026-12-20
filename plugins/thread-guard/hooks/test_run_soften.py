@@ -87,7 +87,7 @@ def test_judged_wrongful_refusals_no_longer_refuse():
         except ValueError: continue
         if r.get('verdict') == 'wrongful': wrong.add(r.get('key'))
     names = {'wording': 'wording_check.py', 'weak-spot': 'weak_spot_check.py', 'found-work': 'found_work_check.py',
-             'kilian-log': 'kilian_log.py', 'check-change': 'check_change_gate.py', 'figure': 'figure_check.py'}
+             'kilian-log': 'kilian_log.py', 'figure': 'figure_check.py'}
     found, bad = 0, []
     for f in glob.glob(os.path.join(root, 'refusal_review', '*.json')) + glob.glob(os.path.join(root, 'replay_review', '*.json')):
         try: d = json.load(open(f))
@@ -100,7 +100,7 @@ def test_judged_wrongful_refusals_no_longer_refuse():
                     found += 1
                     c = o['check']; n = names.get(c, c if c.endswith('.py') else c + '.py')
                     reason = str(o.get('refusal') or '')
-                    if n == 'session_log.py' or n == 'figure_check.py': pass
+                    if n in ('session_log.py', 'figure_check.py', 'check-change.py'): pass  # merge gate deleted (Kilian 2026-12-20)
                     elif decision(run.soften(n, DENY(reason)))[0] != 'note': bad.append((o['key'], c))
                 stack += list(o.values())
             elif isinstance(o, list): stack += o

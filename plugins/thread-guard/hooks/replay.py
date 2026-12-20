@@ -104,7 +104,7 @@ def items_from_answers(path):
 # Checks the replay runs on server answers (messages read back from the server, with no session record around them). A
 # check outside these and the modules they use cannot judge server traffic, so changing it needs none (12-17: a figure
 # check change made the merge check read every thread since Dec 9 although the figure check never judges those messages).
-SERVER_JUDGED = ('wording_check', 'weak_spot_check', 'rule_check', 'kilian_log', 'check_change_gate', 'relay_choices_check',
+SERVER_JUDGED = ('wording_check', 'weak_spot_check', 'rule_check', 'kilian_log', 'relay_choices_check',
                  'found_work_check', 'replay', 'server_traffic', 'replay_verdicts', 'run')
 
 
@@ -134,8 +134,7 @@ def verdicts(tool, inp, path, context=True):
     except Exception as e: out['weak-spot-error'] = str(e)
     if tool == 'Bash':
         for name, fn in (('rule', lambda: __import__('rule_check').check(tool, inp)),
-                         ('kilian-log', lambda: __import__('kilian_log').guard(tool, inp)),
-                         ('check-change', lambda: __import__('check_change_gate').commit_problem(str(inp.get('command') or '')))):
+                         ('kilian-log', lambda: __import__('kilian_log').guard(tool, inp))):  # merge gate deleted (Kilian 2026-12-20)
             try:
                 r = fn()
                 if r: out[name] = r
