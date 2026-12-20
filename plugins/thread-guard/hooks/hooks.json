@@ -12,6 +12,16 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" audit_gate.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

@@ -249,7 +249,8 @@ def _text(resp):
 FILE_WRITERS = ('Edit', 'Write', 'MultiEdit', 'NotebookEdit')
 # The server's answers listing threads and their messages are kept whole: the merge gate replays project-wide traffic from
 # them (server_traffic.py), and a cut answer would not parse.
-SERVER_READS = ('mcp__hearthbot__list_threads', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__read_thread')
+SERVER_READS = ('mcp__hearthbot__list_threads', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__read_thread',
+                'Agent', 'Task')  # an auditor's report ends with its verdict (audit_gate.py), so it is kept whole too
 
 
 def _seen(ev):
