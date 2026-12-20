@@ -50,4 +50,14 @@ check(A.check(POST, {'text': T}, log(agent(b, 'Audit verdict: fail', 'a') + agen
 cb = A.brief(json.dumps(card), 'none', digest=os.devnull)
 check(A.check(CARD, card, log(agent(cb, 'Audit verdict: pass'))) is None, 'a card passes on its JSON draft')
 check(A.check('Bash', {'command': 'ls 1'}, empty) is None, 'other tools are not audited')
+# a background agent hands its report back as a tool call in its own log (seen live 12-20: SubagentHandback)
+d = tempfile.mkdtemp(); main = os.path.join(d, 's.jsonl')
+rows = [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'h1', 'name': 'Agent', 'input': {'prompt': b}}]}},
+        {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'h1', 'content': 'delivered as a message\nagentId: abc123'}]}}]
+open(main, 'w').write('\n'.join(json.dumps(r) for r in rows) + '\n')
+os.makedirs(os.path.join(d, 's', 'subagents'))
+open(os.path.join(d, 's', 'subagents', 'agent-abc123.jsonl'), 'w').write(json.dumps({'type': 'assistant', 'message': {'content': [
+    {'type': 'tool_use', 'name': 'SubagentHandback', 'input': {'report': 'fine\nAudit verdict: pass'}}]}}) + '\n')
+check(A.check(POST, {'text': T}, main) is None, 'a verdict handed back as a tool call counts')
+check(A.check('mcp__hearthbot__post_widget', {'widget': 'x'}, empty) is not None, 'a widget card needs an audit')
 print(f'ok {ok} checks')

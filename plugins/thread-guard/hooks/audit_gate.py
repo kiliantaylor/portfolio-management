@@ -5,7 +5,7 @@ and then prevents any misinformation or anything i have complained about from re
 way possible. the worst things for me are when you lie to me outright or present me with bad options based on inaccurate
 information").
 
-Audited: every decision card (request_decision), and every post_message / edit_message whose text carries a figure (a
+Audited: every decision card (request_decision) and widget card (post_widget), and every post_message / edit_message whose text carries a figure (a
 digit), a link, or option lines ("**Label**: ..."). A plain-words line with none of these (a status line) is not audited, so
 the audit's cost goes to the messages that carry facts and choices.
 
@@ -21,7 +21,8 @@ import hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision')
+TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
+         'mcp__hearthbot__post_widget')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
 VERDICT = re.compile(r'Audit verdict:\s*(pass|fail)\b', re.I)
 KEY_LINE = re.compile(r'Audit key:\s*([0-9a-f]{12})\b', re.I)
@@ -38,6 +39,7 @@ def text_of(tool, inp):
             if isinstance(o, dict): parts += [str(o.get('label') or ''), str(o.get('consequence') or '')]
         parts.append(str(inp.get('reason') or ''))
         return '\n'.join(parts)
+    if tool.endswith('post_widget'): return json.dumps(inp, sort_keys=True, ensure_ascii=False)
     return str(inp.get('text') or '')
 
 
@@ -47,7 +49,7 @@ def key(text):
 
 
 def needs_audit(tool, text):
-    if tool.endswith('request_decision'): return True
+    if tool.endswith(('request_decision', 'post_widget')): return True
     return bool(re.search(r'\d', text) or LINK.search(text) or OPTION.search(text))
 
 
@@ -82,7 +84,10 @@ def verdicts(path):
                     for s in _lines(os.path.join(sub, f'agent-{aid.group(1)}.jsonl')):
                         if s.get('type') != 'assistant': continue
                         for c in (s.get('message') or {}).get('content') or []:
-                            if isinstance(c, dict) and c.get('type') == 'text': found += VERDICT.findall(c.get('text') or '')
+                            if not isinstance(c, dict): continue
+                            if c.get('type') == 'text': found += VERDICT.findall(c.get('text') or '')
+                            elif c.get('type') == 'tool_use':  # the report handed back as a tool call (SubagentHandback)
+                                found += VERDICT.findall(json.dumps(c.get('input') or {}))
                 if found: out[keys[b.get('tool_use_id')]] = found[-1].lower()
     return out
 
@@ -127,6 +132,8 @@ def check(tool, inp, path):
 def main(argv):
     if argv[:1] == ['brief'] and len(argv) >= 3:
         print(brief(open(argv[1], encoding='utf-8').read(), open(argv[2], encoding='utf-8').read())); return 0
+    if argv[:1] == ['widget-draft'] and len(argv) >= 2:  # a widget's draft: its input JSON, keyed as the hook keys it
+        print(text_of('mcp__hearthbot__post_widget', json.load(open(argv[1], encoding='utf-8')))); return 0
     if argv[:1] == ['key'] and len(argv) >= 2:
         d = open(argv[1], encoding='utf-8').read()
         try: c = json.loads(d)
