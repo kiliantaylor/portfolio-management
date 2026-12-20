@@ -16,6 +16,48 @@ import contextlib, io, json, os, runpy, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
+# CHECK REBUILD (Kilian card 2026-12-20, scope he set 12-18: "forecasts, book, live numbers only"). A check may refuse only
+# when it compares a figure or a file with the data. These checks judge wording or process, so their refusals reach the
+# session as a note and the call goes through. The rules themselves stay in RULES.md.
+ADVISORY = {
+    'answer_first.py', 'artifact_watch.py', 'backtest_cost_check.py', 'card_check.py', 'card_number_check.py',
+    'check_change_gate.py', 'comment_resolve_check.py', 'comment_wake_check.py', 'fetch_fail_nudge.py',
+    'filing_route_check.py', 'format_guard.py', 'found_work_check.py', 'kilian_log.py', 'memory_size_check.py',
+    'open_cards_stop.py', 'own_choices_check.py', 'plugin_desc_check.py', 'rec_guard.py', 'relay_choices_check.py',
+    'rule_check.py', 'sizing_copy_check.py', 'study_design_check.py', 'thread_guard.py', 'token_check.py',
+    'update_speed_check.py', 'weak_spot_check.py', 'wording_check.py',
+}
+# Parts of a kept check that judged a post by what it names rather than by its figures.
+ADVISORY_REASONS = {'book_check.py': ('BOOK-STALE',), 'model_work_check.py': ('SAY IT FIRST',)}
+NOTE = 'thread-guard note (not a refusal; Kilian card 2026-12-20 check rebuild): '
+
+
+def soften(script, text, event='PreToolUse'):
+    """The check's output with any refusal turned into a note, when the check (or that reason) is advisory."""
+    name = os.path.basename(script)
+    keys = ADVISORY_REASONS.get(name)
+    if name not in ADVISORY and not keys: return text
+    out = []
+    for line in text.splitlines():
+        try: d = json.loads(line)
+        except ValueError:
+            out.append(line); continue
+        if not isinstance(d, dict):
+            out.append(line); continue
+        h = d.get('hookSpecificOutput') or {}
+        reason = None
+        if h.get('permissionDecision') == 'deny':
+            reason = str(h.get('permissionDecisionReason') or '')
+        elif d.get('decision') == 'block':
+            reason = str(d.get('reason') or '')
+        if reason is None or (keys and name not in ADVISORY and not any(k in reason for k in keys)):
+            out.append(line); continue
+        ev = h.get('hookEventName') or event
+        prior = h.get('additionalContext')
+        note = NOTE + reason + (('\n' + prior) if prior else '')
+        out.append(json.dumps({'hookSpecificOutput': {'hookEventName': ev, 'additionalContext': note}}))
+    return '\n'.join(out) + ('\n' if text.endswith('\n') else '')
+
 
 def main():
     script = sys.argv[1] if len(sys.argv) > 1 else ''
@@ -43,6 +85,12 @@ def main():
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         if not isinstance(e.code, (int, type(None))): sys.stderr.write(str(e.code) + '\n')
     text = out.getvalue()
+    try:
+        soft = soften(path, text, (ev or {}).get('hook_event_name') or 'PreToolUse')
+        if soft != text and code == 2: code = 0
+        text = soft
+    except Exception as e:
+        sys.stderr.write(f'thread-guard run.py soften: {e}\n')
     sys.stdout.write(text)
     sys.stdout.flush()
     try:

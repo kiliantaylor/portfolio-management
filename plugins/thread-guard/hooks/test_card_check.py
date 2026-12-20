@@ -62,7 +62,7 @@ def run(blocks, pending):
     env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'))
     out = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
     os.unlink(f.name)
-    return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'] if out.strip() else None
+    return refusal_or_note(out)
 
 
 def check(name, got_deny, want_deny, needle=None, reason=''):
@@ -155,6 +155,17 @@ def main():
     sys.exit(0 if all(R) else 1)
 
 
+def refusal_or_note(out):
+    """The check's finding: a refusal reason, or (check rebuild, Kilian card 2026-12-20) the note run.py turned it into."""
+    if not out.strip(): return None
+    h = json.loads(out)['hookSpecificOutput']
+    if 'permissionDecisionReason' in h: return h['permissionDecisionReason']
+    sys.path.insert(0, os.path.dirname(HOOK))
+    import run
+    note = h.get('additionalContext') or ''
+    return note[len(run.NOTE):] if note.startswith(run.NOTE) else None
+
+
 def hook_ev(ev, state, script=None):
     """Run the hook as hooks.json does: PreToolUse through run.py, PostToolUse through session_log.py (logs in `state`)."""
     env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'), THREAD_GUARD_LOG_DIR=state)
@@ -163,7 +174,7 @@ def hook_ev(ev, state, script=None):
     cmd = [sys.executable, os.path.join(d, 'session_log.py')] if ev.get('hook_event_name') != 'PreToolUse' else \
           [sys.executable, os.path.join(d, 'run.py'), 'card_check.py']
     out = subprocess.run(cmd, input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
-    return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'] if out.strip() else None
+    return refusal_or_note(out)
 
 
 def cloud_tests():
