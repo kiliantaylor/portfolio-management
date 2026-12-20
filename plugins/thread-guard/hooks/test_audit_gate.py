@@ -60,4 +60,8 @@ open(os.path.join(d, 's', 'subagents', 'agent-abc123.jsonl'), 'w').write(json.du
     {'type': 'tool_use', 'name': 'SubagentHandback', 'input': {'report': 'fine\nAudit verdict: pass'}}]}}) + '\n')
 check(A.check(POST, {'text': T}, main) is None, 'a verdict handed back as a tool call counts')
 check(A.check('mcp__hearthbot__post_widget', {'widget': 'x'}, empty) is not None, 'a widget card needs an audit')
+# the hook is registered for every tool the gate audits (12-20: post_widget was in TOOLS but not in hooks.json)
+H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']['PreToolUse']
+m = [e['matcher'] for e in H if any('audit_gate.py' in h['command'] for h in e['hooks'])]
+check(len(m) == 1 and all(t in m[0].split('|') for t in A.TOOLS), f'hooks.json registers every audited tool: {m}')
 print(f'ok {ok} checks')
