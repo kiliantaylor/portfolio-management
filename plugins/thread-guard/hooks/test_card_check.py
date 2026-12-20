@@ -151,6 +151,17 @@ def main():
     R.append(check('the exact drafted text then posts', post(STEP) or None, False, reason=post(STEP)))
     R.append(check('an edited text after the draft is refused again', post(STEP + ' More.') or None, True, 'CARD CONTEXT', post(STEP + ' More.')))
     R.append(check('a plain message with one bold lead posts', post('**Done**: both tests pass.') or None, False, reason=''))
+    # a name's card goes out exactly as judgment_check.py cards rendered it (Kilian 2026-12-15, INTC hand-written cards)
+    envr = dict(env, CARD_CHECK_VAL_DIR=VAL)
+    postr = lambda txt: subprocess.run([sys.executable, HK], input=json.dumps(dict(tool_name='mcp__hearthbot__post_message',
+                                       tool_input=dict(text=txt))), capture_output=True, text=True, env=envr).stdout
+    CARD = "**ZZZQ card 1: Keep the margin?**\nContext.\n- **Keep (booked)** $10.00 (+0.0%): why. Pick if: x.\n- **Cut** $9.00 (-10.0%): why. Pick if: y.\nRecommended: Cut"
+    R.append(check('a card with no rendered cards for its name is refused', postr(CARD) or None, True, 'CARD TEXT NOT FROM CODE', postr(CARD)))
+    put('runs/2026-12-01/ZZZQ/gate/cards_rendered.json', dict(round='2026-12-01', symbol='ZZZQ', cards=[CARD]))
+    r = postr(CARD.replace('\n', '\n\n'))
+    R.append(check('the rendered card text posts (whitespace aside)', r or None, False, reason=r))
+    r = postr(CARD.replace('$9.00', '$9.50'))
+    R.append(check('a hand-edited card is refused', r or None, True, 'differs from the text judgment_check.py cards rendered', r))
     print(f'{sum(R)}/{len(R)} passed')
     sys.exit(0 if all(R) else 1)
 
