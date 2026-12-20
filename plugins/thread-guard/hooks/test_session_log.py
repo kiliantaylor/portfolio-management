@@ -78,7 +78,7 @@ def main():
 
     # --- WAKE LOG: first call of a turn refused once, then the wake is logged and parsed ---
     r = call('Bash', {'command': 'ls'}, e)
-    check('wake log: first call of a turn without a logged wake is refused', r and r.startswith('WAKE LOG'), r)
+    check('wake log: first call of a turn without a logged wake gets the note (check rebuild 12-20)', r and r.startswith('CONTEXT WAKE LOG'), r)
     check('wake log: the refusal names the exact command', r and "session_log.py wake <<'WAKE_END'" in r, r)
     r = call('Bash', {'command': 'ls'}, e)
     check('wake log: asked once per turn, the second call goes through', r is None, r)
@@ -112,17 +112,24 @@ def main():
     r = call('mcp__hearthbot__post_message', {'text': 'The figure is close enough.'}, e3, sid='s8', checks=('wording_check.py',))
     import glob as _g
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's8.jsonl'))
+    # check rebuild (Kilian card 2026-12-20): a wording refusal is a note, the call goes through and nothing is kept as refused
+    check('check rebuild: a wording refusal reaches the session as a note, not a refusal',
+          bool(r) and r.startswith('CONTEXT thread-guard note') and not files, (r, files))
+    call('Bash', {'command': wake_cmd(kilian('stop', cid='cmsg_01KILIANSTOPSHARED'))}, e3, sid='s7')
+    r = call('Bash', {'command': 'git commit -am x'}, e3, sid='s7', checks=('stop_check.py',))
+    files = _g.glob(os.path.join(shared, 'refusals', '*', 's7.jsonl'))
     kept = rows(files[0]) if files else []
     check('shared refusals: a refused attempt is kept with its input and marked refused',
-          bool(r) and kept and kept[0]['message']['content'][0]['input'] == {'text': 'The figure is close enough.'} and kept[1]['message']['content'][0]['is_error'], (r, kept))
+          bool(r) and kept and kept[0]['message']['content'][0]['input'] == {'command': 'git commit -am x'} and kept[1]['message']['content'][0]['is_error'], (r, kept))
     r = call('Bash', {'command': 'ls'}, env(log, projects=False), pid='p4')
     check('wake log: not asked outside a project session', r is None, r)
     tp = os.path.join(log, 'real.jsonl')
     open(tp, 'w').write(json.dumps({'type': 'user', 'message': {'content': 'hi'}}) + '\n')
     r = call('Bash', {'command': 'ls'}, e, pid='p5', transcript_path=tp)
     check('wake log: not asked when a transcript is on disk', r is None, r)
-    check('a transcript on disk: nothing is logged for it', len(rows(os.path.join(log, 's1.jsonl'))) == len(L) + 2 + 2,
-          len(rows(os.path.join(log, 's1.jsonl'))))  # the p2 ls and the p4 ls only (the subagent has its own file)
+    check('a transcript on disk: nothing is logged for it', len(rows(os.path.join(log, 's1.jsonl'))) == len(L) + 2,
+          len(rows(os.path.join(log, 's1.jsonl'))))  # the p2 ls only (the subagent has its own file); since the check rebuild
+    # (Kilian card 2026-12-20) the wake-log ask is a note, so no refusal record is written for it
     # false blocks 12-17: the wake log with the turn's other first calls chained after it counts as the wake log
     r = call('Bash', {'command': wake_cmd(kilian('next one')) + '\ncd /tmp && git status | head'}, e, pid='p9',
              checks=('answer_first.py',))
@@ -152,11 +159,8 @@ def main():
     w = kilian('where are we?', cid='cmsg_01KILIANBBBBBBBBBB', ago=90)
     call('Bash', {'command': wake_cmd(w)}, e2, sid='s2', pid='q1')
     r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
-    check('thread_guard: Kilian 90 s ago, no reply -> REPLY FIRST', r and r.startswith('REPLY FIRST'), r)
-    rr = [x for x in rows(os.path.join(log, 's2.jsonl')) if x['type'] == 'user' and isinstance(x['message']['content'], list)
-          and x['message']['content'][0].get('is_error')]
-    check('run.py logs the refusal as an is_error hook result',
-          rr and 'PreToolUse:Bash hook error: REPLY FIRST' in rr[-1]['message']['content'][0]['content'], rr)
+    check('thread_guard: Kilian 90 s ago, no reply -> REPLY FIRST note (check rebuild 12-20: not a refusal)',
+          r and r.startswith('CONTEXT thread-guard note') and 'REPLY FIRST' in r, r)
     call('mcp__hearthbot__post_message', {'text': 'Checking the logs now.'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
     r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
     check('thread_guard: after a logged reply the call goes through', r is None, r)
@@ -168,6 +172,10 @@ def main():
     call('Bash', {'command': wake_cmd(kilian('stop', cid='cmsg_01KILIANCCCCCCCCCC'))}, e3, sid='s3', pid='r1')
     r = call('Bash', {'command': 'git commit -am x'}, e3, sid='s3', pid='r1', checks=('stop_check.py',))
     check('stop_check: a logged "stop" refuses the next commit', r and r.startswith('STOP'), r)
+    rr = [x for x in rows(os.path.join(log, 's3.jsonl')) if x['type'] == 'user' and isinstance(x['message']['content'], list)
+          and x['message']['content'][0].get('is_error')]
+    check('run.py logs the refusal as an is_error hook result',
+          rr and 'PreToolUse:Bash hook error: STOP' in rr[-1]['message']['content'][0]['content'], rr)
     r = call('Bash', {'command': wake_cmd(kilian('go on', cid='cmsg_01KILIANDDDDDDDDDD'))}, e3, sid='s3', pid='r2',
              checks=('stop_check.py', 'thread_guard.py'))
     check('run.py: the wake-log call skips every check (even after a stop)', r is None, r)
@@ -180,7 +188,8 @@ def main():
     call('mcp__hearthbot__request_decision', {'question': 'Which?', 'options': [{'label': 'A'}, {'label': 'B'}]}, e4,
          sid='s4', pid='c1', resp=[{'type': 'text', 'text': '{"message_id": "cmsg_01CARDAAAAAAAAAAAA"}'}])
     r = call('mcp__hearthbot__post_message', {'text': 'Done.'}, e4, sid='s4', pid='c1', checks=('open_cards_stop.py',))
-    check('open_cards_stop: a line after a card in the same turn is refused', r and r.startswith('OPEN CARDS'), r)
+    check('open_cards_stop: a line after a card in the same turn gets a note (check rebuild 12-20)',
+          r and r.startswith('CONTEXT thread-guard note') and 'OPEN CARDS' in r, r)
     call('Bash', {'command': wake_cmd('<wake><message from="human" trust="principal" trigger="true" id="cmsg_01TAP">'
                                       'Kilian picked A on cmsg_01CARDAAAAAAAAAAAA</message></wake>')}, e4, sid='s4', pid='c2')
     r = call('mcp__hearthbot__post_message', {'text': 'Applied A.'}, e4, sid='s4', pid='c2', checks=('open_cards_stop.py',))
@@ -201,7 +210,7 @@ def main():
     out = glob.glob(os.path.join(root, 'usage', 'sessions', '*', 's2.json'))
     u = json.load(open(out[0])) if out else {}
     check('usage_log: a summary is written from the log (PostToolUse, throttled)', bool(out), out)
-    check('usage_log: refusals are counted by check name', u.get('refusals', {}).get('REPLY FIRST') == 1, u.get('refusals'))
+    check('usage_log: a note is not counted as a refusal (check rebuild 12-20)', not u.get('refusals', {}).get('REPLY FIRST'), u.get('refusals'))
     check('usage_log: big results keep their full size', any(b['chars'] > 40000 for b in u.get('big', [])), u.get('big'))
     check('usage_log: marked as hook log without token counts', u.get('source') == 'thread-guard-log' and not u.get('models'), u.get('source'))
     stop = {'hook_event_name': 'Stop', 'session_id': 's2', 'transcript_path': ''}

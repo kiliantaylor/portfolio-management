@@ -352,7 +352,7 @@ def wake_needed(ev):
             return None
     _turns(ev, asked=True)
     return ('WAKE LOG (thread-guard 0.2.46, the checks need to see each wake). This session has no transcript on disk, so the checks cannot see the wake that '
-            'started this turn (Kilian\'s message, a tap, a stop). Next time make it the FIRST call of the turn\'s first batch (other calls may follow it in the same batch; a wake with no message from Kilian may be logged as one line, e.g. its reason). Log it now, then make this call again:\n'
+            'started this turn (Kilian\'s message, a tap, a stop). Next time make it the FIRST call of the turn\'s first batch (other calls may follow it in the same batch; a wake with no message from Kilian may be logged as one line, e.g. its reason). Log it now (this call goes through):\n'
             + WAKE_HELP + '\nAsked once per turn; the next call goes through either way.')
 
 
@@ -379,10 +379,8 @@ def hook(ev):
         if lead is not None:
             return record_wake(ev, lead[0])
         r = wake_needed(ev)
-        if r:
-            record_refusal(ev, 'session_log.py', r)
-            print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
-                                                     'permissionDecisionReason': r}}))
+        if r:  # a note, not a refusal (check rebuild, Kilian card 2026-12-20: wording and process checks never refuse)
+            print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': r}}))
     elif kind in ('PostToolUse', 'PostToolUseFailure'):
         if has_transcript(ev): return
         lead = wake_lead(name, inp)

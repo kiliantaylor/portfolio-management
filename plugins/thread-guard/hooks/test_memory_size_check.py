@@ -46,7 +46,7 @@ ev = {'hook_event_name': 'PreToolUse', 'tool_name': W, 'tool_input': {'path': '/
       'session_id': 'test-msc', 'transcript_path': ''}
 out = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), 'memory_size_check.py'], input=json.dumps(ev),
                      capture_output=True, text=True, env=dict(os.environ)).stdout
-assert '"deny"' in out and 'MEMORY TRIM AT WRITE' in out, out
+assert '"deny"' not in out and 'thread-guard note' in out and 'MEMORY TRIM AT WRITE' in out, out  # check rebuild 12-20: a note
 ev['tool_input'] = {'path': '/channel_private/x-1217.md', 'content': small}
 out = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), 'memory_size_check.py'], input=json.dumps(ev),
                      capture_output=True, text=True, env=dict(os.environ)).stdout
