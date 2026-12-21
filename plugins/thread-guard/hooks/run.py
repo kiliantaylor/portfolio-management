@@ -32,7 +32,16 @@ ADVISORY_REASONS = {'book_check.py': ('BOOK-STALE',), 'model_work_check.py': ('S
 NOTE = 'thread-guard note (not a refusal; Kilian card 2026-12-20 check rebuild): '
 # Refusals an advisory check still makes: exact-word wording rules (Kilian 2026-12-21 "why are you allowed to ignore the
 # notes, that defeats the exercise!!!"). A deny whose reason carries the mark stays a deny.
-BINDING_MARKS = {'wording_check.py': 'EXACT-WORD RULE'}
+BINDING_MARKS = {
+    # Kilian 2026-12-21 on a thread that went quiet: "what happened to posting status updates", "THIS WAS A GLOBAL (!!)
+    # RULE". The keep-talking refusals stay refusals; its early nudges stay notes.
+    'thread_guard.py': ('REPLY FIRST', 'KEEP TALKING', 'LONG SILENT CALL'),
+    'wording_check.py': 'EXACT-WORD RULE'}
+
+
+def _marks(name):
+    m = BINDING_MARKS.get(name) or ()
+    return (m,) if isinstance(m, str) else tuple(m)
 
 
 def soften(script, text, event='PreToolUse'):
@@ -53,7 +62,7 @@ def soften(script, text, event='PreToolUse'):
             reason = str(h.get('permissionDecisionReason') or '')
         elif d.get('decision') == 'block':
             reason = str(d.get('reason') or '')
-        if reason is not None and BINDING_MARKS.get(name) and reason.startswith(BINDING_MARKS[name]):
+        if reason is not None and BINDING_MARKS.get(name) and reason.startswith(_marks(name)):
             out.append(line); continue
         if reason is None or (keys and name not in ADVISORY and not any(k in reason for k in keys)):
             out.append(line); continue

@@ -167,8 +167,8 @@ def main():
     w = kilian('where are we?', cid='cmsg_01KILIANBBBBBBBBBB', ago=90)
     call('Bash', {'command': wake_cmd(w)}, e2, sid='s2', pid='q1')
     r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
-    check('thread_guard: Kilian 90 s ago, no reply -> REPLY FIRST note (check rebuild 12-20: not a refusal)',
-          r and r.startswith('CONTEXT thread-guard note') and 'REPLY FIRST' in r, r)
+    check('thread_guard: Kilian 90 s ago, no reply -> REPLY FIRST refuses (binding again 12-21: "THIS WAS A GLOBAL (!!) RULE")',
+          r and 'REPLY FIRST' in r and not r.startswith('CONTEXT thread-guard note'), r)
     call('mcp__hearthbot__post_message', {'text': 'Checking the logs now.'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
     r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('thread_guard.py',))
     check('thread_guard: after a logged reply the call goes through', r is None, r)
@@ -218,7 +218,7 @@ def main():
     out = glob.glob(os.path.join(root, 'usage', 'sessions', '*', 's2.json'))
     u = json.load(open(out[0])) if out else {}
     check('usage_log: a summary is written from the log (PostToolUse, throttled)', bool(out), out)
-    check('usage_log: a note is not counted as a refusal (check rebuild 12-20)', not u.get('refusals', {}).get('REPLY FIRST'), u.get('refusals'))
+    check('usage_log: a binding refusal is counted (REPLY FIRST, binding again 12-21)', u.get('refusals', {}).get('REPLY FIRST') == 1, u.get('refusals'))
     check('usage_log: big results keep their full size', any(b['chars'] > 40000 for b in u.get('big', [])), u.get('big'))
     check('usage_log: marked as hook log without token counts', u.get('source') == 'thread-guard-log' and not u.get('models'), u.get('source'))
     stop = {'hook_event_name': 'Stop', 'session_id': 's2', 'transcript_path': ''}
