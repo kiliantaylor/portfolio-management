@@ -120,6 +120,19 @@ class Deletes(SW._Scan):
         super().__init__(None, (), (), whole)
         self.argv, self.naming = '', False
 
+    # ---------- what counts as data (git_commit_check asks the same reader about another folder) ----------
+    def removes(self, p, cwd, rec):
+        """Does deleting this path remove data?"""
+        return judge(p, cwd, rec)
+
+    def about(self, p): return judge(p, self.at, True)
+
+    def data_word(self, v): return bool(DATA.search(v) or re.match(r'/?(?:runs|scoring)/', v))
+
+    def by_words(self, text, cwd):
+        """Code this reader cannot parse is judged by its words."""
+        return bool(DEL.search(text) and DATA.search(text))
+
     # ---------- where an unknown value comes from ----------
     def named(self, text, env=None, cwd=None):
         """Does shell text name data as a path (a search pattern is not a path)?"""
@@ -161,7 +174,7 @@ class Deletes(SW._Scan):
                 elif isinstance(vals, str): vals = [vals]
             elif part.startswith('${'): vals = [NO]
             else: vals = [part]
-            if len(out) * len(vals) > 4096: vals = [YES if any(judge(x, self.at, True) for x in vals) else NO]  # keeps the product finite
+            if len(out) * len(vals) > 4096: vals = [YES if any(self.about(x) for x in vals) else NO]  # keeps the product finite
             out = [a + b for a in out for b in vals]
         return [SW.unlit(b) for w in out for b in braces(w)]
 
@@ -185,7 +198,7 @@ class Deletes(SW._Scan):
         out, cwd, keep = [], self.at, self.subs
         for pipe, subs in self.segs_of(text):
             self.subs = subs
-            if pipe[0][0] == 'cd': cwd = os.path.normpath(os.path.join(cwd or '', self.expand(pipe[0][1], env)[0])) if len(pipe[0]) > 1 else cwd; continue
+            if pipe[0][0] == 'cd': cwd = os.path.normpath(os.path.join(cwd or '', self.one(self.expand(pipe[0][1], env)))) if len(pipe[0]) > 1 else cwd; continue
             out += self.printed(pipe, env, cwd, text)
         self.subs = keep
         return out or [NO]
@@ -318,7 +331,7 @@ class Deletes(SW._Scan):
 
     def gone(self, word, env, cwd, rec):
         self.at = cwd
-        return any(judge(p, cwd, rec) for p in self.expand(word, env))
+        return any(self.removes(p, cwd, rec) for p in self.expand(word, env))
 
     def left(self, srcs, dst, env, cwd):
         """mv: data moved to a place that is not among the data."""
@@ -342,7 +355,7 @@ class Deletes(SW._Scan):
     def git(self, rest, env, cwd):
         k = 0
         while k < len(rest) and rest[k].startswith('-'):
-            if rest[k] == '-C' and k + 1 < len(rest): cwd = os.path.normpath(os.path.join(cwd or '', (self.expand(rest[k + 1], env) or [''])[0]))
+            if rest[k] == '-C' and k + 1 < len(rest): cwd = os.path.normpath(os.path.join(cwd or '', self.one(self.expand(rest[k + 1], env))))
             k += 2 if rest[k] in ('-C', '-c', '--git-dir', '--work-tree') else 1
         sub, args = (rest[k], rest[k + 1:]) if k < len(rest) else ('', [])
         opts = args[:args.index('--')] if '--' in args else args
@@ -378,7 +391,7 @@ class Deletes(SW._Scan):
                                        or '--remove-source-files' in opts and self.left(files[:-1], files[-1], env, cwd))
         if name == 'find':
             paths = self.find_paths(rest, env, cwd)
-            if '-delete' in rest and any(judge(p, cwd, True) for p in paths): return True
+            if '-delete' in rest and any(self.removes(p, cwd, True) for p in paths): return True
             for k, a in enumerate(rest):
                 if a in ('-exec', '-execdir', '-ok', '-okdir'):
                     e = next((j for j in range(k + 1, len(rest)) if rest[j] in (';', '+')), len(rest))
@@ -405,8 +418,7 @@ class Deletes(SW._Scan):
             return False
         if name == 'eval': return self.shell(' '.join(x for a in rest for x in self.expand(a, env)[:1]), env, cwd)
         if OTHER_CODE.match(name):
-            text = ' '.join([name] + rest + bodies)
-            return bool(DEL.search(text) and DATA.search(text))
+            return self.by_words(' '.join([name] + rest + bodies), cwd)
         if SW.INTERP_PY.match(name): self.argv = ' '.join(shlex.quote(x) for a in rest if '\n' not in a for x in self.expand(a, env)); return None
         if SW.INTERP_SH.match(name) or name in ('source', '.') or '/' in args[0]: return None
         return False
@@ -414,7 +426,7 @@ class Deletes(SW._Scan):
     # ---------- python ----------
     def python(self, code, env, cwd):
         try: tree = ast.parse(code)
-        except SyntaxError: return bool(DATA.search(code) and DEL.search(code))
+        except SyntaxError: return self.by_words(code, cwd)
         return PyDeletes(self, tree, env, cwd).run()
 
 
@@ -429,7 +441,7 @@ class PyDeletes:
         self.vals, self.alias = {}, {}
         self.defs = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         prose = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value and not re.search(r'\s', n.value)]
-        self.unk = YES if scan.named(scan.argv, env, cwd) or any(DATA.search(v) or re.match(r'/?(?:runs|scoring)/', v) for v in prose) else NO
+        self.unk = YES if scan.named(scan.argv, env, cwd) or any(scan.data_word(v) for v in prose) else NO
         for n in ast.walk(tree):
             if isinstance(n, ast.Import):
                 for a in n.names: self.alias[a.asname or a.name.split('.')[0]] = a.name if a.asname else a.name.split('.')[0]
@@ -641,13 +653,13 @@ class PyDeletes:
         if last == 'split' and recv is not None and not n.args: return {y for x in self.ev(recv) for y in x.split()}
         return {self.unk}
 
-    def gone(self, node, rec): return any(judge(p, self.cwd, rec) for p in self.ev(node))
+    def gone(self, node, rec): return any(self.scan.removes(p, self.cwd, rec) for p in self.ev(node))
 
     def left(self, src, dst):
         """Moved out of the data. A save that swaps a temp file beside its target in place (same unknown path) stays in place."""
         s, d = self.ev(src), self.ev(dst)
         if d and all(self.scan.stays(x, self.cwd) or any(UNK.match(x) and y.startswith(x) for y in s) for x in d): return False
-        return any(judge(x, self.cwd, True) for x in s)
+        return any(self.scan.removes(x, self.cwd, True) for x in s)
 
     def shell_text(self, node):
         """Shell commands this argument may be."""
@@ -678,16 +690,16 @@ class PyDeletes:
             elif isinstance(f, ast.Attribute) and name in ('.rename', '.replace') and len(a) + ('target' in kw) == 1 and self.is_path(f.value):
                 if self.left(f.value, a[0] if a else kw['target']): return True
             elif (name.startswith('subprocess.') or name in ('os.system', 'os.popen')) and (a or 'args' in kw):
-                cwd = os.path.join(self.cwd or '', next(iter(self.ev(kw['cwd'])))) if 'cwd' in kw else self.cwd
+                cwd = os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(kw['cwd'])))) if 'cwd' in kw else self.cwd
                 if any(self.scan.shell(re.sub(r'\ue022', 'fresh', t), self.env, cwd) for t in self.shell_text(a[0] if a else kw['args'])): return True
             elif name == 'os.chdir' and a:
-                self.cwd = os.path.normpath(os.path.join(self.cwd or '', next(iter(self.ev(a[0])))))
+                self.cwd = os.path.normpath(os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(a[0])))))
         return False
 
 
 def deletes_data(cmd, cwd=None):
     """True when running cmd removes forecast, run, scoring or book data."""
-    return Deletes(cmd).shell(cmd, {}, cwd)
+    return bool(SW.each_folder(lambda: Deletes(cmd), lambda s: s.shell(cmd, {}, cwd)))
 
 
 def by_words(cmd):

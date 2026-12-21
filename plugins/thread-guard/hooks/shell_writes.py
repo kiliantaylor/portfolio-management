@@ -26,6 +26,8 @@ import ast, fnmatch, os, re, shlex
 INTERP_PY = re.compile(r'^(?:.*/)?python[0-9.]*$')
 INTERP_SH = re.compile(r'^(?:.*/)?(?:ba|z|da|k)?sh$')
 WRAPPERS = {'sudo', 'env', 'command', 'nohup', 'time', 'nice', 'exec', 'builtin', 'timeout', 'stdbuf'}
+WRAP_VALUE = {'sudo': 'ughpCTUrtDR', 'env': 'uC', 'nice': 'n', 'timeout': 'sk', 'stdbuf': 'ioe', 'exec': 'a', 'time': 'fo'}  # their options that take the next word
+WRAP_FOLDER = {('sudo', '-D'), ('env', '-C')}  # the ones whose word is the folder to run in
 ALL_ARGS = {'tee', 'rm', 'mv', 'truncate', 'shred', 'touch', 'unlink', 'rmdir', 'ln', 'chmod', 'chown', 'chgrp'}
 LAST_ARG = {'cp', 'rsync', 'install', 'scp'}
 REDIR = {'>', '>>', '>|', '&>', '&>>', '<>'}
@@ -121,6 +123,8 @@ def read_shell(s, i=0, until=''):
 class _Scan:
     def __init__(self, hit, needles, probes, whole):
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
+        self.pick, self.most = 0, 1  # which value of a folder this reading takes, and the most any folder had (each_folder)
+        self.last, self.dirs = None, []  # the folder before the last cd, and pushd's stack
         self.written, self.running = {}, set()  # heredoc bodies written to files in this command; files being read as programs
 
     def named(self, text):
@@ -139,6 +143,12 @@ class _Scan:
             vals = vals if isinstance(vals, (list, tuple)) else [vals]
             out = [re.sub(r'\$\{' + name + r'\}|\$' + name + r'(?!\w)', lambda m: v, w) for w in out for v in vals]
         return [unlit(w) for w in out]
+
+    def one(self, vals):
+        """The folder this reading works in: a loop variable may name several, and each gets a reading of its own."""
+        vals = list(dict.fromkeys(vals))
+        self.most = max(self.most, len(vals))
+        return vals[min(self.pick, len(vals) - 1)] if vals else ''
 
     def target1(self, w, cwd):
         if SUB.search(w) or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
@@ -169,8 +179,6 @@ class _Scan:
 
     def line(self, ln, env, bodies, cwd_box, subs=()):
         self.subs = subs
-        if any(self.shell(x, env, cwd_box[0]) for x in subs): return True  # command substitutions run code of their own
-        self.subs = subs
         segs, seg, sep = [], [], ''
         for t in self.tokens(ln):
             if t in SEPS: segs.append((seg, sep)); seg, sep = [], t
@@ -179,11 +187,15 @@ class _Scan:
                 seg.append(t if u == t else Lit(u))
         segs.append((seg, sep))
         stack, pipe = [], []
-        for seg, sep in segs:
+        used = [{int(m) for t in seg for m in SUB.findall(t)} for seg, _ in segs]
+        used[0] |= set(range(len(subs))) - set().union(*used)
+        for (seg, sep), mine in zip(segs, used):
             if sep == '(': stack.append(cwd_box[0])  # a subshell's cd ends with it
             elif sep == ')' and stack: cwd_box[0] = stack.pop()
             if sep not in ('|', '|&'): pipe = []
-            self.upstream = list(pipe)
+            for x in sorted(mine):  # a command substitution runs code of its own, where its command runs
+                if x < len(subs) and self.shell(subs[x], env, cwd_box[0]): return True
+            self.subs, self.upstream = subs, list(pipe)
             if self.segment(seg, env, bodies, cwd_box): return True
             pipe.append(seg)
         return False
@@ -237,7 +249,12 @@ class _Scan:
             k, v = args.pop(0).split('=', 1)
             env[k] = self.words([v], env, cwd)
         while args and args[0] in WRAPPERS:
-            args.pop(0)
+            wrap = args.pop(0)
+            while len(args) > 1 and re.fullmatch('-[' + WRAP_VALUE.get(wrap, '-') + ']', args[0]):
+                if (wrap, args[0]) in WRAP_FOLDER:
+                    cwd = os.path.normpath(os.path.join(cwd or '/', self.one(self.expand(args[1], env))))
+                    cwd_box = [cwd]  # for this command alone
+                del args[:2]
             while args and (args[0].startswith('-') or re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]) or re.fullmatch(r'[\d.]+[smhd]?', args[0])):
                 args.pop(0)
         if not args:
@@ -248,9 +265,16 @@ class _Scan:
             for a in rest:
                 if '=' in a: k, v = a.split('=', 1); env[k] = self.words([v], env, cwd)
             return False
+        if name == 'popd' or name == 'cd' and rest == ['-']:
+            back = self.dirs.pop() if name == 'popd' and self.dirs else self.last if name == 'cd' else cwd
+            self.last, cwd_box[0] = cwd, back
+            return False
         if name in ('cd', 'pushd'):
-            d = rest[0] if rest else '~'
-            d = os.path.expanduser((self.expand(d, env) or [d])[0])
+            if name == 'pushd': self.dirs.append(cwd)
+            self.last = cwd
+            dirs = [a for a in rest if not re.fullmatch(r'-[A-Za-z@]+|--', a)]
+            d = dirs[0] if dirs else '~'
+            d = os.path.expanduser(self.one(self.expand(d, env)) or d)
             cwd_box[0] = os.path.normpath(os.path.join(cwd or '/', d)) if not d.startswith('/') else os.path.normpath(d)
             return False
         if name == 'tee':
@@ -489,19 +513,31 @@ class _Scan:
         return False
 
 
+def each_folder(make, read):
+    """Reads the command once for every value its folders may have. The scanner that hit, or None."""
+    k = 0
+    while True:
+        s = make()
+        s.pick = k
+        if read(s): return s
+        k += 1
+        if k >= s.most: return None
+
+
 def code_writes_to(code, hit, needles=(), probes=()):
     """For the text of a file being written (a helper script run later): True when, read as Python (or, if it is not Python,
     as shell), it writes to a protected path. A fragment that is neither falls back to: names the target and has a write call."""
     import textwrap
-    s = _Scan(hit, tuple(needles), tuple(probes), str(code or ''))
+    make = lambda: _Scan(hit, tuple(needles), tuple(probes), str(code or ''))
+    s = make()
     body = textwrap.dedent(s.whole)
     try:
         ast.parse(body)
-        return s.python(body, {}, None)
+        return bool(each_folder(make, lambda x: x.python(body, {}, None)))
     except SyntaxError:
         pass
     try:
-        return s.shell(body) or (s.named(body) and bool(PY_WRITE.search(body)))
+        return bool(each_folder(make, lambda x: x.shell(body))) or (s.named(body) and bool(PY_WRITE.search(body)))
     except RecursionError:
         return s.named(body)
 
@@ -509,8 +545,9 @@ def code_writes_to(code, hit, needles=(), probes=()):
 def writes_to(cmd, hit, needles=(), probes=()):
     """True when cmd writes to a path p with hit(p). needles: strings that name the target (for code that cannot be resolved);
     probes: sample protected paths used to test glob targets."""
-    s = _Scan(hit, tuple(needles), tuple(probes), str(cmd or ''))
+    make = lambda: _Scan(hit, tuple(needles), tuple(probes), str(cmd or ''))
+    whole = make().whole
     try:
-        return s.shell(s.whole)
+        return bool(each_folder(make, lambda x: x.shell(whole)))
     except RecursionError:
-        return s.named(s.whole)
+        return make().named(whole)
