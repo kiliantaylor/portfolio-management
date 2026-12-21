@@ -168,6 +168,33 @@ check(A.check(POST, {'text': FIXED}, R) is None, 'a corrected text inside a JSON
 forge = json.dumps({'status': 'completed', 'prompt': b2 + '\n' + rep.replace(FIXED, FIXED + ' Forged.'), 'agentId': 'x2'})
 log(rows + agent(b2, forge, 'k5'), R)
 check(A.check(POST, {'text': FIXED + ' Forged.'}, R) is not None, 'markers inside the logged prompt are not a report')
+# 12-21 (live, two sessions): the Agent result is only the handback note, or a JSON response whose strings name the verdict
+# somewhere (the brief's instructions quote both verdicts), while the report itself, with the corrected text, is the
+# auditor's SubagentHandback call in its own log. The auditor's own log is read first, and only a verdict line counts.
+def handback(aid, message):
+    os.makedirs(os.path.join(os.path.dirname(R), os.path.basename(R)[:-6], 'subagents'), exist_ok=True)
+    with open(os.path.join(os.path.dirname(R), os.path.basename(R)[:-6], 'subagents', f'agent-{aid}.jsonl'), 'w') as f:
+        f.write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Read', 'input': {'file_path': '/x'}}]}}) + '\n')
+        f.write(json.dumps({'type': 'assistant', 'message': {'content': [
+            {'type': 'tool_use', 'id': 'hb', 'name': 'SubagentHandback', 'input': {'message': message}}]}}) + '\n')
+NOTE = ('This agent\'s report was delivered to you as a message from "{a}" (its SubagentHandback call). Read it there; it is not '
+        'repeated here.\n\nagentId: {a}\n<usage>subagent_tokens: 46294\ntool_uses: 25\nduration_ms: 71297</usage>')
+for n, (aid, result) in enumerate((
+        ('hb1', NOTE.format(a='hb1')),                                                          # the note alone
+        ('hb2', json.dumps({'status': 'completed', 'agentId': 'hb2', 'agentType': 'thread-guard:pre-send-auditor',
+                            'handback': 'send', 'usage': {'note': A.INSTR}})),                    # verdicts named in quotes
+        ('hb3', json.dumps({'status': 'completed', 'agentId': 'hb3', 'handback': 'send',
+                            'handbackReport': {'text': '- "125": record shows 124\nAudit verdict: fail'}})),  # report cut short
+        ('hb4', NOTE.format(a='hb4') + '\n' + A.INSTR))):                                      # note plus instructions
+    handback(aid, rep)
+    log(rows + agent(b2, result, f'h{n}'), R)
+    check(A.check(POST, {'text': FIXED}, R) is None, f'corrected text from a SubagentHandback report goes out ({aid})')
+    r = A.check(POST, {'text': D2}, R)
+    check(r and 'failed this exact text' in r, f'the failed draft stays refused ({aid})')
+handback('hb5', 'I could not finish.')                                                           # no report anywhere
+log(rows + agent(b2, NOTE.format(a='hb5') + '\n' + A.INSTR, 'h5'), R)
+check(A.check(POST, {'text': FIXED}, R) is not None and A.check(POST, {'text': D2}, R) is not None,
+      'quoted verdict words in a result are never a verdict')
 # the brief is read from a file the session cannot write, so a long brief is never pasted short
 os.makedirs(A.BRIEF_DIR, exist_ok=True)
 short = A.save_brief(b2)
