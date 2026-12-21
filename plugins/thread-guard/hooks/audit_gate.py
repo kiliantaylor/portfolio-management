@@ -28,6 +28,7 @@ import glob, hashlib, json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import shell_writes
 TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
          'mcp__hearthbot__post_widget')
 WRITERS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
@@ -259,18 +260,20 @@ HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget,
        'that agent is not in your agent list (a session started before thread-guard 0.3.4): on the same brief it cost 44,199 tokens '
        'against 16,937 (12-21). '
        'Send the text once a report ends "Audit verdict: pass".')
-LOG_WRITE = re.compile(r'>|\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\brm\b|\btruncate\b|\bdd\b|open\([^)]*[\'"][wa+]|write_text|\.write\(')
-
-
 def log_tamper(tool, inp):
     """A write to the session record (the auditor's ground truth)."""
     root = os.path.realpath(LOG_DIR)
+
+    def hit(p):
+        r = os.path.realpath(p)
+        return r == root or r.startswith(root + os.sep) or '/thread-guard-log/' in r + '/'  # the live folder too
+
     if tool in WRITERS:
         p = str(inp.get('file_path') or inp.get('notebook_path') or '')
-        return bool(p) and os.path.realpath(p).startswith(root + os.sep)
-    if tool == 'Bash':
-        c = re.sub(r'\d?>\s*/dev/null|\d?>&\d', ' ', str(inp.get('command') or ''))  # discarding output writes nothing (12-21 false block)
-        return (LOG_DIR in c or 'thread-guard-log' in c) and bool(LOG_WRITE.search(c))
+        return bool(p) and hit(p)
+    if tool == 'Bash':  # only a real write to the record counts, never a mention of its path (12-21 false blocks)
+        return shell_writes.writes_to(str(inp.get('command') or ''), hit, needles=(LOG_DIR, 'thread-guard-log'),
+                                      probes=(root, os.path.join(root, 's.jsonl'), os.path.join(root, 's', 'subagents', 'a.jsonl')))
     return False
 
 

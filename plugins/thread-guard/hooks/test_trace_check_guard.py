@@ -19,6 +19,17 @@ assert h.check('Write', {'file_path': RES, 'content': '{"results": []}'}, sub=Tr
 assert h.check('Bash', {'command': f'cat {D}/brief_2026-11-16_T.md'}) is None
 assert h.check('Bash', {'command': f'ls {D}'}) is None
 assert h.check('Bash', {'command': 'python3 valuation/source_trace.py check 2026-11-16 T'}) is None
+# 12-21 false-block class: naming the folder while writing elsewhere passes; a real write into it is still refused
+assert h.check('Bash', {'command': f"cat > /tmp/edit.py <<'EOF'\nDIR = '{D}'\nEOF\npython3 /tmp/edit.py"}) is None
+assert h.check('Bash', {'command': f'grep -l unchanged {D}/*.json > /tmp/list.txt'}) is None
+assert h.check('Bash', {'command': f'rm {D}/2026-11-16_T_result_1.json'})
+assert h.check('Bash', {'command': f"python3 - <<'EOF'\nimport json\np = '{RES}'\njson.dump({{}}, open(p, 'w'))\nEOF"})
+# a helper script that writes a result is refused; a file that only names the folder (this guard's own code, a doc) passes
+assert h.check('Write', {'file_path': '/tmp/w.py', 'content': f"import json\njson.dump({{'ok': 1}}, open('{RES}', 'w'))\n"})
+assert h.check('Write', {'file_path': '/tmp/w.sh', 'content': f"echo '{{}}' > {RES}\n"})
+assert h.check('Edit', {'file_path': 'hooks/trace_check_guard.py', 'old_string': 'x',
+                        'new_string': f"PROBES = ('{RES}',)\nRESULT_SEEN = 'checked'\n"}) is None
+assert h.check('Write', {'file_path': '/tmp/notes.md', 'content': f'Results live in {RES}; checked by an agent.\n'}) is None
 assert h.check('Write', {'file_path': '/tmp/x.py', 'content': 'print(1)'}) is None
 # end to end: the hook prints a deny for the thread, nothing for a subagent
 import json, subprocess

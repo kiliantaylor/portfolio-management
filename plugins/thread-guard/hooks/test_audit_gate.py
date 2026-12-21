@@ -93,6 +93,15 @@ check(A.check('Bash', {'command': 'ls 1 > /tmp/x'}, empty) is None, 'other write
 check(A.check('Bash', {'command': f'ls -la {L}/ 2>/dev/null | head; wc -c x 2>&1'}, empty) is None, 'discarding errors is not a write')
 check(A.check('Bash', {'command': f'echo x 2>/dev/null >> {L}/s.jsonl'}, empty) is not None, 'a real append next to a discard is still refused')
 check(A.check('Write', {'file_path': '/tmp/cr/DRAFT.md', 'content': 'x'}, empty) is None, 'writing a draft is allowed')
+# 12-21 false blocks: a command that names the record but writes elsewhere passes (full cases in test_shell_writes.py)
+check(A.check('Bash', {'command': f"cat > hooks/testenv.py <<'EOF'\nLIVE = ('/tmp/thread-guard-log', '{L}')\nEOF\npython3 hooks/t.py"}, empty) is None,
+      'a heredoc writing a repo file whose text names the record passes')
+check(A.check('Bash', {'command': "python3 - <<'EOF'\ns = open('audit_gate.py').read().replace('a', 'b')\nopen('audit_gate.py', 'w').write(s + '/tmp/thread-guard-log')\nEOF"}, empty) is None,
+      'a script editing a hook whose text names the record passes')
+check(A.check('Bash', {'command': 'echo x >> /tmp/thread-guard-log/s.jsonl'}, empty) is not None, 'a write to the live record folder is refused')
+check(A.check('Bash', {'command': f'D={L}; cd $D && rm s.jsonl'}, empty) is not None, 'a write after cd into the record is refused')
+check(A.check('Bash', {'command': f"python3 - <<'EOF'\nimport os\np = os.path.join('{L}', 's.jsonl')\nopen(p, 'a').write('x')\nEOF"}, empty) is not None,
+      'a Python write to the record through a variable is refused')
 
 # hooks.json registers the gate for every audited tool and for the record writers; the auditor agent pins Sonnet
 H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']['PreToolUse']
