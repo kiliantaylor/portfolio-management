@@ -10,7 +10,7 @@ Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
 import json, os, sys
 
-PRIMER_MAX = 2600
+PRIMER_MAX = 2800
 LESSONS_MAX = 700
 LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
@@ -21,6 +21,8 @@ PRIMER = '\n'.join([
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Ours vs Street vs whisper pre-print (EPS, revenue): valuation/preprint_figures.py SYM.",
+    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py; one call, "
+    "then answer. Thread list order is last activity, so its last page is not the first thread.",
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load()/book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
     "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees, tax at review_settings rates (36).",
