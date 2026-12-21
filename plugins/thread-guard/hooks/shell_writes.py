@@ -15,6 +15,10 @@ Text that is only data (a heredoc that feeds cat > file or a script, an echo arg
 never a write. Variables set in the command are expanded; after cd into a protected folder every relative write counts; a
 target built by command substitution counts when the command names the target anywhere (it cannot be resolved here). Python
 code that does not parse falls back to the old rule (names the target and has a write call).
+
+The command is read the way the shell reads it: quotes, comments, escapes, nested $( ), backticks and heredocs are resolved in
+one pass before it is split, so text inside quotes never splits a command; loop and if keywords are skipped; a heredoc written
+to a file and run in the same command is read as that program. data_delete_check.py builds on the same reader (what is deleted).
 Tests: python3 test_shell_writes.py
 """
 import ast, fnmatch, os, re, shlex
@@ -28,7 +32,13 @@ REDIR = {'>', '>>', '>|', '&>', '&>>', '<>'}
 SEPS = {';', '&&', '||', '|', '&', '|&', '(', ')', '\n'}
 PY_WRITE = re.compile(r'open\([^)]*[\'"][^\'"]*[wax+][^\'"]*[\'"]|write_text|write_bytes|\.write\(|os\.(?:remove|unlink|rename|'
                       r'replace|truncate)|shutil\.|json\.dump')
-HEREDOC = re.compile(r'<<(-?)\s*([\'"]?)([A-Za-z_][\w.-]*)\2')
+HEREDOC = re.compile(r'<<(-?)[ \t]*(?:([\'"])([^\'"\n]+)\2|\\?([^\s\'"\\;&|()<>]+))')
+KEYWORDS = {'do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{', 'time'}
+MASK = {c: chr(0xE000 + k) for k, c in enumerate(';&|()<>#')}  # an operator character that is quoted or escaped: plain text
+UNMASK = {ord(v): k for k, v in MASK.items()}
+OPS = re.compile(r'<<<|&>>|&>|>>|>\||<>|&&|\|\||\|&|[;&|()<>]')
+DOLLAR = '\ue010'  # a $ inside single quotes or escaped: never expanded at this level
+SUB = re.compile('\ue011(\\d+)\ue012')  # stands for the n-th command substitution
 VAR = re.compile(r'\$\{?([A-Za-z_]\w*)\}?')
 
 
@@ -38,17 +48,100 @@ def _glob_hit(path, probes):
     return any(fnmatch.fnmatch(p, path) or fnmatch.fnmatch(p, path.rstrip('/') + '/*') for p in probes)
 
 
+class Lit(str):
+    """A word with a quoted or escaped operator character in it: never an operator."""
+
+
+def unlit(w): return w.replace(DOLLAR, '$')
+
+
+def read_shell(s, i=0, until=''):
+    """([(line, heredoc bodies, substitution texts)], end): the logical lines of shell text, read as the shell reads them.
+    until=')' stops at the parenthesis that closes a $( ); until='`' at a backtick."""
+    lines, buf, subs, pending, depth, q = [], [], [], [], 0, ''
+    n = len(s)
+
+    def sub(a, b):
+        buf.append(f'\ue011{len(subs)}\ue012'); subs.append(s[a:b])
+    while i < n:
+        c = s[i]
+        if q == "'":
+            if c == "'": q = ''; buf.append(c)
+            else: buf.append(DOLLAR if c == '$' else MASK.get(c, c))
+            i += 1; continue
+        if c == '\\' and i + 1 < n:
+            d = s[i + 1]; i += 2
+            if d == '\n': continue
+            if d == '$': buf.append(DOLLAR)
+            elif d in MASK and not q: buf.append(MASK[d])
+            elif d == '`': buf.append(d)
+            elif q and d in MASK: buf.append('\\\\' + MASK[d])
+            else: buf.append(c + d)
+            continue
+        if until and not q and c == until and depth == 0:
+            break
+        if s.startswith('$((', i):
+            e = s.find('))', i)
+            if e > 0: buf.append('0'); i = e + 2; continue
+        if s.startswith('$(', i) or (not q and c in '<>' and s.startswith('(', i + 1)):
+            _, e = read_shell(s, i + 2, ')'); sub(i + 2, e); i = e + 1; continue
+        if c == '`' and until != '`':
+            _, e = read_shell(s, i + 1, '`'); sub(i + 1, e); i = e + 1; continue
+        if q == '"':
+            if c == '"': q = ''
+            buf.append(MASK.get(c, c)); i += 1; continue
+        if c in '"\'': q = c; buf.append(c); i += 1; continue
+        if c == '#' and (not buf or buf[-1][-1:] in ' \t;&|('):
+            while i < n and s[i] != '\n': i += 1
+            continue
+        if s.startswith('<<<', i): buf.append(' <<< '); i += 3; continue
+        m = HEREDOC.match(s, i)
+        if m: pending.append((m.group(1) == '-', m.group(3) or m.group(4))); buf.append(' '); i = m.end(); continue
+        if c == '(': depth += 1
+        elif c == ')': depth = max(0, depth - 1)
+        if c == '\n':
+            i += 1
+            bodies = []
+            for strip, delim in pending:
+                body = []
+                while i < n:
+                    e = s.find('\n', i); e = n if e < 0 else e
+                    ln = s[i:e]
+                    if (ln.lstrip('\t') if strip else ln) == delim or ln.strip() == delim: i = e + 1; break
+                    body.append(ln); i = e + 1
+                bodies.append('\n'.join(body))
+            pending = []
+            lines.append((''.join(buf), bodies, subs)); buf, subs = [], []
+            i = min(i, n); continue
+        buf.append(c); i += 1
+    if buf: lines.append((''.join(buf), [], subs))
+    return lines, i
+
+
 class _Scan:
     def __init__(self, hit, needles, probes, whole):
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
+        self.written, self.running = {}, set()  # heredoc bodies written to files in this command; files being read as programs
 
     def named(self, text):
         return any(n and n in text for n in self.needles)
 
     def target(self, word, env, cwd):
         """Is this written word a protected path?"""
-        w = VAR.sub(lambda m: env.get(m.group(1), m.group(0)), word)
-        if '__SUB__' in w or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
+        return any(self.target1(w, cwd) for w in self.expand(word, env))
+
+    def expand(self, word, env):
+        """Every value the word may have: a loop variable has several."""
+        out = [word]
+        for name in dict.fromkeys(m.group(1) for m in VAR.finditer(word)):
+            vals = env.get(name)
+            if vals is None: continue
+            vals = vals if isinstance(vals, (list, tuple)) else [vals]
+            out = [re.sub(r'\$\{' + name + r'\}|\$' + name + r'(?!\w)', lambda m: v, w) for w in out for v in vals]
+        return [unlit(w) for w in out]
+
+    def target1(self, w, cwd):
+        if SUB.search(w) or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
         if w.startswith('~'): w = os.path.expanduser(w)
         if cwd and not w.startswith('/'): w = os.path.join(cwd, w)
         w = os.path.normpath(w) if w else w
@@ -58,58 +151,91 @@ class _Scan:
     def shell(self, cmd, env=None, cwd=None):
         env = dict(env or {})
         cmd = re.sub(r'\d?>\s*/dev/null|\d?>&\d|&>\s*/dev/null', ' ', cmd)
-        lines, bodies, i = cmd.split('\n'), [], 0
-        out = []
-        while i < len(lines):  # cut heredoc bodies out, remembering which line each belongs to
-            ln = lines[i]; out.append(ln); i += 1
-            for m in HEREDOC.finditer(ln):
-                strip, delim, body = m.group(1) == '-', m.group(3), []
-                while i < len(lines) and (lines[i].strip() if strip else lines[i]) != delim:
-                    body.append(lines[i]); i += 1
-                i += 1
-                bodies.append((len(out) - 1, '\n'.join(body)))
         box = [cwd]
-        for n, ln in enumerate(out):
-            if self.line(HEREDOC.sub(' ', ln), env, [b for k, b in bodies if k == n], box):
-                return True
+        for ln, bodies, subs in read_shell(cmd)[0]:
+            if self.line(ln, env, bodies, box, subs): return True
         return False
 
     def tokens(self, s):
         try:
             lx = shlex.shlex(s, posix=True, punctuation_chars=';&|()<>')
             lx.whitespace_split, lx.commenters = True, ''
-            return list(lx)
+            out = []
+            for t in lx:  # shlex joins neighbouring operators ("();"): cut them apart
+                out += OPS.findall(t) if t and not t.strip(';&|()<>') else [t]
+            return out
         except ValueError:
-            return s.replace(';', ' ; ').split()
+            return re.sub(r'([;&|()])', r' \1 ', s).split()
 
-    def line(self, ln, env, bodies, cwd_box):
-        subs = re.findall(r'\$\(([^()]*)\)|`([^`]*)`', ln)  # command substitutions run code of their own
-        if any(self.shell(a or b, env, cwd_box[0]) for a, b in subs): return True
-        ln = re.sub(r'\$\([^()]*\)|`[^`]*`', '__SUB__', ln)
-        toks = self.tokens(ln)
-        seg, segs = [], []
-        for t in toks:
-            if t in SEPS: segs.append(seg); seg = []
-            else: seg.append(t)
-        segs.append(seg)
-        for seg in segs:
+    def line(self, ln, env, bodies, cwd_box, subs=()):
+        self.subs = subs
+        if any(self.shell(x, env, cwd_box[0]) for x in subs): return True  # command substitutions run code of their own
+        self.subs = subs
+        segs, seg, sep = [], [], ''
+        for t in self.tokens(ln):
+            if t in SEPS: segs.append((seg, sep)); seg, sep = [], t
+            else:
+                u = t.translate(UNMASK)
+                seg.append(t if u == t else Lit(u))
+        segs.append((seg, sep))
+        stack, pipe = [], []
+        for seg, sep in segs:
+            if sep == '(': stack.append(cwd_box[0])  # a subshell's cd ends with it
+            elif sep == ')' and stack: cwd_box[0] = stack.pop()
+            if sep not in ('|', '|&'): pipe = []
+            self.upstream = list(pipe)
             if self.segment(seg, env, bodies, cwd_box): return True
+            pipe.append(seg)
         return False
+
+    def program(self, path, env, cwd):
+        """The text of a heredoc this command wrote to that file, when the file is run now."""
+        for w in self.expand(path, env):
+            p = os.path.normpath(os.path.join(cwd or '', w))
+            if p in self.written and p not in self.running: return p, self.written[p]
+        return None, None
+
+    def run_file(self, path, env, cwd, py):
+        p, text = self.program(path, env, cwd)
+        if text is None: return False
+        self.running.add(p)
+        try: return self.python(text, env, cwd) if py else self.shell(text, env, cwd)
+        finally: self.running.discard(p)
+
+    def piped(self, env):
+        """Program text an echo or printf pipes into an interpreter."""
+        s = self.upstream[-1] if getattr(self, 'upstream', None) else []
+        return [' '.join(x for a in s[1:] if not a.startswith('-') for x in self.expand(a, env))] if s and s[0] in ('echo', 'printf') else []
+
+    def fed(self, stdin, env, cwd, py):
+        """A program file given on stdin: `bash < f`, `cat f | bash`."""
+        s = self.upstream[-1] if getattr(self, 'upstream', None) else []
+        files = ([stdin] if stdin else []) + (s[1:] if s and s[0] == 'cat' else [])
+        return any(self.run_file(f, env, cwd, py) for f in files)
+
+    def note_written(self, word, bodies, env, cwd):
+        for w in self.expand(word, env) if bodies else (): self.written[os.path.normpath(os.path.join(cwd or '', w))] = '\n'.join(bodies)
 
     def segment(self, seg, env, bodies, cwd_box):
         cwd = cwd_box[0]
-        args, j = [], 0
+        args, j, stdin = [], 0, None
         while j < len(seg):  # redirects
             t = seg[j]
-            if (t in REDIR or re.fullmatch(r'\d?>>?\|?', t) or t in ('&>', '&>>')) and j + 1 < len(seg):
-                if self.target(seg[j + 1], env, cwd): return True
+            if t == '<<<' and type(t) is str and j + 1 < len(seg): bodies = bodies + [unlit(seg[j + 1])]; j += 2; continue
+            if type(t) is str and (t in REDIR or re.fullmatch(r'\d?>>?\|?', t) or t in ('&>', '&>>')) and j + 1 < len(seg):
+                if self.redirect(seg[j + 1], t, seg[:j], bodies, env, cwd): return True
+                self.note_written(seg[j + 1], bodies, env, cwd)
                 j += 2; continue
-            if t == '<' and j + 1 < len(seg): j += 2; continue
+            if t == '<' and type(t) is str and j + 1 < len(seg): stdin = seg[j + 1]; j += 2; continue
             if re.fullmatch(r'\d+', t) and j + 1 < len(seg) and seg[j + 1] in REDIR: j += 1; continue
             args.append(t); j += 1
-        while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):  # assignments
+        while args and args[0] in KEYWORDS and type(args[0]) is str: args.pop(0)
+        if args and args[0] == 'for' and len(args) > 2:  # each listed word is a value of the loop variable
+            env[args[1]] = self.words(args[3:], env, cwd) if args[2] == 'in' else []
+            return False
+        while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0], re.S):  # assignments
             k, v = args.pop(0).split('=', 1)
-            env[k] = VAR.sub(lambda m: env.get(m.group(1), m.group(0)), v)
+            env[k] = self.words([v], env, cwd)
         while args and args[0] in WRAPPERS:
             args.pop(0)
             while args and (args[0].startswith('-') or re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]) or re.fullmatch(r'[\d.]+[smhd]?', args[0])):
@@ -117,15 +243,55 @@ class _Scan:
         if not args:
             return False
         name, rest = os.path.basename(args[0]), args[1:]
+        if INTERP_SH.match(name) and rest and os.path.basename(rest[0]) == 'vgit.sh': name, rest = 'vgit.sh', rest[1:]
         if name == 'export':
             for a in rest:
-                if '=' in a: k, v = a.split('=', 1); env[k] = v
+                if '=' in a: k, v = a.split('=', 1); env[k] = self.words([v], env, cwd)
             return False
         if name in ('cd', 'pushd'):
             d = rest[0] if rest else '~'
-            d = os.path.expanduser(VAR.sub(lambda m: env.get(m.group(1), m.group(0)), d))
+            d = os.path.expanduser((self.expand(d, env) or [d])[0])
             cwd_box[0] = os.path.normpath(os.path.join(cwd or '/', d)) if not d.startswith('/') else os.path.normpath(d)
             return False
+        if name == 'tee':
+            for a in rest: self.note_written(a, bodies, env, cwd)
+        r = self.command(name, rest, args, env, bodies, cwd_box)
+        if r is not None: return r
+        if INTERP_PY.match(name):
+            if '-c' in rest:
+                k = rest.index('-c')
+                return k + 1 < len(rest) and self.python(unlit(rest[k + 1]), env, cwd)
+            script = [a for a in rest if not a.startswith('-')]
+            if not script or rest[0] == '-':
+                return any(self.python(b, env, cwd) for b in bodies + self.piped(env)) or self.fed(stdin, env, cwd, True)
+            return self.run_file(script[0], env, cwd, True)  # a script file: a heredoc is its stdin data
+        if INTERP_SH.match(name):
+            c = next((k for k, a in enumerate(rest) if re.fullmatch(r'-[a-z]*c', a)), None)
+            if c is not None:
+                return c + 1 < len(rest) and self.shell(unlit(rest[c + 1]), self.positional(rest[c + 2:], env, cwd), cwd)
+            script = [a for a in rest if not a.startswith('-')]
+            if not script:
+                return any(self.shell(b, env, cwd) for b in bodies + self.piped(env)) or self.fed(stdin, env, cwd, False)
+            return self.run_file(script[0], env, cwd, False)
+        if name in ('source', '.') and rest and self.program(rest[0], env, cwd)[0]: return self.run_file(rest[0], env, cwd, False)
+        if '/' in args[0] and self.program(args[0], env, cwd)[0]:
+            return self.run_file(args[0], env, cwd, bool(re.match(r'#!.*python', self.program(args[0], env, cwd)[1])))
+        if name in ('eval', 'source', '.'):
+            return self.named(' '.join(rest)) or any(self.named(b) for b in bodies)
+        return False
+
+    def words(self, ws, env, cwd):
+        return [x for w in ws for x in self.expand(w, env)]
+
+    def positional(self, args, env, cwd):
+        return env
+
+    def redirect(self, word, op, before, bodies, env, cwd):
+        return self.target(word, env, cwd)
+
+    def command(self, name, rest, args, env, bodies, cwd_box):
+        """Does this one command write to a target? None: not a command judged by its arguments here."""
+        cwd = cwd_box[0]
         files = [a for a in rest if not a.startswith('-')]
         if name in ALL_ARGS:
             return any(self.target(a, env, cwd) for a in files)
@@ -146,25 +312,7 @@ class _Scan:
         if name == 'xargs':
             return self.segment(rest[next((k for k, a in enumerate(rest) if not a.startswith('-')), len(rest)):], env, bodies, cwd_box) \
                 if rest else False
-        if INTERP_PY.match(name):
-            if '-c' in rest:
-                k = rest.index('-c')
-                return k + 1 < len(rest) and self.python(rest[k + 1], env, cwd)
-            script = [a for a in rest if not a.startswith('-')]
-            if not script or script[0] == '-':
-                return any(self.python(b, env, cwd) for b in bodies)
-            return False  # a script file: heredoc is its stdin data
-        if INTERP_SH.match(name):
-            if '-c' in rest:
-                k = rest.index('-c')
-                return k + 1 < len(rest) and self.shell(rest[k + 1], env, cwd)
-            script = [a for a in rest if not a.startswith('-')]
-            if not script:
-                return any(self.shell(b, env, cwd) for b in bodies)
-            return False
-        if name in ('eval', 'source', '.'):
-            return self.named(' '.join(rest)) or any(self.named(b) for b in bodies)
-        return False
+        return None
 
     # ---------- python ----------
     # A value counts as the target only when it may evaluate to the target's path (2026-12-21 false blocks: a design note

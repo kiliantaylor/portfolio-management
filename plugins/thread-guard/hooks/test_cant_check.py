@@ -111,3 +111,47 @@ def test_message_cites_rule_62_12_18():
     m = C.message("It can't just change the fix because the problems it finds are judgment gaps, like a figure with no source.")
     assert m and 'RULES 62' in m and 'Any claim that something can' in m              # refuse, citing the rule
     assert C.message('The preview lists the problems the real fix step would hit.') is None   # allow
+
+
+def test_consent_rule_condition_12_21():
+    # 12-21: a rule about who must allow an act is not a claim that it is impossible; judged clause by clause
+    for t in ("✓ Build review round 9: figures are now judged only on the parts a card changes, and a card that was put to Kilian can't be closed as withdrawn without his own words;",
+              "The card can't be closed until Kilian approves.", "A posted card cannot be removed without his go-ahead.",
+              "The model can't be built until the reviewer passes it.", "Until he approves, the round can't be closed.",
+              "The change can't be done without Kilian's permission.", "A frozen model can't be fixed unless he says so.",
+              "The rule says a frozen model can't be rebuilt or fixed.", "By rule, a posted card can't be closed.", "The rule is that a frozen model can't be rebuilt.",
+              "It refuses with a note when it cannot confirm the book.", "If the book can't be confirmed, any message about it is held.",
+              "A message about the book is refused whenever the book cannot be confirmed.", "It checks whether the gap can't be closed.",
+              "It refuses when the latest broker target can't be verified.", "It waits when the live price feed cannot be confirmed.",
+              "It holds when the next earnings date cannot be confirmed.",
+              "The card can't be closed without approval from Kilian first."):
+        assert C.claims(t) == [], t
+    for t in ("This false block can't be prevented without a reviewer reading every command.",
+              "The failure can't be fixed without a person checking each output.", "It can't be automated unless Kilian answers each case.",
+              "The gap can't be closed without Kilian's approval of every command.", "It can't be done until he picks every value.",
+              "The gap can't be closed without rewriting history.", "The hole can't be fixed without a server lookup.",
+              "We can't prevent duplicates when two threads post at once.", "Even when we retry it cannot be prevented.",
+              "When we retry, it cannot be prevented.", "If two threads post, the gap can't be closed.",
+              "It wrongly refuses when it can't tell a real wake from a pasted one.",
+              "If posts collide this can't be prevented.", "Even if Kilian approves this can't be fixed.",
+              "If posts collide this can't be prevented, so I left it.", "When threads race duplicates can't be prevented.",
+              "It can't be fixed until the approval hook is rewritten.",
+              "It breaks when threads collide and duplicates can't be prevented.", "It fails when rounds overlap because stale targets can't be fixed.",
+              "It fails when posts collide duplicates cannot be prevented, so I left it.",
+              "The rule is there because we can't detect duplicates.", "The rule is weak: it cannot catch this.",
+              "There are times when it can't be prevented.", "There is a window when we cannot prevent duplicates.",
+              "There are weeks when it cannot be fixed.", "It can't be fixed by a hook that runs before you tap.",
+              "We saw that if Kilian replied late duplicates cannot be prevented.", "It breaks when the posts collide duplicates can't be prevented.",
+              "Writes are lost and if interrupted it can't be fixed, so I left it.",
+              "The rule says cards wait, but the gap can't be closed.",
+              "The card can't be closed without his words, and the gap in the hook can't be fixed.",
+              "The record can't be verified without his approval.", "A rule can't fix the blocks.",
+              "The gap can't be closed because the session can read the secret without his permission.",
+              "The card can't be closed because the tool returns an error.", "I can't honestly guarantee zero mistakes, but here's a draft.",
+              "It can't just change the fix because the problems it finds are judgment gaps."):
+        assert C.claims(t), t
+
+
+if __name__ == '__main__':
+    test_record_subject_12_17(); test_message_cites_rule_62_12_18(); test_consent_rule_condition_12_21()
+    print('cant_check dated tests passed')
