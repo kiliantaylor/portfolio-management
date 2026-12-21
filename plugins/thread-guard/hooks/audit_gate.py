@@ -32,6 +32,9 @@ import shell_writes
 TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
          'mcp__hearthbot__post_widget')
 CHECKLIST = 'mcp__hearthbot__update_progress_checklist'   # audited only when a wording rule holds it (12-21)
+# Also audited only when a wording rule holds them (12-21): doc edits and thread renames. Their draft for the brief is
+# {"tool": NAME, "input": {...the call's input...}}.
+WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__batch', 'mcp__Claude_Docs__update')
 WRITERS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
@@ -84,6 +87,11 @@ def text_of(tool, inp):
         parts.append(str(inp.get('reason') or ''))
         return '\n'.join(parts)
     if tool.endswith('post_widget'): return json.dumps(inp, sort_keys=True, ensure_ascii=False)
+    if tool in WORDING_ONLY[1:]:
+        try:
+            import wording_check
+            return '\n'.join(wording_check.strings(inp))
+        except Exception: return json.dumps(inp, sort_keys=True, ensure_ascii=False)
     return str(inp.get('text') or '')
 
 
@@ -101,7 +109,7 @@ def wording_notes(tool, text, path=None):
 
 
 def needs_audit(tool, text, path=None):
-    if tool == CHECKLIST: return bool(wording_notes(tool, text, path))
+    if tool in WORDING_ONLY: return bool(wording_notes(tool, text, path))
     if tool.endswith(('request_decision', 'post_widget')): return True
     return bool(re.search(r'\d', text) or LINK.search(text) or OPTION.search(text)) or bool(wording_notes(tool, text, path))
 
@@ -334,6 +342,8 @@ def tool_and_input(draft):
     try: card = json.loads(draft)
     except ValueError: card = None
     if isinstance(card, dict):
+        if set(card) == {'tool', 'input'} and card['tool'] in WORDING_ONLY and isinstance(card['input'], dict):
+            return card['tool'], card['input']
         return ('mcp__hearthbot__request_decision' if 'options' in card else 'mcp__hearthbot__post_widget'), card
     return 'mcp__hearthbot__post_message', {'text': draft}
 
@@ -406,10 +416,8 @@ def brief(draft, notes='', prior=None, log=None, digest=None):
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
     except ValueError: card = None
-    if isinstance(card, dict):
-        tool = 'mcp__hearthbot__request_decision' if 'options' in card else 'mcp__hearthbot__post_widget'
-        text = text_of(tool, card)
-    else: text = draft
+    tool, inp_ = tool_and_input(draft)
+    text = text_of(tool, inp_) if isinstance(card, dict) else draft
     log = log or newest_log()
     p = f'Audit key: {key(text)}\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line, every tool call and its result): {log}\n\n'
     if prior:
@@ -419,12 +427,12 @@ def brief(draft, notes='', prior=None, log=None, digest=None):
         p += '=== CHANGED ===\n' + ('\n'.join('- ' + norm(x) for x in new) or '(no sentence changed)') + '\n\n'
     p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
-    wn = wording_notes(tool if isinstance(card, dict) else 'mcp__hearthbot__post_message', text, log)
+    wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
     return p + f'=== NEVER SEND ===\n{rules}\n'
 
 
-HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON), run python3 {here}/audit_gate.py '
+HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON; for a doc edit, thread rename or checklist held by a wording rule, {{"tool": "<tool name>", "input": <its input>}} as JSON), run python3 {here}/audit_gate.py '
        'brief DRAFT.md [NOTES.md] (it runs the other send checks first; after a failed audit add --prior OLD_DRAFT.md OLD_REPORT.md), '
        'and pass its short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
        'that agent is not in your agent list (a session started before thread-guard 0.3.4): on the same brief it cost 44,199 tokens '
@@ -453,7 +461,7 @@ def check(tool, inp, path):
             'me"): ')
     if log_tamper(tool, inp if isinstance(inp, dict) else {}):
         return head + 'the session record is the auditor\'s ground truth, so nothing in this session may write to it.'
-    if tool not in TOOLS + (CHECKLIST,): return None
+    if tool not in TOOLS + WORDING_ONLY: return None
     text = text_of(tool, inp)
     if not text.strip() or not needs_audit(tool, text, path): return None
     v, why = verdicts(path, text)
@@ -488,7 +496,7 @@ def main(argv):
         d = open(argv[1], encoding='utf-8').read()
         try: c = json.loads(d)
         except ValueError: c = None
-        if isinstance(c, dict): d = text_of('mcp__hearthbot__request_decision' if 'options' in c else 'mcp__hearthbot__post_widget', c)
+        if isinstance(c, dict): d = text_of(*tool_and_input(d))
         print(key(d)); return 0
     try: ev = json.load(sys.stdin)
     except ValueError: return 0

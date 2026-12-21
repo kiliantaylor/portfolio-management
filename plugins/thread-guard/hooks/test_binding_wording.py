@@ -97,6 +97,15 @@ ok(A.check(POST, {'text': CLEAN}, None) is None, 'clean status line needs no aud
 ok(not binding('Option B: market-only sizing.') and A.needs_audit(POST, 'Option B: market-only sizing.'), 'agent-views is audited')
 ok(A.check('mcp__hearthbot__update_progress_checklist', {'text': 'Fix\n\n✓ Step 1 done\n✱ Step 2'}, None) is None,
    'a checklist with digits and no wording match needs no audit')
+ASK = 'I can rerun the model on the new guide. Want me to start that?'                # obvious-question (any tool)
+DOC = {'container': {'kind': 'project', 'id': 'd1'}, 'batch': [{'op': 'replace', 'markdown': ASK}]}
+for tool, inp in (('mcp__Claude_Docs__batch', DOC), ('mcp__hearthbot__rename_thread', {'title': 'Want me to fix the guide?'})):
+    ok(A.check(tool, inp, None), ('doc edits and renames are held too', tool))
+    draft = json.dumps({'tool': tool, 'input': inp})
+    ok(A.tool_and_input(draft) == (tool, inp), tool)
+    ok(A.key(A.text_of(tool, inp)) in A.brief(draft, log=os.path.join(LOGS, 'none.jsonl')), 'brief keyed on the held text')
+ok(A.check('mcp__Claude_Docs__batch', {'batch': [{'op': 'replace', 'markdown': 'Q3 revenue rose 4% (10-Q).'}]}, None) is None,
+   'a doc edit with no wording match needs no audit')
 b = A.brief(FUZZY, log=os.path.join(LOGS, 'none.jsonl'))
 ok('WORDING RULE MATCHES' in b and 'plain-english' in b, 'the brief hands the matches to the auditor')
 
