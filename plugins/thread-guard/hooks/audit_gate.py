@@ -51,12 +51,16 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'that its premise, figures and consequence are shown by the record and that it can do what it says. Then check the '
          'never-send list, applying only items that fit this message. Raise only problems that are on the never-send list; '
          'wording you would merely prefer is not a problem. Change nothing.\n'
-         'Report each problem as "- <quote from the draft>: <why>, <what would fix it>". End with exactly one line: '
+         'Report each problem as "- <quote from the draft>: <why>, <what would fix it>". If there are problems, then give the '
+         'whole draft with only those problems fixed, everything else word for word (for a card, the same lines in the same '
+         'order), between a line "=== CORRECTED TEXT ===" and a line "=== END CORRECTED TEXT ===". Fix only with what the record '
+         'shows; where a claim cannot be backed, cut it or say it is unchecked. End with exactly one line: '
          '"Audit verdict: pass" if there are no problems, else "Audit verdict: fail".')
+CORRECTED = re.compile(r'=== CORRECTED TEXT ===\s*\n(.*?)\n\s*=== END CORRECTED TEXT ===', re.S)
 REAUDIT = ('RE-AUDIT. The earlier draft and its audit report are below. Check that each earlier problem is fixed. Raise a new '
            'problem only if it is in text that changed since the earlier draft, or it is a false statement or an option built '
            'on wrong information (never-send items 1 and 2). Do not re-raise points the earlier report did not make about '
-           'unchanged text.')
+           'unchanged text. The sentences that changed are listed under CHANGED; check those and the earlier problems only.')
 
 
 def norm(t): return re.sub(r'\s+', ' ', t or '').strip()
@@ -98,9 +102,29 @@ def _lines(path):
     except OSError: return
 
 
+BRIEF_DIR = os.path.join(LOG_DIR, 'briefs')  # inside the record folder, so the session cannot write a brief after it is built
+BRIEF_LINE = re.compile(r'Audit brief:\s*(\S+)')
+
+
+def prompt_of(inp):
+    """The auditor's whole brief: the prompt, or the brief file the prompt names (only from the guarded brief folder)."""
+    p = str(inp.get('prompt') or '')
+    m = BRIEF_LINE.search(p)
+    if m and os.path.realpath(m.group(1)).startswith(os.path.realpath(BRIEF_DIR) + os.sep):
+        try: return p + '\n' + open(m.group(1), encoding='utf-8').read()
+        except OSError: pass
+    return p
+
+
+def draft_in(prompt):
+    m = re.search(r'=== DRAFT ===\n(.*?)\n\n=== RECORD EXCERPTS', prompt, re.S)
+    return m.group(1) if m else None
+
+
 def qualified(inp, text, log):
     """Why this Agent call cannot pass the text ('' = it can)."""
     st = str(inp.get('subagent_type') or '')
+    inp = dict(inp, prompt=prompt_of(inp))
     prompt = norm(str(inp.get('prompt') or ''))
     if st == 'fork': return 'a fork shares the session\'s context, so it is not independent'
     if not (st.endswith(AUDITOR) or str(inp.get('model') or '') == 'sonnet'):
@@ -115,35 +139,54 @@ def qualified(inp, text, log):
     return ''
 
 
-def verdicts(path, text):
-    """(verdict or None, reason a found verdict was not counted) for this exact text."""
-    if not path: return None, ''
-    main = main_log(path)
+def reports(main):
+    """(Agent call input, auditor report text) for each audit call in the record, oldest first."""
     sub = main[:-len('.jsonl')] + '/subagents'
-    k, calls, out, why = key(text), {}, None, ''
+    calls = {}
     for d in _lines(main):
         for b in (d.get('message') or {}).get('content') or []:
             if not isinstance(b, dict): continue
             if b.get('type') == 'tool_use' and b.get('name') in ('Agent', 'Task'):
                 inp = b.get('input') or {}
-                m = KEY_LINE.search(str(inp.get('prompt') or ''))
-                if m and m.group(1) == k: calls[b.get('id')] = inp
+                if KEY_LINE.search(str(inp.get('prompt') or '')): calls[b.get('id')] = inp
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls:
                 content = b.get('content')
                 content = ' '.join(x.get('text', '') for x in content if isinstance(x, dict)) if isinstance(content, list) else str(content)
-                found = VERDICT.findall(content)
+                rep = content if VERDICT.search(content) else ''
                 aid = re.search(r'agentId\W+(\w+)', content)
-                if not found and aid:  # the report handed back as a tool call (SubagentHandback) in the auditor's own log
+                if not rep and aid:  # the report handed back as a tool call (SubagentHandback) in the auditor's own log
+                    parts = []
                     for s in _lines(os.path.join(sub, f'agent-{aid.group(1)}.jsonl')):
                         if s.get('type') != 'assistant': continue
                         for c in (s.get('message') or {}).get('content') or []:
                             if not isinstance(c, dict): continue
-                            if c.get('type') == 'text': found += VERDICT.findall(c.get('text') or '')
-                            elif c.get('type') == 'tool_use': found += VERDICT.findall(json.dumps(c.get('input') or {}))
-                if not found: continue
-                bad = qualified(calls[b.get('tool_use_id')], text, main)
-                if bad: why = bad; continue
-                out = found[-1].lower()
+                            if c.get('type') == 'text': parts.append(c.get('text') or '')
+                            elif c.get('type') == 'tool_use':
+                                parts += [v for v in (c.get('input') or {}).values() if isinstance(v, str)]
+                    rep = '\n'.join(x for x in parts if VERDICT.search(x) or CORRECTED.search(x))
+                if VERDICT.search(rep): yield calls[b.get('tool_use_id')], rep
+
+
+def verdicts(path, text):
+    """(verdict or None, reason a found verdict was not counted) for this exact text. A text also passes when it is,
+    word for word, the corrected text a counted audit handed back for an earlier draft (one audit per post, Kilian 12-21:
+    "why are you auditing your answer 3 times this is ridiculous")."""
+    if not path: return None, ''
+    main = main_log(path)
+    k, out, why = key(text), None, ''
+    for inp, rep in reports(main):
+        m = KEY_LINE.search(str(inp.get('prompt') or ''))
+        if m and m.group(1) == k:
+            bad = qualified(inp, text, main)
+            if bad: why = bad; continue
+            out = VERDICT.findall(rep)[-1].lower()
+            continue
+        fix = CORRECTED.findall(rep)
+        if fix and norm(fix[-1]) == norm(text):
+            draft = draft_in(prompt_of(inp))
+            bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
+            if bad: why = bad; continue
+            out = 'pass'
     return out, why
 
 
@@ -236,6 +279,53 @@ def excerpts(text, log, upto=None):
     return f'=== RECORD EXCERPTS (record lines 1-{n}) ===\n' + '\n'.join(out) + '\n'
 
 
+SENT = re.compile(r'(?<=[.!?])\s+|\n+')
+# Send checks that refuse a post (run.py keeps only data checks refusing) and wording checks that only note. The brief command
+# runs them on the draft first, so a post is not refused after its audit passed (12-21: a one-line answer took four send
+# attempts because a figure check refused it after the audit).
+PRE_REFUSE = ('figure_check.py', 'book_check.py')
+PRE_NOTE = ('wording_check.py', 'own_choices_check.py', 'relay_choices_check.py', 'card_check.py', 'card_number_check.py', 'rec_guard.py')
+
+
+def tool_and_input(draft):
+    try: card = json.loads(draft)
+    except ValueError: card = None
+    if isinstance(card, dict):
+        return ('mcp__hearthbot__request_decision' if 'options' in card else 'mcp__hearthbot__post_widget'), card
+    return 'mcp__hearthbot__post_message', {'text': draft}
+
+
+def prechecks(draft, log):
+    """(refusals, notes) the other send checks give this draft now."""
+    import subprocess
+    tool, inp = tool_and_input(draft)
+    sid = os.path.basename(log)[:-len('.jsonl')] if log else ''
+    ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid,
+                     'transcript_path': log, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
+    refusals, notes = [], []
+    for name in PRE_REFUSE + PRE_NOTE:
+        path = os.path.join(HERE, name)
+        if not os.path.exists(path): continue
+        try: out = subprocess.run([sys.executable, path], input=ev, capture_output=True, text=True, timeout=60).stdout
+        except (OSError, subprocess.SubprocessError): continue
+        for line in out.splitlines():
+            try: h = (json.loads(line) or {}).get('hookSpecificOutput') or {}
+            except (ValueError, AttributeError): continue
+            reason = str(h.get('permissionDecisionReason') or '')
+            if h.get('permissionDecision') == 'deny' and name in PRE_REFUSE and 'BOOK-STALE' not in reason: refusals.append(f'{name}: {reason}')
+            elif reason or h.get('additionalContext'): notes.append(f'{name}: {reason or h.get("additionalContext")}')
+    return refusals, notes
+
+
+def save_brief(p):
+    """Write the brief where the session cannot change it, and return the short Agent prompt that names it."""
+    os.makedirs(BRIEF_DIR, exist_ok=True)
+    k = KEY_LINE.search(p).group(1)
+    path = os.path.join(BRIEF_DIR, f'{k}-{hashlib.sha256(p.encode()).hexdigest()[:8]}.txt')
+    with open(path, 'w', encoding='utf-8') as f: f.write(p)
+    return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; it is your whole task.'
+
+
 def brief(draft, notes='', prior=None, log=None, digest=None):
     """The auditor's prompt for this draft. prior: (earlier draft, earlier report) for a re-audit."""
     try: rules = open(digest or DIGEST, encoding='utf-8').read()
@@ -248,18 +338,23 @@ def brief(draft, notes='', prior=None, log=None, digest=None):
     else: text = draft
     log = log or newest_log()
     p = f'Audit key: {key(text)}\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line, every tool call and its result): {log}\n\n'
-    if prior: p += f'{REAUDIT}\n\n=== EARLIER DRAFT ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
+    if prior:
+        p += f'{REAUDIT}\n\n=== EARLIER DRAFT ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
+        old = set(norm(x) for x in SENT.split(prior[0]))
+        new = [x for x in SENT.split(text) if norm(x) and norm(x) not in old]
+        p += '=== CHANGED ===\n' + ('\n'.join('- ' + norm(x) for x in new) or '(no sentence changed)') + '\n\n'
     p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     return p + f'=== NEVER SEND ===\n{rules}\n'
 
 
 HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON), run python3 {here}/audit_gate.py '
-       'brief DRAFT.md [NOTES.md] (after a failed audit add --prior OLD_DRAFT.md OLD_REPORT.md), and pass the output unchanged as '
-       'the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
+       'brief DRAFT.md [NOTES.md] (it runs the other send checks first; after a failed audit add --prior OLD_DRAFT.md OLD_REPORT.md), '
+       'and pass its short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
        'that agent is not in your agent list (a session started before thread-guard 0.3.4): on the same brief it cost 44,199 tokens '
        'against 16,937 (12-21). '
-       'Send the text once a report ends "Audit verdict: pass".')
+       'Send the text once a report ends "Audit verdict: pass". On "Audit verdict: fail" the report hands back a corrected text: '
+       'send that text word for word and it counts as passed, with no second audit. Re-audit only if you change it further.')
 def log_tamper(tool, inp):
     """A write to the session record (the auditor's ground truth)."""
     root = os.path.realpath(LOG_DIR)
@@ -300,8 +395,17 @@ def main(argv):
             i = a.index('--prior'); prior = (open(a[i + 1], encoding='utf-8').read(), open(a[i + 2], encoding='utf-8').read()); a = a[:i] + a[i + 3:]
         if '--log' in a:
             i = a.index('--log'); log = a[i + 1]; a = a[:i] + a[i + 2:]
+        full = '--full' in a; a = [x for x in a if x != '--full']
         notes = open(a[1], encoding='utf-8').read() if len(a) > 1 else ''
-        print(brief(open(a[0], encoding='utf-8').read(), notes, prior, log)); return 0
+        draft = open(a[0], encoding='utf-8').read()
+        log = log or newest_log()
+        refusals, notes_ = prechecks(draft, log)
+        if refusals:
+            print('NOT BUILT: these send checks would refuse this draft, so fix it first (no audit is spent on it):\n- ' + '\n- '.join(refusals))
+            return 1
+        if notes_: print('Notes from the wording checks (fix any that apply before the audit):\n- ' + '\n- '.join(notes_) + '\n', file=sys.stderr)
+        b = brief(draft, notes, prior, log)
+        print(b if full else save_brief(b)); return 0
     if argv[:1] == ['key'] and len(argv) >= 2:
         d = open(argv[1], encoding='utf-8').read()
         try: c = json.loads(d)
