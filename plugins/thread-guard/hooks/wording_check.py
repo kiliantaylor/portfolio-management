@@ -550,13 +550,15 @@ DATE_MD = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*
 
 def _past_date(sent, today=None):
     """True when the sentence names a calendar date (month and day, year optional) before today (ET): the clock words in
-    it then date a past event, not work of ours put off. A date with no year is this year's, unless that is over 180 days back."""
+    it then date a past event, not work of ours put off. A date with no year counts only within 90 days back."""
     import datetime
     today = today or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date()
     for m in DATE_MD.finditer(sent):
         try: d = datetime.date(int(m.group(3) or today.year), _MON[m.group(1).lower()[:3]], int(m.group(2)))
         except ValueError: continue
-        if not m.group(3) and d < today - datetime.timedelta(days=180): continue   # "Jan 5" said in December is next January
+        # a no-year date counts as past only within 90 days back: "the round runs Jun 30" said on Dec 21 means next June and
+        # must stay flagged (12-21, Kilian "what" on the old 180-day window, which read it as past and let it through)
+        if not m.group(3) and d < today - datetime.timedelta(days=90): continue
         if d < today: return True
     return False
 

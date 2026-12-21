@@ -171,4 +171,10 @@ for t in ('The round starts at 4:25pm ET.', "I'll run it tomorrow.", "I'll start
 # 12-21: describing the rule is not parking
 ok(not W.parked('It only affects one wording check, the one that stops me from putting work off to a later time.'), 'rule named')
 ok(W.parked("The check stops me, so I'm leaving it for the next update."), 'parking beside a rule word still fires')
+
+# 12-21 (Kilian "what" on the 180-day window): a no-year date months back is read as ahead, so a delay dated to it stays flagged
+ok(not W._past_date('The round runs at 4:25pm ET on Jun 30.', D) and not W._past_date('The round runs on Jul 1.', D)
+   and W._past_date('It starts Nov 1 at 9am.', D) and W._past_date('It started Jun 30, 2026.', D), '90-day window')
+for t in ('The round runs at 4:25pm ET on Jun 30.', 'It starts the night of Nov 29, at 11pm ET.'):
+    ok(A.needs_audit(POST, t), 'every dated sentence reaches the audit: ' + t)
 print(f'ok {N[0]} checks')
