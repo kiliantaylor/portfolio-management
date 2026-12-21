@@ -52,8 +52,9 @@ def _stable():
 
 WAKE = ("- No transcript on disk here, so thread-guard cannot see your wakes: make the FIRST call of every turn (before "
         "any reply, card or no_reply_needed) log the wake. Put it first in the turn's first batch, with the turn's other first calls after it in the same "
-        "batch (no extra round trip). A wake with no message from Kilian (status, PR event, task notice, relay with no cited line) may be "
-        "logged as one line, e.g. its reason:\n"
+        "batch (no extra round trip). A wake with no message from Kilian and no note (status, PR event, task notice) may be "
+        "logged as one line, e.g. its reason. A coordinator or thread note is evidence the audit needs: log its <note> text "
+        "verbatim, including one that arrives in the middle of a turn (log it in your next batch):\n"
         "  python3 " + _stable() + " wake <<'WAKE_END'\n"
         "  <the wake's <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
 

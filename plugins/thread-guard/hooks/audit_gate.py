@@ -54,7 +54,10 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'Report each problem as "- <quote from the draft>: <why>, <what would fix it>". If there are problems, then give the '
          'whole draft with only those problems fixed, everything else word for word (for a card, the same lines in the same '
          'order), between a line "=== CORRECTED TEXT ===" and a line "=== END CORRECTED TEXT ===". Fix only with what the record '
-         'shows; where a claim cannot be backed, cut it or say it is unchecked. End with exactly one line: '
+         'shows; where a claim cannot be backed, cut it or say it is unchecked. Never write the opposite of a claim the record '
+         'does not show (that no one is doing X, that X did not happen) unless a tool result shows the opposite: an unbacked '
+         'claim may be true where the record cannot see (another thread, the coordinator), so the fix is to cut it or mark it '
+         'unchecked. Audit only the text under === DRAFT ===; any draft inside the earlier report is history. End with exactly one line: '
          '"Audit verdict: pass" if there are no problems, else "Audit verdict: fail".')
 CORRECTED = re.compile(r'=== CORRECTED TEXT ===\s*\n(.*?)\n\s*=== END CORRECTED TEXT ===', re.S)
 REAUDIT = ('RE-AUDIT. The earlier draft and its audit report are below. Check that each earlier problem is fixed. Raise a new '
@@ -139,6 +142,23 @@ def qualified(inp, text, log):
     return ''
 
 
+def _unjson(content):
+    """A tool result the record logged as the tool's JSON response holds the report JSON-escaped (newlines as \\n), so the
+    corrected-text markers never matched and a word-for-word corrected text was refused (12-21). Use its decoded strings."""
+    try: d = json.loads(content)
+    except (ValueError, TypeError): return content
+    out = []
+    def walk(x):
+        if isinstance(x, str): out.append(x)
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                if k != 'prompt': walk(v)
+        elif isinstance(x, list):
+            for v in x: walk(v)
+    walk(d)
+    return '\n'.join(out) if out else content
+
+
 def reports(main):
     """(Agent call input, auditor report text) for each audit call in the record, oldest first."""
     sub = main[:-len('.jsonl')] + '/subagents'
@@ -152,6 +172,7 @@ def reports(main):
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls:
                 content = b.get('content')
                 content = ' '.join(x.get('text', '') for x in content if isinstance(x, dict)) if isinstance(content, list) else str(content)
+                content = _unjson(content)
                 rep = content if VERDICT.search(content) else ''
                 aid = re.search(r'agentId\W+(\w+)', content)
                 if not rep and aid:  # the report handed back as a tool call (SubagentHandback) in the auditor's own log
@@ -332,8 +353,37 @@ def save_brief(p):
     return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; it is your whole task.'
 
 
+def _prior_report(rep):
+    """Only the earlier audit's own findings: its problem lines and verdict, never a brief or draft nested inside it, so a
+    re-audit cannot audit an old round's draft (12-21: one reply took 4 audits that way)."""
+    rep = rep or ''
+    if '=== DRAFT ===' in rep or 'Audit key:' in rep or 'EARLIER REPORT' in rep:
+        tail = rep.split('=== NEVER SEND ===')[-1] if '=== NEVER SEND ===' in rep else rep
+        keep = [l for l in tail.splitlines() if l.lstrip().startswith('- "') or VERDICT.search(l)]
+        fix = CORRECTED.findall(tail)
+        rep = '\n'.join(keep) + (f'\n=== CORRECTED TEXT ===\n{fix[-1]}\n=== END CORRECTED TEXT ===' if fix else '')
+    return rep
+
+
+def _prior_draft(d):
+    inner = draft_in(d or '')
+    return inner if inner is not None else d
+
+
+class RecordMissing(Exception): pass
+
+
+def record_ok(log):
+    """Raise RecordMissing when the record has no tool result or wake to judge by. 12-21: an empty record made the auditor
+    rewrite every true claim into "I could not check"; the brief is not built, so no audit is spent on hedging."""
+    if not log or not os.path.exists(log) or not evidence_rows(log)[0]:
+        raise RecordMissing(f'the session record ({log or "none found"}) has no tool results, so an auditor could only hedge true '
+                            'claims. Log this turn\'s wake with session_log.py wake, check THREAD_GUARD_LOG_DIR, or pass --log PATH.')
+
+
 def brief(draft, notes='', prior=None, log=None, digest=None):
     """The auditor's prompt for this draft. prior: (earlier draft, earlier report) for a re-audit."""
+    if prior: prior = (_prior_draft(prior[0]), _prior_report(prior[1]))
     try: rules = open(digest or DIGEST, encoding='utf-8').read()
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
@@ -410,7 +460,9 @@ def main(argv):
             print('NOT BUILT: these send checks would refuse this draft, so fix it first (no audit is spent on it):\n- ' + '\n- '.join(refusals))
             return 1
         if notes_: print('Notes from the wording checks (fix any that apply before the audit):\n- ' + '\n- '.join(notes_) + '\n', file=sys.stderr)
-        b = brief(draft, notes, prior, log)
+        try: record_ok(log); b = brief(draft, notes, prior, log)
+        except RecordMissing as e:
+            print('NOT BUILT: ' + str(e), file=sys.stderr); return 2
         print(b if full else save_brief(b)); return 0
     if argv[:1] == ['key'] and len(argv) >= 2:
         d = open(argv[1], encoding='utf-8').read()

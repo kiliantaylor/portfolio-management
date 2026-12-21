@@ -353,7 +353,7 @@ def wake_needed(ev):
             return None
     _turns(ev, asked=True)
     return ('WAKE LOG (thread-guard 0.2.46, the checks need to see each wake). This session has no transcript on disk, so the checks cannot see the wake that '
-            'started this turn (Kilian\'s message, a tap, a stop). Next time make it the FIRST call of the turn\'s first batch (other calls may follow it in the same batch; a wake with no message from Kilian may be logged as one line, e.g. its reason). Log it now (this call goes through):\n'
+            'started this turn (Kilian\'s message, a tap, a stop). Next time make it the FIRST call of the turn\'s first batch (other calls may follow it in the same batch; a wake with no message from Kilian and no note may be logged as one line, e.g. its reason; a coordinator or thread note goes in verbatim, also one that arrives mid-turn, since the audit needs it). Log it now (this call goes through):\n'
             + WAKE_HELP + '\nAsked once per turn; the next call goes through either way.')
 
 

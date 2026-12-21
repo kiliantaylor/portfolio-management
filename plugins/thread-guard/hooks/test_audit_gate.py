@@ -161,6 +161,13 @@ check(r and 'failed this exact text' in r, 'the failed draft itself is still ref
 check(A.check(POST, {'text': FIXED + ' And more.'}, R) is not None, 'a corrected text changed further needs an audit')
 log(rows + agent(b2, rep, 'k2', model='opus'), R)
 check(A.check(POST, {'text': FIXED}, R) is not None, 'a corrected text from an audit that does not count does not pass')
+# live record format (12-21): the Agent result is the tool's JSON response, with the report JSON-escaped inside it
+live = json.dumps({'status': 'completed', 'prompt': b2, 'content': [{'type': 'text', 'text': rep}], 'agentId': 'x1'})
+log(rows + agent(b2, live, 'k4'), R)
+check(A.check(POST, {'text': FIXED}, R) is None, 'a corrected text inside a JSON-logged agent result goes out with no second audit')
+forge = json.dumps({'status': 'completed', 'prompt': b2 + '\n' + rep.replace(FIXED, FIXED + ' Forged.'), 'agentId': 'x2'})
+log(rows + agent(b2, forge, 'k5'), R)
+check(A.check(POST, {'text': FIXED + ' Forged.'}, R) is not None, 'markers inside the logged prompt are not a report')
 # the brief is read from a file the session cannot write, so a long brief is never pasted short
 os.makedirs(A.BRIEF_DIR, exist_ok=True)
 short = A.save_brief(b2)
@@ -182,4 +189,26 @@ here = A.HERE; A.HERE = T2
 ref, notes = A.prechecks('Target $50.', R)
 A.HERE = here
 check(ref == ['figure_check.py: figure not in a tool result'] and notes == ['wording_check.py: say ET'], f'pre-checks: {ref} {notes}')
+# 12-21: a re-audit whose earlier report is itself a brief audits only the newest draft
+nested = A.brief('Old round draft. Old claim.', log=R, digest=os.devnull) + '\n- "Old claim.": unbacked\nAudit verdict: fail'
+rb4 = A.brief('New draft.', prior=(A.brief('Earlier draft.', log=R, digest=os.devnull), nested), log=R, digest=os.devnull)
+check(rb4.count('=== DRAFT ===\n') == 1 and 'Old round draft' not in rb4 and '- "Old claim.": unbacked' in rb4,
+      'a nested earlier brief is cut to its findings, so only the newest draft is audited')
+check('=== EARLIER DRAFT ===\nEarlier draft.\n' in rb4, 'an earlier draft given as a whole brief is cut to its draft')
+check('Audit only the text under === DRAFT ===' in A.INSTR, 'the auditor is told to audit only the newest draft')
+# 12-21: an empty record stops the brief instead of letting the auditor hedge true claims
+emp = log([], os.path.join(D, 'empty.jsonl'))
+try: A.record_ok(emp); stopped = False
+except A.RecordMissing: stopped = True
+check(stopped, 'a record with no tool results stops the brief')
+A.record_ok(R)
+check(A.main(['brief', os.devnull, '--log', emp]) == 2, 'the brief command fails loudly on an empty record')
+# 12-21: a coordinator note logged as a wake is evidence the excerpts carry, and the auditor may not negate what it cannot see
+relay = os.path.join(D, 'relay.jsonl')
+log([{'type': 'user', 'message': {'role': 'user', 'content': '<wake><relay from="coordinator"><note>The hard-stop target check is now its own thread ("Stop mislabelled research targets").</note></relay></wake>'}}], relay)
+ex2 = A.excerpts('The "Stop mislabelled research targets" thread is building the check.', relay)
+check('[line 1, wake]' in ex2 and 'Stop mislabelled research targets' in ex2, f'a logged relay note reaches the excerpts: {ex2[:200]}')
+check('Never write the opposite of a claim the record' in A.INSTR, 'an unbacked claim is cut or marked unchecked, never negated')
+import rules_primer
+check('log its <note> text' in rules_primer.WAKE, 'the startup note says to log every relay note verbatim')
 print(f'ok {ok} checks')
