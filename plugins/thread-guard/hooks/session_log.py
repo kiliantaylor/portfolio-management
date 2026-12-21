@@ -413,10 +413,34 @@ def unconfirmed_note(text):
             'quote the sentence or clause of it that asks for this.')
 
 
+KILIAN_MSG = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
+CORRECTION_NOTE = (' Kilian wrote. Did he correct or push back on something you said or did (a claim, your reading of one of his '
+                   'messages, a step), in this turn or earlier? If so, undo it in this turn: list every step you took on the old '
+                   'reading or claim (a hand-off sent or withdrawn, a plan dropped, a change made or undone, a card), reverse or '
+                   'redo each, then say in one line what you put back. Fixing only the wording is not enough.')
+UNQUOTED_NOTE = (' A message of his quotes no line, so it may answer any of your recent posts. Work out which post it most likely '
+                 'answers and act only on what holds under every reading. A step that cannot be justified under every reading '
+                 '(above all, undoing work he asked for) stays as it was, or ask him in one line which post he meant.')
+
+
+def kilian_note(text):
+    """Kilian 2026-12-21 "but i just told you what it was about why are you not LISTENING TO ME": a thread withdrew a hand-off on
+    a guess about which post his quote-less "no because ... unfounded assumptions" answered, then fixed only its wording after
+    he said which line he meant. Whether a message corrects something is a question of meaning, so there is no word matching:
+    every wake with his message gets the correction prompt, and a message with no reply marker and no quoted line gets the
+    ambiguity prompt too (design review 2026-12-21: cue words miss new phrasings). A note, never a refusal."""
+    found = KILIAN_MSG.findall(text or '')
+    if not found: return ''
+    # Only his own messages in this thread: a cited copy in a relay answers a post in another thread, so it is never ambiguous here.
+    unquoted = any(a and not re.search(r'(?:<|&lt;)!-- reply', a) and not re.search(r'^\s*(?:>|&gt;)', a, re.M) for a, _ in found)
+    return CORRECTION_NOTE + (UNQUOTED_NOTE if unquoted else '')
+
+
 def cli(argv):
     argv = cli_args(argv, 'session_log.py')
     if 'wake' in argv:  # a glob that matched two synced copies passes the second path first
-        print('Wake logged.' + unconfirmed_note(sys.stdin.read()))
+        body = sys.stdin.read()
+        print('Wake logged.' + unconfirmed_note(body) + kilian_note(body))
     elif argv[:1] == ['sync']:
         done = sync_all()
         print(f'Brought {len(done)} older plugin copy(ies) up to the newest synced copy.' if done else
