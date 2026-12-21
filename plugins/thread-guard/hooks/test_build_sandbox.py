@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A check's test run of a fix build leaves live project files untouched (2026-12-16, NVDA 12-04 a2 applied twice).
 Run: python3 plugins/thread-guard/hooks/test_build_sandbox.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 import pick_check_guard as g

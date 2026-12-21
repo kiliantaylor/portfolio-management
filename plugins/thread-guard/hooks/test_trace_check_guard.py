@@ -1,4 +1,5 @@
 """Tests for trace_check_guard.py: python3 plugins/thread-guard/hooks/test_trace_check_guard.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trace_check_guard as h

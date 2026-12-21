@@ -1,4 +1,5 @@
 """Tests for model_work_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_model_work_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ['MODEL_FREEZE_VAL_DIR'] = tempfile.mkdtemp()  # no data files: frozen falls back to BE, TT

@@ -1,5 +1,6 @@
 """Tests for rule_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rule_check.py (needs routines/rule_coverage.py from the project folder,
 or RULE_CHECK_ROUTINES_DIR pointing at a copy)."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rule_check as h

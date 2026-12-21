@@ -1,4 +1,5 @@
 """Tests for stop_check.py (RULES 41).  python3 plugins/thread-guard/hooks/test_stop_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stop_check import check, is_stop

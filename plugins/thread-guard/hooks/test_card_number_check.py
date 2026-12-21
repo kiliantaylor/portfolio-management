@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for card_number_check.py (RULES 48). Run: python3 test_card_number_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import io, json, os, sys, tempfile
 from contextlib import redirect_stdout
 

@@ -1,4 +1,5 @@
 """Tests for figure_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_figure_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 os.environ['FIGURE_CHECK_DIR'] = tempfile.mkdtemp()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

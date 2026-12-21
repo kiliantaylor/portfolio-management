@@ -1,3 +1,4 @@
+import testenv  # first: a test never touches the live thread-guard record
 import os, sys, tempfile
 os.environ['THREAD_GUARD_STATE'] = tempfile.mkdtemp()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

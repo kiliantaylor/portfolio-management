@@ -1,6 +1,7 @@
 """RULES 23: live_push_check (PostToolUse on a Price Targets publish) pushes live data when it is behind the page, flags a
 published file that is not report.html's build, reports a failed push, and stays quiet when live data is already on the page
 or for another page. publish_check and the live-data clone are stubbed. python3 test_live_push_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import contextlib, io, json, os, sys, tempfile
 T = tempfile.mkdtemp(); os.environ['PT_VALUATION_DIR'] = T
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

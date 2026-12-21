@@ -1,4 +1,5 @@
 """Tests for memory_size_check.py: python3 plugins/thread-guard/hooks/test_memory_size_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 os.environ['RULE_CHECK_MEMCACHE'] = tempfile.mkdtemp()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

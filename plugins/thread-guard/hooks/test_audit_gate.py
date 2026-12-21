@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Pre-send audit (Kilian 2026-12-20). Run: python3 plugins/thread-guard/hooks/test_audit_gate.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))

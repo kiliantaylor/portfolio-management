@@ -1,4 +1,5 @@
 """Tests for forecaster_check.py. Uses the project's valuation/forecaster_guard.py on a temp runs tree."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 T = tempfile.mkdtemp(); VAL = os.path.join(T, 'valuation'); os.makedirs(os.path.join(VAL, 'data'))
 REAL = os.environ.get('REAL_VAL', '/mnt/project-files/valuation')

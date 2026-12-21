@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for card_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py). Builds fake transcripts and runs the hook."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, shutil, subprocess, sys, tempfile, time
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
