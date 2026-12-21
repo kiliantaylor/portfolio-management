@@ -162,9 +162,9 @@ for t in ("I didn't verify the AVGO figure yet.", "Earlier I said Nov 30; I'll c
     ok(W.parked(t), t)
 import datetime
 D = datetime.date(2026, 12, 21)
-ok(W._past_date('It starts the night of Nov 29, at 11pm ET.', D) and not W._past_date('The round runs at 4:25pm ET on Dec 30.', D)
+ok(W._past_date('It started the night of Nov 29, at 11pm ET.', D) and not W._past_date('The round runs at 4:25pm ET on Dec 30.', D)
    and not W._past_date('Due Jan 5.', D) and W._past_date('Jan 5, 2026 at 9am.', D), 'past calendar days')
-ok(not W.deferrals('It starts the night of Nov 29, at 11pm ET.'), 'a past day is not a deferral')
+ok(not W.deferrals('The round started the night of Nov 29, at 11pm ET.'), 'a past day is not a deferral')
 for t in ('The round starts at 4:25pm ET.', "I'll run it tomorrow.", "I'll start it at 4pm on Nov 29 next year, after the close."):
     ok(W.deferrals(t), t)
 
@@ -173,8 +173,14 @@ ok(not W.parked('It only affects one wording check, the one that stops me from p
 ok(W.parked("The check stops me, so I'm leaving it for the next update."), 'parking beside a rule word still fires')
 
 # 12-21 (Kilian "what" on the 180-day window): a no-year date months back is read as ahead, so a delay dated to it stays flagged
-ok(not W._past_date('The round runs at 4:25pm ET on Jun 30.', D) and not W._past_date('The round runs on Jul 1.', D)
-   and W._past_date('It starts Nov 1 at 9am.', D) and W._past_date('It started Jun 30, 2026.', D), '90-day window')
+# Kilian 12-21: "IF IT'S PRESENT TENSE IT'S NEXT YEAR AND IF IT'S PAST TENSE IT'S THIS YEAR"
+for t in ('The round runs at 4:25pm ET on Jun 30.', 'The round runs on Jul 1.', 'It starts Nov 1 at 9am.',
+          'It starts the night of Nov 29, at 11pm ET.', 'The round is scheduled for Nov 29 at 4pm.', 'I will run it Nov 2 at 9am.'):
+    ok(not W._past_date(t, D), 'present or future tense, no year: next year: ' + t)
+for t in ('It started Jun 30 at 9am.', 'The round ran on Nov 29 at 4pm.', 'It was Sep 26 at 12:26pm.', 'It started Jun 30, 2026.'):
+    ok(W._past_date(t, D), 'past tense, no year: this year: ' + t)
+ok(W.deferrals('It starts the night of Nov 29, at 11pm ET.') and W.deferrals('The round runs at 4:25pm ET on Jun 30.'),
+   'present tense with a clock time stays flagged')
 for t in ('The round runs at 4:25pm ET on Jun 30.', 'It starts the night of Nov 29, at 11pm ET.'):
     ok(A.needs_audit(POST, t), 'every dated sentence reaches the audit: ' + t)
 print(f'ok {N[0]} checks')

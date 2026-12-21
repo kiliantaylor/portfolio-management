@@ -538,7 +538,8 @@ def deferrals(raw):
         w = SELF_WORK.search(sent)
         if not w: continue
         if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
-        # 12-21 ("what day was this project started"): "It starts the night of Nov 29, at 11pm ET" dates a past event
+        # a date before today dates a past event (Kilian 12-21: a no-year date is this year in a past-tense sentence, next
+        # year in a present-tense one)
         if _past_date(sent) and not re.search(r"\b(?:will|'ll|going to|next)\b", sent, I): continue
         out.append(sent.strip())
     return out
@@ -548,17 +549,23 @@ _MON = {k: i + 1 for i, k in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun'
 DATE_MD = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?", I)
 
 
+PAST_TENSE = re.compile(r"\b(?:was|were|did|had|began|came|went|ran|got|gave|took|made|sent|said|told|wrote|began|"
+                        r"[a-z]{3,}ed)\b", I)
+PRESENT_TENSE = re.compile(r"\b(?:is|are|am|will|'ll|shall|going\s+to|starts|runs|begins|lands|happens|goes|gets|comes|"
+                           r"opens|closes|kicks\s+off|finishes|publishes|updates)\b", I)
+
+
 def _past_date(sent, today=None):
-    """True when the sentence names a calendar date (month and day, year optional) before today (ET): the clock words in
-    it then date a past event, not work of ours put off. A date with no year counts only within 90 days back."""
+    """True when the sentence names a calendar date before today (ET): the clock words in it then date a past event, not work
+    of ours put off. A date with no year goes by the sentence's tense (Kilian 2026-12-21: "IF IT'S PRESENT TENSE IT'S NEXT
+    YEAR AND IF IT'S PAST TENSE IT'S THIS YEAR"): past tense, this year; present or future tense, next year, so never past."""
     import datetime
     today = today or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date()
+    past_tense = bool(PAST_TENSE.search(sent)) and not PRESENT_TENSE.search(sent)
     for m in DATE_MD.finditer(sent):
+        if not m.group(3) and not past_tense: continue
         try: d = datetime.date(int(m.group(3) or today.year), _MON[m.group(1).lower()[:3]], int(m.group(2)))
         except ValueError: continue
-        # a no-year date counts as past only within 90 days back: "the round runs Jun 30" said on Dec 21 means next June and
-        # must stay flagged (12-21, Kilian "what" on the old 180-day window, which read it as past and let it through)
-        if not m.group(3) and d < today - datetime.timedelta(days=90): continue
         if d < today: return True
     return False
 
