@@ -141,6 +141,17 @@ def sync_all(here=HERE):
             if os.path.realpath(c) != os.path.realpath(src) and code_version(c) < v and sync_copy(src, c)]
 
 
+def sync_all_quiet(here=HERE):
+    """PreToolUse: bring EVERY older synced copy up to the newest, not only the loaded one. A hand-run command through the
+    synced-folder glob runs the first copy by name, the hooks run the loaded copy, so an older unloaded copy built audit
+    briefs the newer gate refused as "not the standard brief" (12-21, two copies at 0.3.21 and 0.3.23). Fails open."""
+    if os.environ.get('THREAD_GUARD_NO_SELF_UPDATE'): return []
+    try: return sync_all(here)
+    except Exception as e:
+        sys.stderr.write(f'thread-guard sync_all: {e}\n')
+        return []
+
+
 def cli_args(argv, name):
     """argv without the leading paths to other copies of NAME: a synced-folder glob that matches two plugin copies runs
     the first with the second's path as its first argument (12-18: the wording override run that way printed the help,
@@ -378,7 +389,7 @@ def hook(ev):
     name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
     kind = ev.get('hook_event_name')
     if kind == 'PreToolUse':
-        self_update()
+        sync_all_quiet()
         lead = wake_lead(name, inp)
         if lead is not None:
             return record_wake(ev, lead[0])

@@ -287,6 +287,20 @@ def self_update_cases():
     open(os.path.join(new, 'hooks', 'wording_check.py'), 'w').write('NEWER')
     assert SL.sync_all(oh) == [old] and open(os.path.join(oh, 'wording_check.py')).read() == 'NEWER'   # allow: sync by hand
     assert SL.sync_all(oh) == []
+    # 12-21: the PreToolUse sync brings an older copy that is NOT the loaded one up too (the glob runs it by name order)
+    open(os.path.join(new, 'hooks', 'probe.txt'), 'w').write('NEW')
+    open(os.path.join(old, 'hooks', 'probe.txt'), 'w').write('OLD')
+    os.remove(os.path.join(old, 'hooks', SL.SYNC_MARK))
+    env = os.environ.pop('THREAD_GUARD_NO_SELF_UPDATE', None)
+    try: assert SL.sync_all_quiet(os.path.join(new, 'hooks')) == [old]
+    finally:
+        if env is not None: os.environ['THREAD_GUARD_NO_SELF_UPDATE'] = env
+    assert open(os.path.join(old, 'hooks', 'probe.txt')).read() == 'NEW'                    # allow: unloaded older copy synced
+    os.environ['THREAD_GUARD_NO_SELF_UPDATE'] = '1'
+    try: assert SL.sync_all_quiet(oh) == []                                                   # refuse: switched off (tests)
+    finally:
+        if env is None: os.environ.pop('THREAD_GUARD_NO_SELF_UPDATE', None)
+        else: os.environ['THREAD_GUARD_NO_SELF_UPDATE'] = env
     lock = os.path.join(oh, '.sync_lock'); open(lock, 'w').close()
     open(os.path.join(new, '.claude-plugin', 'plugin.json'), 'w').write(json.dumps({'version': '0.2.101'}))
     assert SL.self_update(oh) is None and os.path.exists(lock)                 # refuse: another process is copying
