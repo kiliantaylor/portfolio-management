@@ -40,8 +40,8 @@ p = tr([wake('05:00:00', 'a'), call('05:00:30', P)])
 expect('Kilian away > 30 min: no heartbeat', g.check('Bash', LONG, p, T('05:45:00')), False)
 p = tr([{'type': 'user', 'timestamp': '2026-12-01T05:00:00Z', 'message': {'content': 'nightly run'}}])
 expect('no thread (scheduled run): never blocked', g.check('Bash', LONG, p, T('05:45:00')), False)
-expect('Agent foreground refused while quiet budget is short',
-       g.check('Agent', {'run_in_background': False}, tr(base), T('05:49:00')), True)
+expect('Agent after other work since the last line: refused (not announced)',
+       g.check('Agent', {'run_in_background': False}, tr(base + [call('05:48:40', 'Bash', {'command': 'ls'})]), T('05:49:00')), True)
 relay = {'type': 'user', 'timestamp': '2026-12-01T05:57:54Z', 'message': {'role': 'user', 'content':
          '<wake reason="spawn"></wake><relay from="coordinator"><cited id="cmsg_K" author="user" name="Kilian" at="2026-12-01T05:57:45Z">too long</cited><note>fix it</note></relay>'}}
 p = tr([relay])
@@ -133,25 +133,35 @@ expect('quiet 70 s + default Bash (190 s): LONG SILENT CALL', g.check('Bash', {'
 expect('quiet 70 s + Bash timeout 30 s: allowed', g.check('Bash', {'command': 'ls', 'timeout': 30000}, p, T('17:01:20')), False)
 expect('Bash timeout 600 s right after a line: refused', g.check('Bash', {'command': 'x', 'timeout': 600000}, p, T('17:00:11')), True)
 expect('... in the background: allowed', g.check('Bash', {'command': 'x', 'timeout': 600000, 'run_in_background': True}, p, T('17:00:11')), False)
-expect('foreground agent (no flag) right after a line: refused', g.check('Agent', {'prompt': 'x'}, p, T('17:00:11')), True)
-expect('background agent right after a line: allowed', g.check('Agent', {'prompt': 'x', 'run_in_background': True}, p, T('17:00:11')), False)
-held = ok_line + [callid('17:00:20', P, 'u2'), res('17:00:20', 'u2', True)]
+expect('agent (no flag) right after a line: allowed (announced)', g.check('Agent', {'prompt': 'x'}, p, T('17:00:11')), False)
+expect('agent with a visible background flag: allowed', g.check('Agent', {'prompt': 'x', 'run_in_background': True}, p, T('17:00:11')), False)
+p = tr(ok_line + [call('17:00:20', 'Read'), call('17:00:25', 'Bash', {'command': 'python3 /h/hooks/approach_gate.py brief D.md'})])
+expect('line, Read, approach brief, agent: allowed', g.check('Agent', {'prompt': 'x'}, p, T('17:00:30')), False)
+p = tr(ok_line + [call('17:00:20', 'Bash', {'command': 'ls'})])
+expect('line, Bash ls, agent: refused', g.check('Agent', {'prompt': 'x'}, p, T('17:00:30')), True)
+held = ok_line + [callid('17:00:20', P, 'u2', {'text': 'PR 209 merged'}), res('17:00:20', 'u2', True)]
 p = tr(held)
 expect('refused status line does not count: Read at 200 s after the last line that went out -> KEEP TALKING',
        g.check('Read', {}, p, T('17:03:30')), True)
-BRIEF = {'command': "cat > /tmp/d.md <<'E'\nx\nE\npython3 /h/hooks/audit_gate.py brief /tmp/d.md", 'timeout': 30000}
-AUD = {'subagent_type': 'thread-guard:pre-send-auditor', 'prompt': 'Audit key: abc', 'run_in_background': True}
-expect('held line + background auditor at 400 s quiet: allowed', g.check('Agent', AUD, p, T('17:06:50')), False)
-expect('held line + audit brief Bash (timeout 30 s) at 400 s: allowed', g.check('Bash', BRIEF, p, T('17:06:50')), False)
-expect('held line + audit brief Bash with no timeout at 400 s: refused', g.check('Bash', {'command': BRIEF['command']}, p, T('17:06:50')), True)
-expect('held line + foreground auditor at 400 s: refused', g.check('Agent', dict(AUD, run_in_background=False), p, T('17:06:50')), True)
-expect('held line + Read at 400 s: refused', g.check('Read', {}, p, T('17:06:50')), True)
-expect('held line + Write of draft.md at 400 s: refused', g.check('Write', {'file_path': '/tmp/draft.md'}, p, T('17:06:50')), True)
+BRIEF = {'command': "cat > /tmp/d.md <<'E'\nx\nE\npython3 /h/hooks/audit_gate.py brief /tmp/d.md"}
+AUD = {'subagent_type': 'thread-guard:pre-send-auditor', 'prompt': 'Audit key: abc'}
+expect('held figure line + auditor, no plain line since: refused', g.check('Agent', AUD, p, T('17:00:40')), True)
+p = tr(held + [callid('17:00:45', P, 'u4', {'text': 'Checking my reply before I post it.'}), res('17:00:45', 'u4', False),
+               call('17:00:50', 'Bash', BRIEF)])
+expect('... after a plain line and the brief: allowed', g.check('Agent', AUD, p, T('17:00:55')), False)
+expect('5-minute auditor run after a plain line: allowed (announced); Kilian last saw the plain line',
+       g.check('Agent', AUD, p, T('17:00:55')), False)
+hp = ok_line + [callid('17:00:20', P, 'u5', {'text': 'Checking the test results now.'}), res('17:00:20', 'u5', True)]
+p = tr(hp)
+expect('held plain line (wording hold) + brief Bash at 400 s: allowed', g.check('Bash', BRIEF, p, T('17:06:50')), False)
+expect('held plain line + auditor at 400 s: allowed', g.check('Agent', AUD, p, T('17:06:50')), False)
+expect('held plain line + other Bash at 400 s: refused', g.check('Bash', {'command': 'ls'}, p, T('17:06:50')), True)
+expect('held plain line + Read at 400 s: refused', g.check('Read', {}, p, T('17:06:50')), True)
 p = tr(ok_line)
 expect('no held line + audit brief Bash at 400 s: KEEP TALKING', g.check('Bash', BRIEF, p, T('17:06:50')), True)
-p = tr([wake('17:00:00', 'q2'), callid('17:00:20', P, 'u3'), res('17:00:20', 'u3', True)])
+p = tr([wake('17:00:00', 'q2'), callid('17:00:20', P, 'u3', {'text': 'On it.'}), res('17:00:20', 'u3', True)])
 expect('only reply refused: REPLY FIRST at 90 s', (lambda r: r if (r or '').startswith('REPLY FIRST') else None)(g.check('Read', {}, p, T('17:01:30'))), True)
-expect('... the background auditor still runs', g.check('Agent', AUD, p, T('17:01:30')), False)
+expect('... the auditor still runs for a held plain reply', g.check('Agent', AUD, p, T('17:01:30')), False)
 
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)
