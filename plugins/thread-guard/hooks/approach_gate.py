@@ -426,15 +426,47 @@ SAFE = re.compile(r'(?:safe_commit\.py|vgit\.sh\s+commit)\b([^|;&\n]*)')
 
 
 def _staged(d, all_):
+    """Files a commit in repo d would record (all_: commit -a, so staged plus unstaged). During a merge, a file whose committed
+    content equals the incoming side's (MERGE_HEAD) came from the merge, not from this session, and is left out (12-21: a
+    merge of main was refused for upstream check files the session never touched). Any git error keeps the file (fail closed)."""
     import subprocess
+    g = lambda *a: subprocess.run(['git', '-c', 'safe.directory=*', '-C', d] + list(a), capture_output=True, text=True, timeout=10)
     try:
-        r = subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'diff', '--name-only'] + ([] if all_ else ['--cached']),
-                           capture_output=True, text=True, timeout=10)
-        top = subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'rev-parse', '--show-toplevel'], capture_output=True,
-                             text=True, timeout=10).stdout.strip()
+        r = g('diff', '--name-only', 'HEAD') if all_ else g('diff', '--name-only', '--cached')
+        top = g('rev-parse', '--show-toplevel').stdout.strip()
+        heads = [x for x in g('rev-parse', '-q', '--verify', 'MERGE_HEAD').stdout.split() if x]
+        if heads and top:  # octopus merges keep every head in .git/MERGE_HEAD
+            mh = g('rev-parse', '--git-path', 'MERGE_HEAD').stdout.strip()
+            mh = mh if os.path.isabs(mh) else os.path.join(d, mh)
+            try: heads = [x for x in open(mh).read().split() if x] or heads
+            except OSError: pass
     except Exception:
         return []
-    return [os.path.join(top, x) for x in r.stdout.split() if x]
+    files = [x for x in r.stdout.split('\n') if x]
+    if not (heads and top): return [os.path.join(top, x) for x in files]
+
+    def blob(spec):
+        try:
+            o = g('rev-parse', '-q', '--verify', spec)
+            return o.stdout.strip() if o.returncode == 0 else None
+        except Exception:
+            return 'error'
+
+    out = []
+    for x in files:
+        try:
+            if all_:
+                p = os.path.join(top, x)
+                mine = subprocess.run(['git', '-c', 'safe.directory=*', '-C', top, 'hash-object', '--', p], capture_output=True,
+                                      text=True, timeout=10).stdout.strip() if os.path.exists(p) else None
+            else:
+                mine = blob(':' + x)
+            theirs = [blob(f'{h}:{x}') for h in heads]
+        except Exception:
+            out.append(os.path.join(top, x)); continue
+        if mine == 'error' or 'error' in theirs or not any(t == mine for t in theirs):
+            out.append(os.path.join(top, x))  # the session's own change (or a deletion of a file the other side keeps)
+    return out
 
 
 def acts(cmd, cwd=''):
