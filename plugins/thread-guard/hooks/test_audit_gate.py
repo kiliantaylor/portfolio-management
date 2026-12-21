@@ -300,4 +300,70 @@ lg = os.path.join(tempfile.mkdtemp(), 'dup.jsonl'); open(lg, 'w').write('\n'.joi
 ex3 = A.excerpts('The project started on Sept 26, 2026; the first message went in at 12:26 PM ET.', lg)
 check('[line 2,' in ex3 and ex3.count('[line 3,') <= 2, f'one record line does not fill the excerpts: {ex3[:600]}')
 check(A._overlap('a' * 50 + 'xyz', 'q' + 'a' * 50) and not A._overlap('a' * 50, 'b' * 50), 'overlap test')
+
+# 12-21 ("Make audits find word-only claims"): a claim with no figure or quoted term gets the newest tool call that looked at
+# its subject, whatever that call found; status words never choose the line
+def calls(*cs, path=None):
+    rows = [{'type': 'user', 'message': {'role': 'user', 'content': '<wake>Kilian: what is left from the morning audit?</wake>'}}]
+    for i, (tool, inp, out) in enumerate(cs):
+        rows.append({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'w{i}', 'name': tool, 'input': inp}]}})
+        rows.append({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'w{i}', 'content': out}]}})
+    return log(rows, path or os.path.join(tempfile.mkdtemp(), 'w.jsonl'))
+REPORT = ('Read', {'file_path': '/mnt/project-files/valuation/runs/2026-12-20/check_rebuild_report.md'},
+          'Check rebuild report, 2026-12-20 6:10 PM ET\n\nAll checks rebuilt. Open: 2 check tests fail: the pick check test (shares '
+          'the live record) and test_session_log (writes to the live record). Everything else passes.' + ' filler words here' * 40)
+BOTH = 'python3 hooks/test_pick_check_guard.py; python3 hooks/test_session_log.py'
+RUN = ('Bash', {'command': BOTH}, 'pick check test: all passed\nsession log test: ok 41 checks')
+TRUE22 = 'The two check tests the Dec 20 report listed as failing pass now: I just ran the pick check test and the session log test.'
+w1 = A.excerpts(TRUE22, calls(REPORT, RUN))
+check(f'Bash: {BOTH}' in w1 and 'ok 41 checks' in w1, f'eval case 22: the test run reaches the excerpts: {w1}')
+check('[subject "pick check tests": in a tool call\'s input: pick, check, tests (newest line 5)]' in w1, f'coverage line: {w1}')
+# build review (12-21): plain forms of one word share a stem, so "prices" never reads as absent against "price"
+check(all(A._stem(a) == A._stem(b) for a, b in [('price', 'prices'), ('file', 'files'), ('setting', 'settings'), ('change', 'changes'),
+                                                ('changed', 'changing'), ('cache', 'caches'), ('policy', 'policies'), ('update', 'updates')]),
+      'plain word forms share a stem')
+wp = A.excerpts('The price updates are in place.', calls(('Bash', {'command': 'python3 valuation/price_update.py'}, 'price update written')))
+check('[line 3, Bash: python3 valuation/price_update.py]' in wp and 'in a tool call\'s input: price, updates' in wp, f'plural draft word finds the record word: {wp}')
+check(A.subjects('the error log')[0] == ('error', 'log'), 'nouns such as error stay in a subject')
+wn = A.excerpts('I ran test_price_sync.py again.', calls(('Bash', {'command': 'python3 hooks/test_price_sync.py'}, 'ok 3 checks')))
+check('no tool result in the record contains "test_price_sync.py"' not in wn and '[line 3, Bash: python3 hooks/test_price_sync.py]' in wn,
+      f'a name only a command holds is not called missing (build review note): {wn}')
+two = log([{'type': 'assistant', 'message': {'content': [
+            {'type': 'tool_use', 'id': 'q1', 'name': 'Bash', 'input': {'command': 'ls /tmp'}},
+            {'type': 'tool_use', 'id': 'q2', 'name': 'Bash', 'input': {'command': 'python3 hooks/test_price_sync.py'}}]}},
+           {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'q1', 'content': 'nothing here'},
+                                                    {'type': 'tool_result', 'tool_use_id': 'q2', 'content': 'price sync test: ok'}]}}],
+          os.path.join(tempfile.mkdtemp(), 'two.jsonl'))
+wt = A.excerpts('The price sync test is green again.', two)
+check('Bash: python3 hooks/test_price_sync.py] ...price sync test: ok' in wt, f'two results on one record line keep their own words: {wt}')
+FAILRUN = ('Bash', {'command': BOTH}, 'pick check test: FAILED test_live_record\nsession log test: ok 41 checks')
+w2 = A.excerpts(TRUE22, calls(REPORT, RUN, FAILRUN))
+check('FAILED test_live_record' in w2 and '[line 7, Bash' in w2, f'a newer failing run of the same tests is cut: {w2}')
+PYTEST = ('Bash', {'command': 'python3 -m pytest hooks/ -q'}, 'hooks/test_pick_check_guard.py FAILED\n' + 'x ' * 400 + '\n12 passed, 1 failed')
+w3 = A.excerpts(TRUE22, calls(REPORT, RUN, PYTEST))
+check('test_pick_check_guard.py FAILED' in w3 and '[line 7, Bash: python3 -m pytest' in w3,
+      f'a newer run whose command names nothing but whose output names the test is cut: {w3}')
+ONE = ('Bash', {'command': 'python3 hooks/test_pick_check_guard.py'}, 'pick check test: FAILED test_live_record')
+w4 = A.excerpts('The pick check test passes now and so does the session log test.', calls(RUN, RUN, ONE))
+check('[line 7, Bash: python3 hooks/test_pick_check_guard.py]' in w4,
+      f'a newer run of one test beats older runs that name more words (review 3): {w4}')
+pas, fal = (A.excerpts(f'The pick check test {v} now.', calls(REPORT, RUN, FAILRUN)) for v in ('passes', 'fails'))
+check(re.findall(r'\[line \d+', pas) == re.findall(r'\[line \d+', fal), 'status words do not choose the lines')
+w5 = A.excerpts('I just ran the price sync test and it passes.', calls(REPORT, RUN))
+check('in no tool call\'s input or result: price, sync' in w5, f'a subject nothing looked at is said so, word by word: {w5}')
+LS = ('Bash', {'command': 'ls hooks/'}, '\n'.join(['audit_gate.py', 'test_card_number_check.py', 'test_session_log.py']))
+w6 = A.excerpts('The card number check test is in place.', calls(LS))
+check('only in results: card, number, check, test (newest line 3)' in w6 and '[line 3, Bash: ls hooks/]' in w6,
+      f'a look that names the subject only in its output counts: {w6}')
+FAR = ('Read', {'file_path': '/tmp/notes.txt'}, 'pick ' + 'y ' * 600 + 'check ' + 'y ' * 600 + 'test')
+w7 = A.excerpts('The pick check test is new.', calls(FAR))
+check('[line 3, Read: /tmp/notes.txt]' in w7, f'fallback: the call holding most words is still cut when none holds all: {w7}')
+check('in no tool call' not in w7, 'a phrase not found whole is not called absent')
+check('test_session_log' in A.terms('the test_session_log check and audit_gate.py run'), 'unquoted snake_case names are terms')
+check('audit_gate.py' in A.terms('the test_session_log check and audit_gate.py run'), 'unquoted file names are terms')
+check(A.subjects(TRUE22) == [('check', 'test'), ('report', 'list'), ('pick', 'check', 'test'), ('session', 'log', 'test')],
+      f'subjects: {A.subjects(TRUE22)}')
+AG = calls(('Agent', {'prompt': 'audit this: the pick check test passes', 'subagent_type': 'x'}, 'Audit verdict: pass'))
+check('[line 3' not in A.excerpts('The pick check test passes.', AG), 'an agent prompt (it holds the draft) is not evidence')
+check('never by agreement' in A.INSTR and 'not absence' in A.INSTR, 'the auditor is told how subject excerpts are chosen')
 print(f'ok {ok} checks')
