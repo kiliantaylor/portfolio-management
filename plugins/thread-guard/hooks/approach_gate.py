@@ -120,6 +120,11 @@ def key(text): return hashlib.sha256(norm(text).encode()).hexdigest()[:12]
 
 
 # ---- which files are guarded ----
+# a file-like word in a command; never one that starts right after a word character or a backslash (2026-12-21: "\ntest_x.py"
+# inside a Python string was read as a file "ntest_x.py")
+CAND = re.compile(r'(?<![\w\\./~-])[\w./~-]*\w\.(?:py|json|sh)\b')
+
+
 def _abs(p, cwd=''):
     p = os.path.expanduser(str(p or ''))
     if p and not p.startswith('/') and cwd: p = os.path.join(cwd, p)
@@ -149,9 +154,15 @@ def targets(tool, inp, cwd=''):
     if tool != 'Bash': return []
     cmd = str(inp.get('command') or '')
     out = []
-    for cand in dict.fromkeys(re.findall(r'[\w./~-]*\w\.(?:py|json|sh)\b', cmd)):
-        if not guarded(cand, cwd): continue
-        a = _abs(cand, cwd)
+    bases, cur = [cwd], cwd  # a relative name after a cd: each cd target joined to the folder before it, quotes stripped
+    for d in re.findall(r'(?:^|[;&|(\n]|\s)cd\s+([^\s;&|)]+)', cmd):
+        d = os.path.expanduser(d.strip('\'"'))
+        cur = os.path.normpath(d if d.startswith('/') else os.path.join(cur or '/', d)); bases.append(cur)
+    for cand in dict.fromkeys(re.findall(CAND, cmd)):
+        ok_b = [b for b in bases if guarded(cand, b)]
+        base = next((b for b in ok_b if os.path.exists(_abs(cand, b))), ok_b[0] if ok_b else None)  # the folder that holds it
+        if base is None: continue
+        a = _abs(cand, base)
         same = lambda p, a=a: _abs(p, cwd) == a or os.path.basename(str(p)) == os.path.basename(a) and not str(p).startswith('/')
         try:
             if shell_writes.writes_to(cmd, same, needles=(os.path.basename(a),), probes=(a,)): out.append(a)
@@ -438,7 +449,7 @@ def acts(cmd, cwd=''):
         if m:
             args = (m.group(1) or '').split(' -- ', 1)[-1]
             root = '/mnt/project-files'
-            out += [_abs(x, root) if not x.startswith('/') else x for x in re.findall(r'[\w./~-]*\w\.(?:py|json|sh)\b', args)]
+            out += [_abs(x, root) if not x.startswith('/') else x for x in re.findall(CAND, args)]
         m = STUDY_RUN.search(seg)
         if m: out.append(_abs(m.group(0).split()[-1], cwd))
     return [f for f in dict.fromkeys(out) if guarded(f, cwd)]
