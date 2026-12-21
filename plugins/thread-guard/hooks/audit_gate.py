@@ -242,8 +242,14 @@ def evidence_rows(log, upto=None):
             elif b.get('type') == 'tool_result':
                 nm = names.get(b.get('tool_use_id'), '?')
                 if nm in AGENTS:
-                    u = re.findall(r'<usage>.*?</usage>', _flat(b.get('content')), re.S)
-                    if u: rows.append((n, nm, ' '.join(u)))
+                    raw = b.get('content')
+                    u = re.findall(r'<usage>.*?</usage>', _flat(raw), re.S)
+                    try: j = json.loads(raw) if isinstance(raw, str) else None
+                    except ValueError: j = None
+                    if isinstance(j, dict):  # the live record keeps the structured result; take only the harness's counts
+                        u.append(' '.join(f'{k}: {j[k]}' for k in ('agentId', 'agentType', 'totalTokens', 'totalToolUseCount',
+                                                                   'totalDurationMs') if k in j))
+                    if any(u): rows.append((n, nm, ' '.join(x for x in u if x)))
                 elif nm not in NOT_EVIDENCE: rows.append((n, nm, _flat(b.get('content'))))
     return rows, n
 
