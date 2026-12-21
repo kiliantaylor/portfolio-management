@@ -177,6 +177,10 @@ FREE = {
     'two functions with the same variable name': py("import os\nR = 'valuation/runs/x.json'\ndef show():\n    p = R\n    print(open(p).read())\ndef tidy():\n    p = '/tmp/old.txt'\n    os.remove(p)\nshow(); tidy()"),
 }
 MISSED += [w for w, c in {
+    'cd or exit in an arm': f'if c; then cd {V}/runs || exit 1; fi; rm -rf *',
+    'a folder set in one arm of an if': f'if c; then D={V}/runs/2026-11-20; else D=/tmp/x; fi; rm -rf $D',
+    'cd in one arm of an if': f'if c; then cd {V}/runs; else cd /tmp/x; fi; rm -rf *',
+    'a Python chdir in one arm': py(f"import os, sys\nif sys.argv[1:]: os.chdir('{V}/runs/2026-11-20')\nelse: os.chdir('/tmp/x')\nos.remove('result.json')"),
     'cd with options': f'cd -- {V}/runs/2026-11-20 && rm -rf *', 'sudo with a user': f'sudo -u bob rm -rf {V}/runs/2026-11-20',
     'a loop over folders, the data second': f'for d in /tmp/x {V}/runs/2026-11-20; do cd $d && rm -rf *; done',
     'a Python loop that enters each folder': py(f"import os\nfor d in ('/tmp/x', '{V}/runs/2026-11-20'):\n    os.chdir(d); os.remove('result.json')"),
