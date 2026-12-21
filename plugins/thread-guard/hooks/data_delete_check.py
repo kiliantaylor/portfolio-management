@@ -673,6 +673,8 @@ class PyDeletes:
         calls = [n for n in ast.walk(self.tree) if isinstance(n, ast.Call) and not (self.full(n.func) == '.replace' and len(n.args) != 1 and not n.keywords) and (self.full(n.func) == 'map' or self.full(n.func).split('.')[-1] in self.ACTS or self.full(n.func).startswith('subprocess.'))]
         if not calls: return False
         self.settle(calls)
+        calls.sort(key=lambda n: (n.lineno, n.col_offset))
+        maybe = {id(x) for b in ast.walk(self.tree) if isinstance(b, (ast.If, ast.IfExp, ast.Try, ast.BoolOp)) for x in ast.walk(b)}  # may not run
         for n in calls:
             f, a = n.func, n.args
             name = self.full(f)
@@ -693,7 +695,8 @@ class PyDeletes:
                 cwd = os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(kw['cwd'])))) if 'cwd' in kw else self.cwd
                 if any(self.scan.shell(re.sub(r'\ue022', 'fresh', t), self.env, cwd) for t in self.shell_text(a[0] if a else kw['args'])): return True
             elif name == 'os.chdir' and a:
-                self.cwd = os.path.normpath(os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(a[0])))))
+                to = os.path.normpath(os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(a[0])))))
+                self.cwd = self.scan.one([self.cwd, to]) if id(n) in maybe else to
         return False
 
 

@@ -123,7 +123,8 @@ def read_shell(s, i=0, until=''):
 class _Scan:
     def __init__(self, hit, needles, probes, whole):
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
-        self.pick, self.most = 0, 1  # which value of a folder this reading takes, and the most any folder had (each_folder)
+        self.pick, self.choice, self.seen = 0, {}, {}  # which value each folder takes in this reading, and how many it had (each_folder)
+        self.branches = []  # the if and case blocks being read
         self.last, self.dirs = None, []  # the folder before the last cd, and pushd's stack
         self.written, self.running = {}, set()  # heredoc bodies written to files in this command; files being read as programs
 
@@ -145,10 +146,50 @@ class _Scan:
         return [unlit(w) for w in out]
 
     def one(self, vals):
-        """The folder this reading works in: a loop variable may name several, and each gets a reading of its own."""
-        vals = list(dict.fromkeys(vals))
-        self.most = max(self.most, len(vals))
-        return vals[min(self.pick, len(vals) - 1)] if vals else ''
+        """The folder this reading works in: a loop or an if may leave several, and each gets a reading of its own. The same list
+        is the same variable, so it takes the same value everywhere in one reading."""
+        vals = tuple(dict.fromkeys(vals))
+        if len(vals) > 1: self.seen[vals] = len(vals)
+        return vals[self.choice.get(vals, min(self.pick, len(vals) - 1))] if vals else ''
+
+    # ---------- if, case, || : what may hold afterwards ----------
+    def join(self, states, env, cwd_box):
+        """Goes on from every state a branch may have left: each variable has all its values, the folder is one of them per reading."""
+        cwd_box[0] = self.one([c for c, _ in states])
+        for k in {k for _, e in states for k in e}:
+            vals = [e[k] for _, e in states if k in e]
+            if any(v != vals[0] for v in vals): env[k] = list(dict.fromkeys(x for v in vals for x in (v if isinstance(v, (list, tuple)) else [v])))
+            else: env[k] = vals[0]
+
+    def branch(self, seg, sep, env, cwd_box):
+        """Follows if/elif/else/fi and case/;;/esac: each arm starts from the state before it."""
+        top = self.branches[-1] if self.branches else None
+        def arm_ends():
+            if top['last'] not in ('exit', 'return', 'break', 'continue'): top['ends'].append((cwd_box[0], dict(env)))
+            top['last'], top['group'] = '', 0
+        def restart():
+            cwd_box[0] = top['base'][0]; env.clear(); env.update(top['base'][1])
+        if top: top['group'] = max(0, top['group'] + (sep == '(') - (sep == ')'))
+        if not seg and sep == ';' and top and top['kind'] == 'case': arm_ends(); restart(); return
+        for t in seg:
+            if type(t) is not str: break
+            if t in ('if', 'case'):
+                self.branches.append({'kind': t, 'base': (cwd_box[0], dict(env)), 'ends': [], 'whole': False, 'last': '', 'group': 0}); top = self.branches[-1]
+                if t == 'case': return
+            elif top and top['kind'] == 'if' and t in ('elif', 'else'):
+                arm_ends(); restart(); top['whole'] = t == 'else'
+            elif top and t == {'if': 'fi', 'case': 'esac'}[top['kind']]:
+                arm_ends()
+                if not top['whole']: top['ends'].append(top['base'])
+                self.branches.pop()
+                if top['ends']: self.join(top['ends'], env, cwd_box)
+                return
+            elif t not in KEYWORDS:
+                if top:  # an exit ends the arm only when it surely runs: not after && or ||, nor in a group
+                    top['last'] = '' if sep in ('&&', '||', '|', '|&') or top['group'] else t
+                    top['group'] = max(0, top['group'] - (t == '}'))
+                break
+            elif t == '{' and top: top['group'] += 1
 
     def target1(self, w, cwd):
         if SUB.search(w) or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
@@ -161,10 +202,9 @@ class _Scan:
     def shell(self, cmd, env=None, cwd=None):
         env = dict(env or {})
         cmd = re.sub(r'\d?>\s*/dev/null|\d?>&\d|&>\s*/dev/null', ' ', cmd)
-        box = [cwd]
-        for ln, bodies, subs in read_shell(cmd)[0]:
-            if self.line(ln, env, bodies, box, subs): return True
-        return False
+        box, outer, self.branches = [cwd], self.branches, []
+        try: return any(self.line(ln, env, bodies, box, subs) for ln, bodies, subs in read_shell(cmd)[0])
+        finally: self.branches = outer
 
     def tokens(self, s):
         try:
@@ -189,14 +229,22 @@ class _Scan:
         stack, pipe = [], []
         used = [{int(m) for t in seg for m in SUB.findall(t)} for seg, _ in segs]
         used[0] |= set(range(len(subs))) - set().union(*used)
-        for (seg, sep), mine in zip(segs, used):
+        chain = None  # the state before `[ test ] && ...`: what follows && may not run
+        for (seg, sep), mine in zip(segs + [([], '\n')], used + [set()]):
+            if sep == '||': chain = None
+            if sep in ('', ';', '\n', '&'):
+                if chain and chain != (cwd_box[0], env): self.join([chain, (cwd_box[0], dict(env))], env, cwd_box)
+                chain = (cwd_box[0], dict(env)) if next((t for t in seg if t not in KEYWORDS), '') in ('[', '[[', 'test') else None
             if sep == '(': stack.append(cwd_box[0])  # a subshell's cd ends with it
             elif sep == ')' and stack: cwd_box[0] = stack.pop()
             if sep not in ('|', '|&'): pipe = []
             for x in sorted(mine):  # a command substitution runs code of its own, where its command runs
                 if x < len(subs) and self.shell(subs[x], env, cwd_box[0]): return True
             self.subs, self.upstream = subs, list(pipe)
+            self.branch(seg, sep, env, cwd_box)
+            before = (cwd_box[0], dict(env)) if sep == '||' else None
             if self.segment(seg, env, bodies, cwd_box): return True
+            if before and before != (cwd_box[0], env): self.join([before, (cwd_box[0], dict(env))], env, cwd_box)
             pipe.append(seg)
         return False
 
@@ -513,15 +561,27 @@ class _Scan:
         return False
 
 
+READINGS = 4096  # the reader's cap on combinations of values (data_delete_check.expand has the same)
+
+
 def each_folder(make, read):
-    """Reads the command once for every value its folders may have. The scanner that hit, or None."""
-    k = 0
-    while True:
+    """Reads the command once for every combination of values its folders may have. The scanner that hit, or None."""
+    todo, turns, most = [{}], 0, 1
+    while todo and turns < READINGS:
+        s, turns = make(), turns + 1
+        s.choice = todo.pop()
+        if read(s): return s
+        base = dict(s.choice)
+        for key, size in s.seen.items():
+            most = max(most, size)
+            if key in base: continue
+            todo += [{**base, key: j} for j in range(1, size)]
+            base[key] = 0
+    for k in range(most if todo else 0):  # too many combinations: each folder still has each of its values
         s = make()
         s.pick = k
         if read(s): return s
-        k += 1
-        if k >= s.most: return None
+    return None
 
 
 def code_writes_to(code, hit, needles=(), probes=()):
