@@ -81,5 +81,71 @@ TAMPER = {
 for what, cmd in TAMPER.items():
     check(w(cmd), f'tamper missed: {what}')
 
+# ---- one guarded FILE (approach_gate's use), 2026-12-21: only a real write target counts, never text naming the file ----
+V = '/mnt/project-files/valuation'
+F = V + '/timeliness.py'
+fhit = lambda p: p == F or os.path.basename(str(p)) == 'timeliness.py' and not str(p).startswith('/')
+
+
+def fw(cmd):
+    return writes_to(cmd, fhit, needles=('timeliness.py',), probes=(F,))
+
+
+def py(body, cd=V):
+    return f"cd {cd} && python3 - <<'EOF'\n{body}\nEOF"
+
+
+FILE_WRITES = {
+    'relative constant after cd': py("p='timeliness.py'; open(p,'w').write('x')"),
+    'f-string': py("HERE='/x'\nopen(f'{HERE}/timeliness.py','w')", '/tmp'),
+    'os.path.join': py("import os\nd=input()\nopen(os.path.join(d,'timeliness.py'),'w')", '/tmp'),
+    'percent format': py("d=input()\nopen('%s/timeliness.py' % d,'w')", '/tmp'),
+    'str.format': py("d=input()\nopen('{}/timeliness.py'.format(d),'w')", '/tmp'),
+    'loop over a list': py("for p in ['a.py','timeliness.py']:\n    open(p,'w')"),
+    'dict subscript': py(f"files = {{'t': '{F}'}}\nopen(files['t'],'w')", '/tmp'),
+    'slash join': py("d=input()\nopen('/'.join([d,'timeliness.py']),'w')", '/tmp'),
+    'Path(d, name).write_text': py("from pathlib import Path\nd=input()\nPath(d,'timeliness.py').write_text('x')", '/tmp'),
+    'Path / name': py("from pathlib import Path\nd=input()\n(Path(d)/'timeliness.py').write_text('x')", '/tmp'),
+    'Path(target).rename': py(f"from pathlib import Path\nPath('{F}').rename('/tmp/q')", '/tmp'),
+    'Path(other).rename onto target': py(f"from pathlib import Path\nPath('/tmp/x').rename('{F}')", '/tmp'),
+    'os.remove': f"python3 -c \"import os; os.remove('{F}')\"",
+    'shutil.copy onto it': f"python3 -c \"import shutil; shutil.copy('/tmp/x', '{F}')\"",
+    'glob loop': py("import glob\nfor p in glob.glob('*.py'):\n    open(p,'w')"),
+    'read-modify-write': py("p='timeliness.py'; s=open(p).read(); open(p,'w').write(s.replace('a','b'))"),
+    'cd then unknown target': py("import sys\nopen(sys.argv[1],'w')"),
+    'mutated list after cd': py("import sys\nfiles=[]\nfiles.append(sys.argv[1])\nopen(files[0],'w')"),
+    'normalised known path': py("from pathlib import Path\n(Path('/tmp')/'..'/'mnt/project-files/valuation/timeliness.py').write_text('x')", '/tmp'),
+    'sed -i': f"sed -i 's/a/b/' {F}",
+    'redirect': f"echo x > {F}",
+    'cat heredoc': f"cat > {F} <<'EOF'\nx\nEOF",
+    'through a function parameter': py("def w(p):\n    open(p,'w')\nw('timeliness.py')", '/tmp'),
+    'parameter after cd, unknown argument': py("import sys\ndef save(path, s):\n    open(path,'w').write(s)\nsave(sys.argv[1], 'x')"),
+    '__file__ after cd': py("open(__file__,'w')"),
+    'path returned by a local function': py(f"def t():\n    return '{F}'\nopen(t(),'w')", '/tmp'),
+    'Path.rename with target keyword': py(f"from pathlib import Path\nPath('/tmp/x').rename(target='{F}')", '/tmp'),
+    'walk with tuple unpacking': py("import os\nfor r, d, fs in os.walk('/mnt/project-files/valuation'):\n    for f in fs:\n        open(os.path.join(r, f),'w')", '/tmp'),
+    'bulk rewrite of the folder after cd': py("import os\nfor f in os.listdir('.'):\n    s=open(f).read(); open(f,'w').write(s.replace('a','b'))"),
+    'glob star after cd': py("import glob\nfor f in glob.glob('*'):\n    open(f,'w')"),
+    'os.walk of the parent': py("import os\nfor r, _, fs in os.walk('/mnt/project-files'):\n    for f in fs: open(os.path.join(r, f),'w')", '/tmp'),
+}
+for what, cmd in FILE_WRITES.items():
+    check(fw(cmd), f'file write missed: {what}')
+
+FILE_FREE = {
+    'design note naming the file (the 12-21 replace case)': py(
+        "s=open('/tmp/tg/DESIGN3.md').read()\ns=s.replace('x', '- plugins/thread-guard/hooks/timeliness.py (the startup note)')\n"
+        "open('/tmp/tg/DESIGN3b.md','w').write(s)", '/tmp/tg'),
+    'read and print a replace': py("p='timeliness.py'; s=open(p).read(); print(s.replace('x','y'))"),
+    'json dump of prose naming it': py("import json\njson.dump(dict(files=['notes about timeliness.py here']), open('/tmp/x.json','w'))"),
+    'cd then write /tmp': py("s='x'\nopen('/tmp/x.md','w').write(s)"),
+    'cd then known name to /tmp': py("s='x'\nout='/tmp/x.md'; open(out,'w').write(s)"),
+    'cd then os.path.join of known parts': py("import os\nd='/tmp/w'; f='DESIGN5.md'\nopen(os.path.join(d, f),'w')"),
+    'cd then glob outside the folder': py("import glob\nfor p in glob.glob('/tmp/*.md'):\n    open(p,'w')"),
+    'listdir of another folder after cd': py("import os\nfor f in os.listdir('/tmp/w'):\n    open(os.path.join('/tmp/w', f),'w')"),
+    'fixture string with a backslash-n': py("open('/tmp/t.py','w').write('files = \"a\\\\ntest_session_log.py timeliness.py\"')", '/tmp'),
+}
+for what, cmd in FILE_FREE.items():
+    check(not fw(cmd), f'false block: {what}')
+
 if bad: sys.exit(f'{bad} failed, {ok} ok')
 print(f'ok {ok} checks')

@@ -167,34 +167,132 @@ class _Scan:
         return False
 
     # ---------- python ----------
+    # A value counts as the target only when it may evaluate to the target's path (2026-12-21 false blocks: a design note
+    # or a replace() argument that named a check file counted as a write to it). File contents never carry the path.
+    CONTENT_ATTR = {'read', 'read_text', 'read_bytes', 'readline', 'readlines', 'getvalue', 'load', 'loads', 'splitlines'}
+    CONTENT_NAME = {'print', 'len', 'input'}
+    RECV_ONLY = {'replace', 'strip', 'lstrip', 'rstrip', 'lower', 'upper', 'title', 'encode', 'decode', 'split', 'rsplit',
+                 'partition', 'count', 'find', 'startswith', 'endswith'}
+    KNOWN_CALL = {'join', 'Path', 'PurePath', 'str', 'abspath', 'normpath', 'expanduser', 'realpath', 'format', 'replace',
+                  'resolve', 'absolute', 'joinpath', 'with_name', 'with_suffix'}
+    # calls that list a folder or match a pattern: their entries are judged by whether that folder or pattern may hold the target
+    ENUM = {'listdir', 'scandir', 'walk', 'glob', 'iglob', 'iterdir', 'rglob'}
+
+    def pathlike(self, v, cwd):
+        """A string that is (or may expand to) the target's path, never prose that mentions it."""
+        if not isinstance(v, str) or not v or any(ch.isspace() for ch in v): return False
+        p = os.path.expanduser(v)
+        if cwd and not p.startswith('/'): p = os.path.join(cwd, p)
+        p = os.path.normpath(p)
+        if self.hit(p) or _glob_hit(p, self.probes): return True
+        if not v.startswith('/') and self.hit(os.path.normpath(v)): return True
+        return any(n and (v == n or v.endswith('/' + n) or v.startswith(n.rstrip('/') + '/') or '/' + n.strip('/') + '/' in v)
+                   for n in self.needles)
+
     def python(self, code, env, cwd):
         try:
             tree = ast.parse(code)
         except SyntaxError:
             return self.named(code) and bool(PY_WRITE.search(code))
-        tainted = set()
+        tainted, unknown = set(), set()
+        defs = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        modules = {'os', 'path', 'pathlib'} | {(a.asname or a.name).split('.')[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+
+        def fname_of(n):
+            f = n.func
+            return (f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ''), f
 
         def bad(node):
+            """May this expression carry the target path?"""
             if node is None: return False
-            src = ast.get_source_segment(code, node) or ''
-            if self.named(src): return True
-            for n in ast.walk(node):
-                if isinstance(n, ast.Name) and n.id in tainted: return True
-                if isinstance(n, ast.Constant) and isinstance(n.value, str) and (self.hit(os.path.normpath(n.value)) if n.value.startswith('/') else False):
-                    return True
+            if isinstance(node, ast.Constant): return self.pathlike(node.value, cwd)
+            if isinstance(node, ast.Name): return node.id in tainted
+            if isinstance(node, ast.Call):
+                fn, f = fname_of(node)
+                if fn in self.ENUM:
+                    return any(holds(x) for x in ([f.value] if isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules) else [])
+                               + list(node.args) + [k.value for k in node.keywords if k.arg in ('pathname', 'path', 'top', 'pattern')]) or (not node.args and fn in ('listdir', 'scandir', 'walk') and holds(None))
+                if isinstance(f, ast.Name) and fn in defs:  # a function defined here: what it returns
+                    rets = [r.value for r in ast.walk(defs[fn]) if isinstance(r, ast.Return) and r.value is not None]
+                    if any(bad(r) for r in rets): return True
+                if isinstance(f, ast.Attribute) and fn in self.CONTENT_ATTR: return False
+                if isinstance(f, ast.Name) and fn in self.CONTENT_NAME: return False
+                if isinstance(f, ast.Attribute) and fn in self.RECV_ONLY and not (fn == 'replace' and len(node.args) == 1):
+                    return bad(f.value)
+                parts = ([f.value] if isinstance(f, ast.Attribute) else []) + list(node.args) + [k.value for k in node.keywords]
+                return any(bad(x) for x in parts)
+            if isinstance(node, ast.Attribute): return bad(node.value)
+            return any(bad(x) for x in ast.iter_child_nodes(node))
+
+        def holds(node):
+            """May this folder (or folder + pattern) hold the target? Unknown folders are judged by known() instead."""
+            if node is None: v = '.'
+            elif isinstance(node, ast.Constant) and isinstance(node.value, str): v = node.value
+            elif isinstance(node, ast.Call) and fname_of(node)[0] in ('Path', 'PurePath') and node.args and isinstance(node.args[0], ast.Constant):
+                v = str(node.args[0].value)
+            else: return bad(node)
+            d = os.path.expanduser(v)
+            if not d.startswith('/'): d = os.path.join(cwd or '', d) if cwd else d
+            d = os.path.normpath(d)
+            return any(x == d or x.startswith(d.rstrip('/') + '/') for x in self.probes) or _glob_hit(d, self.probes) or \
+                any(fnmatch.fnmatch(os.path.basename(x), os.path.basename(d)) and os.path.dirname(x) == os.path.dirname(d) for x in self.probes) or \
+                self.pathlike(v, cwd)
+
+        def known(node):
+            """Is this value resolvable here (constants and names built only from them)?"""
+            if node is None: return False
+            if isinstance(node, ast.Constant): return True
+            if isinstance(node, ast.Name): return node.id in assigned and node.id not in unknown  # params, imports: unknown
+            if isinstance(node, (ast.BinOp, ast.JoinedStr, ast.FormattedValue, ast.List, ast.Tuple, ast.Set, ast.Dict, ast.Subscript)):
+                return all(known(x) for x in ast.iter_child_nodes(node) if not isinstance(x, (ast.operator, ast.expr_context)))
+            if isinstance(node, ast.Call):
+                fn, f = fname_of(node)
+                if fn in self.ENUM:  # entries of a known folder or pattern: judged by holds() through bad()
+                    return all(known(x) for x in node.args) and not (isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules) and not known(f.value))
+                if isinstance(f, ast.Name) and fn in defs:
+                    rets = [r.value for r in ast.walk(defs[fn]) if isinstance(r, ast.Return) and r.value is not None]
+                    return bool(rets) and all(known(r) for r in rets)
+                if fn not in self.KNOWN_CALL: return False
+                parts = ([f.value] if isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules) and
+                         not (isinstance(f.value, ast.Attribute) and ast.get_source_segment(code, f.value) == 'os.path') else []) \
+                    + list(node.args) + [k.value for k in node.keywords]
+                return all(known(x) for x in parts)
             return False
 
-        for _ in range(3):  # taint names assigned from the target, a few rounds for chains
-            for n in ast.walk(tree):
-                if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and bad(n.value):
-                    for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
-                        tainted.update(x.id for x in ast.walk(t) if isinstance(x, ast.Name))
-                elif isinstance(n, (ast.For, ast.comprehension)) and bad(n.iter):
-                    tainted.update(x.id for x in ast.walk(n.target) if isinstance(x, ast.Name))
-                elif isinstance(n, ast.withitem) and n.optional_vars is not None and bad(n.context_expr):
-                    tainted.update(x.id for x in ast.walk(n.optional_vars) if isinstance(x, ast.Name))
-                elif isinstance(n, ast.NamedExpr) and bad(n.value):
-                    tainted.add(n.target.id)
+        # every name assigned anywhere: (targets, value); a mutation (+=, .append, .extend, x[k] = v) assigns its argument
+        assigns = []
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Assign): assigns.append((n.targets, n.value, False))
+            elif isinstance(n, (ast.AnnAssign, ast.AugAssign)) and n.value is not None: assigns.append(([n.target], n.value, False))
+            elif isinstance(n, (ast.For, ast.comprehension)): assigns.append(([n.target], n.iter, True))
+            elif isinstance(n, ast.withitem) and n.optional_vars is not None: assigns.append(([n.optional_vars], n.context_expr, False))
+            elif isinstance(n, ast.NamedExpr): assigns.append(([n.target], n.value, False))
+            elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in ('append', 'extend', 'insert', 'add', 'update') \
+                    and isinstance(n.func.value, ast.Name):
+                for a in n.args: assigns.append(([n.func.value], a, False))
+        # a function defined here: each call's arguments are assigned to its parameters (defaults too)
+        for d in defs.values():
+            ps = [a.arg for a in d.args.posonlyargs + d.args.args]
+            for a, v in zip(reversed(ps), reversed(d.args.defaults)): assigns.append(([ast.Name(id=a, ctx=ast.Store())], v, False))
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in defs:
+                d = defs[n.func.id]; ps = [a.arg for a in d.args.posonlyargs + d.args.args]
+                for a, v in zip(ps, n.args): assigns.append(([ast.Name(id=a, ctx=ast.Store())], v, False))
+                for k in n.keywords:
+                    if k.arg in ps: assigns.append(([ast.Name(id=k.arg, ctx=ast.Store())], k.value, False))
+
+        def names(t):
+            if isinstance(t, ast.Subscript): t = t.value
+            while isinstance(t, ast.Attribute): t = t.value
+            return {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
+        assigned = {x for ts, _, _ in assigns for t in ts for x in names(t)}
+        for _ in range(4):  # a few rounds for chains
+            for ts, v, loop in assigns:
+                b = bad(v)
+                k = known(v)
+                for t in ts:
+                    if b: tainted.update(names(t))
+                    if not k: unknown.update(names(t))
 
         def mode_writes(call, pos):
             m = call.args[pos] if len(call.args) > pos else next((k.value for k in call.keywords if k.arg == 'mode'), None)
@@ -202,29 +300,37 @@ class _Scan:
             if isinstance(m, ast.Constant) and isinstance(m.value, str): return bool(re.search(r'[wax+]', m.value))
             return True  # mode we cannot read: count it
 
+        inside = bool(cwd and (self.hit(cwd) or any(os.path.dirname(x) == os.path.normpath(cwd) for x in self.probes)))
+        # after cd into the protected folder (or the guarded file's folder) a write whose target cannot be resolved counts
+
+        def target(node):
+            return bad(node) or (inside and not known(node))
+
         for n in ast.walk(tree):
             if not isinstance(n, ast.Call): continue
-            f = n.func
-            fname = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ''
+            fname, f = fname_of(n)
             owner = ast.get_source_segment(code, f.value) if isinstance(f, ast.Attribute) else ''
             if fname == 'open' and isinstance(f, ast.Name):
-                if n.args and bad(n.args[0]) and mode_writes(n, 1): return True
+                if n.args and target(n.args[0]) and mode_writes(n, 1): return True
             elif fname == 'open' and isinstance(f, ast.Attribute):  # Path(...).open('w') / os.open / io.open
                 if owner in ('io', 'codecs'):
-                    if n.args and bad(n.args[0]) and mode_writes(n, 1): return True
+                    if n.args and target(n.args[0]) and mode_writes(n, 1): return True
                 elif owner == 'os':
-                    if n.args and bad(n.args[0]): return True
-                elif bad(f.value) and mode_writes(n, 0): return True
-            elif fname in ('write_text', 'write_bytes', 'unlink', 'rmdir', 'touch', 'rename', 'replace', 'chmod', 'symlink_to', 'hardlink_to') \
+                    if n.args and target(n.args[0]): return True
+                elif target(f.value) and mode_writes(n, 0): return True
+            elif fname in ('rename', 'replace') and isinstance(f, ast.Attribute) and owner not in ('os', 'shutil'):
+                a1 = n.args + [k.value for k in n.keywords if k.arg == 'target']
+                if len(a1) == 1 and (target(f.value) or target(a1[0])): return True  # Path form; str.replace has two
+            elif fname in ('write_text', 'write_bytes', 'unlink', 'rmdir', 'touch', 'chmod', 'symlink_to', 'hardlink_to') \
                     and isinstance(f, ast.Attribute) and owner not in ('os', 'shutil'):
-                if bad(f.value): return True
+                if target(f.value): return True
             elif owner == 'os' and fname in ('remove', 'unlink', 'rmdir', 'removedirs', 'truncate', 'rename', 'replace', 'renames',
                                              'symlink', 'link', 'chmod', 'utime', 'mkfifo'):
-                if any(bad(a) for a in n.args): return True
+                if any(target(a) for a in n.args): return True
             elif owner == 'shutil' and fname in ('move', 'rmtree'):
-                if any(bad(a) for a in n.args): return True
+                if any(target(a) for a in n.args): return True
             elif owner == 'shutil' and fname.startswith('copy'):
-                if len(n.args) > 1 and bad(n.args[1]): return True
+                if len(n.args) > 1 and target(n.args[1]): return True
             elif owner == 'subprocess' or (isinstance(f, ast.Attribute) and owner == 'os' and fname in ('system', 'popen')):
                 for a in n.args:
                     s = a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else \
@@ -232,8 +338,6 @@ class _Scan:
                         if isinstance(a, (ast.List, ast.Tuple)) else None
                     if s and self.shell(s, env, cwd): return True
                     if s is None and bad(a): return True
-        if cwd and self.hit(cwd):  # relative writes after cd into the folder
-            return bool(PY_WRITE.search(code))
         return False
 
 
