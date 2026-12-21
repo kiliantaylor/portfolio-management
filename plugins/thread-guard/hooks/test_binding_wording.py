@@ -140,4 +140,9 @@ ok('"deny"' in run.soften('wording_check.py', deny(W.BINDING_MARK + ' REFUSED: x
 ok('"deny"' not in run.soften('wording_check.py', deny('REFUSED: plain-english: x ' + W.BINDING_MARK)), 'mark must lead')
 ok('"deny"' not in run.soften('card_check.py', deny(W.BINDING_MARK + ' REFUSED: x')), 'mark only counts for the wording check')
 
+# 5. A held post costs an audit, so a rule must not fire on honest state (12-21 coordinator: no-park on running work)
+for t in ('Not checked yet, while work is still going.', 'The trace is not checked yet; the check round is still running.'):
+    ok(not W.parked(t) and not A.needs_audit(POST, t), t)
+for t in ('The AVGO driver is not checked yet.', 'Not done yet, we can do it in the next update.'):
+    ok(W.parked(t) and A.needs_audit(POST, t), t)
 print(f'ok {N[0]} checks')

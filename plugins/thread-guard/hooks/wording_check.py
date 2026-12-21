@@ -104,6 +104,9 @@ logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the 
 Check a draft: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
 """
 import datetime as dt, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|'
                    r'rename_thread)$|^mcp__Claude_Docs__(batch|update)$')
@@ -561,6 +564,8 @@ UNDER_WAY = re.compile(
     r"postponing|pausing|tabling|queuing|queueing|tracking|flagging|adding|putting|moving|pushing|carrying)\b)\w+ing\b"
     r"|\b(?:right\s+away|at\s+once|in\s+this\s+turn|under\s*way|in\s+progress|already\s+(?:started|running)|"
     r"starting\s+(?:it|this|that|on)|doing\s+(?:it|this|that))\b"
+    # 12-21 (coordinator): "not checked yet, while work is still going" reports the state of running work, not work put off
+    r"|\bstill\s+(?:running|going|going\s+on|in\s+progress|under\s*way|being\s+\w+ed)\b"
     r"|\b(?:new\s+thread|own\s+thread|separate\s+thread|the\s+coordinator|message_coordinator|handed?\s+(?:it|this|that)?\s*(?:off|over)?\s*to)\b", I)
 
 

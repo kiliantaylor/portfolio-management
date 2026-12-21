@@ -21,6 +21,9 @@ Default window: the last 26 hours.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_refusal_review.py
 """
 import datetime as dt, glob, json, os, re, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

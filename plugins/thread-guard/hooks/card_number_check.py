@@ -18,6 +18,9 @@ Hooks run one tool call at a time, so cards posted in one batch see the earlier 
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_number_check.py
 """
 import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 CARD = 'mcp__hearthbot__request_decision'
 CLOSE = 'mcp__hearthbot__close_decision'

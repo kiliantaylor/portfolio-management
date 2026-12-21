@@ -21,6 +21,9 @@ its subagent_tokens as tokens-N.txt, then score. --old takes another copy of aud
 change to the brief can be measured against the brief it replaces on the same drafts.
 """
 import importlib.util, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIGEST = os.path.join(HERE, '..', '..', '..', 'fills', 'complaints_digest.md')

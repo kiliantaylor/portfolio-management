@@ -25,6 +25,9 @@ an Agent call with subagent_type "thread-guard:pre-send-auditor", or "general-pu
 Tests: python3 test_audit_gate.py
 """
 import glob, hashlib, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
