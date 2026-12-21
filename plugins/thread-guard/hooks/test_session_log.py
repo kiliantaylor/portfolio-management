@@ -321,8 +321,41 @@ def self_update_cases():
     print('OK self-update and two-copy globs')
 
 
+def kilian_note_cases():
+    """Kilian 2026-12-21 "why are you not LISTENING TO ME": every wake with his message prompts undoing steps taken on a reading
+    he corrects; a message quoting no line also gets the which-post prompt. No word matching, so unseen phrasings act alike."""
+    d = tempfile.mkdtemp()
+    e = env(d)
+    def wake(body):
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'session_log.py'), 'wake'], input=body, capture_output=True,
+                           text=True, env=e)
+        return r.stdout
+    msg = lambda b, i='cmsg_X1': f'<wake><message trigger="true" from="human" trust="principal" id="{i}">{b}</message></wake>'
+    quoted = msg('<!-- reply 1 -->\n> The interest build is already done and checked, so dropping it now saves nothing.\n\nno that was in reply to this')
+    o = wake(quoted)
+    check('quoted correction: correction note only', o.startswith('Wake logged.') and 'undo it in this turn' in o and 'quotes no line' not in o, o)
+    o = wake(msg("no because you're wasting my time and making unfounded assumptions"))
+    check('unquoted pushback: both notes', 'undo it in this turn' in o and 'quotes no line' in o, o)
+    for b in ("wait, you got that wrong", "you're misreading me", "why did you withdraw it?", "I never asked for that",
+              "no need, go ahead"):
+        o = wake(msg(b))
+        check('unseen phrasing gets both notes: ' + b, 'undo it in this turn' in o and 'quotes no line' in o, o)
+    o = wake('<relay from="coordinator"><cited id="cmsg_Y" author="user" name="Kilian">&gt; a line\n\nfix</cited><note>do it</note></relay>')
+    check('cited Kilian message in a relay counts (escaped quote)', 'undo it in this turn' in o and 'quotes no line' not in o, o)
+    o = wake('<relay from="coordinator"><cited id="cmsg_Y2" author="user" name="Kilian">nah man i need a solution</cited></relay>')
+    check('cited unquoted copy: correction note, no which-post note', 'undo it in this turn' in o and 'quotes no line' not in o, o)
+    for b in ('<wake><relay from="coordinator"><note>no, start the thread</note></relay></wake>', 'pr event: checks passed',
+              '<wake><message from="agent" trust="relay">no reply needed</message></wake>'):
+        o = wake(b)
+        check('no Kilian message: no note', 'undo it' not in o and 'quotes no line' not in o, o)
+    o = wake(msg('ok', 'cmsg_Z9'))
+    check('unconfirmed-id note still comes first', o.index('cmsg_Z9') < o.index('Kilian wrote.'), o)
+    shutil.rmtree(d)
+
+
 if __name__ == '__main__':
     sys.path.insert(0, HERE)
     stable_cases()
     self_update_cases()
+    kilian_note_cases()
     main()
