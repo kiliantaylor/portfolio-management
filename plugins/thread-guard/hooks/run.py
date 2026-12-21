@@ -30,6 +30,9 @@ ADVISORY = {
 # Parts of a kept check that judged a post by what it names rather than by its figures.
 ADVISORY_REASONS = {'book_check.py': ('BOOK-STALE',), 'model_work_check.py': ('SAY IT FIRST',)}
 NOTE = 'thread-guard note (not a refusal; Kilian card 2026-12-20 check rebuild): '
+# Refusals an advisory check still makes: exact-word wording rules (Kilian 2026-12-21 "why are you allowed to ignore the
+# notes, that defeats the exercise!!!"). A deny whose reason carries the mark stays a deny.
+BINDING_MARKS = {'wording_check.py': 'EXACT-WORD RULE'}
 
 
 def soften(script, text, event='PreToolUse'):
@@ -50,6 +53,8 @@ def soften(script, text, event='PreToolUse'):
             reason = str(h.get('permissionDecisionReason') or '')
         elif d.get('decision') == 'block':
             reason = str(d.get('reason') or '')
+        if reason is not None and BINDING_MARKS.get(name) and reason.startswith(BINDING_MARKS[name]):
+            out.append(line); continue
         if reason is None or (keys and name not in ADVISORY and not any(k in reason for k in keys)):
             out.append(line); continue
         ev = h.get('hookEventName') or event

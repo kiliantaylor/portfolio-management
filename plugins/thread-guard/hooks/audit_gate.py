@@ -31,6 +31,7 @@ sys.path.insert(0, HERE)
 import shell_writes
 TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
          'mcp__hearthbot__post_widget')
+CHECKLIST = 'mcp__hearthbot__update_progress_checklist'   # audited only when a wording rule holds it (12-21)
 WRITERS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
@@ -59,6 +60,10 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'claim may be true where the record cannot see (another thread, the coordinator), so the fix is to cut it or mark it '
          'unchecked. Audit only the text under === DRAFT ===; any draft inside the earlier report is history. End with exactly one line: '
          '"Audit verdict: pass" if there are no problems, else "Audit verdict: fail".')
+WORDING_HEAD = ('=== WORDING RULE MATCHES (Kilian\'s complaints, matched by pattern; these are never-send items) ===\nFor each '
+                'line below, judge whether the draft really breaks the rule as Kilian means it. If it does, report it as a problem '
+                'and fix it in the corrected text. If the match is a false hit (the word is named or quoted rather than used, or the '
+                'pattern misread the sentence), it is not a problem: say so in one line.')
 CORRECTED = re.compile(r'=== CORRECTED TEXT ===\s*\n(.*?)\n\s*=== END CORRECTED TEXT ===', re.S)
 REAUDIT = ('RE-AUDIT. The earlier draft and its audit report are below. Check that each earlier problem is fixed. Raise a new '
            'problem only if it is in text that changed since the earlier draft, or it is a false statement or an option built '
@@ -85,9 +90,20 @@ def text_of(tool, inp):
 def key(text): return hashlib.sha256(norm(text).encode()).hexdigest()[:12]
 
 
-def needs_audit(tool, text):
+def wording_notes(tool, text, path=None):
+    """The wording rules that hold this text for the auditor: every match the wording check makes except exact-word uses,
+    which it refuses itself (Kilian 2026-12-21, on wording rules left as notes: "but you'll ignore these!!"). A failure to
+    load the check holds nothing, so it can never lock a session out."""
+    try:
+        import wording_check
+        return wording_check.split(wording_check.problems(text, tool, path=path))[1]
+    except Exception: return []
+
+
+def needs_audit(tool, text, path=None):
+    if tool == CHECKLIST: return bool(wording_notes(tool, text, path))
     if tool.endswith(('request_decision', 'post_widget')): return True
-    return bool(re.search(r'\d', text) or LINK.search(text) or OPTION.search(text))
+    return bool(re.search(r'\d', text) or LINK.search(text) or OPTION.search(text)) or bool(wording_notes(tool, text, path))
 
 
 def main_log(path):
@@ -339,7 +355,9 @@ def prechecks(draft, log):
             try: h = (json.loads(line) or {}).get('hookSpecificOutput') or {}
             except (ValueError, AttributeError): continue
             reason = str(h.get('permissionDecisionReason') or '')
-            if h.get('permissionDecision') == 'deny' and name in PRE_REFUSE and 'BOOK-STALE' not in reason: refusals.append(f'{name}: {reason}')
+            if h.get('permissionDecision') == 'deny' and ((name in PRE_REFUSE and 'BOOK-STALE' not in reason) or
+                                                          (name == 'wording_check.py' and reason.startswith('EXACT-WORD RULE'))):
+                refusals.append(f'{name}: {reason}')
             elif reason or h.get('additionalContext'): notes.append(f'{name}: {reason or h.get("additionalContext")}')
     return refusals, notes
 
@@ -401,6 +419,8 @@ def brief(draft, notes='', prior=None, log=None, digest=None):
         p += '=== CHANGED ===\n' + ('\n'.join('- ' + norm(x) for x in new) or '(no sentence changed)') + '\n\n'
     p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
+    wn = wording_notes(tool if isinstance(card, dict) else 'mcp__hearthbot__post_message', text, log)
+    if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
     return p + f'=== NEVER SEND ===\n{rules}\n'
 
 
@@ -433,9 +453,9 @@ def check(tool, inp, path):
             'me"): ')
     if log_tamper(tool, inp if isinstance(inp, dict) else {}):
         return head + 'the session record is the auditor\'s ground truth, so nothing in this session may write to it.'
-    if tool not in TOOLS: return None
+    if tool not in TOOLS + (CHECKLIST,): return None
     text = text_of(tool, inp)
-    if not text.strip() or not needs_audit(tool, text): return None
+    if not text.strip() or not needs_audit(tool, text, path): return None
     v, why = verdicts(path, text)
     if v == 'pass': return None
     k, how = key(text), HOW.format(here=HERE)
