@@ -36,7 +36,7 @@ PRIMER = '\n'.join([
     "check the context message with card_check.py draft MSG.md LABELS, post it (brief item context, one '**Label**: logic' "
     "line per option; valuation: % or price + 'Pick if:'), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53).",
-    "- Status: chat line every 3 min (held post: none); Agents in background (57); recheck before open/fixed.",
+    "- Status: chat line every 3 min (held post: none), one just before an Agent (57); recheck open/fixed.",
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
