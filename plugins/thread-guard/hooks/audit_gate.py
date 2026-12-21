@@ -41,8 +41,12 @@ LINK = re.compile(r'https?://|\]\(')
 INSTR = ('You are an independent auditor of a message about to be sent to Kilian. You know nothing of the work except what is '
          'below and what you find in the session record. Do not trust the draft or the notes. For every factual statement, '
          'figure, status ("done", "merged", "passes"), cause and attribution in the draft, find the tool result in the session '
-         'record that shows it (search the record with Grep for the figure or a distinctive word; read only the lines you need). '
-         'A claim no tool result in the record shows is a problem, however plausible. For every option or recommendation, check '
+         'record that shows it. Start with the RECORD EXCERPTS: the gate script (not the session) cut them from the record around '
+         'each figure, link and quoted term in the draft. Search the record yourself only for a claim the excerpts do not settle '
+         '(Grep for a distinctive word with output_mode "count" or "files_with_matches" first, or with head_limit; a record line can '
+         'hold a whole long tool result, so then Read only that line number with limit 1). Run independent searches in one turn. '
+         'A claim no tool result in the record shows is a problem, however plausible; a result that only echoes the draft is not '
+         'evidence. For every option or recommendation, check '
          'that its premise, figures and consequence are shown by the record and that it can do what it says. Then check the '
          'never-send list, applying only items that fit this message. Raise only problems that are on the never-send list; '
          'wording you would merely prefer is not a problem. Change nothing.\n'
@@ -103,6 +107,10 @@ def qualified(inp, text, log):
     if norm(INSTR) not in prompt: return 'its prompt is not the standard brief (the instructions were changed)'
     if norm('=== DRAFT ===\n' + text) not in prompt: return 'its prompt does not hold this exact text'
     if log and log not in prompt: return f'its prompt does not point at this session\'s record ({log})'
+    m = EX_HEAD.search(str(inp.get('prompt') or ''))
+    if not m: return 'its prompt has no record excerpts (build the brief with audit_gate.py brief)'
+    if log and norm(excerpts(text, log, int(m.group(1)))) not in prompt:
+        return 'its record excerpts are not the ones the script cuts from the record (they were edited or chosen)'
     return ''
 
 
@@ -143,6 +151,86 @@ def newest_log():
     return max(L, key=os.path.getmtime) if L else ''
 
 
+#  Record excerpts (12-21 cost measurement): the auditor's Grep returns whole record lines, and one line can hold a whole
+#  long tool result (thread reads and auditor reports are logged uncut), so searching the record was the variable part of
+#  each audit's cost. The brief now carries short windows the script cuts from the record around each figure, link and quoted
+#  term in the draft. The session cannot write the record, and the gate rebuilds the excerpts from the record's first N lines
+#  and refuses a brief whose excerpts differ, so the session cannot choose or edit the evidence.
+WIN, PER_TERM, EX_CAP = 160, 3, 9000
+NOT_EVIDENCE = ('Agent', 'Task', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') + TOOLS  # its own drafts, briefs and reports
+TERM = re.compile(r'https?://[^\s)>\]]+|`[^`\n]{3,80}`|"[^"\n]{4,80}"|\d+(?:[-/]\d+)+|\$?\d[\d,]*(?:\.\d+)*(?::\d\d)?(?![A-Za-z])%?|\b[A-Z]{2,5}\b')
+COMMON = {'PR', 'PRS', 'AM', 'PM', 'ET', 'UTC', 'OK', 'ID', 'URL', 'API', 'PDF', 'CI', 'LLM', 'EPS', 'TOOL', 'JSON', 'NOTE', 'YES', 'NO', 'THE'}
+EX_HEAD = re.compile(r'=== RECORD EXCERPTS \(record lines 1-(\d+)\) ===')
+
+
+def terms(text):
+    """Figures, links, quoted terms and tickers in the draft, as the strings searched in the record."""
+    out = []
+    for m in TERM.finditer(text):
+        t = m.group(0).strip('`"').rstrip('.,;:%').lstrip('$')
+        if re.fullmatch(r'\d', t) or len(t) < 2 or t in COMMON: continue  # one digit or a common acronym matches everywhere
+        for v in (t, t.replace(',', '')):
+            if v not in out: out.append(v)
+    return out
+
+
+def _flat(c):
+    if isinstance(c, list): c = ' '.join(x.get('text', '') if isinstance(x, dict) else str(x) for x in c)
+    c = str(c or '')
+    try:
+        j = json.loads(c)
+        if isinstance(j, dict) and 'stdout' in j: c = f"{j.get('stdout') or ''}\n{j.get('stderr') or ''}"
+    except ValueError: pass
+    return c
+
+
+def evidence_rows(log, upto=None):
+    """((record line, tool name, text) for each tool result and wake in the first `upto` lines, lines read)."""
+    names, rows, n = {}, [], 0
+    for n, d in enumerate(_lines(log), 1):
+        if upto is not None and n > upto: n = upto; break
+        c = (d.get('message') or {}).get('content')
+        if d.get('type') == 'user' and isinstance(c, str): rows.append((n, 'wake', c)); continue
+        for b in c if isinstance(c, list) else []:
+            if not isinstance(b, dict): continue
+            if b.get('type') == 'tool_use': names[b.get('id')] = str(b.get('name') or '?')
+            elif b.get('type') == 'tool_result':
+                nm = names.get(b.get('tool_use_id'), '?')
+                if nm not in NOT_EVIDENCE: rows.append((n, nm, _flat(b.get('content'))))
+    return rows, n
+
+
+def excerpts(text, log, upto=None):
+    """The excerpt block for this draft, cut from the record's first `upto` lines (all lines when None)."""
+    if not log: return ''
+    rows, n = evidence_rows(log, upto)
+    echo = norm(text)[:60]
+    rows = [r for r in rows if '=== DRAFT ===' not in r[2] and (len(echo) < 20 or echo not in norm(r[2]))]  # echoes of the draft
+    out, size, found, missing = [], 0, set(), []
+    ts = terms(text)
+    for t in ts:
+        pat = re.compile((r'(?<![\w.,])' if t[0].isalnum() else '') + re.escape(t) + (r'(?![\w]|[.,]\d)' if t[-1].isalnum() else ''))
+        cands = []  # (other draft terms in the window, record line, tool, window): the window that ties figures together wins
+        for ln, nm, c in rows:
+            for j, m in enumerate(pat.finditer(c)):
+                if j >= 50: break
+                w = norm(c[max(0, m.start() - WIN):m.end() + WIN])
+                cands.append((sum(o != t and o in w for o in ts), ln, nm, w))
+        hits, best = 0, max((x[0] for x in cands), default=0)
+        for sc, ln, nm, w in sorted(cands, key=lambda x: (-x[0], -x[1])):  # then newest: a status claim is about the latest state
+            if hits >= PER_TERM or sc < min(best, 1): break  # a window tied to other draft terms beats a stray match
+            if any(w in o for o in out): hits += 1; continue
+            line = f'[line {ln}, {nm}] ...{w}...'
+            if size + len(line) > EX_CAP: break
+            out.append(line); size += len(line); hits += 1
+        if hits: found.add(t)
+        else: missing.append(t)
+    out += [f'[no tool result in the record contains "{t}"; if the draft derives it (a sum, a percentage, a time zone), check the '
+            f'arithmetic from figures the record shows]' for t in missing
+            if not any(u.replace(',', '') == t for u in found) and not any(u != t and u.replace(',', '') == t for u in missing)]
+    return f'=== RECORD EXCERPTS (record lines 1-{n}) ===\n' + '\n'.join(out) + '\n'
+
+
 def brief(draft, notes='', prior=None, log=None, digest=None):
     """The auditor's prompt for this draft. prior: (earlier draft, earlier report) for a re-audit."""
     try: rules = open(digest or DIGEST, encoding='utf-8').read()
@@ -156,14 +244,16 @@ def brief(draft, notes='', prior=None, log=None, digest=None):
     log = log or newest_log()
     p = f'Audit key: {key(text)}\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line, every tool call and its result): {log}\n\n'
     if prior: p += f'{REAUDIT}\n\n=== EARLIER DRAFT ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
-    p += f'=== DRAFT ===\n{text}\n\n'
+    p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     return p + f'=== NEVER SEND ===\n{rules}\n'
 
 
 HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON), run python3 {here}/audit_gate.py '
        'brief DRAFT.md [NOTES.md] (after a failed audit add --prior OLD_DRAFT.md OLD_REPORT.md), and pass the output unchanged as '
-       'the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor" (or "general-purpose" with model "sonnet"). '
+       'the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
+       'that agent is not in your agent list (a session started before thread-guard 0.3.4): on the same brief it cost 44,199 tokens '
+       'against 16,937 (12-21). '
        'Send the text once a report ends "Audit verdict: pass".')
 LOG_WRITE = re.compile(r'>|\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\brm\b|\btruncate\b|\bdd\b|open\([^)]*[\'"][wa+]|write_text|\.write\(')
 
@@ -175,7 +265,7 @@ def log_tamper(tool, inp):
         p = str(inp.get('file_path') or inp.get('notebook_path') or '')
         return bool(p) and os.path.realpath(p).startswith(root + os.sep)
     if tool == 'Bash':
-        c = str(inp.get('command') or '')
+        c = re.sub(r'\d?>\s*/dev/null|\d?>&\d', ' ', str(inp.get('command') or ''))  # discarding output writes nothing (12-21 false block)
         return (LOG_DIR in c or 'thread-guard-log' in c) and bool(LOG_WRITE.search(c))
     return False
 

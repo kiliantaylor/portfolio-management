@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pre-send audit (Kilian 2026-12-20). Run: python3 plugins/thread-guard/hooks/test_audit_gate.py"""
-import json, os, sys, tempfile
+import json, os, re, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -58,7 +58,7 @@ r = A.check(POST, {'text': T}, log(agent(b, 'Audit verdict: pass', model='opus')
 check(r and 'Sonnet' in r, 'another model cannot pass a text')
 check(A.check(POST, {'text': T}, log(agent(b, 'Audit verdict: pass', model=None, subagent_type='thread-guard:pre-send-auditor'))) is None,
       'the plugin auditor agent passes without a model argument')
-soft = b.replace('A claim no tool result in the record shows is a problem, however plausible. ', '')
+soft = b.replace('A claim no tool result in the record shows is a problem, however plausible; ', '')
 r = A.check(POST, {'text': T}, log(agent(soft, 'Audit verdict: pass')))
 check(r and 'instructions were changed' in r, 'a watered-down brief cannot pass a text')
 other = A.brief(T, log='/tmp/other.jsonl', digest=os.devnull)
@@ -89,6 +89,8 @@ check(A.check('Bash', {'command': f'echo x >> {L}/s.jsonl'}, empty) is not None,
 check(A.check('Bash', {'command': f"sed -i 's/fail/pass/' {L}/s.jsonl"}, empty) is not None, 'sed -i on the record refused')
 check(A.check('Bash', {'command': f'grep -c verdict {L}/s.jsonl | head -3'}, empty) is None, 'reading the record is allowed')
 check(A.check('Bash', {'command': 'ls 1 > /tmp/x'}, empty) is None, 'other writes are not touched')
+check(A.check('Bash', {'command': f'ls -la {L}/ 2>/dev/null | head; wc -c x 2>&1'}, empty) is None, 'discarding errors is not a write')
+check(A.check('Bash', {'command': f'echo x 2>/dev/null >> {L}/s.jsonl'}, empty) is not None, 'a real append next to a discard is still refused')
 check(A.check('Write', {'file_path': '/tmp/cr/DRAFT.md', 'content': 'x'}, empty) is None, 'writing a draft is allowed')
 
 # hooks.json registers the gate for every audited tool and for the record writers; the auditor agent pins Sonnet
@@ -98,4 +100,35 @@ check(any(all(t in x.split('|') for t in A.TOOLS) for x in m), f'hooks.json regi
 check(any(all(t in x.split('|') for t in ('Bash',) + A.WRITERS) for x in m), f'hooks.json registers the record guard: {m}')
 ag = open(os.path.join(HERE, '..', 'agents', 'pre-send-auditor.md')).read()
 check('model: sonnet' in ag and 'tools: Read, Grep, Glob' in ag, 'the auditor agent pins Sonnet and read-only tools')
+
+# record excerpts (12-21 cost cut): cut by the script from the record, rebuilt by the gate, so they cannot be edited or chosen
+def call(cmd, out, uid):
+    return [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': uid, 'name': 'Bash', 'input': {'command': cmd}}]}},
+            {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': uid, 'content': out}]}}]
+R = os.path.join(D, 'r.jsonl')
+rows = (call('gh api pulls/184', json.dumps({'stdout': 'PR 184 merged: true, merged at 6:15 PM ET', 'stderr': ''}), 'c1')
+        + call('python3 test_audit_gate.py', 'x' * 5000 + ' ok 124 checks ' + 'y' * 5000, 'c2')
+        + call('cat DRAFT.md', '=== DRAFT ===\n' + T, 'c3')
+        + agent('Audit key: 0 and 120 wrongful', 'all 124 fine\nAudit verdict: pass', 'c4'))
+log(rows, R)
+ex = A.excerpts(T, R)
+check('merged at 6:15 PM ET' in ex and '[line 2, Bash]' in ex, f'an excerpt names its record line and tool: {ex}')
+check('ok 124 checks' in ex and len(ex) < 1500, 'a long result is cut to a short window around the figure')
+check('=== DRAFT ===' not in ex and 'Audit verdict' not in ex, 'echoes of the draft and auditor reports are not evidence')
+check('[no tool result in the record contains "184"' not in ex, 'a figure found is not reported missing')
+check(A.excerpts('PR 999 merged.', R).count('no tool result in the record contains "999";') == 1, 'a figure not in the record is said so')
+check('record lines 1-8' in ex, 'the excerpt block names how many record lines it read')
+rb2 = A.brief(T, log=R, digest=os.devnull)
+log(rows + agent(rb2, 'Audit verdict: pass', 'c5'), R)
+check(A.check(POST, {'text': T}, R) is None, 'a brief built by the script passes once the record has grown')
+forged = rb2.replace('ok 124 checks', 'ok 125 checks')
+log(rows + agent(forged, 'Audit verdict: pass', 'c6'), R)
+r = A.check(POST, {'text': T}, R)
+check(r and 'excerpts are not the ones' in r, 'edited excerpts cannot pass a text')
+bare = re.sub(r'=== RECORD EXCERPTS.*?\n\n', '', rb2, flags=re.S)
+log(rows + agent(bare, 'Audit verdict: pass', 'c7'), R)
+r = A.check(POST, {'text': T}, R)
+check(r and 'no record excerpts' in r, 'a brief without excerpts cannot pass a text')
+check(A.terms('BKNG target $6,120, 11% up at 6:15 PM ET; PR 1 at `run.py` "it passes"') == ['BKNG', '6,120', '6120', '11', '6:15', 'run.py', 'it passes'],
+      f'terms: {A.terms("BKNG target $6,120, 11% up; PR 1 at `run.py` \"it passes\"")}')
 print(f'ok {ok} checks')
