@@ -24,6 +24,9 @@ Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hoo
 Status: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/open_cards_stop.py status TRANSCRIPT.jsonl
 """
 import json, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 CARD = 'mcp__hearthbot__request_decision'
 CLOSE = 'mcp__hearthbot__close_decision'

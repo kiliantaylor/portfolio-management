@@ -14,6 +14,10 @@ Kilian's cited words, quoted text and code are skipped; so are sentences that de
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_cant_check.py
 """
 import json, os, re
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 I = re.I
 CANT_DO = re.compile(

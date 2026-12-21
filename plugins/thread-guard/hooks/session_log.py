@@ -31,6 +31,9 @@ Fails open: any error lets the call through.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
 import datetime as dt, json, os, re, sys, time, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 CAP = 30000                     # characters kept per string field (sizes are kept in `chars`)

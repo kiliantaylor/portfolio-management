@@ -15,6 +15,9 @@ Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hoo
 """
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 POSTS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
          'mcp__hearthbot__update_progress_checklist', 'mcp__hearthbot__rename_thread', 'mcp__hearthbot__post_widget')

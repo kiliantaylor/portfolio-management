@@ -9,6 +9,9 @@ script that changes state is never killed half way. Kilian 2026-12-14 ("clearly 
 Tests: python3 plugins/thread-guard/hooks/test_token_check.py
 """
 import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 CAP = int(os.environ.get('THREAD_GUARD_BASH_CAP', '12000'))
 HEAD = int(CAP * 2 / 3)

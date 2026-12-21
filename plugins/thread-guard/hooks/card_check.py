@@ -75,6 +75,9 @@ refusals, and the wake the session logs itself), and run.py points transcript_pa
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
 """
 import datetime as dt, glob, json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass  # a copy of this one file alone (tests)
 
 CARD_TOOL = 'mcp__hearthbot__request_decision'
 MSG_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
