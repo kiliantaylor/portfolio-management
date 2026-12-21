@@ -423,10 +423,10 @@ def _prior_draft(d):
 
 
 # LATER WORK (Kilian 2026-12-21, on a thread that said two tests still failed after an overnight fix: "how do you not know
-# about work you did"). A status of earlier work is current only if the look that backs it is newer than every later
-# commit on the same subject, so the brief lists, from git itself (not the session), the commits that share the draft's
-# subject: two or more content words in the subject line, or one quoted term or ticker in it or a changed file name. No time
-# window: relevance is the subject, not age. At most LATER_CAP per repo, newest first, each with its time in ET.
+# about work you did"). A status of earlier work is current only if the look that backs it is newer than every later change
+# on its subject. Staleness is decided by time, so the brief does not pick commits: the gate script writes EVERY commit of
+# both repos, newest first, to a file, and the auditor reads it from the top down to the backing look's time and judges each
+# entry for the claim's subject (no word match, no cap; coordinator 12-21 on picked cutoffs).
 def _settings_repo():
     """The settings repo clone: this copy's own repo when it runs from one, else the clone a thread starts in (a synced
     plugin copy under ~/.claude is no git repo)."""
@@ -437,24 +437,6 @@ def _settings_repo():
 
 SETTINGS_REPO = _settings_repo()
 PROJECT_REPO = os.environ.get('AUDIT_PROJECT_REPO', '/mnt/project-files')
-LATER_CAP = 12
-STOP = set('''a an and are as at be been but by can could did do does done for from had has have he him his how i if in
-into is it its just let me more my no not now of on one or our out over so still such than that the their them then there
-these they this those to too two up us very was we were what when where which while who why will with would you your
-yet also any all only once again new old now make made get got see seen'''.split())
-
-
-def _stem(w):
-    w = w.lower()
-    for suf in ('ing', 'ed', 'es', 's'):
-        if len(w) > len(suf) + 2 and w.endswith(suf): return w[:-len(suf)]
-    return w
-
-
-def content_words(text):
-    return {_stem(w) for w in re.findall(r'[A-Za-z][A-Za-z]{2,}', text or '') if w.lower() not in STOP}
-
-
 def _git(repo, *args, timeout=8):
     import subprocess
     r = subprocess.run(['git', '-c', 'safe.directory=*', '-C', repo, *args], capture_output=True, text=True, timeout=timeout)
@@ -533,11 +515,23 @@ def _et(iso):
     except ValueError: return iso
 
 
-def later_work(text, repos=None, until=None):
-    """The LATER WORK section of the brief: matching commits per repo, or why a repo could not be read. until (ISO time):
-    only commits up to then, for replaying a past post (audit_eval); live briefs read up to now."""
-    words = content_words(text)
-    keys = [t.strip('`"').lower() for t in TERM.findall(text or '') if (t.startswith(('"', '`')) or re.fullmatch(r'[A-Z]{2,5}', t)) and t not in COMMON]
+LATER_DIR = os.path.join(LOG_DIR, 'later_work')
+
+
+def _record_start(log):
+    """Time of the session record's first line: no look in this session can be older."""
+    try:
+        for d in _lines(log):
+            if d.get('timestamp'): return str(d['timestamp'])
+    except Exception: pass
+    return None
+
+
+def later_work(text, repos=None, until=None, log=None):
+    """The LATER WORK section of the brief: names the file holding every commit of both repos, or why a repo could not be
+    read. until (ISO time): only commits up to then, for replaying a past post (audit_eval); live briefs read up to now.
+    Project git lists changed file names for commits since the record's first line (file lists there are slow to read, and
+    an older commit cannot make a look in this session stale); the settings repo lists them for every commit."""
     if repos is None:
         repos = []
         try: _git(SETTINGS_REPO, 'fetch', '-q', 'origin', 'main'); ref = 'origin/main'
@@ -545,28 +539,36 @@ def later_work(text, repos=None, until=None):
             ref = 'origin/main'
             try: _git(SETTINGS_REPO, 'rev-parse', '--verify', '-q', ref)
             except Exception: ref = 'HEAD'
-        repos.append(('settings repo (merged PRs on main)', SETTINGS_REPO, ref, True))
-        repos.append(("project's own git", PROJECT_REPO, 'HEAD', False))   # subjects only: file lists are slow there
-    out = ['=== LATER WORK (from git, read by the gate script, not the session; newest first, times in ET with UTC) ===',
-           'A present-tense status of earlier work ("still fails", "open", "not fixed", "waits on", "done", "merged", "passes") '
-           'is backed only by a look at the current state (a test run, git or GitHub call, memory read, script printout) whose '
-           'record time is newer than the newest entry below on the same subject. A report, plan or note read from a file shows '
-           'only the state on its date. Compare each status claim\'s backing with these entries; a stale backing is a problem '
-           '(never-send item 1): fix by cutting the claim or marking it unchecked.']
+        repos.append(('settings repo', SETTINGS_REPO, ref, True))
+        repos.append(('project git', PROJECT_REPO, 'HEAD', False))
+    start = _record_start(log) if log else None
+    rows, bad = [], []
     for label, repo, ref, names in repos:
-        try: rows = _commits(repo, ref, names)
+        try: got = _commits(repo, ref, names)
         except Exception as e:
-            out.append(f'- {label}: (not readable: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.')
+            bad.append(f'- {label}: NOT READABLE ({e}). Mark every present-tense status unchecked unless the record shows a look made this turn.')
             continue
-        hits = []
-        for t, subj, files in rows:
-            if until and _utc(t) > _utc(until): continue
-            hay = subj.lower() + ' ' + ' '.join(files).lower()
-            shared = words & content_words(subj)   # file names: quoted terms only (test file names all share 'test')
-            if len(shared) >= 2 or any(k and k in hay for k in keys):
-                hits.append(f'- {label} {_et(t)}: {subj}')
-                if len(hits) >= LATER_CAP: break
-        out += hits or [f'- {label}: (none on this draft\'s subject)']
+        if not names and start:
+            try:
+                recent = {t: f for t, _, f in _parse(_git(repo, 'log', '--format=%x1e%cI%x1f%s', '--name-only', f'--since={start}', ref, timeout=15))}
+                got = [(t, sj, recent.get(t, f)) for t, sj, f in got]
+            except Exception: pass
+        rows += [(t, label, sj, f) for t, sj, f in got if not (until and _utc(t) > _utc(until))]
+    rows.sort(key=lambda r: _utc(r[0]), reverse=True)
+    os.makedirs(LATER_DIR, exist_ok=True)
+    path = os.path.join(LATER_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt')
+    with open(path, 'w', encoding='utf-8') as f:
+        for t, label, sj, files in rows:
+            f.write(f'{_et(t)} | {label} | {sj}' + (f' | files: {" ".join(files)}' if files else '') + '\n')
+    out = ['=== LATER WORK (every commit, newest first, written by the gate script from git, not by the session) ===',
+           f'File: {path} ({len(rows)} commits).',
+           'A present-tense status of earlier work ("still fails", "open", "not fixed", "waits on", "done", "merged", "passes") '
+           'is backed only by a look at the current state (a test run, git or GitHub call, memory read, script printout); a '
+           'report, plan or note read from a file shows only the state on its date and backs none. For each such status, find '
+           'the backing look\'s time in the record, then Read this file from the top down to that time (offset/limit as needed) '
+           'and judge every entry above it for the claim\'s subject. Any entry on the subject newer than the look makes it '
+           'stale (never-send item 1): cut the claim or mark it unchecked. Grep may help find a line, but an empty Grep never '
+           'counts as "nothing later".'] + bad
     return '\n'.join(out) + '\n\n'
 
 
@@ -598,7 +600,7 @@ def brief(draft, notes='', prior=None, log=None, digest=None, until=None):
         new = [x for x in SENT.split(text) if norm(x) and norm(x) not in old]
         p += '=== CHANGED ===\n' + ('\n'.join('- ' + norm(x) for x in new) or '(no sentence changed)') + '\n\n'
     p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
-    try: p += later_work(text, until=until)
+    try: p += later_work(text, until=until, log=log)
     except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
