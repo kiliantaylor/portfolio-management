@@ -126,6 +126,7 @@ def test_consent_rule_condition_12_21():
               "It holds when the next earnings date cannot be confirmed.",
               "The card can't be closed without approval from Kilian first."):
         assert C.claims(t) == [], t
+    for t in ("It is set up so that when prices can't be confirmed publishing stops.", "The check refuses when price data can't be fetched."): assert C.claims(t) == [], t
     for t in ("This false block can't be prevented without a reviewer reading every command.",
               "The failure can't be fixed without a person checking each output.", "It can't be automated unless Kilian answers each case.",
               "The gap can't be closed without Kilian's approval of every command.", "It can't be done until he picks every value.",
