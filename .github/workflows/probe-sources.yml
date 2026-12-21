@@ -1,0 +1,27 @@
+name: probe-sources
+on:
+  push:
+    branches: [claude/project-thread-v2duue]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe option-chain sources from a GitHub runner
+        run: |
+          python3 - <<'PY'
+          import urllib.request, http.cookiejar, json, time
+          UA = {'User-Agent': 'Mozilla/5.0'}
+          op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+          def t(name, u, o=None, h=UA):
+              s = time.time()
+              try:
+                  b = (o or urllib.request.build_opener()).open(urllib.request.Request(u, headers=h), timeout=20).read()
+                  print(f'{name}: OK {len(b)} bytes {time.time()-s:.1f}s {b[:80]!r}'); return b
+              except Exception as e: print(f'{name}: FAIL {type(e).__name__} {e} {time.time()-s:.1f}s')
+          t('yahoo fc cookie', 'https://fc.yahoo.com', op)
+          c = t('yahoo getcrumb', 'https://query2.finance.yahoo.com/v1/test/getcrumb', op)
+          if c: t('yahoo options TT', f'https://query2.finance.yahoo.com/v7/finance/options/TT?crumb={c.decode()}', op)
+          t('nasdaq chain TT', 'https://api.nasdaq.com/api/quote/TT/option-chain?assetclass=stocks&limit=10', None, {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'})
+          t('cboe TT', 'https://cdn-api.cboe.com/api/global/delayed_quotes/options/TT.json', None, {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.cboe.com/'})
+          PY
