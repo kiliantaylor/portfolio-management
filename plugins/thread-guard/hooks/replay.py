@@ -108,7 +108,7 @@ def items_from_answers(path):
 # check outside these and the modules they use cannot judge server traffic, so changing it needs none (12-17: a figure
 # check change made the merge check read every thread since Dec 9 although the figure check never judges those messages).
 SERVER_JUDGED = ('wording_check', 'weak_spot_check', 'rule_check', 'kilian_log', 'relay_choices_check',
-                 'found_work_check', 'replay', 'server_traffic', 'replay_verdicts', 'run')
+                 'found_work_check', 'replay', 'server_traffic', 'replay_verdicts', 'run', 'target_label_check')
 
 
 def verdicts(tool, inp, path, context=True):
@@ -122,6 +122,12 @@ def verdicts(tool, inp, path, context=True):
                 r = FC.check(tool, inp, path)
                 if r: out['figure'] = r
         except Exception as e: out['figure-error'] = str(e)
+    try:
+        import target_label_check as TL
+        if tool in TL.MSG:
+            r = TL.check(tool, inp)
+            if r: out['target-label'] = r
+    except Exception as e: out['target-label-error'] = str(e)
     try:
         import wording_check as W
         if tool in POSTS:

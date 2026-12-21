@@ -262,6 +262,16 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__post_message|mcp__hearthbot__edit_message|mcp__hearthbot__request_decision|mcp__hearthbot__post_widget|mcp__hearthbot__message_thread|mcp__hearthbot__message_coordinator|mcp__claude-code-remote__send_message",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" target_label_check.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "WebFetch|Bash|mcp__.*navigate.*|mcp__claude-in-chrome__browser_batch|mcp__Google_Drive__create_file|mcp__Google_Drive__copy_file|mcp__Google_Drive__update_file|mcp__Google_Sheets__.*",
         "hooks": [
           {

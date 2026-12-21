@@ -28,7 +28,7 @@ VERDICT = re.compile(r'\b([0-9a-f]{12})\b\W{1,6}(rightful|wrongful)\b', re.I)
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODULES = {'wording': 'wording_check', 'weak-spot': 'weak_spot_check', 'rule': 'rule_check', 'kilian-log': 'kilian_log',
            'check-change': 'check_change_gate', 'relay-choices': 'relay_choices_check', 'found-work': 'found_work_check',
-           'figure': 'figure_check'}
+           'figure': 'figure_check', 'target-label': 'target_label_check'}
 IMPORT = re.compile(r"^\s*(?:from\s+(\w+)\s+import|import\s+([\w ,]+))|__import__\(\s*['\"](\w+)['\"]", re.M)
 
 
