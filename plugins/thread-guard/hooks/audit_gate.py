@@ -157,7 +157,8 @@ def newest_log():
 #  term in the draft. The session cannot write the record, and the gate rebuilds the excerpts from the record's first N lines
 #  and refuses a brief whose excerpts differ, so the session cannot choose or edit the evidence.
 WIN, PER_TERM, EX_CAP = 160, 3, 9000
-NOT_EVIDENCE = ('Agent', 'Task', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit') + TOOLS  # its own drafts, briefs and reports
+NOT_EVIDENCE = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit') + TOOLS  # its own drafts and messages
+AGENTS = ('Agent', 'Task')  # an agent's report is not evidence, but its usage line (tokens, tool uses) is the harness's own count
 TERM = re.compile(r'https?://[^\s)>\]]+|`[^`\n]{3,80}`|"[^"\n]{4,80}"|\d+(?:[-/]\d+)+|\$?\d[\d,]*(?:\.\d+)*(?::\d\d)?(?![A-Za-z])%?|\b[A-Z]{2,5}\b')
 COMMON = {'PR', 'PRS', 'AM', 'PM', 'ET', 'UTC', 'OK', 'ID', 'URL', 'API', 'PDF', 'CI', 'LLM', 'EPS', 'TOOL', 'JSON', 'NOTE', 'YES', 'NO', 'THE'}
 EX_HEAD = re.compile(r'=== RECORD EXCERPTS \(record lines 1-(\d+)\) ===')
@@ -196,7 +197,10 @@ def evidence_rows(log, upto=None):
             if b.get('type') == 'tool_use': names[b.get('id')] = str(b.get('name') or '?')
             elif b.get('type') == 'tool_result':
                 nm = names.get(b.get('tool_use_id'), '?')
-                if nm not in NOT_EVIDENCE: rows.append((n, nm, _flat(b.get('content'))))
+                if nm in AGENTS:
+                    u = re.findall(r'<usage>.*?</usage>', _flat(b.get('content')), re.S)
+                    if u: rows.append((n, nm, ' '.join(u)))
+                elif nm not in NOT_EVIDENCE: rows.append((n, nm, _flat(b.get('content'))))
     return rows, n
 
 
