@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # when it compares a figure or a file with the data. These checks judge wording or process, so their refusals reach the
 # session as a note and the call goes through. The rules themselves stay in RULES.md.
 ADVISORY = {
-    'answer_first.py', 'artifact_watch.py', 'backtest_cost_check.py', 'card_check.py', 'card_number_check.py',
+    'answer_first.py', 'artifact_watch.py', 'backtest_cost_check.py', 'card_check.py', 'card_number_check.py', 'class_check.py',
     'comment_resolve_check.py', 'comment_wake_check.py', 'fetch_fail_nudge.py',
     'filing_route_check.py', 'format_guard.py', 'found_work_check.py', 'kilian_log.py', 'memory_size_check.py',
     'open_cards_stop.py', 'own_choices_check.py', 'plugin_desc_check.py', 'rec_guard.py', 'relay_choices_check.py',
