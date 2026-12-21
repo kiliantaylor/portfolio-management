@@ -145,4 +145,26 @@ for t in ('Not checked yet, while work is still going.', 'The trace is not check
     ok(not W.parked(t) and not A.needs_audit(POST, t), t)
 for t in ('The AVGO driver is not checked yet.', 'Not done yet, we can do it in the next update.'):
     ok(W.parked(t) and A.needs_audit(POST, t), t)
+
+# 6. 12-21 "what day was this project started" (about 7 minutes, Kilian: "fix whatever caused this"): each false hit cost a
+# rewrite or an audit pass. A day of the month before UTC, or a UTC time given beside its ET time, is never refused; an owned-up
+# unchecked claim is not parked work; a clock word dated to a past day is not a deferral. Real uses still fire.
+for t in ('The threads start Nov 30 UTC, late on the night of Nov 29 ET.', 'The first message is Sept 26, 16:26 UTC (12:26 PM ET).',
+          'Sept 26, 2026, which is 16:26 UTC, 12:26 PM ET.'):
+    ok(not binding(t), t)
+for t in ('The refresh ran at 14:05 UTC.', 'Update lands 9:30 UTC.', 'It posted at 3pm UTC on Nov 30.', 'Nov 30 at 18:00 UTC.'):
+    ok(binding(t), t)
+for t in ("I didn't verify that against the full thread list, so treat it as unchecked.",
+          "Earlier I said Nov 30, but I didn't verify it.", "My first answer said Nov 30. I didn't check it against the record."):
+    ok(not W.parked(t), t)
+for t in ("I didn't verify the AVGO figure yet.", "Earlier I said Nov 30; I'll check it at the next update.",
+          "I haven't sized that yet; it's logged for T's next update."):
+    ok(W.parked(t), t)
+import datetime
+D = datetime.date(2026, 12, 21)
+ok(W._past_date('It starts the night of Nov 29, at 11pm ET.', D) and not W._past_date('The round runs at 4:25pm ET on Dec 30.', D)
+   and not W._past_date('Due Jan 5.', D) and W._past_date('Jan 5, 2026 at 9am.', D), 'past calendar days')
+ok(not W.deferrals('It starts the night of Nov 29, at 11pm ET.'), 'a past day is not a deferral')
+for t in ('The round starts at 4:25pm ET.', "I'll run it tomorrow.", "I'll start it at 4pm on Nov 29 next year, after the close."):
+    ok(W.deferrals(t), t)
 print(f'ok {N[0]} checks')

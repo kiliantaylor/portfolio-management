@@ -200,10 +200,23 @@ def mentioned(t, m, rule=''):
     if rule == 'times-et':   # a clock time is used, never named (12-21 replay: "01:42 UTC" beside a rule mention); one given
         # beside its ET time ("10:42 AM ET (15:42Z)") is left to the auditor (12-21 replay)
         # bare "UTC" with no clock time is not a time either: the auditor judges it (12-21 test: "UTC-5 since Nov 1")
-        return not re.search(r'\d', m.group(0)) or bool(re.search(r'\bET\s*[(/,]\s*~?$', t[max(0, m.start() - 12):m.start()]))
+        if not re.search(r'\d', m.group(0)) or re.search(r'\bET\s*[(/,]\s*~?$', t[max(0, m.start() - 12):m.start()]): return True
+        # 12-21 ("what day was this project started"): "Nov 30 UTC" is a calendar day, not a clock time, and a UTC time given
+        # in the same sentence as its ET time ("16:26 UTC (12:26 PM ET)") converts it; both go to the auditor, never refused
+        if not re.search(r':|am|pm', m.group(0), I) and re.search(rf"\b{MONTHS}\s+$", t[max(0, m.start() - 12):m.start()], I):
+            return True
+        return bool(ET_CLOCK.search(_sentence(t, m)))
+    return bool(RULE_TALK.search(_sentence(t, m)))
+
+
+ET_CLOCK = re.compile(r'\b\d{1,2}(?::\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.)\s?(?:ET|EST|EDT)\b|\b\d{1,2}:\d{2}\s?(?:ET|EST|EDT)\b', I)
+
+
+def _sentence(t, m):
+    """The sentence around match m (split on '. ', '? ', '! ' and newlines)."""
     a = max(t.rfind('. ', 0, m.start()), t.rfind('\n', 0, m.start()), t.rfind('? ', 0, m.start()), t.rfind('! ', 0, m.start()))
     ends = [i for i in (t.find('. ', m.end()), t.find('\n', m.end()), t.find('? ', m.end()), t.find('! ', m.end())) if i >= 0]
-    return bool(RULE_TALK.search(t[a + 1:min(ends) if ends else len(t)]))
+    return t[a + 1:min(ends) if ends else len(t)]
 
 
 def tag(line): return line.split(':', 1)[0]
@@ -525,8 +538,27 @@ def deferrals(raw):
         w = SELF_WORK.search(sent)
         if not w: continue
         if PAST.search(sent) and not re.search(r"\b(?:will|'ll|has to|have to|must|needs? to|going to)\b", sent, I): continue
+        # 12-21 ("what day was this project started"): "It starts the night of Nov 29, at 11pm ET" dates a past event
+        if _past_date(sent) and not re.search(r"\b(?:will|'ll|going to|next)\b", sent, I): continue
         out.append(sent.strip())
     return out
+
+
+_MON = {k: i + 1 for i, k in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'))}
+DATE_MD = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?", I)
+
+
+def _past_date(sent, today=None):
+    """True when the sentence names a calendar date (month and day, year optional) before today (ET): the clock words in
+    it then date a past event, not work of ours put off. A date with no year is this year's, unless that is over 180 days back."""
+    import datetime
+    today = today or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date()
+    for m in DATE_MD.finditer(sent):
+        try: d = datetime.date(int(m.group(3) or today.year), _MON[m.group(1).lower()[:3]], int(m.group(2)))
+        except ValueError: continue
+        if not m.group(3) and d < today - datetime.timedelta(days=180): continue   # "Jan 5" said in December is next January
+        if d < today: return True
+    return False
 
 
 # no-park (Kilian 2026-12-08, on "I haven't sized that yet; it's logged for T's next update": "this falls under pushing work
@@ -569,6 +601,14 @@ UNDER_WAY = re.compile(
     r"|\b(?:new\s+thread|own\s+thread|separate\s+thread|the\s+coordinator|message_coordinator|handed?\s+(?:it|this|that)?\s*(?:off|over)?\s*to)\b", I)
 
 
+SELF_CORRECTION = re.compile(
+    r"\b(?:earlier|before|above|previously)\b[^.;]{0,40}\b(?:I|we)\s+(?:said|told|wrote|gave|claimed|answered|stated)\b"
+    r"|\b(?:I|we)\s+(?:said|told\s+you|wrote|gave\s+you|claimed|answered|stated)\b[^.;]{0,60}\b(?:but|and)\b"
+    r"|\bmy\s+(?:first|earlier|last|previous|old)\s+(?:answer|reply|message|post|figure|number|claim)\b"
+    r"|\b(?:that|it|this)\s+was\s+(?:wrong|incorrect|a\s+guess|my\s+(?:guess|mistake|error))\b"
+    r"|\btreat\s+(?:it|that|this|them)\s+as\s+(?:unchecked|unverified|a\s+guess)\b|\bI\s+(?:stated|said)\s+\w+\s+as\s+fact\b", I)
+
+
 def parked(raw):
     """Sentences that leave work we found for a later round of our own (next update, a follow-up, for later) or admit it is not
     done yet. A sentence passes when it or the next one says the work is under way now or handed to a new thread / the
@@ -590,6 +630,9 @@ def parked(raw):
         if THRESHOLD.search(sent) or (i and THRESHOLD.search(sents[i - 1]) and UNDONE.search(sent)
                                       and not re.search(r"\b(?:I|we)\b", sent)): continue
         if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
+        # 12-21 ("what day was this project started"): "Earlier I said Nov 30, but I didn't verify it" owns up to an unchecked
+        # claim already made; it parks no work. Only an UNDONE hit with no later-round word, beside a correction marker.
+        if not LATER.search(sent) and (SELF_CORRECTION.search(sent) or (i and SELF_CORRECTION.search(sents[i - 1]))): continue
         out.append(sent.strip())
     return out
 

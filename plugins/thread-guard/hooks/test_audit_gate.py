@@ -238,4 +238,16 @@ check('[line 1, wake]' in ex2 and 'Stop mislabelled research targets' in ex2, f'
 check('Never write the opposite of a claim the record' in A.INSTR, 'an unbacked claim is cut or marked unchecked, never negated')
 import rules_primer
 check('log its <note> text' in rules_primer.WAKE, 'the startup note says to log every relay note verbatim')
+
+# 12-21 ("what day was this project started"): near-copies of one record line must not crowd out the line that backs the draft
+probe = ' '.join(f"'Case {i}: Sept 26, 16:26 UTC (12:26 PM ET) ... 2026 at 12:26 PM'" for i in range(12))
+rows = [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'p1', 'name': 'Bash', 'input': {}},
+                                                      {'type': 'tool_use', 'id': 'p2', 'name': 'Bash', 'input': {}}]}},
+        {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'p1',
+                                                  'content': 'root message created_at Sept 26, 2026 at 12:26 PM ET, holdings ask'}]}},
+        {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'p2', 'content': probe}]}}]
+lg = os.path.join(tempfile.mkdtemp(), 'dup.jsonl'); open(lg, 'w').write('\n'.join(json.dumps(r) for r in rows) + '\n')
+ex3 = A.excerpts('The project started on Sept 26, 2026; the first message went in at 12:26 PM ET.', lg)
+check('[line 2,' in ex3 and ex3.count('[line 3,') <= 2, f'one record line does not fill the excerpts: {ex3[:600]}')
+check(A._overlap('a' * 50 + 'xyz', 'q' + 'a' * 50) and not A._overlap('a' * 50, 'b' * 50), 'overlap test')
 print(f'ok {ok} checks')

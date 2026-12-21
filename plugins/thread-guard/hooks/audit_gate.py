@@ -308,13 +308,19 @@ def evidence_rows(log, upto=None):
     return rows, n
 
 
+def _overlap(a, b, k=40):
+    """True when windows a and b share a k-character stretch (two cuts around nearby matches in one record line)."""
+    if len(a) < k or len(b) < k: return a in b or b in a
+    return any(a[i:i + k] in b for i in range(0, len(a) - k + 1, k // 2))
+
+
 def excerpts(text, log, upto=None):
     """The excerpt block for this draft, cut from the record's first `upto` lines (all lines when None)."""
     if not log: return ''
     rows, n = evidence_rows(log, upto)
     echo = norm(text)[:60]
     rows = [r for r in rows if '=== DRAFT ===' not in r[2] and (len(echo) < 20 or echo not in norm(r[2]))]  # echoes of the draft
-    out, size, found, missing = [], 0, set(), []
+    out, size, found, missing, cut = [], 0, set(), [], []
     ts = terms(text)
     for t in ts:
         pat = re.compile((r'(?<![\w.,])' if t[0].isalnum() else '') + re.escape(t) + (r'(?![\w]|[.,]\d)' if t[-1].isalnum() else ''))
@@ -324,14 +330,18 @@ def excerpts(text, log, upto=None):
                 if j >= 50: break
                 w = norm(c[max(0, m.start() - WIN):m.end() + WIN])
                 cands.append((sum(o != t and o in w for o in ts), ln, nm, w))
-        hits, best = 0, max((x[0] for x in cands), default=0)
+        hits, dup, best = 0, False, max((x[0] for x in cands), default=0)
         for sc, ln, nm, w in sorted(cands, key=lambda x: (-x[0], -x[1])):  # then newest: a status claim is about the latest state
             if hits >= PER_TERM or sc < min(best, 1): break  # a window tied to other draft terms beats a stray match
             if any(w in o for o in out): hits += 1; continue
+            # 12-21 ("what day was this project started"): eight near-copies of one record line filled the block and the
+            # auditor searched the record eleven times for the line it needed; a window that overlaps one already cut from
+            # the same line adds nothing: the term is found, and the search goes on to other lines
+            if any(l == ln and _overlap(w, o) for l, o in cut): dup = True; continue
             line = f'[line {ln}, {nm}] ...{w}...'
             if size + len(line) > EX_CAP: break
-            out.append(line); size += len(line); hits += 1
-        if hits: found.add(t)
+            out.append(line); cut.append((ln, w)); size += len(line); hits += 1
+        if hits or dup: found.add(t)
         else: missing.append(t)
     out += [f'[no tool result in the record contains "{t}"; if the draft derives it (a sum, a percentage, a time zone), check the '
             f'arithmetic from figures the record shows]' for t in missing
