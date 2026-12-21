@@ -10,39 +10,110 @@ from HEAD, the caller's own paths only, refuses foreign deletes, retries when HE
 Refused, no override: `git commit`, `git add`/`stage`, `git commit-tree`/`update-ref`/`read-tree`/`write-tree`, merge, rebase,
 cherry-pick, revert, am, stash, and `git reset` without paths, when the command targets the project folder (git -C on it, a
 cd into it, or run with the shell already inside it). The settings repo and other clones are not checked.
+Judged by what the command runs (data_delete_check's reader), never by words in quoted or written text (2026-12-21).
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_git_commit_check.py
 """
 import json, os, re, sys
+import data_delete_check as DD
+import shell_writes as SW
 
 PROJECT = re.compile(r'/mnt/(?:attach/)?project-files\b')
-VERB = re.compile(r'\bgit\b((?:\s+(?:-C\s+\S+|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+'
-                  r'(commit-tree|commit|add|stage|update-ref|read-tree|write-tree|merge|rebase|cherry-pick|revert|am|stash|reset)\b([^|;&\n]*)')
+FOLDER = re.compile(r'/mnt/(?:attach/)?project-files(?:/|$)')
+VERBS = ('commit-tree', 'commit', 'add', 'stage', 'update-ref', 'read-tree', 'write-tree', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'stash', 'reset')
+VGIT_OWN = set(VERBS) - {'reset'}  # valuation/vgit.sh commits from a private index and refuses the others itself; the rest it hands to git
+VERB = re.compile(r'\bgit\b((?:\s+(?:-C\s+\S+|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+(' + '|'.join(VERBS) + r')\b([^|;&\n]*)')
 
 
-def segments(cmd): return [p for p in re.split(r'\|\||&&|;|\||\n', cmd) if p.strip()]
+def spared(verb, args):
+    """The two forms that leave the shared index and HEAD as they are."""
+    if verb == 'reset': return '--' in args and '--hard' not in args  # path-limited reset only moves index entries
+    return verb == 'stash' and args[:1] in (['list'], ['show'])
+
+
+def by_words(cmd, cwd):
+    """The word test this check used before 2026-12-21; only for code the reader cannot parse."""
+    here = bool(PROJECT.search(cwd or ''))
+    for seg in re.split(r'\|\||&&|;|\||\n', cmd):
+        if re.search(r'\bcd\s+', seg): here = bool(PROJECT.search(seg)); continue
+        m = VERB.search(seg)
+        if not m: continue
+        c = re.search(r'-C\s+(\S+)', m.group(1) or '')
+        if (PROJECT.search(c.group(1)) if c else here) and not spared(m.group(2), (m.group(3) or '').split()): return m.group(2)
+    return None
+
+
+class GitRuns(DD.Deletes):
+    """The delete check's reader, asked which git commands run in the project folder instead of what is deleted."""
+    SETTINGS = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR')
+
+    def removes(self, p, cwd, rec): return False
+
+    def named(self, text, env=None, cwd=None): return bool(PROJECT.search(text or ''))
+
+    def data_word(self, v): return bool(PROJECT.search(v))
+
+    def by_words(self, text, cwd):
+        self.found = by_words(text, cwd) or ''
+        return bool(self.found)
+
+    @staticmethod
+    def inside(p, cwd):
+        p = os.path.normpath(os.path.join(cwd or '', os.path.expanduser(p)))
+        return DD.YES in p or bool(FOLDER.match(p))
+
+    def segment(self, seg, env, bodies, cwd_box):
+        """Only a listed git command is a hit: a command that merely names the folder (`. FOLDER/env.sh`) must not end the reading."""
+        return bool(super().segment(seg, env, bodies, cwd_box) and self.found)
+
+    def find_paths(self, rest, env, cwd):
+        starts = []
+        for a in rest:
+            if a.startswith(('-', '(', '!')): break
+            starts.append(a)
+        return [DD.YES] if any(self.inside(p, cwd) for a in starts or ['.'] for p in self.expand(a, env)) else super().find_paths(rest, env, cwd)
+
+    def command(self, name, rest, args, env, bodies, cwd_box):
+        if name == 'vgit.sh' and rest[:1] and rest[0] in VGIT_OWN: return False
+        return super().command(name, rest, args, env, bodies, cwd_box)
+
+    def git(self, rest, env, cwd):
+        k, repo, tree = 0, None, None
+        while k < len(rest) and rest[k].startswith('-'):
+            opt, eq, val = rest[k].partition('=')
+            if opt in ('-C', '-c', '--git-dir', '--work-tree', '--namespace') and not eq: val = rest[k + 1] if k + 1 < len(rest) else ''; k += 1
+            if opt in ('-C', '--git-dir', '--work-tree'):
+                val = os.path.join(cwd or '', os.path.expanduser(self.one(self.expand(val, env))))
+                if opt == '-C': cwd = val
+                elif opt == '--git-dir': repo = val
+                else: tree = val
+            k += 1
+        said = {n: self.one(v if isinstance(v, (list, tuple)) else [v]) for n, v in env.items() if n in self.SETTINGS}
+        said = {n: os.path.join(cwd or '', os.path.expanduser(v)) for n, v in said.items() if v}
+        places = [repo or said.get('GIT_DIR') or cwd, tree or said.get('GIT_WORK_TREE'), said.get('GIT_INDEX_FILE'), said.get('GIT_COMMON_DIR')]
+        for verb in self.expand(rest[k], env) if k < len(rest) else ():
+            if verb in VERBS and not spared(verb, rest[k + 1:]) and any(self.inside(p, None) for p in places if p):
+                self.found = verb
+                return True
+        return False
+
+
+def runs(cmd, cwd):
+    """The index-changing git command that running cmd starts in the project folder, or None."""
+    return SW.each_folder(lambda: GitRuns(cmd), lambda s: s.shell(cmd, {}, cwd))
 
 
 def check(tool, inp, cwd=''):
     if tool != 'Bash': return None
     cmd = str(inp.get('command') or '')
-    here = bool(PROJECT.search(cwd or ''))
-    for seg in segments(cmd):
-        if re.search(r'\bcd\s+', seg):
-            here = bool(PROJECT.search(seg))
-            continue
-        m = VERB.search(seg)
-        if not m: continue
-        opts, verb, rest = m.group(1) or '', m.group(2), m.group(3) or ''
-        c = re.search(r'-C\s+(\S+)', opts)
-        target = PROJECT.search(c.group(1)) if c else here
-        if not target: continue
-        if verb == 'reset' and ' -- ' in f' {rest} ' and '--hard' not in rest: continue  # path-limited reset only moves index entries
-        if verb == 'stash' and re.match(r'\s*(list|show)\b', rest): continue
-        return (f'SHARED GIT INDEX: `git {verb}` in the project folder is refused. Other threads share its .git/index, so a plain '
-                'commit or staging takes their stale or half-done entries with it (12-03: a commit dropped 7 files another '
-                'thread had just added). Commit only your own paths: `python3 /mnt/project-files/valuation/safe_commit.py -m "MSG" '
-                'PATH ...` or `sh /mnt/project-files/valuation/vgit.sh commit -m "MSG" -- PATH ...`. No override.')
-    return None
+    try: verb = runs(cmd, cwd)
+    except Exception as e:  # a bug here must never open the check
+        sys.stderr.write(f'git_commit_check reader: {type(e).__name__}: {e}\n')
+        verb = by_words(cmd, cwd)
+    if not verb: return None
+    return (f'SHARED GIT INDEX: `git {verb}` in the project folder is refused. Other threads share its .git/index, so a plain '
+            'commit or staging takes their stale or half-done entries with it (12-03: a commit dropped 7 files another '
+            'thread had just added). Commit only your own paths: `python3 /mnt/project-files/valuation/safe_commit.py -m "MSG" '
+            'PATH ...` or `sh /mnt/project-files/valuation/vgit.sh commit -m "MSG" -- PATH ...`. No override.')
 
 
 def main():

@@ -177,6 +177,17 @@ FREE = {
     'two functions with the same variable name': py("import os\nR = 'valuation/runs/x.json'\ndef show():\n    p = R\n    print(open(p).read())\ndef tidy():\n    p = '/tmp/old.txt'\n    os.remove(p)\nshow(); tidy()"),
 }
 MISSED += [w for w, c in {
+    'a skipped cd': f'cd {V}/runs; ls x && cd /tmp/x; rm -rf *',
+    'a while read loop': f'ls {V}/runs/* | while IFS= read -r f; do rm "$f"; done',
+    'one run file among many': py("import os\nfor f in [" + ', '.join(f"'/tmp/{k}'" for k in range(200)) + ", 'runs/x.json']:\n    os.remove(f)"),
+    'a name that grows': py("import os\np = 'runs'\nwhile len(p) < 40:\n    p = p + '/a'\nos.remove(p)"),
+    'cd or exit in an arm': f'if c; then cd {V}/runs || exit 1; fi; rm -rf *',
+    'a folder set in one arm of an if': f'if c; then D={V}/runs/2026-11-20; else D=/tmp/x; fi; rm -rf $D',
+    'cd in one arm of an if': f'if c; then cd {V}/runs; else cd /tmp/x; fi; rm -rf *',
+    'a Python chdir in one arm': py(f"import os, sys\nif sys.argv[1:]: os.chdir('{V}/runs/2026-11-20')\nelse: os.chdir('/tmp/x')\nos.remove('result.json')"),
+    'cd with options': f'cd -- {V}/runs/2026-11-20 && rm -rf *', 'sudo with a user': f'sudo -u bob rm -rf {V}/runs/2026-11-20',
+    'a loop over folders, the data second': f'for d in /tmp/x {V}/runs/2026-11-20; do cd $d && rm -rf *; done',
+    'a Python loop that enters each folder': py(f"import os\nfor d in ('/tmp/x', '{V}/runs/2026-11-20'):\n    os.chdir(d); os.remove('result.json')"),
     'a function deletes its keyword argument': py("import os\ndef rm(p='/tmp/a', *, q='/tmp/b'):\n    os.remove(q)\nrm(q='runs/x.json')"),
     'a keyword-only default': py("import os\ndef rm(*, q='runs/x.json'):\n    os.remove(q)\nrm()"),
     'a lambda over run files': py("import os, glob\nlist(map(lambda p: os.remove(p), glob.glob('runs/*/x.json')))"),
@@ -191,4 +202,17 @@ assert not MISSED and not WRONG, f'deletes missed: {MISSED}; false blocks: {WRON
 real, h.deletes_data = h.deletes_data, lambda *a: 1 / 0
 assert L(f'rm {V}/runs/x') and L('ls /tmp') is None
 h.deletes_data = real
+# a command too large to work out in the hook's time goes back to the word test, whatever it holds
+import shell_writes as SW
+big = lambda last: py("import os\n" + ''.join(f"a{k} = [{', '.join(repr(str(k) + '_' + str(j)) for j in range(300))}]\n" for k in range(6)) + f"for {', '.join(f'x{k}' for k in range(6))} in zip({', '.join(f'a{k}' for k in range(6))}):\n    os.remove(f'/tmp/" + ''.join('{x%d}' % k for k in range(6)) + f"')\n{last}")
+real, SW.hook_time = SW.hook_time, lambda: 0.3
+try: h.deletes_data(big(''), V)
+except SW.Unreadable: pass
+else: raise AssertionError('worked out a command that should be too large')
+assert L(big("print('valuation/runs/x')")) and L(big("print('x')").replace(V, '/tmp')) is None
+SW.hook_time = real
+assert SW.hook_time() is None  # no hook, no clock
+import json, subprocess, sys
+run = lambda c: subprocess.run([sys.executable, 'run.py', 'data_delete_check.py'], cwd=os.path.dirname(os.path.abspath(__file__)), input=json.dumps({'tool_name': 'Bash', 'tool_input': {'command': c}, 'cwd': '/tmp'}), capture_output=True, text=True).stdout
+assert 'NO DATA DELETES' in run(f'rm -rf {V}/runs/2026-11-20') and 'deny' not in run('ls /tmp')
 print('data_delete_check tests passed')
