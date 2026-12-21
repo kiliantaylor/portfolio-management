@@ -104,9 +104,17 @@ BAD = {
     'unopenable': ["The Goldman, Benzinga and Beth Kindig pages wouldn't open.", 'The Benzinga article failed to load.',
                    'The I/O Fund post is paywalled.', 'The page was dead when I tried.','The Goldman note returns a real 404.', 'Medium blocked the fetch of that piece.',
                    'Could not access https://www.goldmansachs.com/insights/x.', 'The source is behind a login wall.',
-                   'The PDF timed out twice.', 'Seeking Alpha page was inaccessible.'],
+                   'The PDF timed out twice.', 'Seeking Alpha page was inaccessible.',
+                   # 12-21: a real timeout, even with a count after it or a digit naming the route
+                   'The page times out on every load.', 'The site times out 3 times.', 'Link 2 times out.', 'The mirror site times out on load.',
+                   'The page times out 3 times out of 3.'],
 }
-GOOD = ['The recomputed path is identical to the stored one.', 'The print lands within the next two weeks.', 'It matches within the quarter we booked.', 
+GOOD = [# 12-21 relay: a count of tries ('times out of' a total) is not a page that timed out
+        'A true post it used to reject at random now passes 3 times out of 3, and all six bad test posts are still caught.',
+        'It passed a couple of times out of five.', 'It worked 9 times out of every 10.', 'Four times out of a dozen it held.',
+        'Numerous times out of 8 it held.', 'Lots of times out of the batch passed.', 'It held 3  times  out  of  3.',
+        'It passed 4 times out of about 10 runs.', 'It worked several times out of several.',
+        'The recomputed path is identical to the stored one.', 'The print lands within the next two weeks.', 'It matches within the quarter we booked.', 
         'The check that re-reads changed rows flagged the XPU share row.', 'Fixed in [this commit](https://github.com/o/r/commit/3eba46e1).',
         'See [the brief](/mnt/project-files/runs/2026-12-10/AVGO/gate/brief_pick_check.md) and the update script.', 'Revenue was 1234567 in 2025.',
         'The decade-long facade held; deadbeef added.', 'Plans are in [plan.md](/mnt/project-files/notes/plan.md); and/or buy/sell.', '_Edited: fixed the date._',
@@ -269,7 +277,7 @@ def absence_flow():
     P = W.absence_claims(deal, tp); assert P and 'language' in P[0], P; n += 1
     tx('Samsung ZZZ acquisition billion', '\uc0bc\uc131 ZZZ \uc778\uc218 \uc5b5')
     assert W.absence_claims(deal, tp) == []; n += 1
-    try: A.clear('MOD', 'short'); raise AssertionError('short --why passed')
+    try: A.clear('MOD', '  '); raise AssertionError('empty --why passed')  # no minimum length (Kilian 2026-12-21)
     except ValueError: n += 1
     A.clear('MOD', 'read assumption_grades.json: the Nov 5 target is the dropped-name round, claim reworded to cite it')
     assert W.absence_claims('MOD has no research target of our own.', tp) == []; n += 1

@@ -697,7 +697,7 @@ UNOPEN = re.compile(
     r"|\bbehind (?:a |the |its )?(?:pay|login|log-in|sign-?in|registration|subscriber|subscription)[- ]?wall\b|\bpaywall(?:ed)?\b"
     r"|\b(?:unopenable|inaccessible|unreachable|unretrievable)\b|\bnot (?:openable|accessible|reachable|retrievable|loadable)\b"
     r"|\b(?:returns?|returned|returning|gives?|gave|throws?|threw|hits?|got|answers?|answered)\s+(?:a\s+|an\s+|only\s+)?(?:real\s+|hard\s+)?"
-    r"(?:HTTP\s+)?(?:4\d\d|5\d\d|error|timeout|captcha|cloudflare)\b|\btim(?:ed|es) out\b|\b(?:404|403|410)s?\b"
+    r"(?:HTTP\s+)?(?:4\d\d|5\d\d|error|timeout|captcha|cloudflare)\b|\btimed out\b|\btimes out\b(?!\s+of\b)|\b(?:404|403|410)s?\b"
     r"|\b(?:blocks?|blocked|refus(?:es|ed)|rejects?|rejected|denie[sd]|den(?:y|ying))\s+(?:the\s+|our\s+|my\s+|a\s+|an\s+|its\s+|every\s+)?"
     r"(?:\w+\s+)?(?:fetch(?:es)?|requests?|access|downloads?|crawl|loads?|scrap\w*|bots?|scripts?)\b", I)
 UN_PAGE = re.compile(r"(?<!-)\b(?:pages?|links?|url|urls|sites?|websites?|articles?|sources?|pdfs?|reports?|posts?|notes?|blogs?|stor(?:y|ies)|"
