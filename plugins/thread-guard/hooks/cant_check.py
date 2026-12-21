@@ -9,6 +9,13 @@ checklist, doc, hand-off, relay or PR description, passes only when
      The key ties the reviewer to the claim exactly without handing it the conclusion; no word matching (Kilian 2026-12-17
      "no" to matching a reviewer to a claim by shared wording).
 A reviewer on that claim that reports "Reviewer verdict: way found" refuses it: build what it found instead.
+A "can't" is judged on its own clause, and is no such claim when
+  - it withholds consent: "can't be closed as withdrawn without his own words", "until Kilian approves". The act is possible;
+    someone has to allow it (2026-12-21 false block). A person or reviewer who does the work ("without a reviewer reading every
+    command", "unless Kilian answers each case") is a means, so that stays a claim; so do outcomes nobody can permit (prevent,
+    automate, enforce, detect ...);
+  - it reports a rule ("the rule says a frozen model can't be rebuilt");
+  - it is a condition, not a statement ("refuses when it cannot confirm the book").
 Kilian's cited words, quoted text and code are skipped; so are sentences that describe this rule. Used by wording_check
 (posts, cards, checklists, docs) and weak_spot_check (hand-offs, relays, PR descriptions). No override.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_cant_check.py
@@ -56,6 +63,70 @@ RECORD_SUBJ = re.compile(r"^(?![^.]*\b(?:fix|design|built?|automat|prevent|remov
                          r"(?:\w+\s+){0,2}?(?:history|log|logs|records?|data|timestamps?)\s+(?:alone\s+)?(?:can't|cannot|can not)\s+(?:tell|show|distinguish|separate|say)\b", I)
 
 
+# What withholds an act is consent: someone's yes to that one act. Consent words, a person's own words or pick on it, or a
+# person who says yes. "each"/"every" makes it work done per item, not a yes.
+WHO = r"(?:Kilian|he|she|they|you|the (?:owner|user|reviewer|auditor)|a reviewer|an auditor)"
+WHOSE = r"(?:Kilian's|his|her|their|your|the (?:owner|user|reviewer|auditor)'s)"
+CONSENT = re.compile(
+    r"\b(?:without|unless|until|before|except (?:with|by|on|after))\s+(?:"
+    r"(?:(?:" + WHOSE + r"|an?|the|any|explicit|written|prior|first)\s+){0,3}(?:approval|permission|go[- ]ahead|consent|sign[- ]?off|say[- ]so|okay|ok)\b(?!\s+(?!(?:of|from|on|for|by|in|to|at|and|or|first|yet|here|before|after|as|is|was|when|through|via)\b)\w)"
+    r"|" + WHOSE + r"\s+(?:(?:own|explicit|written|clear|recorded)\s+){0,2}(?:words?|yes|pick|tap)\b"
+    r"|" + WHO + r"\s+(?:has\s+|have\s+)?(?:first\s+)?(?:approv|agree|consent|okay|ok'?s|sign(?:s|ed)? off|sa(?:ys|y|id) (?:so|yes)|allow|permit|pass(?:es|ed)\b|tap|pick)\w*"
+    r"|(?:it|that|this|they)(?:'s| is| has been| are| have been)\s+(?:approved|allowed|permitted|signed off)\b)", I)
+PER_ITEM = re.compile(r"\b(?:each|every|all|one by one|per)\b", I)
+# acts someone can be allowed to do; nobody can permit an outcome (prevent, automate, guarantee) or a piece of knowledge
+ACT = re.compile(r"\b(?:fix|remov|clos|be done|be built|build)\w*\Z", I)
+RULE_SAYS = re.compile(r"\b(?:the|his|Kilian's|a|this|that|our)\s+rules?\s+(?:(?:says?|states?)(?:\s+that)?|is\s+that)\s+([^;\n]*)\Z|\bby rule,?\s+([^;\n]*)\Z", I)
+# the words from an if / when / whenever / whether to its can't, with no clause end between
+CONDITION = re.compile(r"\b(?:if|when|whenever|whether)\s+([^,;:()]*)\Z", I)
+OPENS = {'the', 'a', 'an', 'this', 'that', 'these', 'those', 'its', 'his', 'her', 'their', 'our', 'your', 'my', 'any', 'no', 'each', 'every',
+         'it', 'they', 'we', 'you', 'he', 'she', 'i', 'there', 'nothing', 'nobody', 'someone', 'something'}  # words a new subject starts with
+VERBS = {'is', 'are', 'was', 'were', 'be', 'been', 'has', 'have', 'had', 'do', 'does', 'did', 'will', 'would', 'can', 'could', 'may', 'might', 'must', 'should'}
+# inside one noun phrase only the last noun is plural ("the latest broker targets"): an earlier word in -s is a plural subject
+# or a verb, so a clause of its own ("posts collide duplicates"). These end in -s and are singular or modify a noun:
+NOT_PLURAL = re.compile(r"(?:ss|us|is|'s|\b(?:earnings|sales|news|series|gas))\Z", I)
+# "there are times when it can't be prevented": the main clause says such times exist, so its "when" clause is a statement
+EXISTS = re.compile(r"\bthere(?:'s|\s+(?:is|are|was|were|will be|comes?|remains?|exists?))\b[^,;:]*\Z", I)
+WEAK_SPOT = re.compile(r"\b(?:tell|distinguish|detect|catch)\w*", I)
+CLAUSE = re.compile(r"[,;:()]|\s(?:and|but|because|since|so|while|though|although|or)\s", I)
+
+
+def _condition(sent, m):
+    """Is this can't the verb of an if / when clause, so that the sentence does not say it is so? What stands between the opener
+    and the can't must be one subject, however long: a second subject, a verb or a conjunction in it means the can't belongs to
+    another clause ("if posts collide this can't be prevented"). A clause that opens the sentence must end in a comma after its
+    can't, with the main clause behind it."""
+    c = CONDITION.search(sent[:m.start()])
+    if not c or WEAK_SPOT.search(m.group(0)): return False
+    words = [w.strip("()\"'") for w in c.group(1).split()]
+    if not words or CLAUSE.search(' ' + ' '.join(words) + ' '): return False
+    if any(w.lower() in OPENS for w in words[1:]) or any(w.lower() in VERBS for w in words): return False
+    if any(re.search(r's\Z', w, I) and not NOT_PLURAL.search(w) for w in words[:-1] if w.lower() not in OPENS): return False
+    if any(re.search(r'\w{2}ed\Z', w) and v[:1].isupper() for v, w in zip(words, words[1:-1])): return False  # "Kilian replied late duplicates"
+    if EXISTS.search(sent[:c.start()]): return False
+    lead = re.split(r"[,;:]", sent[:c.start()])[-1].strip(' -*\u2713\u2731\u25cb')
+    if lead.lower() == 'even': return False
+    return bool(lead) or ',' in sent[m.end():]
+
+
+def _asserted(sent, m):
+    """Does this can't say there is no way, rather than who must allow it, what a rule says, or under what condition?"""
+    before, act = sent[:m.start()], m.group(0)
+    r = RULE_SAYS.search(before)  # only what the rule itself says: no new clause between "says" and the can't
+    if r and not CLAUSE.search(' ' + (r.group(1) or r.group(2) or '') + ' '): return False
+    if _condition(sent, m): return False
+    if not ACT.search(act): return True
+    end = CLAUSE.search(sent, m.end())
+    clause = sent[m.end():end.start() if end else len(sent)]
+    c = CONSENT.search(clause)
+    if c and re.search(r'\b(?:that|which|who)\s', clause[:c.start()], I): return True  # "a hook that runs before you tap": when, not who allows it
+    if not c:  # the condition first: "Until he approves, the card can't be closed"
+        front = before[:-1 - len(re.split(r",", before)[-1])] if ',' in before else ''
+        lead = re.split(r"[.;:]|,", front)[-1]
+        c = CONSENT.match(lead.strip()); clause = lead.strip()
+    return not c or bool(PER_ITEM.search(clause[c.start():]))
+
+
 def _scope(prev, sent):
     """A can't-sentence that sets the limit of what a check is built to verify, right after saying what it can verify with the
     same verb ("It can confirm a figure came from a computation. It can't confirm arithmetic done in someone's head"), states
@@ -70,7 +141,9 @@ def claims(raw):
     out = []
     sents = re.split(r'(?<=[.!?;])\s+|\n', _strip(raw))
     for k, sent in enumerate(sents):
-        if not CANT_DO.search(sent): continue
+        ms = list(CANT_DO.finditer(sent))
+        if not ms: continue
+        if not any(_asserted(sent, m) for m in ms): continue
         if _scope(sents[k - 1] if k else '', sent): continue
         if RECORD_SUBJ.search(sent): continue
         if RULE_TALK.search(sent) and CHECK_TALK.search(sent): continue   # describes this rule

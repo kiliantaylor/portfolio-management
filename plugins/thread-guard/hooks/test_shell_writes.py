@@ -147,5 +147,29 @@ FILE_FREE = {
 for what, cmd in FILE_FREE.items():
     check(not fw(cmd), f'false block: {what}')
 
+# ---- 2026-12-21: the command is read as the shell reads it (gaps found while the delete check moved onto this reader) ----
+SHELL_WRITES = {
+    'multi-line python -c': f'python3 -c "\nimport os\np = \'{P}/s.jsonl\'\nopen(p, \'w\')\n"',
+    'loop body': f'for i in 1 2; do echo x >> {P}/s.jsonl; done',
+    'loop variable': f'for f in /tmp/a {P}/s.jsonl; do rm "$f"; done',
+    'if body': f'if true; then rm {P}/s.jsonl; fi',
+    'script written, then run': f"cat > /tmp/zz_w.py <<'EOF'\nopen('{P}/s.jsonl', 'w')\nEOF\npython3 /tmp/zz_w.py",
+    'find with parentheses': f'find {P} \\( -name a -o -name b \\) -delete',
+    'after a subshell': f'(ls /tmp); rm {P}/s.jsonl',
+    'nested substitution': f'echo x >> "$(dirname "$(ls {P}/s.jsonl)")/s.jsonl"',
+    'after a comment with an apostrophe': f"# don't\necho x >> {P}/s.jsonl",
+}
+for what, cmd in SHELL_WRITES.items(): check(w(cmd), f'shell write missed: {what}')
+SHELL_FREE = {
+    'multi-line commit message': f'git commit -m "guard\nrm {P}/s.jsonl was refused"',
+    'message from a heredoc in a substitution': f"git commit -m \"$(cat <<'EOF'\nit's fixed: rm {P}/s.jsonl\nEOF\n)\"",
+    'backticks in single quotes': f"git commit -m 'refuses `rm {P}/s.jsonl`'",
+    'comment': f'ls /tmp # rm {P}/s.jsonl',
+    'quoted operator': f'grep ">" /tmp/a "{P}/s.jsonl"',
+    'cd inside a subshell': f'(cd {P} && ls); echo x > a.txt',
+    'script written, not run': f"cat > /tmp/zz_w.py <<'EOF'\nopen('{P}/s.jsonl', 'w')\nEOF\nwc -l /tmp/zz_w.py",
+}
+for what, cmd in SHELL_FREE.items(): check(not w(cmd), f'false block: {what}')
+
 if bad: sys.exit(f'{bad} failed, {ok} ok')
 print(f'ok {ok} checks')
