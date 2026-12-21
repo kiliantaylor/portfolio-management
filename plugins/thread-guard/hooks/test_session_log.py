@@ -110,12 +110,19 @@ def main():
     shared = tempfile.mkdtemp(prefix='tgshared_')
     e3 = env(tempfile.mkdtemp(prefix='tglog_'), THREAD_GUARD_SHARED=shared)
     call('Bash', {'command': wake_cmd(kilian('go'))}, e3, sid='s8')
-    r = call('mcp__hearthbot__post_message', {'text': 'The figure is close enough.'}, e3, sid='s8', checks=('wording_check.py',))
+    r = call('mcp__hearthbot__post_message', {'text': 'I wrote it to multiple_remark.json.'}, e3, sid='s8', checks=('wording_check.py',))
     import glob as _g
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's8.jsonl'))
-    # check rebuild (Kilian card 2026-12-20): a wording refusal is a note, the call goes through and nothing is kept as refused
-    check('check rebuild: a wording refusal reaches the session as a note, not a refusal',
+    # check rebuild (Kilian card 2026-12-20): a fuzzy wording match is a note here (the pre-send audit holds the post), the
+    # call goes through and nothing is kept as refused
+    check('check rebuild: a fuzzy wording refusal reaches the session as a note, not a refusal',
           bool(r) and r.startswith('CONTEXT thread-guard note') and not files, (r, files))
+    # Kilian 2026-12-21 "why are you allowed to ignore the notes": an exact-word use is refused and kept as refused
+    call('Bash', {'command': wake_cmd(kilian('go'))}, e3, sid='s9')
+    r = call('mcp__hearthbot__post_message', {'text': 'The figure is close enough.'}, e3, sid='s9', checks=('wording_check.py',))
+    files = _g.glob(os.path.join(shared, 'refusals', '*', 's9.jsonl'))
+    check('exact-word wording rule: refused, and the attempt is kept as refused',
+          bool(r) and 'EXACT-WORD RULE' in r and not r.startswith('CONTEXT') and bool(files), (r, files))
     call('Bash', {'command': wake_cmd(kilian('stop', cid='cmsg_01KILIANSTOPSHARED'))}, e3, sid='s7')
     r = call('Bash', {'command': 'git commit -am x'}, e3, sid='s7', checks=('stop_check.py',))
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's7.jsonl'))

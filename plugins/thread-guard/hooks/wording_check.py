@@ -3,6 +3,9 @@
 
 Moved from project memory into code (Kilian 2026-11-16: "put this and anything else in memory in code if you can to save
 space"). Each rule below was a standing memory rule; the hook refuses the call and says what to write instead.
+Since 2026-12-21 (see BINDING): an exact-word use refuses the post (research-target, upside-downside, times-et, no-lint,
+no-fees, close-enough, tolerance-match); every other match holds a post, card or checklist until the pre-send auditor passes
+it (audit_gate.needs_audit). Tests for that split and the no-lockout guarantee: test_binding_wording.py.
 
   research-target  "fair value" / "FV"            -> "research target (12m)"            (Kilian 10-22, 10-23)
   upside-downside  "bull"/"bear" (case, scenario)  -> "upside"/"downside"; the verb "bear on/the/out" is fine (10-30)
@@ -114,20 +117,20 @@ LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_o
 ALLOW_CMD = re.compile(r'(?:\A|[;&|]\s*|\n)\s*python3\s+\S*wording_check\.py\s+allow-next\b')
 I = re.I
 RULES = [
-    ('research-target', re.compile(r'\bfair[ -]values?\b', I), 'say "research target (12m)", never fair value'),
-    ('research-target', re.compile(r'\bFVs?\b'), 'say "research target (12m)" (or RT), never FV'),
+    ('research-target', re.compile(r'\bfair[ -]values?\b', I), 'say "research target (12m)", never "fair value"'),
+    ('research-target', re.compile(r'\bFVs?\b'), 'say "research target (12m)" (or RT), never "FV"'),
     ('upside-downside', re.compile(r'\bbull(?:ish|s)?\b|\bbearish\b|\bbears?\b(?!\s+(?:on|in mind|the|out|with|down|fruit)\b)', I),
-     'say upside/downside, never bull/bear'),
+     'say "upside"/"downside" (or "upside case"/"downside case"), never "bull"/"bear"'),
     ('times-et', re.compile(r'\b\d{1,2}:\d{2}(?::\d{2})?\s?(?:UTC|GMT|Z)\b|\b\d{1,2}(?::\d{2})?\s?(?:am|pm)?\s?(?:UTC|GMT)\b'
                             r'|\bT\d{2}:\d{2}(?::\d{2})?Z\b|\bUTC\b', I),
-     'give times in ET, e.g. "2:25pm ET" (UTC-5 since Nov 1)'),
+     'give times in ET, e.g. "2:25pm ET" (ET is "UTC-5" since Nov 1)'),
     ('no-lint', re.compile(r'\blint(?:s|ed|ing|er)?\b', I), 'never say "lint": say "the guide-anchor check", "the forecast '
      'checks", "flag", "logged exception"'),
     ('no-fees', re.compile(r'\b(?:trading|transaction|broker(?:age)?|per[- ]trade|round[- ]trip|execution)\s+(?:fees?|costs?|commissions?)\b'
                            r'|\bfees?\b(?=[^.\n]{0,40}\b(?:trade|trades|trading|sizing|order|orders|fill|fills|broker)\b)'
                            r'|\b(?:trade|trades|trading|sizing|order|orders|fill|fills|broker)\b[^.\n]{0,40}\bfees?\b'
                            r'|\bcommissions?\b(?=[^.\n]{0,40}\b(?:trade|trades|trading|broker|order|fill)\b)', I),
-     'never mention fees (they are zero for sizing)'),
+     'never mention "fees" (they are zero for sizing)'),
     ('agent-views', re.compile(r'\b0(?:\.0+)?\s?x\s+(?:research|alpha|conviction)\b|\bresearch weight\s+(?:of\s+)?(?:~\s?)?0(?:\.0+)?\b(?!\.\d)'
                                r'|\b(?:pure|market)[- ]only\s+(?:sizing|market|weights?)\b|\bpure[- ]market\s+(?:sizing|option|weights?)\b'
                                r'|\b(?:drop|cut|remove|strip|without|zero)\s+(?:out\s+)?(?:the\s+)?agents?(?:\'s|s\')?\s+'
@@ -158,7 +161,7 @@ RULES.append(('obvious-question', re.compile(  # asks for Kilian to DO something
     '(request_decision: the action as the question, options such as Done / Not now); keep the message to context and results '
     '(RULES 30, Kilian 2026-12-16)'))
 RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
-              'never call a model gap close enough / immaterial: name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
+              'never call a model gap "close enough" / "immaterial": name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
 RULES.append(('tolerance-match', re.compile(  # RULES 54 (Kilian 2026-12-14 T thread: "stop doing this like matches to within X stuff ever. Just compute them the same.")
     r"\b(?:match(?:es|ed|ing)?|agree(?:s|d|ing)?|ties?(?: out)?|tied(?: out)?|reconcil(?:es|ed|ing)|equals?|lines? up|same numbers?|the same)\b[^.\n]{0,40}?"
@@ -166,6 +169,48 @@ RULES.append(('tolerance-match', re.compile(  # RULES 54 (Kilian 2026-12-14 T th
     r"|\bto within\b|\bwithin\s+[$~]?\d[\d.,]*\s*(?:%|pts?|points?|bps?|[MBK]\b|cents?)?\s*of each other\b|\bwithin (?:a |the )?tolerance\b", I),
     'never say two figures match, tie or agree "within" an amount: compute both sides the same way and state that they are '
     'identical (==), or name the gap with its size and fix it (RULES 54, Kilian 2026-12-14)'))
+# EXACT-WORD RULES REFUSE (Kilian 2026-12-21, on the 12-20 rebuild that made every wording rule a note: "why are you allowed
+# to ignore the notes, that defeats the exercise!!!", "what happened to all that stuff about just not committing these errors
+# in the first place???", "i don't care how you solve it but this has to stop", and "i don't want false blocks or the crazy
+# shit where you blocked yourself entirely last week!!"). These rules match exact words, so a use refuses the post. Each was
+# replayed against the shared refusal history, the replay review batches and project traffic read from the server (1,152
+# posts, 12-21) before it moved here. A word named rather than used (in double quotes, or in a sentence about the rules
+# themselves) is "<rule>-named": it does not refuse here; it holds the post for the pre-send auditor, who judges it.
+# Every other wording rule (fuzzy, judged in context) also holds the post for the auditor (audit_gate.needs_audit), so no
+# rule ends as a note a session can ignore. run.py keeps only refusals marked BINDING_MARK.
+BINDING = {'research-target', 'upside-downside', 'times-et', 'no-lint', 'no-fees', 'close-enough', 'tolerance-match'}
+# agent-views stays with the auditor: it bans suggesting a cut, and a report that names a market-only baseline is no suggestion.
+BINDING_MARK = 'EXACT-WORD RULE'
+RULE_TALK = re.compile(r'\b(?:wording|rules?|notes?|flag(?:s|ged)?|labels?|words?|phrases?|banned|refus\w*|wrote|calling|called|named|says)\b', I)
+QUOTE_SPAN = re.compile(r'"[^"\n]{1,120}"|\u201c[^\u201d\n]{1,120}\u201d')
+
+
+def mentioned(t, m, rule=''):
+    """True when a binding rule's match is a word named, not used: inside double quotes, or in a sentence that talks about
+    wording or rules (12-21 replay: "the wording check flagged ... in my message", "Calling them ... breaks your wording
+    rule", "the ... note fired")."""
+    if any(q.start() <= m.start() and m.end() <= q.end() for q in QUOTE_SPAN.finditer(t)): return True
+    a, b = m.start(), m.end()   # a rule's own name ("no-fees", "close-enough-named") is a mention (12-21 test: a refusal repeated)
+    while a > 0 and (t[a - 1].isalnum() or t[a - 1] == '-'): a -= 1
+    while b < len(t) and (t[b].isalnum() or t[b] == '-'): b += 1
+    if any(t[a:b].lower() in (r, r + '-named') for r, _, _ in RULES): return True
+    if rule == 'times-et':   # a clock time is used, never named (12-21 replay: "01:42 UTC" beside a rule mention); one given
+        # beside its ET time ("10:42 AM ET (15:42Z)") is left to the auditor (12-21 replay)
+        # bare "UTC" with no clock time is not a time either: the auditor judges it (12-21 test: "UTC-5 since Nov 1")
+        return not re.search(r'\d', m.group(0)) or bool(re.search(r'\bET\s*[(/,]\s*~?$', t[max(0, m.start() - 12):m.start()]))
+    a = max(t.rfind('. ', 0, m.start()), t.rfind('\n', 0, m.start()), t.rfind('? ', 0, m.start()), t.rfind('! ', 0, m.start()))
+    ends = [i for i in (t.find('. ', m.end()), t.find('\n', m.end()), t.find('? ', m.end()), t.find('! ', m.end())) if i >= 0]
+    return bool(RULE_TALK.search(t[a + 1:min(ends) if ends else len(t)]))
+
+
+def tag(line): return line.split(':', 1)[0]
+
+
+def split(P):
+    """(binding lines that refuse the post, the rest: lines that hold it for the pre-send audit)."""
+    return [x for x in P if tag(x) in BINDING], [x for x in P if tag(x) not in BINDING]
+
+
 NOT_ON = {'obvious-question': re.compile(r'^mcp__hearthbot__request_decision$')}
 MSG_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget)$')
 UPSIDE = re.compile(r'[+\-\u2212]?\d+(?:\.\d+)?\s?%\s+(?:of\s+)?(?:up|down)side\b|\b(?:up|down)side\s+(?:of\s+)?[+\-\u2212]?\d+(?:\.\d+)?\s?%', I)
@@ -1130,6 +1175,16 @@ def problems(text, tool='', table=None, path=None):
     for rule, rx, fix in RULES:
         if rule in NOT_ON and NOT_ON[rule].match(tool or ''): continue
         tt = _no_card_refs(tm) if rule == 'obvious-question' else tm
+        if rule in BINDING:
+            used, named = set(), set()
+            for m in rx.finditer(tt):
+                (named if mentioned(tt, m, rule) else used).add(m.group(0).strip())
+            if used and (rule, fix) not in seen:
+                seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(chr(34) + h + chr(34) for h in sorted(used)[:5])}; {fix}')
+            elif named and (rule + '-named', fix) not in seen:  # named, not used: the pre-send auditor judges it
+                seen.add((rule + '-named', fix)); P.append(f'{rule}-named: found {", ".join(chr(34) + h + chr(34) for h in sorted(named)[:5])} '
+                                                           f'where it seems named rather than used; {fix}')
+            continue
         hits = sorted({m.group(0).strip() for m in rx.finditer(tt)})
         if hits and (rule, fix) not in seen:
             seen.add((rule, fix)); P.append(f'{rule}: found {", ".join(repr(h) for h in hits[:5])}; {fix}')
@@ -1252,9 +1307,21 @@ def hook():
     tp = session_log.transcript(ev)   # 12-18: cloud sessions keep no transcript on disk, so allow-next was never seen
     P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=tp)
     if not P or allowed(tp): return
+    B, F = split(P)
+    if B:
+        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                                 'permissionDecisionReason':
+            BINDING_MARK + ' REFUSED (Kilian 2026-12-21 "why are you allowed to ignore the notes"; thread-guard ' + _version() +
+            '):\n- ' + '\n- '.join(B) + '\nReplace the word as each line says and send again. To name a word rather than use it, '
+            'put it in double quotes.' + ('\nAlso found (the pre-send audit will judge these):\n- ' + '\n- '.join(F) if F else '') +
+            '\nOnly to quote Kilian or an outside title verbatim: python3 ' + session_log.stable('wording_check.py') +
+            ' allow-next --why "<reason>"'}}))
+        return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
         'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16; thread-guard ' + _version() + '):\n- ' + '\n- '.join(P) +
+        '\nA post or card with these is held until the pre-send auditor passes it (Kilian 2026-12-21 "but you\'ll ignore these!!"): '
+        'fix any that apply before the audit.' +
         '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
         'answers are genuinely likely: name them in --why): python3 ' + session_log.stable('wording_check.py') + ' allow-next --why "<reason>"'}}))
 

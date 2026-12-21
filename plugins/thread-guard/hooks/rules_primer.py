@@ -24,8 +24,9 @@ PRIMER = '\n'.join([
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load()/book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
     "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees, tax at review_settings rates (36).",
-    "- Wording: research target (12m), upside/downside, times in ET, no fees, no lint, no close enough;"
-    " upside vs last price labelled; method values sourced; plain English, no ids (10,30,52).",
+    "- Wording, read before writing: these words REFUSE a post (name one only in double quotes): fair value/FV, bull/bear,"
+    " UTC/Z times (say ET), lint, fees, close enough/immaterial/negligible, 'within X'. Any other wording rule"
+    " (upside vs last price, values sourced, plain English, no ids) holds the post for the audit (10,30,52).",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
