@@ -43,6 +43,10 @@ LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
 AUDITOR = 'pre-send-auditor'
 VERDICT = re.compile(r'Audit verdict:\s*(pass|fail)\b', re.I)
+# A report's verdict is a line of its own. The instructions name both verdicts inside quotes, so a result that carries the
+# brief, or only the note that the report came back by SubagentHandback, never reads as a report (12-21: a word-for-word
+# corrected text was refused as unaudited because such a result matched VERDICT and the auditor's own log was never read).
+VERDICT_LINE = re.compile(r'^[\s*_>`-]*Audit verdict:\s*(pass|fail)\b[\s*_`.]*$', re.I | re.M)
 KEY_LINE = re.compile(r'Audit key:\s*([0-9a-f]{12})\b', re.I)
 OPTION = re.compile(r'^\s*\*\*[^*\n]+\*\*\s*:', re.M)
 LINK = re.compile(r'https?://|\]\(')
@@ -199,10 +203,11 @@ def reports(main):
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls:
                 content = b.get('content')
                 content = ' '.join(x.get('text', '') for x in content if isinstance(x, dict)) if isinstance(content, list) else str(content)
+                aid = re.search(r'agentId\W+(\w+)', content)   # before decoding: a JSON result keeps the id under its key
                 content = _unjson(content)
-                rep = content if VERDICT.search(content) else ''
-                aid = re.search(r'agentId\W+(\w+)', content)
-                if not rep and aid:  # the report handed back as a tool call (SubagentHandback) in the auditor's own log
+                aid = aid or re.search(r'agentId\W+(\w+)', content)
+                rep, own = (content if VERDICT_LINE.search(content) else ''), ''
+                if aid:  # the auditor's own log: its handback call (SubagentHandback) or final text, whole; read first
                     parts = []
                     for s in _lines(os.path.join(sub, f'agent-{aid.group(1)}.jsonl')):
                         if s.get('type') != 'assistant': continue
@@ -211,8 +216,9 @@ def reports(main):
                             if c.get('type') == 'text': parts.append(c.get('text') or '')
                             elif c.get('type') == 'tool_use':
                                 parts += [v for v in (c.get('input') or {}).values() if isinstance(v, str)]
-                    rep = '\n'.join(x for x in parts if VERDICT.search(x) or CORRECTED.search(x))
-                if VERDICT.search(rep): yield calls[b.get('tool_use_id')], rep
+                    own = '\n'.join(x for x in parts if VERDICT_LINE.search(x) or CORRECTED.search(x))
+                if VERDICT_LINE.search(own): rep = own
+                if VERDICT_LINE.search(rep): yield calls[b.get('tool_use_id')], rep
 
 
 def verdicts(path, text):
@@ -227,7 +233,7 @@ def verdicts(path, text):
         if m and m.group(1) == k:
             bad = qualified(inp, text, main)
             if bad: why = bad; continue
-            out = VERDICT.findall(rep)[-1].lower()
+            out = VERDICT_LINE.findall(rep)[-1].lower()
             continue
         fix = CORRECTED.findall(rep)
         if fix and norm(fix[-1]) == norm(text):
