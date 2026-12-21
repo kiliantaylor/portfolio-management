@@ -177,6 +177,9 @@ FREE = {
     'two functions with the same variable name': py("import os\nR = 'valuation/runs/x.json'\ndef show():\n    p = R\n    print(open(p).read())\ndef tidy():\n    p = '/tmp/old.txt'\n    os.remove(p)\nshow(); tidy()"),
 }
 MISSED += [w for w, c in {
+    'cd with options': f'cd -- {V}/runs/2026-11-20 && rm -rf *', 'sudo with a user': f'sudo -u bob rm -rf {V}/runs/2026-11-20',
+    'a loop over folders, the data second': f'for d in /tmp/x {V}/runs/2026-11-20; do cd $d && rm -rf *; done',
+    'a Python loop that enters each folder': py(f"import os\nfor d in ('/tmp/x', '{V}/runs/2026-11-20'):\n    os.chdir(d); os.remove('result.json')"),
     'a function deletes its keyword argument': py("import os\ndef rm(p='/tmp/a', *, q='/tmp/b'):\n    os.remove(q)\nrm(q='runs/x.json')"),
     'a keyword-only default': py("import os\ndef rm(*, q='runs/x.json'):\n    os.remove(q)\nrm()"),
     'a lambda over run files': py("import os, glob\nlist(map(lambda p: os.remove(p), glob.glob('runs/*/x.json')))"),
