@@ -73,9 +73,9 @@ carded = [wake('16:10:00', 'k5'), call('16:11:00', P)] + card_post('16:16:32', '
 p = tr(carded)
 expect('card went out this turn, 4 min quiet: no KEEP TALKING (OPEN CARDS refuses the line)', g.check('Read', {}, p, T('16:20:40')), False)
 expect('... nor LONG SILENT CALL', g.check('Bash', LONG, p, T('16:20:40')), False)
-# 12-17 replay: a 300 s timeout started 1 s after a chat line is within the limit; 30 s after, it is not
+# 12-17 replay, changed 12-21 by design: the budget is Kilian's 3-minute beat, so a 300 s timeout is refused even 1 s after
 p = tr([wake('16:10:00', 'k7'), call('16:10:30', P)])
-expect('300 s call 1 s after a line: passes', g.check('Bash', {'command': 'x', 'timeout': 300000}, p, T('16:10:31')), False)
+expect('300 s call 1 s after a line: LONG SILENT CALL (over the 3-min beat)', g.check('Bash', {'command': 'x', 'timeout': 300000}, p, T('16:10:31')), True)
 expect('300 s call 30 s after a line: LONG SILENT CALL', g.check('Bash', {'command': 'x', 'timeout': 300000}, p, T('16:11:00')), True)
 expect('400 s call right after a line: LONG SILENT CALL', g.check('Bash', {'command': 'x', 'timeout': 400000}, p, T('16:10:31')), True)
 p = tr(carded + [wake('16:21:00', 'k6')])
@@ -118,6 +118,40 @@ expect('nudge: 2 min 30 s quiet -> nudge', (g.nudge(p, T('05:51:05')) or [None, 
 expect('nudge: subagent never nudged', (g.nudge(p, T('05:51:05'), sub=True) or [None, None])[1], False)
 p = tr(base + [wake('05:52:00', 'm9')])
 expect('nudge: unreplied message -> nudge at once', (g.nudge(p, T('05:52:05')) or [None, None])[1], True)
+
+# 2026-12-21 "Keep status posts flowing and current": the budget is the 3-min beat, a refused line is no line, foreground
+# agents have no limit, and the audit that releases a held line is never locked out.
+def res(t, uid, err):
+    return {'type': 'user', 'timestamp': f'2026-12-01T{t}Z', 'message': {'role': 'user', 'content': [
+            {'type': 'tool_result', 'tool_use_id': uid, 'content': 'refused by audit_gate.py: x' if err else 'ok', 'is_error': err}]}}
+def callid(t, name, uid, inp=None):
+    return {'type': 'assistant', 'timestamp': f'2026-12-01T{t}Z', 'message': {'content': [{'type': 'tool_use', 'id': uid, 'name': name, 'input': inp or {}}]}}
+ok_line = [wake('17:00:00', 'q1'), callid('17:00:10', P, 'u1'), res('17:00:10', 'u1', False)]
+p = tr(ok_line)
+expect('quiet 50 s + default Bash (170 s): allowed', g.check('Bash', {'command': 'ls'}, p, T('17:01:00')), False)
+expect('quiet 70 s + default Bash (190 s): LONG SILENT CALL', g.check('Bash', {'command': 'ls'}, p, T('17:01:20')), True)
+expect('quiet 70 s + Bash timeout 30 s: allowed', g.check('Bash', {'command': 'ls', 'timeout': 30000}, p, T('17:01:20')), False)
+expect('Bash timeout 600 s right after a line: refused', g.check('Bash', {'command': 'x', 'timeout': 600000}, p, T('17:00:11')), True)
+expect('... in the background: allowed', g.check('Bash', {'command': 'x', 'timeout': 600000, 'run_in_background': True}, p, T('17:00:11')), False)
+expect('foreground agent (no flag) right after a line: refused', g.check('Agent', {'prompt': 'x'}, p, T('17:00:11')), True)
+expect('background agent right after a line: allowed', g.check('Agent', {'prompt': 'x', 'run_in_background': True}, p, T('17:00:11')), False)
+held = ok_line + [callid('17:00:20', P, 'u2'), res('17:00:20', 'u2', True)]
+p = tr(held)
+expect('refused status line does not count: Read at 200 s after the last line that went out -> KEEP TALKING',
+       g.check('Read', {}, p, T('17:03:30')), True)
+BRIEF = {'command': "cat > /tmp/d.md <<'E'\nx\nE\npython3 /h/hooks/audit_gate.py brief /tmp/d.md", 'timeout': 30000}
+AUD = {'subagent_type': 'thread-guard:pre-send-auditor', 'prompt': 'Audit key: abc', 'run_in_background': True}
+expect('held line + background auditor at 400 s quiet: allowed', g.check('Agent', AUD, p, T('17:06:50')), False)
+expect('held line + audit brief Bash (timeout 30 s) at 400 s: allowed', g.check('Bash', BRIEF, p, T('17:06:50')), False)
+expect('held line + audit brief Bash with no timeout at 400 s: refused', g.check('Bash', {'command': BRIEF['command']}, p, T('17:06:50')), True)
+expect('held line + foreground auditor at 400 s: refused', g.check('Agent', dict(AUD, run_in_background=False), p, T('17:06:50')), True)
+expect('held line + Read at 400 s: refused', g.check('Read', {}, p, T('17:06:50')), True)
+expect('held line + Write of draft.md at 400 s: refused', g.check('Write', {'file_path': '/tmp/draft.md'}, p, T('17:06:50')), True)
+p = tr(ok_line)
+expect('no held line + audit brief Bash at 400 s: KEEP TALKING', g.check('Bash', BRIEF, p, T('17:06:50')), True)
+p = tr([wake('17:00:00', 'q2'), callid('17:00:20', P, 'u3'), res('17:00:20', 'u3', True)])
+expect('only reply refused: REPLY FIRST at 90 s', (lambda r: r if (r or '').startswith('REPLY FIRST') else None)(g.check('Read', {}, p, T('17:01:30'))), True)
+expect('... the background auditor still runs', g.check('Agent', AUD, p, T('17:01:30')), False)
 
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)

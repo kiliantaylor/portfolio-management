@@ -417,6 +417,154 @@ def _prior_draft(d):
     return inner if inner is not None else d
 
 
+# LATER WORK (Kilian 2026-12-21, on a thread that said two tests still failed after an overnight fix: "how do you not know
+# about work you did"). A status of earlier work is current only if the look that backs it is newer than every later
+# commit on the same subject, so the brief lists, from git itself (not the session), the commits that share the draft's
+# subject: two or more content words in the subject line, or one quoted term or ticker in it or a changed file name. No time
+# window: relevance is the subject, not age. At most LATER_CAP per repo, newest first, each with its time in ET.
+def _settings_repo():
+    """The settings repo clone: this copy's own repo when it runs from one, else the clone a thread starts in (a synced
+    plugin copy under ~/.claude is no git repo)."""
+    for c in [os.environ.get('AUDIT_SETTINGS_REPO'), os.path.join(HERE, '..', '..', '..')] + sorted(glob.glob('/home/*/portfolio-management-settings')):
+        if c and os.path.isdir(os.path.join(c, '.git')): return os.path.realpath(c)
+    return ''
+
+
+SETTINGS_REPO = _settings_repo()
+PROJECT_REPO = os.environ.get('AUDIT_PROJECT_REPO', '/mnt/project-files')
+LATER_CAP = 12
+STOP = set('''a an and are as at be been but by can could did do does done for from had has have he him his how i if in
+into is it its just let me more my no not now of on one or our out over so still such than that the their them then there
+these they this those to too two up us very was we were what when where which while who why will with would you your
+yet also any all only once again new old now make made get got see seen'''.split())
+
+
+def _stem(w):
+    w = w.lower()
+    for suf in ('ing', 'ed', 'es', 's'):
+        if len(w) > len(suf) + 2 and w.endswith(suf): return w[:-len(suf)]
+    return w
+
+
+def content_words(text):
+    return {_stem(w) for w in re.findall(r'[A-Za-z][A-Za-z]{2,}', text or '') if w.lower() not in STOP}
+
+
+def _git(repo, *args, timeout=8):
+    import subprocess
+    r = subprocess.run(['git', '-c', 'safe.directory=*', '-C', repo, *args], capture_output=True, text=True, timeout=timeout)
+    if r.returncode: raise RuntimeError((r.stderr or 'git failed').strip()[:200])
+    return r.stdout
+
+
+def _parse(out):
+    rows = []
+    for block in out.split('\x1e')[1:]:
+        head, _, files = block.partition('\n')
+        t, _, subj = head.partition('\x1f')
+        rows.append((t.strip(), subj.strip(), [os.path.basename(f) for f in files.split() if f]))
+    return rows
+
+
+CACHE_DIR = os.environ.get('AUDIT_GIT_CACHE', '/tmp/thread-guard-gitcache')
+
+
+def _commits(repo, ref, names=True):
+    """[(time, subject, file names)] for every commit on ref, newest first. The project's git sits on a slow network mount
+    (12-21: a full log took 25-90 s), so rows are cached per repo by head commit and only commits since the cached head are
+    read; a cold read that runs past its timeout is finished in the background for the next brief."""
+    head = _git(repo, 'rev-parse', ref).strip()
+    fmt = '--format=%x1e%cI%x1f%s'
+    cache = os.path.join(CACHE_DIR, hashlib.sha1(f'{os.path.realpath(repo)}|{ref}|{names}'.encode()).hexdigest()[:16] + '.json')
+    try:
+        with open(cache, encoding='utf-8') as f: c = json.load(f)
+    except (OSError, ValueError): c = None
+    args = ['log', fmt] + (['--name-only'] if names else [])
+    if c and c.get('head') == head: return [tuple(r) for r in c['rows']]
+    if c and c.get('head'):
+        try:
+            rows = _parse(_git(repo, *args, f"{c['head']}..{head}", timeout=15)) + [tuple(r) for r in c['rows']]
+        except Exception: rows = None
+    else: rows = None
+    if rows is None:
+        try: rows = _parse(_git(repo, *args, head, timeout=20))
+        except Exception:
+            import subprocess
+            subprocess.Popen([sys.executable, os.path.abspath(__file__), 'warm-git', repo, ref, '1' if names else '0'],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            raise RuntimeError('history still being read into the cache (slow shared folder); ready for the next brief')
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        tmp = cache + f'.{os.getpid()}'
+        with open(tmp, 'w', encoding='utf-8') as f: json.dump({'head': head, 'rows': rows}, f)
+        os.replace(tmp, cache)
+    except OSError: pass
+    return rows
+
+
+def warm_git(repo, ref, names):
+    """Background cold read for _commits (no timeout but git's own)."""
+    global _git
+    plain = _git
+    _git = lambda r, *a, timeout=8: plain(r, *a, timeout=600)
+    try: _commits(repo, ref, names)
+    finally: _git = plain
+
+
+def _utc(iso):
+    import datetime as _dt
+    try: return _dt.datetime.fromisoformat(str(iso).replace('Z', '+00:00')).astimezone(_dt.timezone.utc).isoformat()
+    except ValueError: return str(iso)
+
+
+def _et(iso):
+    import datetime as _dt
+    try:
+        t = _dt.datetime.fromisoformat(iso.replace('Z', '+00:00')).astimezone(_dt.timezone.utc)
+        try:
+            from zoneinfo import ZoneInfo
+            return t.astimezone(ZoneInfo('America/New_York')).strftime('%Y-%m-%d %I:%M %p ET') + f' ({t.strftime("%Y-%m-%dT%H:%M:%SZ")})'
+        except Exception: return t.strftime('%Y-%m-%dT%H:%M:%SZ')
+    except ValueError: return iso
+
+
+def later_work(text, repos=None, until=None):
+    """The LATER WORK section of the brief: matching commits per repo, or why a repo could not be read. until (ISO time):
+    only commits up to then, for replaying a past post (audit_eval); live briefs read up to now."""
+    words = content_words(text)
+    keys = [t.strip('`"').lower() for t in TERM.findall(text or '') if (t.startswith(('"', '`')) or re.fullmatch(r'[A-Z]{2,5}', t)) and t not in COMMON]
+    if repos is None:
+        repos = []
+        try: _git(SETTINGS_REPO, 'fetch', '-q', 'origin', 'main'); ref = 'origin/main'
+        except Exception:
+            ref = 'origin/main'
+            try: _git(SETTINGS_REPO, 'rev-parse', '--verify', '-q', ref)
+            except Exception: ref = 'HEAD'
+        repos.append(('settings repo (merged PRs on main)', SETTINGS_REPO, ref, True))
+        repos.append(("project's own git", PROJECT_REPO, 'HEAD', False))   # subjects only: file lists are slow there
+    out = ['=== LATER WORK (from git, read by the gate script, not the session; newest first, times in ET with UTC) ===',
+           'A present-tense status of earlier work ("still fails", "open", "not fixed", "waits on", "done", "merged", "passes") '
+           'is backed only by a look at the current state (a test run, git or GitHub call, memory read, script printout) whose '
+           'record time is newer than the newest entry below on the same subject. A report, plan or note read from a file shows '
+           'only the state on its date. Compare each status claim\'s backing with these entries; a stale backing is a problem '
+           '(never-send item 1): fix by cutting the claim or marking it unchecked.']
+    for label, repo, ref, names in repos:
+        try: rows = _commits(repo, ref, names)
+        except Exception as e:
+            out.append(f'- {label}: (not readable: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.')
+            continue
+        hits = []
+        for t, subj, files in rows:
+            if until and _utc(t) > _utc(until): continue
+            hay = subj.lower() + ' ' + ' '.join(files).lower()
+            shared = words & content_words(subj)   # file names: quoted terms only (test file names all share 'test')
+            if len(shared) >= 2 or any(k and k in hay for k in keys):
+                hits.append(f'- {label} {_et(t)}: {subj}')
+                if len(hits) >= LATER_CAP: break
+        out += hits or [f'- {label}: (none on this draft\'s subject)']
+    return '\n'.join(out) + '\n\n'
+
+
 class RecordMissing(Exception): pass
 
 
@@ -428,7 +576,7 @@ def record_ok(log):
                             'claims. Log this turn\'s wake with session_log.py wake, check THREAD_GUARD_LOG_DIR, or pass --log PATH.')
 
 
-def brief(draft, notes='', prior=None, log=None, digest=None):
+def brief(draft, notes='', prior=None, log=None, digest=None, until=None):
     """The auditor's prompt for this draft. prior: (earlier draft, earlier report) for a re-audit."""
     if prior: prior = (_prior_draft(prior[0]), _prior_report(prior[1]))
     try: rules = open(digest or DIGEST, encoding='utf-8').read()
@@ -445,6 +593,8 @@ def brief(draft, notes='', prior=None, log=None, digest=None):
         new = [x for x in SENT.split(text) if norm(x) and norm(x) not in old]
         p += '=== CHANGED ===\n' + ('\n'.join('- ' + norm(x) for x in new) or '(no sentence changed)') + '\n\n'
     p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
+    try: p += later_work(text, until=until)
+    except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
@@ -492,6 +642,8 @@ def check(tool, inp, path):
 
 
 def main(argv):
+    if argv[:1] == ['warm-git'] and len(argv) >= 4:
+        warm_git(argv[1], argv[2], argv[3] == '1'); return 0
     if argv[:1] == ['brief'] and len(argv) >= 2:
         a, prior, log = argv[1:], None, None
         if '--prior' in a:

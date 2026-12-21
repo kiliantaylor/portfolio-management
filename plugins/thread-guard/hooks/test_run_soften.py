@@ -108,6 +108,15 @@ def test_judged_wrongful_refusals_no_longer_refuse():
     assert found and not bad, (found, bad[:5])
 
 
+def test_keep_talking_refusals_bind():
+    # Kilian 2026-12-21 "THIS WAS A GLOBAL (!!) RULE": the keep-talking refusals stay refusals; nudges and other output not
+    for r in ('REPLY FIRST (x)', 'KEEP TALKING (x)', 'LONG SILENT CALL (x)'):
+        assert decision(run.soften('thread_guard.py', DENY(r)))[0] == 'deny', r
+    assert decision(run.soften('thread_guard.py', DENY('something else KEEP TALKING')))[0] == 'note'
+    for other in sorted(run.ADVISORY - {'thread_guard.py'}):   # the marks count for this check only
+        assert decision(run.soften(other, DENY('KEEP TALKING (x)')))[0] == 'note', other
+
+
 if __name__ == '__main__':
     fails = 0
     for n, f in list(globals().items()):
