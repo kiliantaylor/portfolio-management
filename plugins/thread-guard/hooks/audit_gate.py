@@ -54,7 +54,12 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'below and what you find in the session record. Do not trust the draft or the notes. For every factual statement, '
          'figure, status ("done", "merged", "passes"), cause and attribution in the draft, find the tool result in the session '
          'record that shows it. Start with the RECORD EXCERPTS: the gate script (not the session) cut them from the record around '
-         'each figure, link and quoted term in the draft. Search the record yourself only for a claim the excerpts do not settle '
+         'each figure, link, name and quoted term in the draft, and for each subject a sentence names (its words, without status words '
+         'such as passes, fails or merged) the NEWEST tool call whose command, path or query names it and the newest whose result '
+         'names it, whatever that call found: excerpts are chosen by subject, never by agreement, so one settles a claim only if it '
+         'shows it. Each subject\'s coverage line says where each of its words was seen; a word "in no tool call\'s input or result" '
+         'means nothing in the record looked at it by that name, but a phrase not found whole is not absence (the draft may word it '
+         'differently), and a word seen only in results is a look when that result shows the claim. Search the record yourself only for a claim the excerpts do not settle '
          '(Grep for a distinctive word with output_mode "count" or "files_with_matches" first, or with head_limit; a record line can '
          'hold a whole long tool result, so then Read only that line number with limit 1). After reading the brief, list every '
          'claim the excerpts do not settle and issue ALL the searches for them in ONE turn (several Grep calls in one message, '
@@ -262,7 +267,7 @@ def newest_log():
 WIN, PER_TERM, EX_CAP = 160, 3, 9000
 NOT_EVIDENCE = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit') + TOOLS  # its own drafts and messages
 AGENTS = ('Agent', 'Task')  # an agent's report is not evidence, but its usage line (tokens, tool uses) is the harness's own count
-TERM = re.compile(r'https?://[^\s)>\]]+|`[^`\n]{3,80}`|"[^"\n]{4,80}"|\d+(?:[-/]\d+)+|\$?\d[\d,]*(?:\.\d+)*(?::\d\d)?(?![A-Za-z])%?|\b[A-Z]{2,5}\b')
+TERM = re.compile(r'https?://[^\s)>\]]+|\b[\w-]+\.(?:py|md|jsonl|json|sh|txt|ya?ml)\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|`[^`\n]{3,80}`|"[^"\n]{4,80}"|\d+(?:[-/]\d+)+|\$?\d[\d,]*(?:\.\d+)*(?::\d\d)?(?![A-Za-z])%?|\b[A-Z]{2,5}\b')
 COMMON = {'PR', 'PRS', 'AM', 'PM', 'ET', 'UTC', 'OK', 'ID', 'URL', 'API', 'PDF', 'CI', 'LLM', 'EPS', 'TOOL', 'JSON', 'NOTE', 'YES', 'NO', 'THE'}
 EX_HEAD = re.compile(r'=== RECORD EXCERPTS \(record lines 1-(\d+)\) ===')
 
@@ -288,18 +293,26 @@ def _flat(c):
     return c
 
 
+def _input_text(inp):
+    """What a tool call looked at: its command, path, pattern, query or url (else its whole input), as one string."""
+    if not isinstance(inp, dict): return str(inp or '')
+    parts = [str(inp[k]) for k in ('command', 'file_path', 'path', 'pattern', 'query', 'url', 'prompt', 'glob', 'skill', 'args') if inp.get(k)]
+    return ' '.join(parts) if parts else json.dumps(inp)[:2000]
+
+
 def evidence_rows(log, upto=None):
-    """((record line, tool name, text) for each tool result and wake in the first `upto` lines, lines read)."""
+    """((record line, tool name, result text, input text) for each tool result and wake in the first `upto` lines, lines read).
+    A wake has no input; an agent's input (its prompt, which holds the draft) is never kept."""
     names, rows, n = {}, [], 0
     for n, d in enumerate(_lines(log), 1):
         if upto is not None and n > upto: n = upto; break
         c = (d.get('message') or {}).get('content')
-        if d.get('type') == 'user' and isinstance(c, str): rows.append((n, 'wake', c)); continue
+        if d.get('type') == 'user' and isinstance(c, str): rows.append((n, 'wake', c, '')); continue
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
-            if b.get('type') == 'tool_use': names[b.get('id')] = str(b.get('name') or '?')
+            if b.get('type') == 'tool_use': names[b.get('id')] = (str(b.get('name') or '?'), _input_text(b.get('input')))
             elif b.get('type') == 'tool_result':
-                nm = names.get(b.get('tool_use_id'), '?')
+                nm, inp = names.get(b.get('tool_use_id'), ('?', ''))
                 if nm in AGENTS:
                     raw = b.get('content')
                     u = re.findall(r'<usage>.*?</usage>', _flat(raw), re.S)
@@ -308,8 +321,8 @@ def evidence_rows(log, upto=None):
                     if isinstance(j, dict):  # the live record keeps the structured result; take only the harness's counts
                         u.append(' '.join(f'{k}: {j[k]}' for k in ('agentId', 'agentType', 'totalTokens', 'totalToolUseCount',
                                                                    'totalDurationMs') if k in j))
-                    if any(u): rows.append((n, nm, ' '.join(x for x in u if x)))
-                elif nm not in NOT_EVIDENCE: rows.append((n, nm, _flat(b.get('content'))))
+                    if any(u): rows.append((n, nm, ' '.join(x for x in u if x), ''))
+                elif nm not in NOT_EVIDENCE: rows.append((n, nm, _flat(b.get('content')), inp))
     return rows, n
 
 
@@ -319,18 +332,155 @@ def _overlap(a, b, k=40):
     return any(a[i:i + k] in b for i in range(0, len(a) - k + 1, k // 2))
 
 
+#  SUBJECT EXCERPTS (12-21, "Make audits find word-only claims"; design passed the approach reviewer on its fifth review):
+#  a claim with no figure or quoted term ("the two tests pass now: I just ran them") got no excerpt, and the audit of that true
+#  post failed once and passed once on the same brief. What a claim needs is the tool call that looked at its SUBJECT, newest
+#  first, whatever that call found. So each sentence is split into subject phrases (its words, minus function words, status
+#  words, figures and months, broken at each dropped word); status words never choose a line, so a line that contradicts the
+#  claim is cut as readily as one that backs it. Per subject, by recency only: the newest call whose input (command, path,
+#  query) holds the whole phrase, and the newest whose result holds it inside one 2*WIN window; when neither exists, the
+#  newest call holding most of its words. A coverage line says, word by word, where each word was seen; only a word in no
+#  input and no result is called absent (a phrase not found whole may just be worded differently).
+FUNCTION_WORDS = set('''a an the and or but nor so yet if then than that this these those there here it its it's they them
+their theirs we us our ours you your yours i me my mine he she his her him who whom whose which what when where why how all
+any both each few more most other some such no not only own same too very can will just should would could may might must
+shall do does did doing done have has had having be is am are was were been being of at by for with about against between
+into through during before after above below to from up down in out on off over under again further once also now still
+already even ever never always as because while until since per via each every either neither one two three four five six
+seven eight nine ten first second last next new old get got gets make made makes go goes went see seen use used uses like
+let lets say says said tell told way thing things time today tonight yesterday tomorrow ago s t py md json jsonl sh txt yml
+yaml http https www com'''.split())
+STATUS_WORDS = set('''pass passes passed passing fail fails failed failing merge merges merged merging fix fixes fixed fixing
+done finish finished open opened close closed ran run runs running works worked broke broken break breaks green
+red ok okay true false wrong right landed shipped succeed succeeded succeeds'''.split())
+MONTHS = set('''jan feb mar apr jun jul aug sep sept oct nov dec january february march april may june july august september
+october november december monday tuesday wednesday thursday friday saturday sunday'''.split())
+WORD = re.compile(r"[A-Za-z][A-Za-z']*|\d[\w.,:]*|[^\w\s]")
+JOIN = re.compile(r'(?<=\w)[./-](?=\w)')   # audit_gate.py, hooks/x, re-mark: one name, its parts are words of one subject
+
+
+def _stem(w):
+    """One stem for a word's plain forms (price, prices, priced; setting, settings; change, changes, changing; test, tests)."""
+    if len(w) > 4 and w.endswith('ies'): w = w[:-3] + 'y'
+    elif w.endswith(('sses', 'xes', 'ches', 'shes', 'zes')): w = w[:-2]
+    elif w.endswith('s') and not w.endswith(('ss', 'us', 'is')) and len(w) > 3: w = w[:-1]
+    for suf in ('ing', 'ed'):
+        if w.endswith(suf) and len(w) - len(suf) >= 3: w = w[:-len(suf)]; break
+    return w[:-1] if w.endswith('e') and len(w) > 3 else w
+
+
+def _drop(w):
+    return w in FUNCTION_WORDS or w in STATUS_WORDS or w in MONTHS or _stem(w) in STATUS_WORDS
+
+
+def subjects(sentence):
+    """The sentence's subject phrases, as tuples of stemmed words in order (dropped words and punctuation break a phrase)."""
+    out, cur = [], []
+    for m in WORD.finditer(JOIN.sub('_', sentence)):
+        t = m.group(0)
+        w = t.lower().replace("'s", '').replace("'", '')
+        if t[0].isalpha() and w and not _drop(w):
+            s = _stem(w)
+            if s not in cur: cur.append(s)
+            continue
+        if cur: out.append(tuple(cur)); cur = []
+    if cur: out.append(tuple(cur))
+    return [p for i, p in enumerate(out) if p not in out[:i]]
+
+
+def _tokens(text):
+    """(position, stemmed word) for every letter word in text, names split at _ . / -."""
+    return [(m.start(), _stem(m.group(0).lower())) for m in re.finditer(r'[A-Za-z]+', text or '')]
+
+
+def _best_window(toks, ws):
+    """(most distinct words of ws inside one 2*WIN-character window, its centre position) over the tokens."""
+    hits = [(p, w) for p, w in toks if w in ws]
+    best, centre, j, seen = 0, None, 0, {}
+    for i, (p, w) in enumerate(hits):
+        seen[w] = seen.get(w, 0) + 1
+        while p - hits[j][0] > 2 * WIN:
+            q = hits[j][1]; seen[q] -= 1
+            if not seen[q]: del seen[q]
+            j += 1
+        if len(seen) > best: best, centre = len(seen), (hits[j][0] + p) // 2
+        if best == len(ws): break
+    return best, centre
+
+
+def subject_excerpts(text, rows, cut):
+    """Excerpt and coverage lines for every subject phrase of the draft (rows: newest last; cut: (line, window) already cut)."""
+    subs = []
+    for s in SENT.split(text):
+        for p in subjects(s):
+            if p not in subs: subs.append(p)
+    subs.sort(key=lambda p: -len(p))   # a one-word subject identifies least: cut last under the cap
+    said = {}   # each stem as the draft wrote it, for the coverage lines
+    for m in re.finditer(r'[A-Za-z]+', JOIN.sub('_', text)): said.setdefault(_stem(m.group(0).lower()), m.group(0).lower())
+    cache = {}
+    def toks(r):
+        if id(r) not in cache: cache[id(r)] = (set(w for _, w in _tokens(r[3])), _tokens(r[2]))   # by row: one line can hold two results
+        return cache[id(r)]
+    out, size, new = [], 0, list(reversed(rows))
+    for p in subs:
+        ws, lines, picks = set(p), [], []
+        a = next((r for r in new if ws <= toks(r)[0]), None)
+        b = None
+        for r in new:
+            n_, c_ = _best_window(toks(r)[1], ws)
+            if n_ == len(ws): b = (r, c_); break
+        if a: picks.append((a, _best_window(toks(a)[1], ws)[1]))
+        if b and (not a or b[0][0] != a[0]): picks.append(b)
+        if not picks:   # no whole match: the newest call holding most of the subject's words
+            best = (0, None, None)
+            for r in new:
+                n_, c_ = _best_window(toks(r)[1], ws)
+                n_ = max(n_, len(ws & toks(r)[0]))
+                if n_ > best[0]: best = (n_, r, c_)
+            if best[1]: picks.append((best[1], best[2]))
+        for r, centre in picks:
+            ln, nm, c, inp = r
+            if centre is None:
+                pos = [q for q, w in toks(r)[1] if w in ws]
+                centre = pos[0] if pos else WIN
+            w = norm(c[max(0, centre - WIN):centre + WIN])
+            if any(l == ln and _overlap(w, o) for l, o in cut): continue
+            head = f'{nm}: {norm(inp)[:160]}' if norm(inp) else nm
+            lines.append(f'[line {ln}, {head}] ...{w}...'); cut.append((ln, w))
+        seen_in, seen_out, absent = [], [], []
+        for x in p:
+            li = next((r[0] for r in new if x in toks(r)[0]), None)
+            lr = None if li else next((r[0] for r in new if any(w == x for _, w in toks(r)[1])), None)
+            if li: seen_in.append((said.get(x, x), li))
+            elif lr: seen_out.append((said.get(x, x), lr))
+            else: absent.append(said.get(x, x))
+        def grouped(xs):   # words that share their newest line are named once with it
+            return ', '.join(f'{", ".join(w for w, l in xs if l == ln)} (newest line {ln})'
+                             for ln in sorted(set(l for _, l in xs), reverse=True))
+        cov = [f'in a tool call\'s input: {grouped(seen_in)}'] if seen_in else []
+        if seen_out: cov.append(f'only in results: {grouped(seen_out)}')
+        if absent: cov.append(f'in no tool call\'s input or result: {", ".join(absent)}')
+        lines.insert(0, f'[subject "{" ".join(said.get(x, x) for x in p)}": ' + '; '.join(cov) + ']')   # coverage first: absence facts outlast the cap
+        add = sum(len(x) + 1 for x in lines)
+        if size + add > EX_CAP: lines, add = lines[:1], len(lines[0]) + 1
+        if size + add > EX_CAP: continue
+        out += lines; size += add
+    return out
+
+
 def excerpts(text, log, upto=None):
     """The excerpt block for this draft, cut from the record's first `upto` lines (all lines when None)."""
     if not log: return ''
     rows, n = evidence_rows(log, upto)
     echo = norm(text)[:60]
     rows = [r for r in rows if '=== DRAFT ===' not in r[2] and (len(echo) < 20 or echo not in norm(r[2]))]  # echoes of the draft
+    rows = [r if len(echo) < 20 or echo not in norm(r[3]) else r[:3] + ('',) for r in rows]  # an input that carries the draft
     out, size, found, missing, cut = [], 0, set(), [], []
     ts = terms(text)
     for t in ts:
         pat = re.compile((r'(?<![\w.,])' if t[0].isalnum() else '') + re.escape(t) + (r'(?![\w]|[.,]\d)' if t[-1].isalnum() else ''))
         cands = []  # (other draft terms in the window, record line, tool, window): the window that ties figures together wins
-        for ln, nm, c in rows:
+        for ln, nm, c, _ in rows:
             for j, m in enumerate(pat.finditer(c)):
                 if j >= 50: break
                 w = norm(c[max(0, m.start() - WIN):m.end() + WIN])
@@ -350,7 +500,9 @@ def excerpts(text, log, upto=None):
         else: missing.append(t)
     out += [f'[no tool result in the record contains "{t}"; if the draft derives it (a sum, a percentage, a time zone), check the '
             f'arithmetic from figures the record shows]' for t in missing
-            if not any(u.replace(',', '') == t for u in found) and not any(u != t and u.replace(',', '') == t for u in missing)]
+            if not any(u.replace(',', '') == t for u in found) and not any(u != t and u.replace(',', '') == t for u in missing)
+            and not any(t in r[3] for r in rows)]   # a name a tool call's input holds is found: its subject excerpt shows the call
+    out += subject_excerpts(text, rows, cut)
     return f'=== RECORD EXCERPTS (record lines 1-{n}) ===\n' + '\n'.join(out) + '\n'
 
 
