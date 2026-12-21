@@ -44,7 +44,7 @@ def by_words(cmd, cwd):
 
 class GitRuns(DD.Deletes):
     """The delete check's reader, asked which git commands run in the project folder instead of what is deleted."""
-    verb = ''
+    SETTINGS = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR')
 
     def removes(self, p, cwd, rec): return False
 
@@ -52,11 +52,9 @@ class GitRuns(DD.Deletes):
 
     def data_word(self, v): return bool(PROJECT.search(v))
 
-    def about(self, p): return self.inside(p, self.at)
-
     def by_words(self, text, cwd):
-        self.verb = by_words(text, cwd) or ''
-        return bool(self.verb)
+        self.found = by_words(text, cwd) or ''
+        return bool(self.found)
 
     @staticmethod
     def inside(p, cwd):
@@ -65,7 +63,7 @@ class GitRuns(DD.Deletes):
 
     def segment(self, seg, env, bodies, cwd_box):
         """Only a listed git command is a hit: a command that merely names the folder (`. FOLDER/env.sh`) must not end the reading."""
-        return bool(super().segment(seg, env, bodies, cwd_box) and self.verb)
+        return bool(super().segment(seg, env, bodies, cwd_box) and self.found)
 
     def find_paths(self, rest, env, cwd):
         starts = []
@@ -89,17 +87,19 @@ class GitRuns(DD.Deletes):
                 elif opt == '--git-dir': repo = val
                 else: tree = val
             k += 1
+        said = {n: self.one(v if isinstance(v, (list, tuple)) else [v]) for n, v in env.items() if n in self.SETTINGS}
+        said = {n: os.path.join(cwd or '', os.path.expanduser(v)) for n, v in said.items() if v}
+        places = [repo or said.get('GIT_DIR') or cwd, tree or said.get('GIT_WORK_TREE'), said.get('GIT_INDEX_FILE'), said.get('GIT_COMMON_DIR')]
         for verb in self.expand(rest[k], env) if k < len(rest) else ():
-            if verb in VERBS and not spared(verb, rest[k + 1:]) and any(self.inside(p, None) for p in (repo or cwd, tree) if p):
-                self.verb = verb
+            if verb in VERBS and not spared(verb, rest[k + 1:]) and any(self.inside(p, None) for p in places if p):
+                self.found = verb
                 return True
         return False
 
 
 def runs(cmd, cwd):
     """The index-changing git command that running cmd starts in the project folder, or None."""
-    hit = SW.each_folder(lambda: GitRuns(cmd), lambda s: s.shell(cmd, {}, cwd))
-    return hit.verb if hit else None
+    return SW.each_folder(lambda: GitRuns(cmd), lambda s: s.shell(cmd, {}, cwd))
 
 
 def check(tool, inp, cwd=''):

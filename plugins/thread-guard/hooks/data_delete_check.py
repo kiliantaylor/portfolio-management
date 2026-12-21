@@ -116,6 +116,8 @@ def judge(p, cwd, rec):
 class Deletes(SW._Scan):
     """shell_writes' reader, asking what each command deletes instead of what it writes."""
 
+    SETTINGS = ()  # environment settings that say where a command works (git_commit_check)
+
     def __init__(self, whole):
         super().__init__(None, (), (), whole)
         self.argv, self.naming = '', False
@@ -124,8 +126,6 @@ class Deletes(SW._Scan):
     def removes(self, p, cwd, rec):
         """Does deleting this path remove data?"""
         return judge(p, cwd, rec)
-
-    def about(self, p): return judge(p, self.at, True)
 
     def data_word(self, v): return bool(DATA.search(v) or re.match(r'/?(?:runs|scoring)/', v))
 
@@ -174,7 +174,6 @@ class Deletes(SW._Scan):
                 elif isinstance(vals, str): vals = [vals]
             elif part.startswith('${'): vals = [NO]
             else: vals = [part]
-            if len(out) * len(vals) > 4096: vals = [YES if any(self.about(x) for x in vals) else NO]  # keeps the product finite
             out = [a + b for a in out for b in vals]
         return [SW.unlit(b) for w in out for b in braces(w)]
 
@@ -240,7 +239,7 @@ class Deletes(SW._Scan):
         words = [SW.unlit(a) for a in grep[1:]]
         flags = [a for a in words if a.startswith('-')]
         if len(words) - len(flags) != 1 or any(not re.fullmatch(r'-[EFGPivwx]+', a) for a in flags) or re.search(r'[\ue000-\uf8ff]|\$[\w{]', ''.join(words)): return True
-        try: return subprocess.run([os.path.basename(grep[0])] + words, input='\n'.join(sorted(names)) + '\n', capture_output=True, text=True, timeout=5).returncode != 1
+        try: return subprocess.run([os.path.basename(grep[0])] + words, input='\n'.join(sorted(names)) + '\n', capture_output=True, text=True).returncode != 1
         except (OSError, subprocess.SubprocessError): return True
 
     @staticmethod
@@ -430,9 +429,27 @@ class Deletes(SW._Scan):
         return PyDeletes(self, tree, env, cwd).run()
 
 
+def rings(uses):
+    """The names in the order they can be worked out, those built from each other together (Tarjan's strongly connected components)."""
+    at, low, stack, out = {}, {}, [], []
+    def visit(j):
+        at[j] = low[j] = len(at)
+        stack.append(j)
+        for u in uses[j]:
+            if u not in at: visit(u)
+            if u in stack: low[j] = min(low[j], low[u])
+        if low[j] == at[j]:
+            k = stack.index(j)
+            out.append(stack[k:]); del stack[k:]
+    for j in uses:
+        if j not in at: visit(j)
+    return out
+
+
 class PyDeletes:
     """What Python code deletes: each delete call's path is worked out from the constants, names and joins it is built from."""
     ACTS = {'remove', 'unlink', 'truncate', 'rmtree', 'rename', 'renames', 'replace', 'move', 'system', 'popen', 'chdir'}
+    JOINS = {'join', 'joinpath', 'Path', 'PurePath', 'PosixPath', 'format', 'with_name', 'with_suffix', 'replace', 'glob', 'iglob', 'rglob', 'iterdir', 'scandir', 'walk'}
     ITER = {'sorted', 'list', 'set', 'tuple', 'reversed', 'filter', 'iter', 'next', 'max', 'min'}
     SAME = {'str', 'abspath', 'normpath', 'expanduser', 'realpath', 'resolve', 'absolute', 'expandvars', 'fspath', 'strip', 'rstrip', 'as_posix'}
 
@@ -512,22 +529,17 @@ class PyDeletes:
         return ''
 
     LONG = os.pathconf('/', 'PC_PATH_MAX')  # a longer string is no path
-    LIMIT = 32  # most values kept for one name: past it, the ones that name data and the unknown marker stand for the rest
-
-    def few(self, vs):
-        return vs if len(vs) <= self.LIMIT else set(sorted(x for x in vs if NEAR.search(x))[:self.LIMIT]) | {self.unk}
 
     def product(self, parts, glue):
         out = {''}
-        for k, vs in enumerate(parts):
-            vs = self.few(vs)
-            out = self.few({x if len(x) <= self.LONG else self.unk for x in (glue(a, b) if k else b for a in out for b in vs)})
+        for k, vs in enumerate(parts): out = {x if len(x) <= self.LONG else self.unk for x in (glue(a, b) if k else b for a in out for b in vs)}
         return out
 
     def settle(self, calls):
         """What each name and local function behind these calls may be, from what they are built from: repeated until nothing changes. One that
         keeps growing (x = x + 'a') is unknown past what was found."""
-        need, todo = set(), [x for n in calls for x in [n.func] + list(n.args) + [k.value for k in n.keywords]]
+        self.given = [g for n in ast.walk(self.tree) for g in self.settings(n)]
+        need, todo = set(), [x for n in calls for x in [n.func] + list(n.args) + [k.value for k in n.keywords]] + [v for _, v in self.given]
         while todo:  # only the names a delete's path is built from
             for x in ast.walk(todo.pop()):
                 if isinstance(x, ast.Name) and x.id not in need:
@@ -535,22 +547,41 @@ class PyDeletes:
                     todo += [v for v, _ in self.vals.get(x.id, [])] + ([r for r in ast.walk(self.defs[x.id]) if isinstance(r, ast.Return)] if x.id in self.defs else [])
         self.table, self.returns = {k: set() for k in self.vals if k in need}, {k: set() for k in self.defs if k in need}
         rets = {k: [r.value for r in ast.walk(d) if isinstance(r, ast.Return) and r.value is not None] for k, d in self.defs.items() if k in need}
-        for turn in range(8):
-            moved = []
-            for k, got in ((k, self.vals[k]) for k in self.table):
-                new = self.few({x for v, h in got for x in self.ev(v, h)})
-                if new != self.table[k]: self.table[k] = new; moved.append((self.table, k))
-            for k, rs in rets.items():
-                new = self.few({x for r in rs for x in self.ev(r)})
-                if new != self.returns[k]: self.returns[k] = new; moved.append((self.returns, k))
-            if not moved: break
-        for t, k in moved: t[k] = t[k] | {self.unk}
+        jobs = {('v', k): self.vals[k] for k in self.table} | {('r', k): [(r, None) for r in rs] for k, rs in rets.items()}
+        uses = {j: {u for v, _ in got if v is not None for x in ast.walk(v) if isinstance(x, ast.Name) for u in (('v', x.id), ('r', x.id)) if u in jobs} for j, got in jobs.items()}
+        put = lambda j, new: (self.table if j[0] == 'v' else self.returns).__setitem__(j[1], new)
+        value = lambda j: {x for v, h in jobs[j] for x in self.ev(v, h)}
+        for ring in rings(uses):
+            if ring[0] not in uses[ring[0]] and len(ring) == 1: put(ring[0], value(ring[0]))
+            elif any(self.builds(v, ring) for j in ring for v, _ in jobs[j]):  # p = p + x keeps growing: its own earlier value is unknown
+                for j in ring: put(j, {self.unk})
+                for j, new in [(j, value(j) | {self.unk}) for j in ring]: put(j, new)
+            else:  # passed round unchanged or cut down: a value gets round n names in n turns
+                for turn in ring:
+                    for j in ring: put(j, value(j))
+                late = [j for j in ring if value(j) != (self.table if j[0] == 'v' else self.returns)[j[1]]]
+                for j in late: put(j, value(j) | {self.unk})  # cut down a step at a time (p = parent of p): the rest is unknown
         for t in (self.table, self.returns):
             for k in t: t[k] = t[k] or {self.unk}
 
+    def builds(self, n, ring):
+        """Does this expression join a ring's own name to something, so that going round makes a longer value each time?"""
+        names = {k for _, k in ring}
+        return any(isinstance(x, ast.Name) and x.id in names for b in (ast.walk(n) if n is not None else ())
+                   if isinstance(b, (ast.BinOp, ast.JoinedStr)) or isinstance(b, ast.Call) and self.full(b.func).split('.')[-1] in self.JOINS for x in ast.walk(b))
+
+    def settings(self, n):
+        """The environment settings the scanner asks about (a git repository's), wherever the program gives one a value."""
+        pairs = []
+        if isinstance(n, ast.Dict): pairs = list(zip(n.keys, n.values))
+        elif isinstance(n, ast.Assign): pairs = [(t.slice, n.value) for t in n.targets if isinstance(t, ast.Subscript)]
+        elif isinstance(n, ast.Call):
+            pairs = [(ast.Constant(k.arg), k.value) for k in n.keywords if k.arg] + ([(n.args[0], n.args[1])] if len(n.args) == 2 else [])
+        return [(k.value, v) for k, v in pairs if isinstance(k, ast.Constant) and k.value in self.scan.SETTINGS]
+
     def ev(self, n, how=None):
         """The strings (paths, with globs for listings) this expression may be."""
-        return {self.unk} if n is None else self.few(self.ev1(n, how))
+        return {self.unk} if n is None else set(self.ev1(n, how))
 
     def ev1(self, n, how):
         plus = lambda a, b: a + b
@@ -693,7 +724,8 @@ class PyDeletes:
                 if self.left(f.value, a[0] if a else kw['target']): return True
             elif (name.startswith('subprocess.') or name in ('os.system', 'os.popen')) and (a or 'args' in kw):
                 cwd = os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(kw['cwd'])))) if 'cwd' in kw else self.cwd
-                if any(self.scan.shell(re.sub(r'\ue022', 'fresh', t), self.env, cwd) for t in self.shell_text(a[0] if a else kw['args'])): return True
+                env = {**self.env, **{k: sorted({x for g, v in self.given if g == k for x in self.ev(v)}) for k, _ in self.given}}
+                if any(self.scan.shell(re.sub(r'\ue022', 'fresh', t), env, cwd) for t in self.shell_text(a[0] if a else kw['args'])): return True
             elif name == 'os.chdir' and a:
                 to = os.path.normpath(os.path.join(self.cwd or '', self.scan.one(sorted(self.ev(a[0])))))
                 self.cwd = self.scan.one([self.cwd, to]) if id(n) in maybe else to

@@ -21,7 +21,7 @@ one pass before it is split, so text inside quotes never splits a command; loop 
 to a file and run in the same command is read as that program. data_delete_check.py builds on the same reader (what is deleted).
 Tests: python3 test_shell_writes.py
 """
-import ast, fnmatch, os, re, shlex
+import ast, contextlib, fnmatch, json, os, pickle, re, select, shlex, signal, sys, time
 
 INTERP_PY = re.compile(r'^(?:.*/)?python[0-9.]*$')
 INTERP_SH = re.compile(r'^(?:.*/)?(?:ba|z|da|k)?sh$')
@@ -31,10 +31,14 @@ WRAP_FOLDER = {('sudo', '-D'), ('env', '-C')}  # the ones whose word is the fold
 ALL_ARGS = {'tee', 'rm', 'mv', 'truncate', 'shred', 'touch', 'unlink', 'rmdir', 'ln', 'chmod', 'chown', 'chgrp'}
 LAST_ARG = {'cp', 'rsync', 'install', 'scp'}
 REDIR = {'>', '>>', '>|', '&>', '&>>', '<>'}
+ASSIGN = re.compile(r'[A-Za-z_]\w*=.*', re.S)
 SEPS = {';', '&&', '||', '|', '&', '|&', '(', ')', '\n'}
 PY_WRITE = re.compile(r'open\([^)]*[\'"][^\'"]*[wax+][^\'"]*[\'"]|write_text|write_bytes|\.write\(|os\.(?:remove|unlink|rename|'
                       r'replace|truncate)|shutil\.|json\.dump')
 HEREDOC = re.compile(r'<<(-?)[ \t]*(?:([\'"])([^\'"\n]+)\2|\\?([^\s\'"\\;&|()<>]+))')
+ENDS = ('', ';', '\n', '&')  # what ends an && / || list
+LEAVES = ('exit', 'return', 'break', 'continue')
+NEW_LIST = {'kind': '', 'fail': [], 'went': None, 'pre': None, 'last': '', 'cwd': None}
 KEYWORDS = {'do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{', 'time'}
 MASK = {c: chr(0xE000 + k) for k, c in enumerate(';&|()<>#')}  # an operator character that is quoted or escaped: plain text
 UNMASK = {ord(v): k for k, v in MASK.items()}
@@ -123,8 +127,8 @@ def read_shell(s, i=0, until=''):
 class _Scan:
     def __init__(self, hit, needles, probes, whole):
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
-        self.pick, self.choice, self.seen = 0, {}, {}  # which value each folder takes in this reading, and how many it had (each_folder)
-        self.branches = []  # the if and case blocks being read
+        self.pick, self.choice, self.seen, self.found = 0, {}, {}, ''  # which value each folder takes in this reading, and how many it had (each_folder)
+        self.branches, self.chains = [], []  # the if and case blocks, and the && / || lists, being read
         self.last, self.dirs = None, []  # the folder before the last cd, and pushd's stack
         self.written, self.running = {}, set()  # heredoc bodies written to files in this command; files being read as programs
 
@@ -165,7 +169,7 @@ class _Scan:
         """Follows if/elif/else/fi and case/;;/esac: each arm starts from the state before it."""
         top = self.branches[-1] if self.branches else None
         def arm_ends():
-            if top['last'] not in ('exit', 'return', 'break', 'continue'): top['ends'].append((cwd_box[0], dict(env)))
+            if top['last'] not in LEAVES: top['ends'].append((cwd_box[0], dict(env)))
             top['last'], top['group'] = '', 0
         def restart():
             cwd_box[0] = top['base'][0]; env.clear(); env.update(top['base'][1])
@@ -191,6 +195,43 @@ class _Scan:
                 break
             elif t == '{' and top: top['group'] += 1
 
+    # A step of an && list is skipped when one before it fails, so whatever follows the list may start from any state the list stopped in.
+    # A cd or an assignment itself counts as done: only the steps after it can be skipped.
+    def list_step(self, sep, seg, env, cwd_box):
+        now = lambda: (cwd_box[0], dict(env))
+        top = self.chains[-1]
+        if sep in ENDS:
+            fails, top['fail'] = top['fail'], []
+            if fails and seg[:1] not in (['then'], ['do']): self.join(fails + [now()], env, cwd_box)  # a condition's body runs only when it held
+        elif sep == '&&': top['fail'].append(now())
+        elif sep == '||':
+            top['went'] = now()
+            self.join(top['fail'] + [top['pre'] or now()], env, cwd_box)
+            top['fail'] = []
+        elif sep == '(': self.chains.append(dict(NEW_LIST, fail=[], kind='(', cwd=cwd_box[0]))
+        elif sep == ')' and top['kind'] == '(':
+            self.chains.pop()
+            cwd_box[0] = top['cwd']  # a subshell's cd ends with it, and so does its exit
+            self.step_done(False, env, cwd_box)
+        words = [t for t in seg if type(t) is str]
+        while words and words[0] in KEYWORDS:
+            if words.pop(0) == '{': self.chains.append(dict(NEW_LIST, fail=[], kind='{')); sep = ''
+        if seg[:1] == ['}'] and self.chains[-1]['kind'] == '{':
+            left = self.chains.pop()['last'] in LEAVES
+            self.step_done(left, env, cwd_box)
+            return None
+        self.chains[-1]['pre'] = now()
+        if seg: self.chains[-1]['last'] = words[0] if words and sep in ENDS + ('(',) else ''
+        return words[0] if words else '' if seg else None
+
+    def step_done(self, left, env, cwd_box):
+        """After the step behind ||: it ran, or the step before it had worked."""
+        top = self.chains[-1]
+        went, top['went'] = top['went'], None
+        if went is None: return
+        if left: cwd_box[0] = went[0]; env.clear(); env.update(went[1])
+        elif went != (cwd_box[0], env): self.join([went, (cwd_box[0], dict(env))], env, cwd_box)
+
     def target1(self, w, cwd):
         if SUB.search(w) or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
         if w.startswith('~'): w = os.path.expanduser(w)
@@ -202,9 +243,10 @@ class _Scan:
     def shell(self, cmd, env=None, cwd=None):
         env = dict(env or {})
         cmd = re.sub(r'\d?>\s*/dev/null|\d?>&\d|&>\s*/dev/null', ' ', cmd)
-        box, outer, self.branches = [cwd], self.branches, []
+        box, outer = [cwd], (self.branches, self.chains)
+        self.branches, self.chains = [], [dict(NEW_LIST, fail=[])]
         try: return any(self.line(ln, env, bodies, box, subs) for ln, bodies, subs in read_shell(cmd)[0])
-        finally: self.branches = outer
+        finally: self.branches, self.chains = outer
 
     def tokens(self, s):
         try:
@@ -226,25 +268,18 @@ class _Scan:
                 u = t.translate(UNMASK)
                 seg.append(t if u == t else Lit(u))
         segs.append((seg, sep))
-        stack, pipe = [], []
+        pipe = []
         used = [{int(m) for t in seg for m in SUB.findall(t)} for seg, _ in segs]
         used[0] |= set(range(len(subs))) - set().union(*used)
-        chain = None  # the state before `[ test ] && ...`: what follows && may not run
-        for (seg, sep), mine in zip(segs + [([], '\n')], used + [set()]):
-            if sep == '||': chain = None
-            if sep in ('', ';', '\n', '&'):
-                if chain and chain != (cwd_box[0], env): self.join([chain, (cwd_box[0], dict(env))], env, cwd_box)
-                chain = (cwd_box[0], dict(env)) if next((t for t in seg if t not in KEYWORDS), '') in ('[', '[[', 'test') else None
-            if sep == '(': stack.append(cwd_box[0])  # a subshell's cd ends with it
-            elif sep == ')' and stack: cwd_box[0] = stack.pop()
+        for (seg, sep), mine in zip(segs, used):
+            step = self.list_step(sep, seg, env, cwd_box)
             if sep not in ('|', '|&'): pipe = []
             for x in sorted(mine):  # a command substitution runs code of its own, where its command runs
                 if x < len(subs) and self.shell(subs[x], env, cwd_box[0]): return True
             self.subs, self.upstream = subs, list(pipe)
             self.branch(seg, sep, env, cwd_box)
-            before = (cwd_box[0], dict(env)) if sep == '||' else None
             if self.segment(seg, env, bodies, cwd_box): return True
-            if before and before != (cwd_box[0], env): self.join([before, (cwd_box[0], dict(env))], env, cwd_box)
+            if step is not None and step not in ('if', 'case', 'for'): self.step_done(step in LEAVES, env, cwd_box)
             pipe.append(seg)
         return False
 
@@ -277,6 +312,16 @@ class _Scan:
         for w in self.expand(word, env) if bodies else (): self.written[os.path.normpath(os.path.join(cwd or '', w))] = '\n'.join(bodies)
 
     def segment(self, seg, env, bodies, cwd_box):
+        k = next((k for k, t in enumerate(seg) if not (t in KEYWORDS and type(t) is str)), len(seg))
+        e = next((j for j in range(k, len(seg)) if not ASSIGN.fullmatch(seg[j])), len(seg))
+        before = {seg[j].split('=', 1)[0]: env.get(seg[j].split('=', 1)[0]) for j in range(k, e)} if e < len(seg) else {}
+        try: return self.one_command(seg, env, bodies, cwd_box)
+        finally:
+            for n, v in before.items():
+                if v is None: env.pop(n, None)
+                else: env[n] = v
+
+    def one_command(self, seg, env, bodies, cwd_box):
         cwd = cwd_box[0]
         args, j, stdin = [], 0, None
         while j < len(seg):  # redirects
@@ -303,13 +348,14 @@ class _Scan:
                     cwd = os.path.normpath(os.path.join(cwd or '/', self.one(self.expand(args[1], env))))
                     cwd_box = [cwd]  # for this command alone
                 del args[:2]
-            while args and (args[0].startswith('-') or re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]) or re.fullmatch(r'[\d.]+[smhd]?', args[0])):
-                args.pop(0)
+            while args and (args[0].startswith('-') or ASSIGN.fullmatch(args[0]) or re.fullmatch(r'[\d.]+[smhd]?', args[0])):
+                a = args.pop(0)
+                if ASSIGN.fullmatch(a): env = {**env, a.split('=', 1)[0]: self.words([a.split('=', 1)[1]], env, cwd)}
         if not args:
             return False
         name, rest = os.path.basename(args[0]), args[1:]
         if INTERP_SH.match(name) and rest and os.path.basename(rest[0]) == 'vgit.sh': name, rest = 'vgit.sh', rest[1:]
-        if name == 'export':
+        if name in ('export', 'declare', 'typeset', 'readonly', 'local'):
             for a in rest:
                 if '=' in a: k, v = a.split('=', 1); env[k] = self.words([v], env, cwd)
             return False
@@ -561,27 +607,72 @@ class _Scan:
         return False
 
 
-READINGS = 4096  # the reader's cap on combinations of values (data_delete_check.expand has the same)
+class Unreadable(Exception):
+    """The reader could not work the command out: its caller goes back to its word test."""
+
+
+def hook_time():
+    """The seconds left for reading: what hooks.json gives this check, less its age so far and as much again to finish in. None: not
+    running as a hook."""
+    me = os.path.basename(getattr(sys.modules['__main__'], '__file__', None) or '')
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')) as f:
+        given = [h['timeout'] for l in json.load(f)['hooks'].values() for m in l for h in m['hooks'] if h['command'].split()[-1] == me and 'timeout' in h]
+    if not given: return None
+    with open('/proc/self/stat') as f: began = int(f.read().rsplit(')', 1)[1].split()[19]) / os.sysconf('SC_CLK_TCK')
+    return min(given) - 2 * (time.clock_gettime(time.CLOCK_BOOTTIME) - began)
+
+
+def apart(read):
+    """read() in a process of its own. A command too large to work out ends that process (out of memory, or out of the hook's time), never
+    the check: the answer is then Unreadable."""
+    left = hook_time()
+    r, w = os.pipe()
+    pid = os.fork()
+    if not pid:
+        try:
+            with contextlib.suppress(OSError), open('/proc/self/oom_score_adj', 'w') as f: f.write('1000')  # out of memory: this process goes first, no other
+            try: out = pickle.dumps((True, read()))
+            except BaseException as e: out = pickle.dumps((False, f'{type(e).__name__}: {e}'))
+            os.close(r)
+            with os.fdopen(w, 'wb') as f: f.write(out)
+        finally: os._exit(0)
+    os.close(w)
+    try:
+        with os.fdopen(r, 'rb') as f:
+            data = b''
+            while select.select([f], [], [], None if left is None else max(0, left))[0]:
+                got = os.read(f.fileno(), 65536)
+                if not got: break
+                data += got
+            else: data = b''
+    finally:
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+    ok, out = pickle.loads(data) if data else (False, 'too large to work out')
+    if not ok: raise Unreadable(out)
+    return out
 
 
 def each_folder(make, read):
-    """Reads the command once for every combination of values its folders may have. The scanner that hit, or None."""
-    todo, turns, most = [{}], 0, 1
-    while todo and turns < READINGS:
-        s, turns = make(), turns + 1
-        s.choice = todo.pop()
-        if read(s): return s
-        base = dict(s.choice)
-        for key, size in s.seen.items():
-            most = max(most, size)
-            if key in base: continue
-            todo += [{**base, key: j} for j in range(1, size)]
-            base[key] = 0
-    for k in range(most if todo else 0):  # too many combinations: each folder still has each of its values
-        s = make()
-        s.pick = k
-        if read(s): return s
-    return None
+    """Reads the command once for every combination of values its folders may have. What the scanner that hit has to tell, or None."""
+    def all_readings():
+        k, most = 0, 1
+        while k < most:  # first every value of every folder once, so a value is never missed for want of time; then every combination
+            s = make()
+            s.pick = k
+            if read(s): return s.found or True
+            k, most = k + 1, max([most, *s.seen.values()])
+        todo = [{}] if len(s.seen) > 1 else []
+        while todo:
+            s = make()
+            s.choice = todo.pop()
+            if read(s): return s.found or True
+            base = dict(s.choice)
+            for key, size in s.seen.items():
+                if key in base: continue
+                todo += [{**base, key: j} for j in range(1, size)]
+                base[key] = 0
+    return apart(all_readings)
 
 
 def code_writes_to(code, hit, needles=(), probes=()):
@@ -598,7 +689,7 @@ def code_writes_to(code, hit, needles=(), probes=()):
         pass
     try:
         return bool(each_folder(make, lambda x: x.shell(body))) or (s.named(body) and bool(PY_WRITE.search(body)))
-    except RecursionError:
+    except Unreadable:
         return s.named(body)
 
 
@@ -609,5 +700,5 @@ def writes_to(cmd, hit, needles=(), probes=()):
     whole = make().whole
     try:
         return bool(each_folder(make, lambda x: x.shell(whole)))
-    except RecursionError:
+    except Unreadable:
         return make().named(whole)
