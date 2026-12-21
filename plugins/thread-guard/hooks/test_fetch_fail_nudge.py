@@ -1,4 +1,5 @@
 """Tests for fetch_fail_nudge.py: python3 plugins/thread-guard/hooks/test_fetch_fail_nudge.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_fail_nudge as h

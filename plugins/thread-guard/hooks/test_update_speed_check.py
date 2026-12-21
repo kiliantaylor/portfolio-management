@@ -1,4 +1,5 @@
 """Tests for update_speed_check.py (RULES.md 17/18). Run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_update_speed_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 H = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'update_speed_check.py')
 T = tempfile.mkdtemp(); os.makedirs(f'{T}/data'); os.makedirs(f'{T}/runs/2026-11-20/VST')

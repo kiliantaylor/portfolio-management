@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Replays the 2026-12-01 05:45-05:58Z silence in thread 'Stop the vol target forcing sells into strength'."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile, datetime as dt
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import thread_guard as g

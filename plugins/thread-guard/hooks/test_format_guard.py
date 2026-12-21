@@ -1,4 +1,5 @@
 """Tests for format_guard.py (RULES 58): a formatting-only rewrite of a project file is refused right after the tool call."""
+import testenv  # first: a test never touches the live thread-guard record
 import os, sys, tempfile, types
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import format_guard as fg

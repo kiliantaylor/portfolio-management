@@ -1,6 +1,7 @@
 """RULES 33: live_publish_gate (PreToolUse on Artifact) denies a market-hours Price Targets publish whose file lacks the live
 patch for its own build, and lets through a file that carries it, a publish after the close, other pages and asset uploads.
 publish_check is stubbed. python3 test_live_publish_gate.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import contextlib, io, json, os, sys, tempfile
 T = tempfile.mkdtemp(); os.environ['PT_VALUATION_DIR'] = T
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

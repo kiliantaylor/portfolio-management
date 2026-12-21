@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for open_cards_stop.py and card_check.py's re-post refusal (rule 5) (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_open_cards_stop.py)."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 
 D = os.path.dirname(os.path.abspath(__file__))

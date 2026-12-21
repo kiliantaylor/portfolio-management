@@ -1,4 +1,5 @@
 """Tests for study_design_check.py: python3 plugins/thread-guard/hooks/test_study_design_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import study_design_check as s

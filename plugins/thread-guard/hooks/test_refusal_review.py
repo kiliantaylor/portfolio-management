@@ -1,4 +1,5 @@
 """Tests for refusal_review.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_refusal_review.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

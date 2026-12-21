@@ -3,6 +3,7 @@
 
 Run: python3 plugins/thread-guard/hooks/test_run_soften.py
 """
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for session_log.py + run.py: the stand-in transcript for cloud threads with no transcript on disk (2026-12-08)."""
+import testenv  # first: a test never touches the live thread-guard record
 import datetime as dt, glob, json, os, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))

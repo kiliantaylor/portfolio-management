@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for wording_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py)."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 KLOG = os.environ['KILIAN_LOG'] = os.path.join(tempfile.mkdtemp(), 'kilian_messages.jsonl')  # never the live record
 FIX = os.path.join(tempfile.mkdtemp(), 'ai_fixture.json')  # ai-name: ai_cap.py verdicts and coverage, injected (real data: see main)

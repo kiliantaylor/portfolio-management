@@ -1,4 +1,5 @@
 """Tests for plugin_desc_check.py: python3 plugins/thread-guard/hooks/test_plugin_desc_check.py"""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for server_traffic.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_server_traffic.py)."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import server_traffic as S

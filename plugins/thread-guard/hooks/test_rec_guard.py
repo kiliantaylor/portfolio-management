@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for rec_guard.py, RULES 53 (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rec_guard.py).
 Builds fake transcripts and runs the hook; the text checks come from valuation/rec_check.py (ESTIMATE_CHECK_DIR)."""
+import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rec_guard.py')
