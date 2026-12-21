@@ -56,7 +56,9 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'record that shows it. Start with the RECORD EXCERPTS: the gate script (not the session) cut them from the record around '
          'each figure, link and quoted term in the draft. Search the record yourself only for a claim the excerpts do not settle '
          '(Grep for a distinctive word with output_mode "count" or "files_with_matches" first, or with head_limit; a record line can '
-         'hold a whole long tool result, so then Read only that line number with limit 1). Run independent searches in one turn. '
+         'hold a whole long tool result, so then Read only that line number with limit 1). After reading the brief, list every '
+         'claim the excerpts do not settle and issue ALL the searches for them in ONE turn (several Grep calls in one message, '
+         'each joining a few wordings with |); take a second search turn only to Read a line a hit points to. Never one search per turn. '
          'A claim no tool result in the record shows is a problem, however plausible; a result that only echoes the draft is not '
          'evidence. For every option or recommendation, check '
          'that its premise, figures and consequence are shown by the record and that it can do what it says. Then check the '
@@ -199,7 +201,10 @@ def reports(main):
             if not isinstance(b, dict): continue
             if b.get('type') == 'tool_use' and b.get('name') in ('Agent', 'Task'):
                 inp = b.get('input') or {}
-                if KEY_LINE.search(str(inp.get('prompt') or '')): calls[b.get('id')] = inp
+                # The key is looked for in the brief file the prompt names too (12-21: a prompt that named the brief but had
+                # lost its "Audit key:" line went uncounted, so one answer was refused after its audit and audited again).
+                full = prompt_of(inp)
+                if KEY_LINE.search(full): calls[b.get('id')] = dict(inp, prompt=full)
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls:
                 content = b.get('content')
                 content = ' '.join(x.get('text', '') for x in content if isinstance(x, dict)) if isinstance(content, list) else str(content)
@@ -397,7 +402,7 @@ def save_brief(p):
     k = KEY_LINE.search(p).group(1)
     path = os.path.join(BRIEF_DIR, f'{k}-{hashlib.sha256(p.encode()).hexdigest()[:8]}.txt')
     with open(path, 'w', encoding='utf-8') as f: f.write(p)
-    return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; it is your whole task.'
+    return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; it is your whole task.\n(Pass this whole printout unchanged as the Agent prompt.)'
 
 
 def _prior_report(rep):
@@ -638,7 +643,44 @@ def check(tool, inp, path):
     k, how = key(text), HOW.format(here=HERE)
     if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Fix what it reported, then re-audit with --prior. ' + how
     if why: return head + f'an audit of this text (key {k}) was not counted: {why}. ' + how
+    ready = ready_prompt(tool, inp, text, path)
+    if ready:
+        return head + (f'no auditor has passed this exact text (key {k}). Audit prompt ready (built for this exact text): pass '
+                       'the lines between the markers unchanged as the prompt of an Agent call with subagent_type '
+                       '"thread-guard:pre-send-auditor", then send the text once its report ends "Audit verdict: pass", or on '
+                       '"Audit verdict: fail" send its corrected text word for word.\n=== AGENT PROMPT ===\n'
+                       f'{ready}\n=== END AGENT PROMPT ===')
     return head + f'no auditor has passed this exact text (key {k}). ' + how
+
+
+# 12-21 (Kilian: "this should be instant btw"): each call in the post -> refusal -> write draft -> build brief -> Agent -> post
+# chain cost about 5.5 s of think time (median, measured on the AMAT session), so the refusal builds the brief itself and the
+# session goes straight to the Agent call. Same brief() and save_brief() as the brief command, so the audit is unchanged.
+# The hook has a 10 s timeout (hooks.json) and a timed-out hook lets the call through, so the build gets at most half of it.
+READY_WAIT = 5.0
+
+
+def _draft_of(tool, inp):
+    if tool.endswith('post_message') or tool.endswith('edit_message'): return str(inp.get('text') or '')
+    if tool.endswith(('request_decision', 'post_widget')): return json.dumps(inp, ensure_ascii=False)
+    return json.dumps({'tool': tool, 'input': inp}, ensure_ascii=False)
+
+
+def ready_prompt(tool, inp, text, path):
+    """The short Agent prompt for an audit of this exact text, or '' when it cannot be built in time."""
+    import threading
+    log, out = main_log(path), []
+    if not log: return ''
+    def build():
+        try:
+            record_ok(log)
+            d = _draft_of(tool, inp)
+            t_, i_ = tool_and_input(d)
+            if norm(text_of(t_, i_) if t_ != 'mcp__hearthbot__post_message' else d) != norm(text): return
+            out.append(save_brief(brief(d, log=log)))
+        except Exception: return
+    th = threading.Thread(target=build, daemon=True); th.start(); th.join(READY_WAIT)
+    return out[0] if out else ''
 
 
 def main(argv):
