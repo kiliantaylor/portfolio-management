@@ -343,7 +343,7 @@ SENT = re.compile(r'(?<=[.!?])\s+|\n+')
 # Send checks that refuse a post (run.py keeps only data checks refusing) and wording checks that only note. The brief command
 # runs them on the draft first, so a post is not refused after its audit passed (12-21: a one-line answer took four send
 # attempts because a figure check refused it after the audit).
-PRE_REFUSE = ('figure_check.py', 'book_check.py')
+PRE_REFUSE = ('figure_check.py', 'book_check.py', 'target_label_check.py')
 PRE_NOTE = ('wording_check.py', 'own_choices_check.py', 'relay_choices_check.py', 'card_check.py', 'card_number_check.py', 'rec_guard.py')
 
 

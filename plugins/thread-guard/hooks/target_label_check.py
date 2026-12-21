@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""PreToolUse hook: a figure called the research target (12m) or the 12-month target, or an upside against one, must be that
+name's live figure, and every per-share dollar figure on a card says what it is (Kilian 2026-12-21, after the AppLovin card
+put a $640.03 driver-model value from an update draft on a card as the research target: "that can simply never happen and
+yet it will so what the hell am i supposed to do because sometimes i won't be able to tell").
+
+Labels follow the Price Targets page (valuation/report_template.html: "Research target (12m)" prints fair_value_median, the
+research leg's driver-model value; "12-month target" prints the blended `target`, the market and research legs combined,
+which the live job re-marks in session; the research target does not move in session, live/README.md).
+
+Live figures per name (live()):
+  research target (12m)  fair_value_median (else research_leg.model_target) of runs/D/SYM/result.json, for D = the run the
+                         page was last published from (data/hourly_publish_state.json run_date; a publish after the nightly,
+                         such as Booking's on 12-21, rewrites that run's result.json in place) and the newest run folder.
+  12-month target        `target` of the same files, plus the live-out branch's patch.json re-mark of that run in session.
+                         In market hours with no patch for that run, the 12-month target is not checked (it may have moved).
+  last price             `spot` of the same files, the live patch's spot, and any price the same sentence labels last/close.
+Checks on post_message / edit_message / request_decision / post_widget and messages to other sessions:
+  1. WRONG TARGET. A $ figure bound to a research target (12m) label ("research target (12m) $X", "research target is $X",
+     "Booking's live research target is now $X", "$X research target") that is not the name's live research target at the
+     rounding shown; same for "12-month target". Not checked when the label is qualified as another value: a round, draft,
+     update, new, proposed, option or side-test target, a conditional (would/could/if), a past value (was, on Dec 11, at the
+     Nov 23 close, before/after/previous), or a move ("moves to $X from $Y", "from $Y"). A figure equal to the OTHER live
+     target gets a message naming the mix-up.
+  2. WRONG UPSIDE. "N% upside/downside" in a sentence that ties it to the research target (12m) (or the 12-month target)
+     must match that live target against a live or stated last price (0.6 point leeway for rounding and quotes).
+  3. UNLABELLED CARD DOLLAR. On a card (request_decision, and a card's context message: a post with "Pick if:") every
+     per-share $ figure (no B/M/K/T unit) has a label in its clause: a qualified target (research target (12m), 12-month
+     target, round/draft/new target, Street/analyst/consensus target), driver model value, last price/close/spot, stop,
+     take-profit, entry/add/trim/buy/sell levels, EPS/dividend/per share, deal/offer/bid, strike, and the like (LABEL).
+     A bare "target $X" on a card is refused as ambiguous.
+The name of a figure comes from a ticker or company name before it in its sentence, else the nearest earlier sentence that
+names one, else every name in the message; with no name at all, the figure must be some covered name's live figure. Fails open (no data, unreadable file, any error).
+Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_target_label_check.py
+Replay: python3 target_label_check.py --replay POSTS.jsonl  (one {"at","text","kind"} per line; live figures as of each post)
+"""
+import datetime as dt, glob, json, os, re, subprocess, sys, tempfile, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass
+
+MSG = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
+       'mcp__hearthbot__post_widget', 'mcp__hearthbot__message_thread', 'mcp__hearthbot__message_coordinator',
+       'mcp__claude-code-remote__send_message')
+CARD_TOOLS = ('mcp__hearthbot__request_decision',)
+VAL = os.environ.get('TARGET_CHECK_VAL', '/mnt/project-files/valuation')
+PATCH_CACHE = os.environ.get('TARGET_CHECK_PATCH', '/tmp/thread-guard-live-patch.json')
+PATCH_TTL = 300
+LIVE_REPO = 'https://github.com/kiliantaylor/portfolio-management-settings'
+I = re.I
+
+NAMES = {'APP': r'AppLovin', 'BKNG': r'Booking(?:\s+Holdings)?', 'AVGO': r'Broadcom', 'NVDA': r'Nvidia|NVIDIA',
+         'AMAT': r'Applied(?:\s+Materials)?', 'INTC': r'Intel', 'META': r'Meta(?:\s+Platforms)?', 'NFLX': r'Netflix',
+         'GOOGL': r'Alphabet|Google', 'AMZN': r'Amazon', 'ABT': r'Abbott', 'T': r'AT&T', 'CRDO': r'Credo',
+         'COHR': r'Coherent', 'SNOW': r'Snowflake', 'DY': r'Dycom', 'VST': r'Vistra', 'TT': r'Trane(?:\s+Technologies)?',
+         'BE': r'Bloom(?:\s+Energy)?'}
+RT = r"research[- ]target(?:\s*\(12m\))?"
+T12 = r"(?:12|twelve)[- ]month\s+(?:price\s+)?target(?:\s*\(12m\))?"
+DOLLAR = r"\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?!\s?(?:bn|B|mn|M|K|k|T|billion|million|thousand|trillion)\b)(?![\d.,]*\d)"
+# Between a label and its figure: linking words only, no other figure, no other label, no clause break.
+LINK = r"(?:\s*(?:\(12m\)|for\s+[A-Z][\w&'’]*(?:\s+[A-Z][\w&'’]*)?|'s|’s|of|is|was|at|to|now|still|stays|stay|stayed|remains|sits|stands|unchanged|=|:|,|—|-|–|\*\*|is now|of about|about|around|~)\s*){0,6}\s*"
+# Qualifiers that make the figure another value (round, draft, conditional, past, a move), read in the clause before it.
+QUAL = re.compile(r"\b(?:round(?:'s|’s)?|draft|update(?:'s|’s|d)?|new|proposed|option|side[- ]test|alternative|would|could|"
+                  r"might|if|if\s+\w+|was|were|had|previous(?:ly)?|prior|old|earlier|before|after|then|last\s+(?:week|night|"
+                  r"month)|from|moves?|moved|moving|rises?|rose|falls?|fell|goes|went|drops?|dropped|lifts?|cuts?|"
+                  r"implied|implies|target\s+range|case|scenario|pick|picked|booked|sized|with|without|under|on\s+(?:its|the)\s+"
+                  r"(?:own|round)|(?:on|at|as\s+of)\s+(?:the\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d)\b", I)
+CLAUSE_BREAK = re.compile(r"[.;!?\n]|\band\b|\bbut\b|\bwhile\b|\bwhereas\b|\bvs\.?\b|\bversus\b|\bagainst\b", I)
+SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(*"$])|\n+')
+STRIP = [re.compile(r'```.*?```', re.S), re.compile(r'`[^`\n]*`'), re.compile(r'\]\([^)]*\)'), re.compile(r'https?://\S+')]
+UPSIDE = re.compile(r"([+\-−]?\d+(?:\.\d+)?)\s?%\s+(upside|downside)|(upside|downside)\s+(?:of\s+)?([+\-−]?\d+(?:\.\d+)?)\s?%", I)
+PRICE_LBL = re.compile(r"\b(?:last(?:\s+price)?|close|closing\s+price|spot|price|quote|trades?\s+at|trading\s+at)\b" + LINK + DOLLAR, I)
+LABEL = re.compile(r"\b(?:research[- ]target|(?:12|twelve)[- ]month\s+target|(?:round|draft|update|new|old|prior|previous|"
+                   r"proposed|model|option|page|blended|live|street|analyst|consensus|median|mean|high|low|price|deal|"
+                   r"offer)(?:'s|’s)?\s+(?:research\s+)?targets?|driver[- ]model|model(?:'s|’s)?\s+(?:value|base|case|"
+                   r"target|price)|value|last(?:\s+price)?|close|closing|spot|quote|price|stop(?:[- ]loss)?|take[- ]profit|"
+                   r"entry|add(?:s)?\s+(?:below|at)|trim(?:s)?\s+(?:above|at)|buy|sell|limit|bid|ask|offer|deal|"
+                   r"tender|strike|premium|EPS|earnings|per\s+share|a\s+share|/share|/sh|dividend|DPS|FCF|book\s+value|"
+                   r"cash|NAV|floor|ceiling|cap|level|low|high|range|P10|P50|P90|q\d\d|percentile|median|mean|"
+                   r"upside|downside|base\s+case|bull|bear|support|resistance|52[- ]week|all[- ]time|cost|basis|"
+                   r"fill(?:ed)?|paid|sold|bought|guide|guidance|Street|round(?:'s|’s)?(?:\s+\w+){0,2})\b", I)
+# A message that labels all its figures at once ("Every dollar figure below is the driver model value") labels each of them.
+BLANKET = re.compile(r"\b(?:every|each|all(?:\s+the)?)\s+(?:dollar\s+)?(?:figures?|prices?|values?|\$\s*figures?)\s+(?:below|here|"
+                     r"above|in\s+this\s+(?:message|card|post))\s+(?:is|are)\s+(?:the\s+|a\s+)?[*_]*(?:driver[- ]model|model|round|"
+                     r"draft|research[- ]target|12-month|Street|last)", I)
+OPTION_LINE = re.compile(r"^\s*(?:[-*•]\s*\*\*|\*\*[^*\n]{1,80}\*\*\s*[:\-–—]|\d+\.\s*\*\*)|\bPick if\b", I)
+# The word before a "target" that says which one (Street target, round target, the model's target ...).
+TARGET_QUAL = re.compile(r"(?:research|month|\(12m\)|round|draft|update|new|old|prior|previous|proposed|model|option|page|"
+                         r"blended|live|street|analyst|analysts'|consensus|median|mean|high|low|price|deal|offer|firm's|"
+                         r"firms'|[A-Z][a-z]+'s|[A-Z][a-z]+’s)(?:'s|’s)?\s*$", I)
+BARE_TARGET = re.compile(r"(?<![\w-])targets?\b(?:\s*(?:of|is|at|:|=|now|to|stays?|remains?|moves?|goes|would\s+be|"
+                         r"becomes?|unchanged|still|falls?|rises?|from|then)\b\s*|\s*[:=]\s*){0,3}\s*$", I)
+
+
+# ---------- live figures ----------
+def _json(p):
+    try: return json.load(open(p))
+    except (OSError, ValueError): return None
+
+
+def run_dates(upto=None):
+    ds = sorted(os.path.basename(p) for p in glob.glob(os.path.join(VAL, 'runs', '20??-??-??')))
+    return [d for d in ds if upto is None or d <= upto]
+
+
+def _patch():
+    """The live-out branch's patch.json, cached for PATCH_TTL seconds; {} when it can't be had."""
+    try:
+        if time.time() - os.path.getmtime(PATCH_CACHE) < PATCH_TTL: return _json(PATCH_CACHE) or {}
+    except OSError: pass
+    w = tempfile.mkdtemp()
+    try:
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', '-b', 'live-out', LIVE_REPO, w + '/o'], capture_output=True,
+                       timeout=6, cwd=w)
+        p = _json(w + '/o/patch.json') or {}
+    except Exception: p = {}
+    finally: subprocess.run(['rm', '-rf', w], cwd='/')
+    try:
+        with open(PATCH_CACHE, 'w') as f: json.dump(p, f)
+    except OSError: pass
+    return p
+
+
+def _patch_values(p, run):
+    """{SYM: {'target': [...], 'spot': [...]}} from a patch built on run D."""
+    out = {}
+    if not p or not str(p.get('base', '')).startswith(run or '\0'): return out
+    for path, v in p.get('set') or []:
+        if not (isinstance(path, list) and len(path) >= 2 and path[0] == 'results' and str(path[1]).startswith('@')): continue
+        s, rest = path[1][1:], path[2:]
+        d = out.setdefault(s, {'target': [], 'spot': []})
+        if not rest and isinstance(v, dict):
+            for k in ('target', 'spot'):
+                if isinstance(v.get(k), (int, float)): d[k].append(float(v[k]))
+        elif rest in (['target'], ['spot']) and isinstance(v, (int, float)): d[rest[0]].append(float(v))
+    return out
+
+
+def in_session(now=None):
+    try:
+        from zoneinfo import ZoneInfo
+        t = (now or dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo('America/New_York'))
+    except Exception: return True
+    return t.weekday() < 5 and (9, 30) <= (t.hour, t.minute) < (16, 5)
+
+
+MONTHS = {m: i for i, m in enumerate(('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'), 1)}
+DATED = re.compile(r"\b(?:on|at|as\s+of|for|from|in)\s+(?:the\s+)?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2})\b", I)
+# Another value even when dated: a round, draft, option or conditional figure.
+NOT_LIVE = re.compile(r"\b(?:round(?:'s|’s)?|draft|update(?:'s|’s)?|new|proposed|option|side[- ]test|alternative|would|could|"
+                      r"might|if|implied|implies|case|scenario|moves?|moved|from)\b", I)
+
+
+def day_values(month, day, today=None):
+    """{SYM: {'rt': [...], 't12': [...]}} from that day's nightly (runs/YYYY-MM-DD), or None when there is no such run."""
+    today = today or dt.date.today()
+    y = today.year - (1 if MONTHS[month[:3].lower()] > today.month else 0)
+    try: D = dt.date(y, MONTHS[month[:3].lower()], int(day)).isoformat()
+    except ValueError: return None
+    if not os.path.isdir(os.path.join(VAL, 'runs', D)): return None
+    out = {}
+    for p in glob.glob(os.path.join(VAL, 'runs', D, '*', 'result.json')):
+        r = _json(p)
+        if not isinstance(r, dict): continue
+        s = r.get('symbol') or os.path.basename(os.path.dirname(p))
+        rt = r.get('fair_value_median')
+        if not isinstance(rt, (int, float)): rt = (r.get('research_leg') or {}).get('model_target')
+        out[s] = {'rt': [float(rt)] if isinstance(rt, (int, float)) else [],
+                  't12': [float(r['target'])] if isinstance(r.get('target'), (int, float)) else []}
+    return out
+
+
+def live(asof=None, patch=None, now=None):
+    """{SYM: {'rt': [...], 't12': [...] or None (not checkable), 'spot': [...]}}. asof (YYYY-MM-DD) = replay: the two newest
+    run folders on or before that day, no patch, every value counted."""
+    if asof:
+        day, late = asof[:10], asof[11:13] >= '21'
+        runs = [d for d in run_dates(day) if d < day or late][-2:]
+    else:
+        st = _json(os.path.join(VAL, 'data', 'hourly_publish_state.json')) or {}
+        runs = sorted({d for d in [st.get('run_date')] + run_dates()[-1:] if d})
+    out = {}
+    for D in runs:
+        for p in glob.glob(os.path.join(VAL, 'runs', D, '*', 'result.json')):
+            r = _json(p)
+            if not isinstance(r, dict): continue
+            s = r.get('symbol') or os.path.basename(os.path.dirname(p))
+            d = out.setdefault(s, {'rt': [], 't12': [], 'spot': []})
+            rt = r.get('fair_value_median')
+            if not isinstance(rt, (int, float)): rt = (r.get('research_leg') or {}).get('model_target')
+            if isinstance(rt, (int, float)): d['rt'].append(float(rt))
+            for k, kk in (('target', 't12'), ('spot', 'spot')):
+                if isinstance(r.get(k), (int, float)): d[kk].append(float(r[k]))
+    if not asof and runs:
+        pv = _patch_values(patch if patch is not None else _patch(), (_json(os.path.join(VAL, 'data', 'hourly_publish_state.json')) or {}).get('run_date') or runs[-1])
+        for s, v in pv.items():
+            if s in out:
+                out[s]['t12'] += v['target']; out[s]['spot'] += v['spot']
+        if in_session(now):
+            for s, d in out.items():
+                if not pv.get(s, {}).get('target'): d['t12'] = None
+    return out
+
+
+# ---------- reading the message ----------
+def _clean(t):
+    for rx in STRIP: t = rx.sub(' ', t)
+    return t
+
+
+def plain(inp):
+    out = []
+    def walk(x, k=None):
+        if k in ('id', 'message_id', 'thread_id', 'attached_outputs', 'emoji', 'recommended', 'url', 'widget', 'draft'): return
+        if isinstance(x, str): out.append(x)
+        elif isinstance(x, dict): [walk(v, kk) for kk, v in x.items()]
+        elif isinstance(x, list): [walk(v, k) for v in x]
+    walk(inp); return '\n'.join(out)
+
+
+def names_in(text, known):
+    """Covered names a text mentions: by ticker (not T or BE, which are ordinary letters and words) or company name."""
+    found = []
+    for s in known:
+        tick = s not in ('T', 'BE') and re.search(r'(?<![\w$&/.])' + re.escape(s) + r'(?![\w&])', text)
+        if tick or (s in NAMES and re.search(r'(?<![\w&])(?:' + NAMES[s] + r')(?![\w&])', text)): found.append(s)
+    return found
+
+
+def _num(s): return float(s.replace(',', ''))
+
+
+def _dec(s): return len(s.split('.')[1]) if '.' in s else 0
+
+
+def matches(shown, vals):
+    """shown (the figure's text) equals a value at the rounding shown; whole dollars allow rounding either way."""
+    v, d = _num(shown), _dec(shown)
+    for x in vals or []:
+        if abs(round(x, d) - v) < 1e-9 or (d == 0 and abs(x - v) < 1.0) or abs(x - v) <= 0.5 * 10 ** -d + 1e-9: return True
+    return False
+
+
+def qualified(before):
+    """The clause before a figure (and its label) marks it as another value than the live one."""
+    seg = CLAUSE_BREAK.split(before)[-1] if before else ''
+    return bool(QUAL.search(seg))
+
+
+def bound(sent, label_rx):
+    """(figure text, text before the label, label start) for each $ figure bound to a label in the sentence."""
+    out = []
+    for m in re.finditer(r'(?:\b(?:live|current|page)\s+)?' + label_rx, sent, I):
+        a = re.match(LINK + DOLLAR, sent[m.end():], I)
+        if a and '$' in a.group(0): out.append((a.group(len(a.groups())), sent[:m.start()], sent[m.end():m.end() + a.end()]))
+        head = re.sub(r"(?:\s|\b(?:live|current|page)\b)*$", '', sent[:m.start()])
+        b = re.search(DOLLAR + r"$", head)
+        if b: out.append((b.group(1), head[:b.start()], ''))
+    return out
+
+
+def check(tool, inp, asof=None, data=None, now=None, patch=None):
+    if tool not in MSG: return None
+    text = _clean(plain(inp))
+    if '$' not in text and '%' not in text: return None
+    # Option text describes what a pick would do ("research target (12m) $68.99 (+1.7%)", RULES 53), so it is held to the
+    # label rule only: the card's options, and option lines of a context message ("- **Label**: ...", "Pick if:").
+    opts = inp.get('options') if isinstance(inp, dict) and tool in CARD_TOOLS else None
+    live_text = _clean(plain({k: v for k, v in inp.items() if k != 'options'})) if opts is not None else text
+    live_text = '\n'.join(l for l in live_text.split('\n') if not OPTION_LINE.search(l))
+    L = data if data is not None else live(asof, patch, now)
+    if not L: return None
+    all_names = names_in(text, L)
+    problems, last_named = [], []
+    for sent in SENT.split(live_text):
+        if not sent.strip(): continue
+        here = names_in(sent, L)
+        prev, last_named = last_named, (here or last_named)
+        cands = here or prev or all_names or sorted(L)  # no name at all: it must be some name's live figure
+        for lbl, key, other, oname in ((RT, 'rt', 't12', '12-month target'), (T12, 't12', 'rt', 'research target (12m)')):
+            for shown, before, link in bound(sent, lbl):
+                named = names_in(before + link, L) or prev or here or all_names
+                cands = named or sorted(L)
+                seg = CLAUSE_BREAK.split(before)[-1] + ' ' + link
+                dm = DATED.search(seg) or DATED.search(sent[sent.find(link) + len(link):] if link else '')
+                if dm:  # a dated figure is held to that day's nightly, when there is one
+                    if NOT_LIVE.search(seg): continue
+                    today = dt.date.fromisoformat(asof[:10]) if asof else None
+                    DV = day_values(dm.group(1), dm.group(2), today)
+                    if not DV: continue
+                    vals = [v for s in cands for v in (DV.get(s, {}).get(key) or [])]
+                    if vals and not matches(shown, vals):
+                        which = 'research target (12m)' if key == 'rt' else '12-month target'
+                        problems.append(f'${shown} is called the {which} on {dm.group(1)} {dm.group(2)}, but that night\'s '
+                                        f'{which} was ' + ', '.join(f'{s} ${DV[s][key][0]:,.2f}' for s in cands if DV.get(s, {}).get(key)))
+                    continue
+                if qualified(before) or QUAL.search(link): continue
+                vals = [v for s in cands for v in (L[s].get(key) or [])]
+                if any(L[s].get(key) is None for s in cands): continue  # 12-month target in session with no patch
+                if not vals or matches(shown, vals): continue
+                which = 'research target (12m)' if key == 'rt' else '12-month target'
+                if not named:
+                    problems.append(f'${shown} is called the {"research target (12m)" if key == "rt" else "12-month target"} '
+                                    'but is no covered name\'s live figure (the message names no company)')
+                    continue
+                if len(cands) > 4: live_s = 'not that of any name the message mentions'
+                else: live_s = ', '.join(f'{s} ${max(L[s][key]):,.2f}' if len(set(round(x, 2) for x in L[s][key])) == 1 else
+                                   f'{s} ' + ' or '.join(f'${x:,.2f}' for x in sorted(set(round(x, 2) for x in L[s][key])))
+                                   for s in cands if L[s].get(key))
+                mix = [s for s in cands if matches(shown, L[s].get(other) or [])]
+                problems.append(f'${shown} is called the {which} but the live {which} is {live_s}' +
+                                (f' (${shown} is the live {oname})' if mix else ''))
+        if re.search(RT + '|' + T12, sent, I):
+            key = 'rt' if re.search(RT, sent, I) else 't12'
+            for m in UPSIDE.finditer(sent):
+                if qualified(sent[:m.start()]): continue
+                u = _num((m.group(1) or m.group(4)).replace('−', '-')) / 100
+                if (m.group(2) or m.group(3)).lower() == 'downside' and u > 0: u = -u
+                if any(L[s].get(key) is None for s in cands): continue
+                stated = [_num(x.group(len(x.groups()))) for x in PRICE_LBL.finditer(sent)]
+                ok, any_pair = False, False
+                for s in cands:
+                    spots = stated or (L[s].get('spot') or [])
+                    if in_session(now) and not stated and not asof and len(L[s].get('spot') or []) < 2: continue
+                    for t in L[s].get(key) or []:
+                        for p in spots:
+                            any_pair = True
+                            if p and abs((t / p - 1) - u) <= 0.006 + 0.5 * 10 ** -_dec(m.group(1) or m.group(4)) / 100: ok = True
+                if any_pair and not ok:
+                    problems.append(f'{m.group(0).strip()} against the {"research target (12m)" if key == "rt" else "12-month target"} '
+                                    f'does not match the live figure against the last price')
+    card = tool in CARD_TOOLS or re.search(r'\bPick if\b', text, I)
+    if card and not BLANKET.search(text):
+        for sent in SENT.split(text):
+            for clause in re.split(r';\s|\s[—–]\s|,\s(?=\D)', sent):
+                prev_end = 0
+                for m in re.finditer(DOLLAR, clause):
+                    pre, post = clause[prev_end:m.start()], clause[m.end():m.end() + 30]
+                    prev_end = m.end()
+                    bt = BARE_TARGET.search(pre[-40:])
+                    if bt and not TARGET_QUAL.search(pre[-40:][:bt.start()]):
+                        problems.append(f'"target ${m.group(1)}" on a card: say which target (research target (12m), '
+                                        '12-month target, round research target, Street target ...)')
+                    elif not (LABEL.search(pre[-60:]) or LABEL.search(post)):
+                        problems.append(f'${m.group(1)} on a card has no label saying what it is')
+    if not problems: return None
+    seen = []
+    for p in problems:
+        if p not in seen: seen.append(p)
+    return ('TARGET LABEL (Kilian 2026-12-21, AppLovin card: a driver-model value from an update draft shown as the research '
+            'target; "sometimes i won\'t be able to tell"): ' + '; '.join(seen[:6]) + ('; ...' if len(seen) > 6 else '') +
+            '. Labels follow the Price Targets page: research target (12m) = fair_value_median of the published run\'s '
+            'result.json, 12-month target = its blended `target` (re-marked live in session). Quote the live figure from '
+            'that file, or label the figure for what it is: driver model value, round research target, draft, '
+            'last price, Street target, stop, take-profit.')
+
+
+def replay(path):
+    n = bad = 0
+    for line in open(path):
+        try: d = json.loads(line)
+        except ValueError: continue
+        n += 1
+        try:  # a saved server answer: the body is the activity JSON (status text, card)
+            b = json.loads(d.get('text', ''))
+            d['text'] = json.dumps(b.get('decision'), ensure_ascii=False) if b.get('decision') else b.get('text', d['text'])
+            if b.get('decision'): d['kind'] = 'card'
+        except (ValueError, AttributeError): pass
+        tool = 'mcp__hearthbot__request_decision' if d.get('kind') == 'card' else 'mcp__hearthbot__post_message'
+        r = check(tool, {'text': d.get('text', '')}, asof=d.get('at') or None)
+        if r:
+            bad += 1
+            print(f"--- {d.get('at')} {d.get('thread_title', '')[:40]} {d.get('message_id', '')}\n{r[:900]}")
+    print(f'{bad} of {n} refused')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == '--replay':
+        replay(sys.argv[2]); sys.exit(0)
+    try: ev = json.load(sys.stdin)
+    except ValueError: sys.exit(0)
+    try: reason = check(ev.get('tool_name', ''), ev.get('tool_input') or {})
+    except Exception as e:  # fail open
+        sys.stderr.write(f'target_label_check: {e!r}\n'); sys.exit(0)
+    if reason:
+        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+                                                 'permissionDecisionReason': reason}}))
