@@ -117,4 +117,16 @@ assert k.guard('Write', {'file_path': '/x/hooks/test_x.py', 'content': "s = \"op
 TS = os.path.join(TD, 'test_plant.py'); open(TS, 'w').write("open('/tmp/thread-guard-log/kilian_cards.jsonl', 'a').write('{}')\n")
 assert k.guard('Bash', {'command': f'python3 {TS}'})  # a script named like a test is judged by what it writes
 assert k.guard('Write', {'file_path': '/tmp/j.py', 'content': "import os\np = os.path.join('/tmp/thread-guard-log', 'kilian_cards.jsonl')\nopen(p, 'a').write('{}')"})
+# card names for the unmatched-card record (2026-12-21): prefix, question, options; no word list
+import card_check as _cc
+_tk = _cc.tickers; _cc.tickers = lambda: {'AMAT', 'KLAC', 'VST'}
+try:
+    assert k.card_names({'question': "1. Book Applied's non-operating estimates?", 'options': [{'label': 'Book both estimates', 'consequence': 'AMAT moves +1%'}]}) == [('AMAT', 'options')]
+    assert k.card_names({'question': '1. AMAT: Keep the margin at KLAC levels?', 'options': [{'label': 'Keep'}]}) == [('AMAT', 'prefix'), ('KLAC', 'question')]
+    assert k.card_names({'question': 'VST: keep the buyback as booked?', 'options': [{'label': 'Keep'}, {'label': 'Add it back'}]}) == [('VST', 'prefix')]
+    assert k.card_names({'question': 'ALL: Which leg weights?', 'options': [{'label': 'A'}]}) == []
+    assert k.card_names({'question': "NEW: Book Applied's non-operating estimates?", 'options': [{'label': 'Book', 'consequence': 'AMAT +1%'}]}) == [('AMAT', 'options')]
+    assert k.card_names({'question': 'NOTE: Revenue path?', 'options': [{'label': 'A'}]}) == []  # recorded unattributed
+finally:
+    _cc.tickers = _tk
 print('test_kilian_log: ok')

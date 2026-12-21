@@ -153,8 +153,30 @@ def record_post(inp, resp):
         if os.path.exists(os.path.join(v, 'decision_proof.py')):
             sys.path.insert(0, v)
             import decision_proof
-            return decision_proof.record_post(str(inp.get('question') or ''), labels, m.group(0))
+            try: return decision_proof.record_post(str(inp.get('question') or ''), labels, m.group(0), syms=card_names(inp))
+            except TypeError: return decision_proof.record_post(str(inp.get('question') or ''), labels, m.group(0))  # an older project copy
     return None
+
+
+def card_names(inp):
+    """[(SYM, where)] for every covered name a posted card names: the "SYM: " prefix (after an optional card number), a ticker
+    in the question, or one only in the labels or option consequences. No word list decides (approach review 2026-12-21 v7-v9):
+    decision_proof records the card whatever its words, so a hand-worded card never reads as never shown."""
+    try:
+        import card_check
+        tk = card_check.tickers()
+    except Exception: return None
+    q = str(inp.get('question') or '')
+    opts = ' '.join(str(o.get('label') or '') + ' ' + str(o.get('consequence') or '') for o in inp.get('options') or [] if isinstance(o, dict))
+    pm = re.match(r'\s*(?:\d+[.)]\s*)?([A-Z][A-Z0-9.]{0,6}):\s', q)
+    out, seen = [], set()
+    if pm and pm.group(1) in tk: out.append((pm.group(1), 'prefix')); seen.add(pm.group(1))  # covered names only: "NEW:" names nothing
+    for t in sorted(tk):
+        if t in seen: continue
+        if card_check.ticker_named(t, q): out.append((t, 'question')); seen.add(t)
+    for t in sorted(tk):
+        if t not in seen and card_check.ticker_named(t, opts): out.append((t, 'options')); seen.add(t)
+    return out
 
 
 def render_note(inp):
