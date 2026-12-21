@@ -601,6 +601,8 @@ UNDER_WAY = re.compile(
     r"|\b(?:new\s+thread|own\s+thread|separate\s+thread|the\s+coordinator|message_coordinator|handed?\s+(?:it|this|that)?\s*(?:off|over)?\s*to)\b", I)
 
 
+RULE_OBJECT = re.compile(r"\b(?:stops?|stopping|catch(?:es)?|catching|blocks?|refuses?|forbids?|bans?)\s+(?:me\s+|us\s+|you\s+|a\s+thread\s+)?"
+                         r"(?:from\s+)?(?:putting|pushing|leaving|parking|deferring|delaying|logging)\b", I)
 SELF_CORRECTION = re.compile(
     r"\b(?:earlier|before|above|previously)\b[^.;]{0,40}\b(?:I|we)\s+(?:said|told|wrote|gave|claimed|answered|stated)\b"
     r"|\b(?:I|we)\s+(?:said|told\s+you|wrote|gave\s+you|claimed|answered|stated)\b[^.;]{0,60}\b(?:but|and)\b"
@@ -630,6 +632,8 @@ def parked(raw):
         if THRESHOLD.search(sent) or (i and THRESHOLD.search(sents[i - 1]) and UNDONE.search(sent)
                                       and not re.search(r"\b(?:I|we)\b", sent)): continue
         if re.search(r"\b(?:never|don't|do\s+not|no)\b[^.]{0,40}\b(?:log|logged|park|parked|leave|left|defer|push)", sent, I): continue
+        # 12-21: "the check that stops me from putting work off to a later time" names the rule, it parks nothing
+        if RULE_OBJECT.search(sent): continue
         # 12-21 ("what day was this project started"): "Earlier I said Nov 30, but I didn't verify it" owns up to an unchecked
         # claim already made; it parks no work. Only an UNDONE hit with no later-round word, beside a correction marker.
         if not LATER.search(sent) and (SELF_CORRECTION.search(sent) or (i and SELF_CORRECTION.search(sents[i - 1]))): continue

@@ -167,4 +167,8 @@ ok(W._past_date('It starts the night of Nov 29, at 11pm ET.', D) and not W._past
 ok(not W.deferrals('It starts the night of Nov 29, at 11pm ET.'), 'a past day is not a deferral')
 for t in ('The round starts at 4:25pm ET.', "I'll run it tomorrow.", "I'll start it at 4pm on Nov 29 next year, after the close."):
     ok(W.deferrals(t), t)
+
+# 12-21: describing the rule is not parking
+ok(not W.parked('It only affects one wording check, the one that stops me from putting work off to a later time.'), 'rule named')
+ok(W.parked("The check stops me, so I'm leaving it for the next update."), 'parking beside a rule word still fires')
 print(f'ok {N[0]} checks')
