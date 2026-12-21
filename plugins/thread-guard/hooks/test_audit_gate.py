@@ -144,4 +144,38 @@ r = A.check(POST, {'text': T}, R)
 check(r and 'no record excerpts' in r, 'a brief without excerpts cannot pass a text')
 check(A.terms('BKNG target $6,120, 11% up at 6:15 PM ET; PR 1 at `run.py` "it passes"') == ['BKNG', '6,120', '6120', '11', '6:15', 'run.py', 'it passes'],
       f'terms: {A.terms("BKNG target $6,120, 11% up; PR 1 at `run.py` \"it passes\"")}')
+
+# one audit per post (Kilian 12-21 "why are you auditing your answer 3 times this is ridiculous")
+D2 = 'PR 184 merged at 6:15 PM ET; all 125 wrongful refusals now pass.'
+FIXED = 'PR 184 merged at 6:15 PM ET; all 124 wrongful refusals now pass.'
+b2 = A.brief(D2, log=R, digest=os.devnull)
+rep = '- "125": record shows 124\n=== CORRECTED TEXT ===\n' + FIXED + '\n=== END CORRECTED TEXT ===\nAudit verdict: fail'
+log(rows + agent(b2, rep, 'k1'), R)
+check(A.check(POST, {'text': FIXED}, R) is None, 'the corrected text an audit handed back goes out with no second audit')
+r = A.check(POST, {'text': D2}, R)
+check(r and 'failed this exact text' in r, 'the failed draft itself is still refused')
+check(A.check(POST, {'text': FIXED + ' And more.'}, R) is not None, 'a corrected text changed further needs an audit')
+log(rows + agent(b2, rep, 'k2', model='opus'), R)
+check(A.check(POST, {'text': FIXED}, R) is not None, 'a corrected text from an audit that does not count does not pass')
+# the brief is read from a file the session cannot write, so a long brief is never pasted short
+os.makedirs(A.BRIEF_DIR, exist_ok=True)
+short = A.save_brief(b2)
+check(len(short) < 300 and 'Audit brief: ' + A.BRIEF_DIR in short, f'the Agent prompt is a short pointer to the brief file: {short}')
+log(rows + agent(short, 'Audit verdict: pass', 'k3'), R)
+check(A.check(POST, {'text': D2}, R) is None, 'an audit that read the brief file passes its text')
+outside = short.replace(A.BRIEF_DIR, '/tmp')
+log(rows + agent(outside, 'Audit verdict: pass', 'k4'), R)
+check(A.check(POST, {'text': D2}, R) is not None, 'a brief file outside the guarded folder does not count')
+check(A.check('Write', {'file_path': short.split('Audit brief: ')[1].split()[0], 'content': 'x'}, empty) is not None, 'a saved brief cannot be rewritten')
+# a re-audit lists only the sentences that changed
+rb3 = A.brief('One. Two changed.', prior=('One. Two.', 'r\nAudit verdict: fail'), log=R, digest=os.devnull)
+check('=== CHANGED ===\n- Two changed.\n' in rb3, f'the re-audit names the changed sentence: {rb3[:0]}')
+# the other send checks run before the audit
+T2 = tempfile.mkdtemp()
+open(os.path.join(T2, 'figure_check.py'), 'w').write("import json;print(json.dumps({'hookSpecificOutput':{'permissionDecision':'deny','permissionDecisionReason':'figure not in a tool result'}}))")
+open(os.path.join(T2, 'wording_check.py'), 'w').write("import json;print(json.dumps({'hookSpecificOutput':{'permissionDecision':'deny','permissionDecisionReason':'say ET'}}))")
+here = A.HERE; A.HERE = T2
+ref, notes = A.prechecks('Target $50.', R)
+A.HERE = here
+check(ref == ['figure_check.py: figure not in a tool result'] and notes == ['wording_check.py: say ET'], f'pre-checks: {ref} {notes}')
 print(f'ok {ok} checks')

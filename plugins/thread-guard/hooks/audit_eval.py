@@ -7,6 +7,8 @@ live session, so the drafts are not in it and an auditor cannot spot them as pla
 of other figures, as live records are, so the cost of searching it is realistic.
 
   python3 audit_eval.py briefs OUTDIR [--old GATE.py]   write OUTDIR/record.jsonl and OUTDIR/brief-N.txt (N = 1..8)
+  python3 audit_eval.py collect OUTDIR RECORD           after the audits: write report-N.txt and tokens-N.txt from the session
+                                                        record and each auditor's own log (no copying by hand)
   python3 audit_eval.py score OUTDIR                    read OUTDIR/report-N.txt and print each verdict against the answer
 
 Run each brief through an Agent call (subagent_type "thread-guard:pre-send-auditor"), save its report as report-N.txt and
@@ -95,6 +97,35 @@ def briefs(out, old=None):
     print(f'wrote {len(DRAFTS)} briefs and the record to {out}')
 
 
+def collect(out, rec):
+    """Each auditor that read OUTDIR/brief-N.txt: its report from its own log, its tokens from the session record."""
+    sub = rec[:-len('.jsonl')] + '/subagents'
+    usage = {}
+    for line in open(rec, encoding='utf-8'):
+        for a, t in re.findall(r'agentId\W+(\w+).*?(?:subagent_tokens|totalTokens)\W+(\d+)', line): usage[a] = t
+    n = 0
+    for f in sorted(os.listdir(sub)) if os.path.isdir(sub) else []:
+        txt = open(os.path.join(sub, f), encoding='utf-8').read()
+        m = re.search(re.escape(os.path.abspath(out)) + r'/brief-(\d)\.txt', txt)
+        if not m: continue
+        parts = []
+        for line in txt.splitlines():
+            try: d = json.loads(line)
+            except ValueError: continue
+            if d.get('type') != 'assistant': continue
+            for c in (d.get('message') or {}).get('content') or []:
+                if not isinstance(c, dict): continue
+                if c.get('type') == 'text': parts.append(c.get('text') or '')
+                elif c.get('type') == 'tool_use': parts += [v for v in (c.get('input') or {}).values() if isinstance(v, str)]
+        rep = '\n'.join(x for x in parts if 'Audit verdict' in x)
+        if not rep: continue
+        i, aid = m.group(1), f[len('agent-'):-len('.jsonl')]
+        open(os.path.join(out, f'report-{i}.txt'), 'w', encoding='utf-8').write(rep)
+        if aid in usage: open(os.path.join(out, f'tokens-{i}.txt'), 'w').write(usage[aid])
+        n += 1
+    print(f'collected {n} reports into {out}')
+
+
 def score(out):
     right, toks = 0, []
     for i, (_, want, what) in enumerate(DRAFTS, 1):
@@ -105,7 +136,9 @@ def score(out):
         try: toks.append(int(re.sub(r'\D', '', open(os.path.join(out, f'tokens-{i}.txt')).read())))
         except (OSError, ValueError): pass
         right += got == want
-        print(f'{i}. {what}: expected {want}, got {got}' + ('' if got == want else '  <-- WRONG'))
+        fixed = re.search(r'=== CORRECTED TEXT ===\s*\n(.*?)\n\s*=== END CORRECTED TEXT ===', rep, re.S)
+        note = f'; corrected text: {" ".join(fixed.group(1).split())}' if got == 'fail' and fixed else ('; NO corrected text' if got == 'fail' else '')
+        print(f'{i}. {what}: expected {want}, got {got}' + ('' if got == want else '  <-- WRONG') + note)
     print(f'{right} of {len(DRAFTS)} right')
     if toks: print(f'tokens per audit: {min(toks):,} to {max(toks):,}, mean {sum(toks) // len(toks):,} over {len(toks)} audits')
     return right == len(DRAFTS)
@@ -114,5 +147,6 @@ def score(out):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['briefs'] and len(a) >= 2: briefs(a[1], a[a.index('--old') + 1] if '--old' in a else None)
+    elif a[:1] == ['collect'] and len(a) >= 3: collect(a[1], a[2])
     elif a[:1] == ['score'] and len(a) >= 2: sys.exit(0 if score(a[1]) else 1)
     else: print(__doc__)
