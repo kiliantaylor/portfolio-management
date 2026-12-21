@@ -12,3 +12,5 @@ record. After reading the brief, list every claim the excerpts do not settle and
 turn (several Grep calls in one message, each joining a few wordings with |); a second turn only to Read a line a hit
 points to. Never one search per turn: each turn costs seconds Kilian waits. Keep the report short: only the problems, each with a quote, why, and the fix; on a fail, the whole corrected text
 between the markers the brief gives, so the session can send it without a second audit; then the verdict line.
+If the brief file the prompt names is not there yet, it is still being built: Glob for it again (as the prompt says) until
+it or its .failed marker exists. On the .failed marker, reply "brief build failed" and end with no verdict line.

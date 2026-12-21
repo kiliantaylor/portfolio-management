@@ -221,6 +221,14 @@ log(rows, R)
 r = A.check(POST, {'text': D9}, R)
 ready = r.split('=== AGENT PROMPT ===\n')[1].split('\n=== END AGENT PROMPT ===')[0] if r and '=== AGENT PROMPT ===' in r else ''
 check(ready.startswith('Audit key: ' + A.key(D9)) and 'Audit brief: ' + A.BRIEF_DIR in ready, f'the refusal carries the ready prompt: {r}')
+check('audit_gate.py brief' in r, 'the refusal keeps the brief-command route after the ready prompt')
+import time
+bp, fp = A.ready_paths(A.key(D9))
+for _ in range(600):  # the test waits for the child's own outcome; the runner's timeout is the only bound
+    if os.path.exists(bp) or os.path.exists(fp): break
+    time.sleep(0.05)
+check(os.path.exists(bp) and not os.path.exists(fp), 'the detached child leaves the whole brief')
+check(A.draft_in(open(bp).read()) == D9, 'the ready brief holds this exact text')
 log(rows + agent(ready, 'Audit verdict: pass', 'k8'), R)
 check(A.check(POST, {'text': D9}, R) is None, 'an audit run on the ready prompt passes the text')
 log(rows + agent(ready, 'Audit verdict: pass', 'k9') + rows, R)
@@ -228,8 +236,25 @@ check(A.check(POST, {'text': D9}, R) is None, 'the ready brief stays valid as th
 log(rows + agent(ready, '- "0.15%": wrong\nAudit verdict: fail', 'k10'), R)
 r = A.check(POST, {'text': D9}, R)
 check(r and '--prior' in r and '=== AGENT PROMPT ===' not in r, 'after a fail the refusal gives the --prior route, not a fresh prompt')
-r = A.check(POST, {'text': D9}, empty)
-check(r and '=== AGENT PROMPT ===' not in r and 'audit_gate.py brief' in r, 'an empty record falls back to the brief command')
+# an empty record: the child leaves the .failed marker, and an auditor that ends with no verdict counts as no audit
+D10 = 'Empty record case: 7 checks.'
+r = A.check(POST, {'text': D10}, empty)
+ready = r.split('=== AGENT PROMPT ===\n')[1].split('\n=== END AGENT PROMPT ===')[0]
+bp, fp = A.ready_paths(A.key(D10))
+for _ in range(600):
+    if os.path.exists(bp) or os.path.exists(fp): break
+    time.sleep(0.05)
+check(os.path.exists(fp) and not os.path.exists(bp), 'an empty record leaves the .failed marker, no brief')
+log([{'type': 'user', 'message': {'content': 'wake'}}] + agent(ready, 'brief build failed', 'k11'), os.path.join(D, 'e2.jsonl'))
+r = A.check(POST, {'text': D10}, os.path.join(D, 'e2.jsonl'))
+check(r and 'no auditor has passed' in r and 'failed this exact text' not in r, 'a no-verdict audit counts as no audit, not a fail')
+# a build that raises writes the marker
+A.ready_build('x', os.path.join(D, 'missing.jsonl'), 'abcabcabcabc')
+check(os.path.exists(A.ready_paths('abcabcabcabc')[1]), 'a failed build writes the .failed marker')
+# a stale marker from an earlier build is removed before a new build starts
+open(A.ready_paths(A.key(D9))[1], 'w').write('old')
+log(rows, R); A.check(POST, {'text': D9}, R)
+check(not os.path.exists(A.ready_paths(A.key(D9))[1]), 'a stale .failed marker is removed before a new build')
 # a re-audit lists only the sentences that changed
 rb3 = A.brief('One. Two changed.', prior=('One. Two.', 'r\nAudit verdict: fail'), log=R, digest=os.devnull)
 check('=== CHANGED ===\n- Two changed.\n' in rb3, f'the re-audit names the changed sentence: {rb3[:0]}')

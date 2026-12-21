@@ -651,15 +651,16 @@ def check(tool, inp, path):
                        'the lines between the markers unchanged as the prompt of an Agent call with subagent_type '
                        '"thread-guard:pre-send-auditor", then send the text once its report ends "Audit verdict: pass", or on '
                        '"Audit verdict: fail" send its corrected text word for word.\n=== AGENT PROMPT ===\n'
-                       f'{ready}\n=== END AGENT PROMPT ===')
+                       f'{ready}\n=== END AGENT PROMPT ===\nIf that audit ends with no verdict (its brief could not be built): ' + how)
     return head + f'no auditor has passed this exact text (key {k}). ' + how
 
 
 # 12-21 (Kilian: "this should be instant btw"): each call in the post -> refusal -> write draft -> build brief -> Agent -> post
-# chain cost about 5.5 s of think time (median, measured on the AMAT session), so the refusal builds the brief itself and the
-# session goes straight to the Agent call. Same brief() and save_brief() as the brief command, so the audit is unchanged.
-# The hook has a 10 s timeout (hooks.json) and a timed-out hook lets the call through, so the build gets at most half of it.
-READY_WAIT = 5.0
+# chain cost about 5.5 s of think time (median, measured on the AMAT session), so the refusal names a ready brief and the
+# session goes straight to the Agent call. The hook never waits for the build (a hook past its timeout lets the post through,
+# and the build scales with the record): a detached child builds it with the same brief(), and always leaves exactly one of
+# BRIEF_DIR/<key>-ready.txt (renamed into place whole) or <key>-ready.failed. The auditor waits for one of the two; on the
+# marker it ends with no verdict line, which counts as no audit, so a lost race or a crashed build is never a fail on the text.
 
 
 def _draft_of(tool, inp):
@@ -668,21 +669,44 @@ def _draft_of(tool, inp):
     return json.dumps({'tool': tool, 'input': inp}, ensure_ascii=False)
 
 
+def ready_paths(k): return os.path.join(BRIEF_DIR, f'{k}-ready.txt'), os.path.join(BRIEF_DIR, f'{k}-ready.failed')
+
+
+def ready_build(draft, log, k):
+    """Child process: write the brief for this draft, or the .failed marker; never neither."""
+    brief_p, failed = ready_paths(k)
+    try:
+        record_ok(log)
+        b = brief(draft, log=log)
+        if KEY_LINE.search(b).group(1) != k: raise ValueError('key mismatch')
+        tmp = brief_p + f'.{os.getpid()}.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f: f.write(b)
+        os.replace(tmp, brief_p)
+    except BaseException:
+        with open(failed, 'w', encoding='utf-8') as f: f.write('build failed\n')
+
+
 def ready_prompt(tool, inp, text, path):
-    """The short Agent prompt for an audit of this exact text, or '' when it cannot be built in time."""
-    import threading
-    log, out = main_log(path), []
+    """The short Agent prompt for an audit of this exact text, with its brief building in a detached child ('' if it
+    cannot be started)."""
+    import subprocess
+    log = main_log(path)
     if not log: return ''
-    def build():
-        try:
-            record_ok(log)
-            d = _draft_of(tool, inp)
-            t_, i_ = tool_and_input(d)
-            if norm(text_of(t_, i_) if t_ != 'mcp__hearthbot__post_message' else d) != norm(text): return
-            out.append(save_brief(brief(d, log=log)))
-        except Exception: return
-    th = threading.Thread(target=build, daemon=True); th.start(); th.join(READY_WAIT)
-    return out[0] if out else ''
+    d = _draft_of(tool, inp)
+    t_, i_ = tool_and_input(d)
+    if norm(d if t_ == 'mcp__hearthbot__post_message' else text_of(t_, i_)) != norm(text): return ''
+    k = key(text)
+    brief_p, failed = ready_paths(k)
+    try:
+        os.makedirs(BRIEF_DIR, exist_ok=True)
+        if os.path.exists(failed): os.remove(failed)  # a marker from an earlier build of this text is not this build's outcome
+        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), 'ready-build', log, k], stdin=subprocess.PIPE,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        p.stdin.write(d.encode('utf-8')); p.stdin.close()
+    except OSError: return ''
+    return (f'Audit key: {k}\nAudit brief: {brief_p}\nRead the brief file in full (one Read call) and carry it out exactly; it '
+            f'is your whole task. If it is not there yet, Glob {BRIEF_DIR} for "{k}-ready.*" again until {os.path.basename(brief_p)} '
+            f'or {os.path.basename(failed)} exists; on the .failed file reply "brief build failed" and end with no verdict line.')
 
 
 def main(argv):
@@ -707,6 +731,8 @@ def main(argv):
         except RecordMissing as e:
             print('NOT BUILT: ' + str(e), file=sys.stderr); return 2
         print(b if full else save_brief(b)); return 0
+    if argv[:1] == ['ready-build'] and len(argv) >= 3:
+        ready_build(sys.stdin.buffer.read().decode('utf-8'), argv[1], argv[2]); return 0
     if argv[:1] == ['key'] and len(argv) >= 2:
         d = open(argv[1], encoding='utf-8').read()
         try: c = json.loads(d)
