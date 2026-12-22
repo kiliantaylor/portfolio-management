@@ -1,0 +1,32 @@
+name: runner-chains
+# Lives on branch runner-chains (pushed there with each request by valuation/runner_chain.py; source: valuation/runner_chains.yml in
+# the project folder). Yahoo refuses the cloud containers' crumb request (HTTP 429, 12-18 to 12-21) but answers GitHub runners
+# (probe run 2026-12-21), so the nightly asks a runner for the Yahoo chains of the names whose Cboe, Nasdaq and Yahoo pulls failed.
+on:
+  push:
+    branches: [runner-chains]
+concurrency:
+  group: runner-chains
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  chains:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: runner-chains
+      - name: Pull the Yahoo chains
+        run: |
+          read -r D ID NAMES < <(python3 -c "import json; r=json.load(open('request.json')); print(r['D'], r['id'], ' '.join(r['names']))")
+          set +e; python3 yahoo_chain.py "$D" $NAMES > log.txt 2>&1; rc=$?; set -e
+          cat log.txt
+          mkdir -p "out/$ID" && [ -d chains ] && mv chains "out/$ID/" || true
+          python3 -c "import json,sys; json.dump(dict(rc=int(sys.argv[1]), log=open('log.txt').read()[-3000:]), open('out/$ID/done.json','w'))" "$rc"
+      - name: Commit the chains back
+        run: |
+          git -c user.name=runner-chains -c user.email=41898282+github-actions[bot]@users.noreply.github.com add out
+          git -c user.name=runner-chains -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "chains $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push -q origin HEAD:runner-chains && break; git pull -q --rebase origin runner-chains; done
