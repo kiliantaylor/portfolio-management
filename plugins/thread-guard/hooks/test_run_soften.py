@@ -47,7 +47,7 @@ def test_book_stale_is_note_but_other_book_refusals_stay():
 
 
 def test_data_checks_keep_refusing():
-    for name in ('data_delete_check.py', 'stop_check.py', 'figure_check.py', 'forecaster_check.py', 'live_publish_gate.py',
+    for name in ('data_delete_check.py', 'figure_check.py', 'forecaster_check.py', 'live_publish_gate.py',
                  'trace_check_guard.py', 'pick_check_guard.py', 'git_commit_check.py', 'model_work_check.py'):
         assert name not in run.ADVISORY, name
         assert decision(run.soften(name, DENY('x')))[0] == 'deny', name

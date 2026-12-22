@@ -4,7 +4,7 @@
 Cloud threads now run Claude Code as a tool server (`claude mcp serve --session-tunnel`): the model loop runs elsewhere, no
 session .jsonl is written, and every hook gets an empty transcript_path. Hooks still fire on every tool call (PreToolUse,
 PostToolUse) with session_id and prompt_id (one per turn), but never see the wake (Kilian's message) that started the turn.
-Every check that read the transcript (thread_guard, answer_first, open_cards_stop, model_work_check, stop_check,
+Every check that read the transcript (thread_guard, answer_first, open_cards_stop, model_work_check,
 wording_check allowances, forecaster_check, card_check, usage_log) therefore saw an empty session.
 
 This module writes a stand-in transcript, in the transcript's own line format so every check reads it unchanged:

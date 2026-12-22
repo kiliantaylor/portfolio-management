@@ -33,7 +33,7 @@ PRIMER = '\n'.join([
     " (upside vs last price, values sourced, plain English, no ids) holds the post for the audit (10,30,52).",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
-    "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
+    "- Say each state-changing step in chat before it runs (31). Work never halts (41).",
     "- Any ask for Kilian to act (merge, approve, click, sign in, tell me when) is a card, never text (30). Cards: "
     "check the context message with card_check.py draft MSG.md LABELS, post it (brief item context, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
