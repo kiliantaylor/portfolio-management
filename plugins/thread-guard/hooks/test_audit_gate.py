@@ -484,7 +484,11 @@ A.LATELY_CAP, _cap = 45, A.LATELY_CAP
 _p = os.path.join(tempfile.mkdtemp(), 'his.txt')
 _l = A.lately((RF,), path=_p)
 check('no quote here' in _l and 'It is not checked.' not in _l, 'a message too long to show does not push out the others')
-check(open(_p, encoding='utf-8').read().count('\n') == 3 and 'It is not checked.) why' in open(_p, encoding='utf-8').read() and _p in _l, 'the file has every message of his, and the brief names it')
+check(open(_p, encoding='utf-8').read().count('\n') == 3 and 'It is not checked.) why' in open(_p, encoding='utf-8').read() and _p in _l, 'the file has every saved message of his, and the brief names it')
+check('nothing before 2026-12-01' in _l and 'nothing between' not in _l and 'never give "he did not ask" as the reason' in _l, 'the brief says the saved copy is not complete')
+_g = os.path.join(os.path.dirname(_p), 'gap.json')
+with open(_g, 'w', encoding='utf-8') as f: json.dump([{'id': 'a', 'at': '2026-11-11T00:00:00Z', 'body': 'one'}, {'id': 'b', 'at': '2026-12-09T00:00:00Z', 'body': 'two'}], f)
+check('nothing between 2026-11-11 to 2026-12-09' in A.lately((_g,), path=_p), 'a hole in the saved copy is named')
 A.LATELY_CAP = _cap
 hb = A.brief('x', log='/dev/null', digest='/dev/null', later='', replies=[], asks=A.lately((RF,)))
 check(hb.count('=== WHAT HE WROTE LATELY ===') == 1 and 'no quote here' in hb and 'SEND NOTHING' in A.INSTR, 'the brief carries what he asked for')
