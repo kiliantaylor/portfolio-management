@@ -22,13 +22,13 @@ PRIMER = '\n'.join([
     f"- Page won't open: {V}source_ladder.py exhaust URL before saying so (40).",
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
-    "- Ours vs Street vs whisper pre-print (EPS, revenue): valuation/preprint_figures.py SYM.",
+    "- Ours vs Street vs whisper pre-print (EPS, revenue): preprint_figures.py SYM.",
     "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py; one call, "
     "then answer. Thread list order is last activity, not start.",
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load()/book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
-    "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees, tax at review_settings rates (36).",
-    "- Wording, read before writing: these words REFUSE a post (name one only in double quotes): fair value/FV, bull/bear,"
+    "- Input changes: linked_inputs.py show D SYM INPUT (67). Dry runs: sizing_dry.py (37). Backtests: no fees, tax per review_settings (36).",
+    "- Wording: these words REFUSE a post (name one only in double quotes): fair value/FV, bull/bear,"
     " UTC/Z times (say ET), lint, fees, close enough/immaterial/negligible, 'within X'. Any other wording rule"
     " (upside vs last price, values sourced, plain English, no ids) holds the post for the audit (10,30,52).",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
