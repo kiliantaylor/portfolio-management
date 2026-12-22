@@ -19,7 +19,7 @@ Shares and cost come from book.load(), which folds the page's fills first or ref
 Anything missing or not matching stops with the reason and prints no answer.
 Design reviewed 2026-12-22 (RULES 66). Tests: python3 plugins/thread-guard/hooks/test_stored_answer.py
 """
-import csv, datetime as dt, hashlib, json, os, re, subprocess, sys, tempfile
+import csv, datetime as dt, hashlib, json, os, re, subprocess, sys, tempfile, time
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
@@ -30,8 +30,8 @@ LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 ANSWERS = os.path.join(LOG_DIR, 'answers')  # inside the session record, which no session may write (audit_gate.log_tamper)
 REPO = 'kiliantaylor/portfolio-management-settings'
 NY = ZoneInfo('America/New_York')
-FETCH_S = 3     # source: design; about 0.2-0.5 s measured, and the send check's hook has 10 s in all
-RECHECK_S = 8   # source: under the hook's 10 s in hooks.json, past which a post would go through unchecked
+FETCH_S = 3     # source: design; for all GitHub reads of one page state together (about 0.2-0.5 s each measured)
+RECHECK_S = 8   # source: design; the hook has 30 s in hooks.json (10 s in sessions started before 0.3.38), past which a post would go through unchecked
 COMPANY = {'APP': 'AppLovin', 'BKNG': 'Booking', 'AVGO': 'Broadcom', 'NVDA': 'Nvidia', 'AMAT': 'Applied Materials', 'INTC': 'Intel',
            'META': 'Meta', 'NFLX': 'Netflix', 'GOOGL': 'Alphabet', 'AMZN': 'Amazon', 'ABT': 'Abbott', 'T': 'AT&T', 'CRDO': 'Credo',
            'COHR': 'Coherent', 'SNOW': 'Snowflake', 'DY': 'Dycom', 'VST': 'Vistra', 'TT': 'Trane', 'BE': 'Bloom Energy'}
@@ -56,17 +56,18 @@ def _json(p):
 
 
 # ---------- what Price Targets shows ----------
-def branch_file(branch, name):
-    """A file of a branch of the settings repo as JSON, or None. gh first (one request), else a one-commit clone."""
+def branch_file(branch, name, until):
+    """A file of a branch of the settings repo as JSON, or None by the time `until`. gh first (one request), else a one-commit clone."""
+    left = lambda: max(until - time.monotonic(), 0.001)  # source: a spent deadline fails at once
     try:
         r = subprocess.run(['gh', 'api', '-H', 'Accept: application/vnd.github.raw', f'repos/{REPO}/contents/{name}?ref={branch}'],
-                           capture_output=True, text=True, timeout=FETCH_S)
+                           capture_output=True, text=True, timeout=left())
         if r.returncode == 0: return json.loads(r.stdout)
     except (OSError, subprocess.SubprocessError, ValueError): pass
     try:
         with tempfile.TemporaryDirectory() as w:
             subprocess.run(['git', 'clone', '-q', '--depth', '1', '-b', branch, f'https://github.com/{REPO}', w + '/o'], capture_output=True,
-                           timeout=FETCH_S, cwd=w, env=dict(os.environ, GIT_TERMINAL_PROMPT='0'))
+                           timeout=left(), cwd=w, env=dict(os.environ, GIT_TERMINAL_PROMPT='0'))
             return _json(f'{w}/o/{name}')
     except (OSError, subprocess.SubprocessError): return None
 
@@ -74,7 +75,7 @@ def branch_file(branch, name):
 def build_key(d): return f"{d.get('as_of')}|{d.get('generated')}|{(d.get('live') or {}).get('time_utc')}"
 
 
-def published():
+def published(until):
     """The published build's embedded data, or Stop."""
     want = (_json(os.path.join(VAL, 'data', 'published_page.json')) or {}).get('key')
     if not want: raise Stop('no record of which build Price Targets was published with')
@@ -84,7 +85,7 @@ def published():
         d = json.loads(m.group(1).replace('<\\/', '</'))
         if build_key(d) == want: return d
     except (OSError, ValueError, AttributeError): pass
-    d = branch_file('live-data', 'base.json')
+    d = branch_file('live-data', 'base.json', until)
     if isinstance(d, dict) and build_key(d) == want: return d
     raise Stop('the data of the published Price Targets build could not be read')
 
@@ -137,9 +138,10 @@ def last_closed(now=None):
 
 def page_state(now=None, base=None, patch=None):
     """({SYM: result}, as_of, {SYM: ET time of a patched price}). base / patch: given by tests."""
-    d = base if base is not None else published()
+    until = time.monotonic() + FETCH_S
+    d = base if base is not None else published(until)
     k, as_of = build_key(d), d['as_of']
-    p = patch if patch is not None else branch_file('live-out', 'patch.json')
+    p = patch if patch is not None else branch_file('live-out', 'patch.json', until)
     before = {r['symbol']: r.get('spot') for r in d['results']}; when = {}
     if isinstance(p, dict) and p.get('base') == k:
         try: apply(d, p)
@@ -283,8 +285,9 @@ def fingerprint():
     import book_sync
     T = book_sync.trades(); h = hashlib.sha256(json.dumps([T, last_closed()], sort_keys=True).encode())
     port = os.path.join(VAL, '..', 'portfolio', 'data')
-    files = [os.path.join(port, 'dividends.json')]
-    for s in sorted({t['symbol'] for t in T} | {'SPY'}): files += [os.path.join(port, f'daily_{s}.csv'), os.path.join(VAL, 'data', f'daily_{s}.csv')]
+    files = [os.path.join(port, 'dividends.json'), os.path.join(VAL, 'data', 'book.json')]
+    for s in sorted({t['symbol'] for t in T} | {'SPY'}):   # every file scoring/scorecard.py closes() can take a close from
+        files += [os.path.join(port, f'daily_{s}.csv'), os.path.join(VAL, 'data', f'daily_{s}.csv'), os.path.join(VAL, 'analyst_weights', 'history', f'px_{s}.csv')]
     for f in files:
         try:
             with open(f, 'rb') as fh: h.update(hashlib.sha256(fh.read()).digest())
