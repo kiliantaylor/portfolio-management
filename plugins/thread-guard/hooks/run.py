@@ -35,6 +35,9 @@ NOTE = 'thread-guard note (not a refusal; Kilian card 2026-12-20 check rebuild):
 BINDING_MARKS = {
     # Kilian 2026-12-21 on a thread that went quiet: "what happened to posting status updates", "THIS WAS A GLOBAL (!!)
     # RULE". The keep-talking refusals stay refusals; its early nudges stay notes.
+    # Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"; "if you do not have one ready
+    # this is a process failure": an option without its research target, and a recommendation without its full case, stop the card.
+    'card_check.py': 'CARD REFUSED (RULES 65', 'rec_guard.py': 'FULL CASE',
     'thread_guard.py': ('REPLY FIRST', 'KEEP TALKING', 'LONG SILENT CALL'),
     'wording_check.py': 'EXACT-WORD RULE'}
 

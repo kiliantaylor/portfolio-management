@@ -245,7 +245,7 @@ def problems(text, labels, valuation=None, process=False):
         prose = re.sub(r'\s+', ' ', URL.sub('', prose)).strip()
         if not WORDS.search(prose[len(lab):] if prose.lower().startswith(lab.lower()) else prose):
             P.append(f'option {i + 1} "{lab}": no reasoning: one line on the logic behind it')
-        if valuation and not SIZED.search(sec) and not re.search(r'\bno\s+model\s+change\b', sec, re.I):  # RULES 65: such a pick has no target to give
+        if valuation and not SIZED.search(sec) and not re.search(r'\bno\s+model\s+(?:or\s+trade\s+)?change\b', sec, re.I):  # RULES 65: such a pick has no target to give
             P.append(f'option {i + 1} "{lab}": valuation card but no sized number (the research target (12m) it leads to and its % change)')
         if valuation and not process and not PICK_IF.search(sec):
             P.append(f'option {i + 1} "{lab}": no "Pick if: <catalyst or evidence>": say what would make a rational forecaster '
@@ -698,6 +698,15 @@ CTX_SECTION = re.compile(r'^\s*\*\*([^*\n]{1,60})\*\*\s*:', re.M)
 POST_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
 
 
+def recommends(labels, card_text, msg):
+    """A card that asks Kilian to choose on a valuation or on a covered name: it owes each option's research target (RULES 65)
+    and the full case behind its recommendation (RULES 53, rec_guard.py). No kind of card is excused by its words: one that asks for
+    no such choice (a commit, which thread does a job) says "no model or trade change" on every option, and that settles both."""
+    if is_valuation(card_text + ' ' + (msg or '')): return True
+    import target_label_check as TL
+    return bool(TL.names_in(card_text, TL.NAMES))
+
+
 def target_missing(inp, msg, valuation):
     """RULES 65 (Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"): on a valuation card
     about a covered name every option's own card line gives the research target (12m) it leads to and its % change, or says "no
@@ -706,6 +715,10 @@ def target_missing(inp, msg, valuation):
     try:
         import target_label_check as TL
         L = TL.live()  # the same live figures target_label_check holds the card to
+        if not L and TL.names_in(TL.plain(inp) + ' ' + (msg or ''), TL.NAMES):  # nothing to measure an option from: not a pass
+            left = [o for o in TL.option_texts(CARD_TOOL, inp) if not TL.NO_MODEL_CHANGE.search(o)]
+            return [f'the live research targets could not be read ({TL.VAL}/runs), so the options can\'t be checked against them. Restore the '
+                    'read, then send the card'] if left else []
         whole = TL._clean(TL.plain(inp) + '\n' + (msg or ''))
         P = [f'option "{l}": its card line gives no research target (12m) with its % change. Write "{TL.FORM}" (unchanged: "research '
              'target (12m) stays $X, 0.00%"; a round that is not live: "round research target (12m) $X (+Y%)"). A pick that changes no '
@@ -713,8 +726,8 @@ def target_missing(inp, msg, valuation):
         miss = TL.round_without_live(TL.option_texts(CARD_TOOL, inp), whole, L)
         P += TL.option_problems(TL.option_texts(CARD_TOOL, inp), whole, L)  # the name may stand only in the context message
         return P + ([f'the options use a round research target (12m) and neither the card nor its context gives the live one ({miss})'] if miss else [])
-    except Exception as e:  # fail open, as target_label_check does
-        sys.stderr.write(f'card_check target_missing: {e!r}\n'); return []
+    except Exception as e:  # a failed read is not a pass (Kilian: "for each option always")
+        return [f'the options could not be checked against the live research target ({e!r}). Fix the read, then send the card']
 
 
 def _draft_key(text):
@@ -754,16 +767,25 @@ def hook():
     inp = ev.get('tool_input') or {}
     path = transcript(ev)
     labels = [str(o.get('label', '')) for o in inp.get('options') or [] if isinstance(o, dict)]
+    card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
+                         [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
+    msg, allow = scan(path)
+    # RULES 65 stops the card (run.py BINDING_MARKS); every other refusal here reaches the session as a note. The first refusal
+    # ends the run, so this one is read first and starts with its mark.
+    seen = msg if msg is not None else (scan_shared(path)[0] or '')
+    TM = target_missing(inp, seen, recommends(labels, card_text, seen))
+    if TM:
+        deny('CARD REFUSED (RULES 65, Kilian 2026-12-21: "i need the blended research target impact quoted for each option '
+             'always"; "THE RESEARCH TARGET IS THE BLENDED VALUE"):\n- ' + '\n- '.join(TM) + '\nFix the card\'s option lines only and send '
+             'the card again; the context message stays as posted. No override.')
+        return
     if is_repost(path, inp):
         deny('CARD REFUSED (project rule 5, Kilian 11-19: "why are you closing and reopening every card" ... "if '
              'there are multiple cards just wait until i respond to all of them"). This card repeats one you withdrew. '
              'Do not re-post cards: leave the set as first posted and wait until Kilian has answered all of them.')
         return
-    msg, allow = scan(path)
     _kind = lambda x: is_valuation(x) and not step_card(labels, x)  # approval card on a blocked step: process form
     rounds, ungated = scan_gate(path)
-    card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
-                         [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     if msg is None:  # several short cards may share one context message (Kilian 2026-12-09); gate and RULES 46 read it too
         shared, used = scan_shared(path)
         if shared is not None and _labelset(inp.get('options') or []) not in used and \
@@ -803,12 +825,6 @@ def hook():
              + '\n- '.join(ZM) + '\nFix: trace a zero-move card through the model path and fix it or decide it yourself; convert or drop a '
              'wrong option (one valid option left: book it, no card); give each option the level of the figure it books. Then post the '
              'context message and the card again. No override.')
-        return
-    TM = target_missing(inp, msg, _kind(card_text + ' ' + (msg or '')))  # RULES 65: no override
-    if TM:
-        deny(gate_txt + 'CARD REFUSED (RULES 65, Kilian 2026-12-21: "i need the blended research target impact quoted for each option '
-             'always"; "THE RESEARCH TARGET IS THE BLENDED VALUE"):\n- ' + '\n- '.join(TM) + '\nFix the card\'s option lines only and send '
-             'the card again; the context message stays as posted. No override.')
         return
     RD = relative_date(msg, inp)  # RULES 47: no override, so it is checked before allow-next
     if RD:

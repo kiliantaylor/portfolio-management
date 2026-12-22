@@ -118,7 +118,7 @@ ROUND = re.compile(r"\b(?:round|draft)(?:'s|’s)?\s+$", I)
 OUTCOME = re.compile(r"\b(?:to|would|could|might|becomes?|moves?|goes|falls?|drops?|rises?)\b|->|→", I)
 FALL = r"\b(?:down|falls?|drops?|cut|lower|below|less)\b"
 UNCHANGED = re.compile(r"\b(?:stays?|unchanged|no\s+change)\b", I)
-NO_MODEL_CHANGE = re.compile(r"\bno\s+model\s+change\b", I)
+NO_MODEL_CHANGE = re.compile(r"\bno\s+model\s+(?:or\s+trade\s+)?change\b", I)
 FORM = 'research target (12m) would be $X (+Y%)'
 
 

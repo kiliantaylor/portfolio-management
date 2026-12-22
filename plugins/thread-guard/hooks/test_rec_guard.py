@@ -3,6 +3,8 @@
 Builds fake transcripts and runs the hook; the text checks come from valuation/rec_check.py (ESTIMATE_CHECK_DIR)."""
 import testenv  # first: a test never touches the live thread-guard record
 import json, os, subprocess, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import audit_gate as A
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rec_guard.py')
 LABELS = ['Keep 11-25 basis', 'Last full year less fuel']
@@ -25,14 +27,35 @@ def res(uid, err=False):
     return {'type': 'tool_result', 'tool_use_id': uid, 'content': 'ok', 'is_error': err}
 
 
-def run(blocks, pending):
+def case_text(inp, q=None, rec=None, extra=''):
+    opts = ''.join(f"**{o['label']}**: {o['consequence']} Pick if: the filing holds.\n" for o in inp['options'])
+    return (f"**Full case: {q or inp['question']}**\n\n{opts}\nRecommended: {rec or inp['options'][inp['recommended']]['label']}\n\n"
+            f"Evidence: the FY2026 10-K split fits three years. Against it: one quarter does not fit.\n{extra}")
+
+
+def audit(text, log, verdict='pass', corrected=None, uid='a1'):
+    """An audit of `text` as the session would have it run: the standard brief, and the auditor's report."""
+    rep = '- "x": not shown\n' + (f'=== CORRECTED TEXT ===\n{corrected}\n=== END CORRECTED TEXT ===\n' if corrected else '') + f'Audit verdict: {verdict}'
+    return [{'type': 'tool_use', 'id': uid, 'name': 'Agent', 'input': {'prompt': A.brief(text, log=log, digest=os.devnull), 'model': 'sonnet'}},
+            {'type': 'tool_result', 'tool_use_id': uid, 'content': rep}]
+
+
+def run(blocks, pending, case='audited', hook=None):
+    """case: 'audited' = a fitting case file that passed its audit; None = no file; or a function(inp, log) -> (file text, audit blocks)."""
+    cases = tempfile.mkdtemp()
     with tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False) as f:
-        for b in blocks + [pending]:
+        def put(b):
             role = 'user' if b['type'] == 'tool_result' else 'assistant'
-            f.write(json.dumps({'type': role, 'message': {'role': role, 'content': [b]}}) + '\n')
+            f.write(json.dumps({'type': role, 'message': {'role': role, 'content': [b]}}) + '\n'); f.flush()
+        for b in blocks: put(b)
+        if case and 'options' in pending['input']:
+            text, au = (lambda t: (t, audit(t, f.name)))(case_text(pending['input'])) if case == 'audited' else case(pending['input'], f.name)
+            open(os.path.join(cases, '2026-12-21_X.md'), 'w').write(text)
+            for b in au: put(b)
+        put(pending)
     ev = {'tool_name': pending['name'], 'tool_input': pending['input'], 'transcript_path': f.name}
-    env = dict(os.environ, ESTIMATE_CHECK_DIR=os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation'))
-    out = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
+    env = dict(os.environ, RULES53_CASES=cases, ESTIMATE_CHECK_DIR=os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation'))
+    out = subprocess.run(hook or [sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
     os.unlink(f.name)
     return out
 
@@ -115,6 +138,86 @@ def test_process_card_needs_no_sizing():
     labs = ['Ship the hook now', 'Wait for review']
     c = card(0, reason='the tests cover both refusals and pass', labels=labs, q='1. Ship the plugin hook')
     assert not refused(run([msg('Plugin hook PR.\n\n**Ship the hook now**: tests pass.\n**Wait for review**: one more look.', 'm0'), res('m0')], c))
+
+
+M0 = [msg(CTX, 'm0'), res('m0')]
+NV = dict(labels=['Keep as is', 'Cut by $44B'], rec=0, q='1. Cut Nvidia for the limits on renting its chips to Chinese firms?')
+
+
+def test_recommendation_without_a_case_refused():
+    for c in (card(), card(**NV), card(0, labels=['Trim', 'Hold'], q='1. Trim Nvidia before the print?')):
+        out = run(M0 if c['input']['options'][0]['label'] == LABELS[0] else [], c, case=None)
+        assert refused(out) and 'no case is written' in out, out
+
+
+def test_credo_lumentum_card_refused():
+    # the real card of Dec 21 (Kilian: "THIS IS LITERALLY ONE OF THE EXACT THINGS THE REVIEWER IS SUPPOSED TO STOP")
+    inp = {"question": "1. Fix Credo's peer yields: keep Lumentum at its pre-deal price, or drop it?", "options": [
+        {"label": "Lumentum at pre-deal price", "consequence": "Seven peers, median yield 2.27%. Research target (12m) would be $177.01 (-4.74%)."},
+        {"label": "Drop Lumentum", "consequence": "Six peers, median yield 2.31%. Research target (12m) would be $176.02 (-5.27%)."}], "recommended": 0,
+        "reason": "Lumentum's Oct 30 price, moved with the five non-deal peers since, gives a 0.93% yield, still the lowest, so real data is kept: $177.01 (-4.74%) against $176.02 without it."}
+    R = [sys.executable, os.path.join(os.path.dirname(HOOK), 'run.py'), 'rec_guard.py']
+    out = run([], {'type': 'tool_use', 'id': 'c1', 'name': 'mcp__hearthbot__request_decision', 'input': inp}, case=None, hook=R)
+    assert refused(out) and 'no case is written' in out, out
+
+
+def test_card_that_changes_nothing_needs_no_case():
+    c = card(0, labels=['This thread', 'A new one'], q='1. Which thread fixes the Intel page?', reason='shorter queue')
+    for o in c['input']['options']: o['consequence'] = 'No model or trade change.'
+    assert 'FULL CASE' not in run([], c, case=None)
+    c['input']['options'][1]['consequence'] = 'No model change.'
+    assert 'FULL CASE' in run([], c, case=None)
+
+
+def test_the_cards_brief_carries_its_case():
+    code = (f"import json, sys; sys.path.insert(0, {os.path.dirname(HOOK)!r}); import audit_gate as A; e = json.load(sys.stdin); "
+            "print(A.case_section(e['tool_input'], e['transcript_path']))")
+    R = [sys.executable, '-c', code]
+    ok = run([], card(), hook=R)
+    assert 'passed its own audit' in ok and '**Full case:' in ok, ok
+    assert 'Owed, and not there: no case is written' in run([], card(), case=None, hook=R)
+    c = card(0, labels=['This thread', 'A new one'], q='1. Which thread fixes the Intel page?', reason='shorter queue')
+    for o in c['input']['options']: o['consequence'] = 'No model or trade change.'
+    assert 'None is owed' in run([], c, case=None, hook=R)
+
+
+def test_case_must_fit_the_card_and_be_audited():
+    def bad(make, needle):
+        out = run(M0, card(), case=make); assert refused(out) and needle in out, (needle, out)
+    good = lambda i, L: (case_text(i), audit(case_text(i), L))
+    assert not refused(run(M0, card(), case=good))
+    bad(lambda i, L: (case_text(i), []), 'has not passed the pre-send audit')
+    bad(lambda i, L: (case_text(i) + 'One more claim.', audit(case_text(i), L)), 'has not passed')
+    bad(lambda i, L: (case_text(i), audit(case_text(i), L, 'fail')), 'failed this text')
+    t = lambda i: case_text(i, rec=LABELS[0]); bad(lambda i, L: (t(i), audit(t(i), L)), 'no line')
+    t2 = lambda i: case_text(i).replace(LABELS[0] + '**: x', LABELS[0] + '**: $221.38'); bad(lambda i, L: (t2(i), audit(t2(i), L)), 'does not hold the option line')
+    t3 = lambda i: case_text(i, q='1. Another question'); bad(lambda i, L: (t3(i), audit(t3(i), L)), 'no case is written')
+    # a failed audit's corrected text is not a case: the auditor can't supply what was missing
+    bad(lambda i, L: (case_text(i), audit(case_text(i) + 'Unshown claim.', L, 'fail', corrected=case_text(i))), 'has not passed')
+
+
+def test_renumbered_question_keeps_its_case():
+    f = lambda i, L: (lambda t: (t, audit(t, L)))(case_text(i, q='2. Pick the DY share basis'))
+    assert not refused(run(M0, card(), case=f))
+
+
+def test_step_and_process_cards_need_no_case():
+    step = card(0, reason='tests pass', labels=['Commit now', 'Hold the commit'], q='1. Commit the NVDA build?')
+    for o in step['input']['options']: o['consequence'] = str(o.get('consequence') or '') + ' No model or trade change.'
+    assert 'FULL CASE' not in run([msg('Auto mode blocked the git commit of the NVDA build.\n\n**Commit now**: as approved.\n**Hold the commit**: waits.', 'm0'), res('m0')], step, case=None)
+
+
+def test_stored_case_never_goes_out_as_it_stands():
+    t = case_text(card()['input'])
+    out = run(POSTED, msg('Here is the case.\n\n' + t)); assert refused(out) and 'Newer evidence since the card' in out, out
+    assert not refused(run(POSTED, msg(t + '\nNewer evidence since the card: news and 8-Ks to 9:40 PM ET, nothing that bears on it.')))
+
+
+def test_missing_case_stops_the_card_through_the_runner():
+    # card checks reach the session as notes (check rebuild 12-20); this refusal stays one, also beside a rule that only notes
+    R = [sys.executable, os.path.join(os.path.dirname(HOOK), 'run.py'), 'rec_guard.py']
+    assert refused(run(M0, card(), case=None, hook=R)) and refused(run(M0, card(reason=''), case=None, hook=R))
+    out = run(M0, card(reason=''), hook=R); assert not refused(out) and 'no recommendation reason' in out, out
 
 
 def test_unrelated_message_passes():

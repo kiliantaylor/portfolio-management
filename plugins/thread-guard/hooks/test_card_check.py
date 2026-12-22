@@ -400,7 +400,31 @@ def target_tests():
         'AppLovin ad revenue is the open call.')
     live(NVDA=239.33)  # Dec 14, as those cards were posted
     one('the Dec 14 Nvidia pause card passes as posted', False, '1. NVDA pause quarter?', [('One quarter', 'Research target (12m) 242.64 (+1.38%).'), ('Two quarters', 'Research target (12m) 228.93 (-4.35%).'), ('Keep', 'Research target (12m) stays 239.33.')])
+    # through run.py, as in a session: a missing target stops the card, also while an open gate only notes (12-21: it only warned)
+    def runner(lines):
+        import subprocess as sp
+        with tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False) as f:
+            for b in [bash('ls runs/2026-12-21/NVDA/', 'z0'), res('z0'), msg(GOOD.replace('AMAT', 'NVDA')), res('m1')]:
+                role = 'user' if b['type'] == 'tool_result' else 'assistant'
+                f.write(json.dumps({'type': role, 'message': {'role': role, 'content': [b]}}) + '\n')
+        c = card(q='1. NVDA WFE growth?', lines=lines)
+        ev = {'hook_event_name': 'PreToolUse', 'tool_name': c['name'], 'tool_input': c['input'], 'transcript_path': f.name}
+        env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL)
+        return sp.run([sys.executable, os.path.join(os.path.dirname(HOOK), 'run.py'), 'card_check.py'], input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
+    put('runs/2026-12-21/NVDA/supervisor.json', {}, age=5)
+    o1, o2 = runner(['0.00%.', 'Down 6.28% (driver model value $221.38).']), runner(['Research target (12m) stays $239.33.', 'Research target (12m) would be $242.64 (+1.38%).'])
+    R.append(check('target: a missing target is a real refusal through the runner, open gate or not', None if '"deny"' in o1 else 'x', False, reason=o1[:600]))
+    R.append(check('target: an open gate alone still only notes', 'x' if '"deny"' in o2 or 'citation gate' not in o2 else None, False, reason=o2[:600]))
+    live()  # no live targets to read: not a pass
+    one('unreadable live targets are not a pass', True, NV, [('Keep', '0.00%.'), ('Cut', 'Down 6.28%.')], needle='could not be read')
+    one('a figure is not taken on trust when the live targets are unreadable', True, NV, [('Keep', 'Research target (12m) stays $236.21, 0.00%.'), ('Cut', 'Research target (12m) would be $221.38 (-6.28%).')], needle='could not be read')
     live(AMAT=426.37)
+    import card_check as C
+    R.append(check('target: process words on a trim card do not excuse it', 'x' if C.recommends(['Trim', 'Hold'], 'Trim Nvidia before the print? Trim: sell a third ahead of the run-up. Hold: check again after.', '') else None, True))
+    R.append(check('target: "customers committed" is not a step of ours', 'x' if C.recommends(['Hold', 'Trim'], 'Nvidia after the China news?', 'Beijing blocked the sale; customers committed to more.') else None, True))
+    R.append(check('target: "push shipments" in the context does not excuse it', 'x' if C.recommends(['Hold', 'Size China in'], 'Nvidia China?', 'Beijing blocked the sale; a delay would push shipments into FY28.') else None, True))
+    R.append(check('target: "Beijing blocked" with a Hold option is no step card', 'x' if C.recommends(['Hold', 'Trim'], 'Nvidia after the China news?', 'Beijing blocked the sale.') else None, True))
+    R.append(check('target: a trim card owes both', 'x' if C.recommends(['Trim', 'Hold'], 'Trim Nvidia before the print?', '') else None, True))
     return R
 
 

@@ -24,8 +24,8 @@ def prompt(text):
 
 
 H = 'mcp__hearthbot__'
-CARD_IN = {'question': 'Choose META ad revenue path', 'options': [{'label': 'Market growth', 'consequence': 'x'},
-                                                                  {'label': 'Share gain', 'consequence': 'y'}],
+CARD_IN = {'question': 'Choose META ad revenue path', 'options': [{'label': 'Market growth', 'consequence': 'No model change.'},
+                                                                  {'label': 'Share gain', 'consequence': 'No model change.'}],
            'recommended': 0}
 
 
