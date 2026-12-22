@@ -13,13 +13,17 @@ every word matches (current()). Any added or changed word sends the post to the 
 
 PAGE STATE (page_state()) is what Price Targets shows: the published build's own embedded data (report.html, else base.json on
 live-data) whose key equals data/published_page.json, plus the live-out patch when its base is that key, applied as the page
-does. runs/D/SYM/result.json is not read: an unpublished rebuild rewrites it. With no matching patch there is an answer only
-while no session has opened since the build's close, because then no later price exists.
+does. runs/D/SYM/result.json is not read: an unpublished rebuild rewrites it.
+NO GITHUB (the project chat): once a session has opened since the build's close, the live job's re-marks cannot be read there.
+The research target (12m) never moves in session, so it is still given, against the last trade of the market feed the live job
+reads (or the build's dated close when no quote is usable). The 12-month target, take-profit and stop do move, so they are
+given in the past tense, at the build's close. Shares come from trades.json while it still matches book_sync.py's stamp, with
+the time up to which fills are in it. Design reviewed 2026-12-22.
 Shares and cost come from book.load(), which folds the page's fills first or refuses. Stats come from holdings_stats.py.
 Anything missing or not matching stops with the reason and prints no answer.
 Design reviewed 2026-12-22 (RULES 66). Tests: python3 plugins/thread-guard/hooks/test_stored_answer.py
 """
-import csv, datetime as dt, hashlib, json, os, re, subprocess, sys, tempfile, time
+import csv, datetime as dt, hashlib, json, os, re, subprocess, sys, tempfile, threading, time
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
@@ -87,6 +91,8 @@ def published(until):
     except (OSError, ValueError, AttributeError): pass
     d = branch_file('live-data', 'base.json', until)
     if isinstance(d, dict) and build_key(d) == want: return d
+    d = (_json(os.path.join(VAL, 'data', 'published_page.json')) or {}).get('values')   # publish_check.stamp_published
+    if isinstance(d, dict) and build_key(d) == want: return dict(d, values_only=True)
     raise Stop('the data of the published Price Targets build could not be read')
 
 
@@ -136,14 +142,15 @@ def last_closed(now=None):
     return _sessions(t.date() if t.hour >= 16 else t.date() - dt.timedelta(days=1))[-1]  # source: NYSE closes 4:00 PM ET
 
 
-def page_state(now=None, base=None, patch=None):
-    """({SYM: result}, as_of, {SYM: ET time of a patched price}). base / patch: given by tests."""
+def page_state(now=None, base=None, patch=None, closes=False):
+    """({SYM: result}, as_of, {SYM: ET time of a patched price}, stale). base / patch: given by tests.
+    stale: a session has opened since the build and its live patch cannot be read; raised as a Stop unless closes is set."""
     until = time.monotonic() + FETCH_S
     d = base if base is not None else published(until)
     k, as_of = build_key(d), d['as_of']
     p = patch if patch is not None else branch_file('live-out', 'patch.json', until)
-    before = {r['symbol']: r.get('spot') for r in d['results']}; when = {}
-    if isinstance(p, dict) and p.get('base') == k:
+    before = {r['symbol']: r.get('spot') for r in d['results']}; when, stale = {}, False
+    if isinstance(p, dict) and p.get('base') == k and not d.get('values_only'):   # a patch fits only the whole build
         try: apply(d, p)
         except (KeyError, StopIteration, TypeError, AttributeError) as e: raise Stop(f'the live update did not fit the published build ({e!r})')
         at = p.get('quotes_as_of')
@@ -152,8 +159,63 @@ def page_state(now=None, base=None, patch=None):
                 if not at: raise Stop('the live update carries no quote time')
                 when[r['symbol']] = dt.datetime.fromisoformat(at.replace('Z', '+00:00')).astimezone(NY)
     elif last_opened(now) > as_of:
-        raise Stop('the live update for the published build could not be read, and the market has opened since that build')
-    return {r['symbol']: r for r in d['results']}, as_of, when
+        if not closes: raise Stop('the live update for the published build could not be read, and the market has opened since that build')
+        stale = True
+    return {r['symbol']: r for r in d['results']}, as_of, when, stale
+
+
+def fetch_quotes(syms):
+    """{SYM: live_quotes.quote()} for those that answer within FETCH_S; daemon threads, so a hung request never holds the exit."""
+    if VAL not in sys.path: sys.path.insert(0, VAL)
+    import live_quotes
+    out = {}
+    def one(s):
+        try: out[s] = live_quotes.quote(s)[1]
+        except Exception: pass
+    ts = [threading.Thread(target=one, args=(s,), daemon=True) for s in syms]
+    for t in ts: t.start()
+    end = time.monotonic() + FETCH_S
+    for t in ts: t.join(max(end - time.monotonic(), 0))
+    return dict(out)
+
+
+class Ctx:
+    """What a printed answer used that is true at its stated time: the quotes and the fill time. The recheck reuses them."""
+    def __init__(self, used=None):
+        u = used or {}; self.fixed = used is not None
+        self.quotes, self.book_at, self.offline = dict(u.get('quotes') or {}), u.get('book_at'), False
+    def used(self): return dict(quotes=self.quotes, book_at=self.book_at)
+
+    def load(self, state, syms):
+        """Quotes for these names when the page's live prices cannot be read. None = no usable quote: the dated close is used.
+        Usable: traded in the newest opened session, whose prior close on the feed is the build's stored close, so nothing
+        re-based the price (a split) since the page's target was set."""
+        if not state[3] or self.fixed: return
+        need = [s for s in syms if s in state[0] and s not in self.quotes]; got = fetch_quotes(need); opened = last_opened()
+        days = _sessions(dt.date.fromisoformat(opened)); prior = days[-2] if len(days) > 1 else None
+        for s in need:
+            q, c = got.get(s) or {}, closed_at(s, state[1]); ok = False
+            try: ok = (q['date'] == opened and q['session'] == 'regular' and prior == state[1] and c is not None
+                       and round(float(q['prev_close']), 2) == round(c, 2) and float(q['price']) > 0)
+            except (KeyError, TypeError, ValueError): pass
+            self.quotes[s] = [float(q['price']), int(q['time_utc'])] if ok else None
+
+    def book(self):
+        """Makes book_sync current, or, when only GitHub is out of reach, lets it read a trades.json that still matches its stamp."""
+        if VAL not in sys.path: sys.path.insert(0, VAL)
+        import book_check, book_sync
+        try: book_sync.trades(); self.book_at = None; return
+        except Exception as e:
+            if not any(u in str(e) for u in book_check.UNREACHABLE): raise
+        st = _json(os.path.join(VAL, 'data', 'book_sync.json')) or {}
+        with open(os.path.join(VAL, 'data', 'trades.json'), 'rb') as f: sha = hashlib.sha256(f.read()).hexdigest()
+        if not st.get('checked_at') or st.get('trades_sha256') != sha: raise Stop('the book cannot be checked against the page fills right now')
+        book_sync._DONE = True; self.offline = True
+        if not (self.fixed and self.book_at): self.book_at = st['checked_at']
+
+    def fills_note(self):
+        if not self.book_at: return []
+        return [f"Fills entered or removed on Price Targets after {clock(dt.datetime.fromisoformat(self.book_at.replace('Z', '+00:00')).astimezone(NY))} are not in this."]
 
 
 # ---------- words ----------
@@ -161,7 +223,11 @@ def money(x): return f'${x:,.2f}'
 def signed(x): return ('-' if round(x, 2) < 0 else '+') + f'${abs(x):,.2f}'
 def pct(x, n=1): return f'{0.0 if round(100 * x, n) == 0 else 100 * x:+.{n}f}%'
 def day(iso): d = dt.date.fromisoformat(iso); return f'{d:%b} {d.day}'
+def whose(s): n = COMPANY.get(s, s); return n + ("'" if n.endswith('s') else "'s")
 def who(s): return f'{COMPANY[s]} ({s})' if s in COMPANY else s
+
+
+def clock(t): return f"{t.hour % 12 or 12}:{t:%M} {'AM' if t.hour < 12 else 'PM'} ET on {t:%b} {t.day}"
 
 
 def closed_at(sym, d):
@@ -181,14 +247,14 @@ def num(r, field, s):
     return float(v)
 
 
-def price(state, s):
-    """(price, 'at the Dec 21 close' or 'on Price Targets at 10:45 AM ET on Dec 22')."""
-    names, as_of, when = state
+def price(state, s, ctx):
+    """(price, 'at the Dec 21 close', 'on Price Targets at 10:45 AM ET on Dec 22' or, with no live page, 'at 10:45 AM ET on Dec 22')."""
+    names, as_of, when, stale = state
     if s not in names: raise Stop(f'{s} is not on Price Targets')
     p = num(names[s], 'spot', s)
-    if s in when:
-        t = when[s]
-        return p, f"on Price Targets at {t.hour % 12 or 12}:{t:%M} {'AM' if t.hour < 12 else 'PM'} ET on {t:%b} {t.day}"
+    if s in when: return p, 'on Price Targets at ' + clock(when[s])
+    if stale and ctx.quotes.get(s):
+        q, t = ctx.quotes[s]; return q, 'at ' + clock(dt.datetime.fromtimestamp(t, NY))
     c = closed_at(s, as_of)
     if c is None or round(c, 2) != round(p, 2): raise Stop(f'the stored price for {s} is not its {as_of} close, so its date is unknown')
     return p, f'at the {day(as_of)} close'
@@ -199,18 +265,26 @@ def versus(v, p):
     return 'level with' if x == 0 else f"{abs(x):.1f}% {'above' if x > 0 else 'below'}"
 
 
-def value_line(kind, s, state):
-    p, at = price(state, s)
-    if kind == 'price': return f'The last price of {who(s)} is {money(p)} {at}.'
-    field, label = VALUE[kind]; v = num(state[0][s], field, s)
-    return f"{COMPANY.get(s, s)}'s {label} is {money(v)}, {versus(v, p)} the last price of {money(p)} {at}."
+def value_line(kind, s, state, ctx):
+    stale = state[3]
+    if kind == 'price':
+        if stale and not ctx.quotes.get(s): raise Stop(f'no current price for {s}: neither the live page nor the market feed could be read')
+        p, at = price(state, s, ctx); return f'The last price of {who(s)} is {money(p)} {at}.'
+    if stale and kind != 'target':   # re-marked in session, and the re-mark cannot be read here
+        p, at = price(state, s, Ctx()); field, label = VALUE[kind]; v = num(state[0][s], field, s)
+        return (f"{whose(s)} {label} was {money(v)} {at}, {versus(v, p)} that close of {money(p)}. It can move during the day, "
+                "and I can't read today's update from here; Price Targets shows it.")
+    p, at = price(state, s, ctx); field, label = VALUE[kind]; v = num(state[0][s], field, s)
+    if stale and not ctx.quotes.get(s): return f"{whose(s)} {label} is {money(v)}, {versus(v, p)} the price of {money(p)} {at}."
+    return f"{whose(s)} {label} is {money(v)}, {versus(v, p)} the last price of {money(p)} {at}."
 
 
-def book_lines(kind, syms, state):
-    if VAL not in sys.path: sys.path.insert(0, VAL)
+def book_lines(kind, syms, state, ctx):
+    ctx.book()
     import book
     b = book.load(); P = {p['symbol']: p for p in b['positions']}
-    px = {s: price(state, s) for s in P}; val = {s: px[s][0] * P[s]['shares'] for s in P}; stocks = sum(val.values())
+    ctx.load(state, sorted(P))
+    px = {s: price(state, s, ctx) for s in P}; val = {s: px[s][0] * P[s]['shares'] for s in P}; stocks = sum(val.values())
     total = stocks + b['cash_in_account'] + b['cash_to_deploy_external']   # review.py total_wealth
     basis = f'{money(total)} book (stocks plus cash, after the tax set aside)'
     n = lambda k: f"{k:,} share{'' if k == 1 else 's'}"
@@ -219,21 +293,26 @@ def book_lines(kind, syms, state):
         out = [f"You hold {len(P)} name{'' if len(P) == 1 else 's'} worth {money(stocks)}{same}, {100 * stocks / total:.1f}% of the {basis}:"]
         for s in sorted(P, key=lambda s: -val[s]):
             out.append(f"- {who(s)}: {n(P[s]['shares'])}, {money(val[s])}, {100 * val[s] / total:.1f}% of the book{'' if same else ', priced ' + px[s][1]}")
-        return out
+        return out + ctx.fills_note()
     out = []
     for s in syms:
         if s not in P:
             if s not in state[0]: raise Stop(f'{s} is neither held nor on Price Targets')
             out.append(f'You hold no {who(s)} shares.'); continue
         cost = P[s]['cost_basis']; g = val[s] - cost
-        out.append(f"You hold {n(P[s]['shares'])} of {who(s)} worth {money(val[s])} at the last price of {money(px[s][0])} {px[s][1]}, "
+        out.append(f"You hold {n(P[s]['shares'])} of {who(s)} worth {money(val[s])} at the {'' if state[3] and not ctx.quotes.get(s) else 'last '}price of {money(px[s][0])} {px[s][1]}, "
                    f"{100 * val[s] / total:.1f}% of the {basis}. The cost basis is {money(cost)}, so the position is at {signed(g)} ({pct(g / cost)}).")
-    return out
+    return out + ctx.fills_note()
 
 
-def stats_lines(kind, syms, o=None):
+OFFLINE_STATS = 'import runpy, sys; sys.path.insert(0, sys.argv[1]); import book_sync; book_sync._DONE = True; p = sys.argv[2]; sys.argv = [p, "--quick", "--json"]; runpy.run_path(p, run_name="__main__")'
+
+
+def stats_lines(kind, syms, ctx, o=None):
     if o is None:
-        r = subprocess.run([sys.executable, os.path.join(VAL, 'holdings_stats.py'), '--quick', '--json'], capture_output=True, text=True, timeout=60)
+        p = os.path.join(VAL, 'holdings_stats.py')
+        r = subprocess.run([sys.executable, '-c', OFFLINE_STATS, VAL, p] if ctx.offline else [sys.executable, p, '--quick', '--json'],
+                           capture_output=True, text=True, timeout=60)
         try: o = json.loads(r.stdout)
         except ValueError: raise Stop('holdings_stats.py gave no figures: ' + (r.stderr or r.stdout).strip()[-300:])
     if syms:
@@ -269,23 +348,26 @@ def parse(args):
     return kinds, syms
 
 
-def render(args):
+def render(args, ctx):
     kinds, syms = parse(args); out, state = [], None
-    if kinds[0] not in STATS: state = page_state()
+    if kinds[0] not in STATS:
+        state = page_state(closes=True)
+        if any(k in ('target', 'price') for k in kinds): ctx.load(state, syms)
     for k in kinds:
-        if k in STATS: out += stats_lines(k, syms)
-        elif k in ('position', 'holdings'): out += book_lines(k, syms, state)
-        else: out += [value_line(k, s, state) for s in syms]
+        if k in STATS: out += stats_lines(k, syms, ctx)
+        elif k in ('position', 'holdings'): out += book_lines(k, syms, state, ctx)
+        else: out += [value_line(k, s, state, ctx) for s in syms]
+    if kinds[0] in STATS: out += ctx.fills_note()
     return '\n'.join(out)
 
 
-def fingerprint():
-    """What the stats are computed from: the trades (after every page fill is folded), closes, dividends, last finished session."""
-    if VAL not in sys.path: sys.path.insert(0, VAL)
+def fingerprint(ctx):
+    """What the stats are computed from: the trades (after every page fill is folded), closes, dividends, T-bill, last finished session."""
+    ctx.book()
     import book_sync
     T = book_sync.trades(); h = hashlib.sha256(json.dumps([T, last_closed()], sort_keys=True).encode())
     port = os.path.join(VAL, '..', 'portfolio', 'data')
-    files = [os.path.join(port, 'dividends.json'), os.path.join(VAL, 'data', 'book.json')]
+    files = [os.path.join(port, 'dividends.json'), os.path.join(VAL, 'data', 'book.json'), os.path.join(port, 'tbill_3m_weekly.csv')]
     for s in sorted({t['symbol'] for t in T} | {'SPY'}):   # every file scoring/scorecard.py closes() can take a close from
         files += [os.path.join(port, f'daily_{s}.csv'), os.path.join(VAL, 'data', f'daily_{s}.csv'), os.path.join(VAL, 'analyst_weights', 'history', f'px_{s}.csv')]
     for f in files:
@@ -296,24 +378,26 @@ def fingerprint():
 
 
 def answer(args):
-    stats = parse(args)[0][0] in STATS
-    fp = fingerprint() if stats else None
-    text = render(args)
-    if stats and fingerprint() != fp: raise Stop('the book or the closes changed while the stats ran; run it again')
+    stats, ctx = parse(args)[0][0] in STATS, Ctx()
+    fp = fingerprint(ctx) if stats else None
+    text = render(args, ctx)
+    if stats and fingerprint(ctx) != fp: raise Stop('the book or the closes changed while the stats ran; run it again')
     os.makedirs(ANSWERS, exist_ok=True)
     tmp = os.path.join(ANSWERS, key(text) + f'.{os.getpid()}.tmp')
-    with open(tmp, 'w', encoding='utf-8') as f: json.dump({'args': args, 'text': text, 'fingerprint': fp}, f)
+    with open(tmp, 'w', encoding='utf-8') as f: json.dump({'args': args, 'text': text, 'fingerprint': fp, 'used': ctx.used()}, f)
     os.replace(tmp, os.path.join(ANSWERS, key(text) + '.json'))
     return text
 
 
 def recheck(text):
-    """['pass', ''] when the text is what its lookup prints now; ['changed', new text]; [None, ''] otherwise."""
+    """['pass', ''] when the text is what its lookup prints now; ['changed', new text]; [None, ''] otherwise. A quote and the
+    fill time are reused as recorded: the text states each with its own time, so they stay true; the rest is read again."""
     rec = _json(os.path.join(ANSWERS, key(text) + '.json'))
     if not rec or norm(rec.get('text')) != norm(text): return [None, '']
+    ctx = Ctx(rec.get('used') or {})
     if parse(rec['args'])[0][0] in STATS:
-        return ['pass', ''] if fingerprint() == rec.get('fingerprint') else [None, '']
-    return ['pass', ''] if norm(render(rec['args'])) == norm(text) else ['changed', answer(rec['args'])]
+        return ['pass', ''] if fingerprint(ctx) == rec.get('fingerprint') else [None, '']
+    return ['pass', ''] if norm(render(rec['args'], ctx)) == norm(text) else ['changed', answer(rec['args'])]
 
 
 def current(text):
