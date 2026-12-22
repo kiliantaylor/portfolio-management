@@ -136,6 +136,7 @@ ALIAS = re.compile(r'^/mnt/attach/project-files(?=/|$)')  # the project folder's
 
 
 class _Scan:
+    made = 0  # new names given out by mktemp
     by_name, script_args = False, None  # needles are file names, not folders; the words given to the script being read
     def __init__(self, hit, needles, probes, whole, by_name=False):
         self.by_name = by_name
@@ -257,8 +258,49 @@ class _Scan:
         finally: self.follow = True
 
     def target1(self, w, cwd):
-        if SUB.search(w) or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
+        if SUB.search(w) or '$(' in w or '`' in w:  # a command substitution can't be worked out here, but what stands before or after it may settle it
+            head, last = re.split(r'\ue011|\$[({\w]|`', w)[0], os.path.basename(w)
+            if self.aside(head, cwd): return False
+            if self.by_name and '/' in w and not self.links and os.path.splitext(last)[1] and not self.lost(last) and not re.search(r'[*?\[\ue012)]', last) and last not in self.needles: return False  # a file of another name
+            return self.named(self.whole)
         return bool(w) and self.lands(w, cwd)
+
+    TREE = re.compile(r'\b(?:mv|move|renames?|symlink(?:_to)?|hardlink_to|worktree|clone|checkout-index|archive|rsync|tar|unzip|cpio|copytree|unpack_archive|extractall)\b|\b(?:cp|scp)\b[^;&|\n]*\s-(?:-recursive|-archive|-symbolic-link|-link|[A-Za-z]*[rRasl])|/\.\.(?![\w.])')  # it may put a whole tree of files, or a link, somewhere, or a path climbs back out (/..)
+    def aside(self, head, cwd):
+        """Is a path of which only this beginning is known sure to be another file than the target? Yes when the folder it names in full is a
+        scratch one with no target and no link anywhere under it, and the command puts no tree of files there: whatever the rest is, it stays
+        in there (2026-12-22: `> /tmp/w/$(basename $f)` counted as a write to any script the command named)."""
+        at = os.path.expanduser(head[:head.rfind('/') + 1])
+        if at and not at.startswith('/'): at = os.path.join(cwd, at) if cwd else ''
+        if not at or re.search(r'[*?\[{]', at) or self.TREE.search(self.whole): return False
+        for d in self.places(at, cwd):
+            if not (d + '/').startswith('/tmp/') or self.hit(d) or self.hit(d + '/\ue022'): return False
+            if any(x.startswith(d + '/') for x in [*self.probes, *self.links, *(n for n in self.needles if n.startswith('/'))]): return False
+            if any(self.hit(os.path.join(d, n.strip('/'))) for n in self.needles): return False
+            for up, dirs, files in os.walk(d):  # a folder not made yet holds nothing
+                if any(self.hit(x) or os.path.islink(x) for x in (os.path.join(up, n) for n in dirs + files)): return False
+        self.found = ()
+        return True
+
+    def new_names(self, ln, subs):
+        """The line with each $(mktemp ...) as the new name it gives: in the folder it is told, else in the scratch folder."""
+        def name(m):
+            try: ws = shlex.split(subs[int(m[1])]) if int(m[1]) < len(subs) else []
+            except ValueError: ws = []
+            if not ws or ws[0] != 'mktemp' or 'TMPDIR' in self.whole or any(re.search(r'[$`;&|<>(){}*?\ue010-\ue012]', w) for w in ws): return m[0]
+            at, rest, k = '/tmp', [], 1
+            while k < len(ws):
+                w = ws[k]
+                if w in ('-p', '--tmpdir') and w == '-p' and k + 1 < len(ws): at = ws[k + 1]; k += 1
+                elif w.startswith('--tmpdir='): at = w.split('=', 1)[1]
+                elif not w.startswith('-'): rest.append(w)
+                elif not re.fullmatch(r'-[dqut]+|--directory|--quiet|--dry-run|--tmpdir', w): return m[0]
+                k += 1
+            told = any(re.fullmatch(r'-[dqu]*t[dqu]*|-p|--tmpdir(=.*)?', w) for w in ws)
+            if rest and not told: return rest[0] if len(rest) == 1 else m[0]  # a pattern names its own place
+            self.made += 1
+            return os.path.join(at, f'\ue022{self.made}')
+        return SUB.sub(name, ln)
 
     def lands(self, w, cwd):
         """Is one of the places this path may be a protected one? Those that are, are kept in found (the last place asked about)."""
@@ -331,7 +373,7 @@ class _Scan:
     def line(self, ln, env, bodies, cwd_box, subs=()):
         self.subs = subs
         segs, seg, sep = [], [], ''
-        for t in self.tokens(ln):
+        for t in self.tokens(self.new_names(ln, subs)):
             if t in SEPS: segs.append((seg, sep)); seg, sep = [], t
             else:
                 u = t.translate(UNMASK)
@@ -848,6 +890,54 @@ class _Scan:
                     if not k: unknown.update(names(t))
         self.found = kept  # a path only assigned or read is not a place written
 
+        def bare(node):
+            """Is this value sure to be a name with no folder: a basename, an entry of os.listdir, the .name of a folder's Path entries?"""
+            if isinstance(node, ast.Call): return ast.get_source_segment(code, node.func) in ('os.path.basename', 'path.basename', 'basename') and 'basename' not in defs
+            of, lists = (node.value, ('iterdir', 'glob', 'rglob')) if isinstance(node, ast.Attribute) and node.attr in ('name', 'stem') else (node, ('listdir',))
+            if not isinstance(of, ast.Name) or of.id in shut: return False
+            def lister(x):
+                if isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id in ('sorted', 'list', 'set') and x.args: x = x.args[0]
+                if not isinstance(x, ast.Call) or fname_of(x)[0] not in lists: return False
+                f = x.func
+                return lists == ('listdir',) or isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules)  # glob.glob gives texts
+            got = [(ts, v, loop) for ts, v, loop in assigns if any(of.id in names(t) for t in ts)]
+            return bool(got) and all(loop and all(isinstance(t, ast.Name) for t in ts) and lister(v) for ts, v, loop in got)
+
+        def front(node, busy=()):
+            """{(text, whole)}: how each value this path can have begins, as far as it is known; whole when that is all of it."""
+            open_ = {('', False)}
+            v = vals(node)
+            if v is not None: return {(x, True) for x in v}
+            if isinstance(node, ast.Name):
+                if node.id in busy or node.id in shut: return open_
+                out = set()
+                for ts, x, loop in assigns:
+                    if not any(node.id in names(t) for t in ts): continue
+                    if loop or not all(isinstance(t, ast.Name) for t in ts): return open_
+                    out |= front(x, busy + (node.id,))
+                return out or open_
+            if isinstance(node, ast.IfExp): return front(node.body, busy) | front(node.orelse, busy)
+            fn, f = fname_of(node) if isinstance(node, ast.Call) else ('', None)
+            text = ast.get_source_segment(code, f) if f is not None else ''
+            if isinstance(node, ast.JoinedStr): parts, folder = [open_ if isinstance(x, ast.FormattedValue) and (x.format_spec or x.conversion not in (-1, 115)) else x.value if isinstance(x, ast.FormattedValue) else x for x in node.values], False
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add): parts, folder = [node.left, node.right], False
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div): parts, folder = [node.left, node.right], True
+            elif isinstance(node, ast.Call) and not node.keywords and node.args and not any(isinstance(a, ast.Starred) for a in node.args) and fn not in defs and \
+                    (text in ('os.path.join', 'path.join', 'join', 'Path', 'pathlib.Path') or text == 'str' and len(node.args) == 1): parts, folder = node.args, True
+            else: return open_
+            out = {('', True)}
+            for k, p in enumerate(parts):
+                more = p if isinstance(p, set) else front(p, busy)
+                if folder and k and ('', False) in more:
+                    if not bare(p): more = None  # it may be a full path, which starts anew
+                nxt = set()
+                for a, whole in out:
+                    if not whole: nxt.add((a, False)) if more else nxt.add(('', False))
+                    elif more is None: nxt.add(('', False))
+                    else: nxt |= {((os.path.join(a, b) if k else b) if folder else a + b, w) for b, w in more}
+                out = nxt
+            return out
+
         def last_names(node, busy=()):
             """Every last name (file name) this path can end in, when that much is certain; else None."""
             v = vals(node)
@@ -893,6 +983,7 @@ class _Scan:
                 if ends and src is not None and any(not os.path.splitext(e)[1] for e in ends): ends = ends | (last_names(src) or {''})  # it may be a folder
                 if ends and not any(not os.path.splitext(e)[1] or e in self.needles for e in ends): return False  # a name without an ending may be the folder that holds it
                 if ends and any(e in self.needles for e in ends): self.found = (); return True  # the guarded name in a folder not known
+            if all(self.aside(h, cwd) if not whole else not self.lands(h, cwd) for h, whole in front(node)): self.found = (); return False  # a name in a scratch folder
             maybe = bad(node) or (inside and told and not known(node))
             self.found = ()  # not worked out: which file it is stays open
             return maybe
