@@ -707,6 +707,16 @@ def recommends(labels, card_text, msg):
     return bool(TL.names_in(card_text, TL.NAMES))
 
 
+def refused_options(inp, msg):
+    """RULES 51 (h): an option the project itself refuses once picked, read from the model set by valuation/option_check.py."""
+    if not os.path.exists(os.path.join(VAL, 'option_check.py')): return []  # no project folder here, so no model a pick could change
+    import target_label_check as TL
+    if VAL not in sys.path: sys.path.append(VAL)
+    try: import option_check
+    except Exception as e: return [f'valuation/option_check.py could not be loaded ({type(e).__name__}: {str(e)[:200]}): repair it, then send the card']
+    return option_check.check(inp, msg, TL)
+
+
 def target_missing(inp, msg, valuation):
     """RULES 65 (Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"): on a valuation card
     about a covered name every option's own card line gives the research target (12m) it leads to and its % change, or says "no
@@ -770,14 +780,20 @@ def hook():
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     msg, allow = scan(path)
-    # RULES 65 stops the card (run.py BINDING_MARKS); every other refusal here reaches the session as a note. The first refusal
-    # ends the run, so this one is read first and starts with its mark.
+    # RULES 65 and the option check stop the card (run.py BINDING_MARKS); every other refusal here reaches the session as a note. The
+    # first refusal ends the run, so these two are read first and start with their marks.
     seen = msg if msg is not None else (scan_shared(path)[0] or '')
     TM = target_missing(inp, seen, recommends(labels, card_text, seen))
     if TM:
         deny('CARD REFUSED (RULES 65, Kilian 2026-12-21: "i need the blended research target impact quoted for each option '
              'always"; "THE RESEARCH TARGET IS THE BLENDED VALUE"):\n- ' + '\n- '.join(TM) + '\nFix the card\'s option lines only and send '
              'the card again; the context message stays as posted. No override.')
+        return
+    OP = refused_options(inp, seen)
+    if OP:
+        deny('CARD REFUSED (OPTION CHECK, RULES 51: no option may be one the project refuses once Kilian picks it, and a live figure '
+             'that already fails is told on the card):\n- ' + '\n- '.join(OP) + '\nAn option that fails is rebuilt from what drives the '
+             'figure or dropped. No override.')
         return
     if is_repost(path, inp):
         deny('CARD REFUSED (project rule 5, Kilian 11-19: "why are you closing and reopening every card" ... "if '

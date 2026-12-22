@@ -37,7 +37,8 @@ BINDING_MARKS = {
     # (Kilian 2026-12-22 on the stop itself: "lmfao your solution to slow work is to stop work are you kidding me").
     # Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"; "if you do not have one ready
     # this is a process failure": an option without its research target, and a recommendation without its full case, stop the card.
-    'card_check.py': 'CARD REFUSED (RULES 65', 'rec_guard.py': 'FULL CASE',
+    # An option the project refuses once he picks it (Broadcom optics card 2026-12-22) stops the card too.
+    'card_check.py': ('CARD REFUSED (RULES 65', 'CARD REFUSED (OPTION CHECK'), 'rec_guard.py': 'FULL CASE',
     'thread_guard.py': 'REPLY FIRST',
     'wording_check.py': 'EXACT-WORD RULE'}
 

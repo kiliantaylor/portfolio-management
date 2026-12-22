@@ -415,6 +415,14 @@ def target_tests():
     o1, o2 = runner(['0.00%.', 'Down 6.28% (driver model value $221.38).']), runner(['Research target (12m) stays $239.33.', 'Research target (12m) would be $242.64 (+1.38%).'])
     R.append(check('target: a missing target is a real refusal through the runner, open gate or not', None if '"deny"' in o1 else 'x', False, reason=o1[:600]))
     R.append(check('target: an open gate alone still only notes', 'x' if '"deny"' in o2 or 'citation gate' not in o2 else None, False, reason=o2[:600]))
+    # RULES 51 (h), 2026-12-22 (Broadcom optics card): the project folder's option check stops the card through the runner, a broken one too
+    oc, two = os.path.join(VAL, 'option_check.py'), ['Research target (12m) stays $239.33, 0.00%.', 'Research target (12m) would be $242.64 (+1.38%).']
+    for name, code, stopped, needle in (
+            ('an option the project refuses once picked', "check = lambda i, m, T: ['NVDA: option \"' + i['options'][1]['label'] + '\" falls 9.2%' + ' seen' * ('WFE' in m) + ' ' + str(T.options('Research target (12m) $5.00')[0]['shown'])]", True, 'falls 9.2% seen 5.00'),
+            ('nothing found', 'check = lambda i, m, T: []', False, ''), ('a check that cannot be loaded', 'import no_such_module_x', True, 'could not be loaded')):
+        with open(oc, 'w') as f: f.write(code)
+        o = runner(two); os.unlink(oc)
+        R.append(check(f'options: {name}', 'x' if ('"deny"' in o and 'OPTION CHECK' in o) == stopped and needle in o else None, True, reason=o[:600]))
     live()  # no live targets to read: not a pass
     one('unreadable live targets are not a pass', True, NV, [('Keep', '0.00%.'), ('Cut', 'Down 6.28%.')], needle='could not be read')
     one('a figure is not taken on trust when the live targets are unreadable', True, NV, [('Keep', 'Research target (12m) stays $236.21, 0.00%.'), ('Cut', 'Research target (12m) would be $221.38 (-6.28%).')], needle='could not be read')

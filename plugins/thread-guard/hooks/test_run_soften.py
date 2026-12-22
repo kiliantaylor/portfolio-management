@@ -37,7 +37,7 @@ def test_card_valuation_classing_becomes_note():
 
 def test_missing_target_and_missing_case_stop_the_card():
     # Kilian 2026-12-21: "for each option always"; notes are ignored, so these two are refusals; the rest of both files stay notes
-    for n, r in (('card_check.py', 'CARD REFUSED (RULES 65, x)'), ('rec_guard.py', 'FULL CASE (RULES 53, x)')):
+    for n, r in (('card_check.py', 'CARD REFUSED (RULES 65, x)'), ('card_check.py', 'CARD REFUSED (OPTION CHECK, RULES 51, x)'), ('rec_guard.py', 'FULL CASE (RULES 53, x)')):
         assert decision(run.soften(n, DENY(r)))[0] == 'deny', r
     for n, r in (('card_check.py', 'CARD REFUSED (RULES 51, x)'), ('rec_guard.py', 'REFUSED (RULES 53, x)')):
         assert decision(run.soften(n, DENY(r)))[0] == 'note', r
