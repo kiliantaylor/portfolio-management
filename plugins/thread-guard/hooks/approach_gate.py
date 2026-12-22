@@ -179,8 +179,30 @@ def protected(p):
     return False
 
 
+def held(p):
+    """Does git hold this file in its folder's repository, in its index or its last commit? Not known: yes."""
+    import subprocess
+    g = lambda *a: subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(p), *a], capture_output=True, text=True, timeout=10)
+    try:
+        r = g('ls-files', '--error-unmatch', '--', p)
+        if not (r.returncode == 1 and 'did not match any file' in r.stderr): return True
+        r = g('ls-tree', 'HEAD', '--', os.path.basename(p))  # a save that could not refresh the index still committed it
+        return r.returncode != 0 or bool(r.stdout.strip())
+    except Exception: return True
+
+
 def targets(tool, inp, cwd=''):
-    """Guarded files this call writes."""
+    """Guarded files this call writes. Taking away a file git never held builds nothing (2026-12-22: a scratch script could not be removed)."""
+    out = written(tool, inp, cwd)
+    cmd = str(inp.get('command') or '')
+    if not out or tool != 'Bash' or not re.search(r'\b(?:rm|mv)\s', cmd): return out
+    loose = [p for p in out if os.path.exists(p) and not held(p)]
+    if not loose: return out
+    kept = written(tool, dict(inp, command=re.sub(r'(^|[;&|(\n]\s*)(rm|mv)(?=\s)', lambda m: m[1] + {'rm': ':', 'mv': 'cp'}[m[2]], cmd)), cwd)
+    return [p for p in out if p not in loose or p in kept]
+
+
+def written(tool, inp, cwd=''):
     if tool in WRITERS:
         p = inp.get('file_path') or inp.get('notebook_path') or ''
         return [real(p, cwd)] if guarded(p, cwd) else []
@@ -192,7 +214,7 @@ def targets(tool, inp, cwd=''):
         d = os.path.expanduser(d.strip('\'"'))
         cur = os.path.normpath(d if d.startswith('/') else os.path.join(cur or '/', d)); bases.append(cur)
     links = [w for w in re.findall(r'[\w./~-]+', cmd) if any(real(w, b) != _abs(w, b) for b in bases)]  # a link may have any name
-    words = dict.fromkeys(re.findall(CAND, cmd) + links)
+    words = dict.fromkeys(re.findall(CAND, cmd) + links + re.findall(r'\}/([\w-]+\.(?:py|json|sh))\b', cmd))  # f'{folder}/name.py': the folder may be any of those here
     for name in dict.fromkeys(os.path.basename(real(w, b)) for w in words for b in bases):
         may = list(dict.fromkeys(real(w, b) for w in words for b in bases if os.path.basename(real(w, b)) == name and guarded(w, b)))
         # where the reader says the write lands decides, asked again until no further place is written; a name in a folder it does not
@@ -200,7 +222,7 @@ def targets(tool, inp, cwd=''):
         at = []
         while True:
             same = lambda p: os.path.basename(_abs(p)) == name and protected(_abs(p)) and _abs(p) not in at if str(p).startswith('/') else os.path.basename(str(p)) == name and bool(may)
-            try: got = shell_writes.writes_to(cmd, same, needles=(name,), probes=tuple(p for p in may if p not in at), cwd=cwd)
+            try: got = shell_writes.writes_to(cmd, same, needles=(name,), probes=tuple(p for p in may if p not in at), cwd=cwd, by_name=True)
             except Exception: break
             new = [p for p in dict.fromkeys(_abs(p) for p in got if p.startswith('/')) if p not in at] if got and got is not True else []
             at += new
@@ -667,6 +689,22 @@ def suite_text(files):
             '\nNobody has a result for this code: the suite still has to be run (python3 run_tests.py in that folder).\n\n'))
 
 
+def save_says(files):
+    """What the project save would refuse in these files, on the error stream, before a review is paid for (2026-12-22: two of one night's
+    saves were refused after their review, and each fix needed another). Nothing is held: a companion file or a choice named in the message may settle it."""
+    import subprocess
+    root = '/mnt/project-files'
+    P = [os.path.relpath(real(f), root) for f in files if real(f).startswith(root + '/')]
+    if not P: return
+    code = ("import json, sys; sys.path.insert(0, 'valuation'); import safe_commit as c; P = sys.argv[1:]\n"
+            "print('\\x01' + json.dumps(c.own_choices_problems('x\\n\\nOwn choices: none', P) + c.commit(P, 'x', dry=True)['problems']))")
+    try:  # both halves of the save's refusals: its command stops at the first one that has any
+        r = subprocess.run([sys.executable, '-c', code] + P, cwd=root, capture_output=True, text=True, timeout=100)  # source: under the 120 s a command gets by default
+        no = json.loads(r.stdout.rsplit('\x01', 1)[1])
+    except Exception as e: no = [f'the trial save did not run ({type(e).__name__})']
+    if no: sys.stderr.write('THE SAVE WOULD REFUSE THIS (fix it before the review, or settle it in the message or with the files it misses):\n- ' + '\n- '.join(map(str, no)) + '\n')
+
+
 def save_brief(p):
     os.makedirs(BRIEF_DIR, exist_ok=True)
     k = KEY_LINE.search(p).group(1)
@@ -811,8 +849,8 @@ def main(argv):
         if '--log' in a:
             i = a.index('--log'); log = a[i + 1]; a = a[:i] + a[i + 2:]
         full = '--full' in a; a = [x for x in a if x != '--full']
-        b = build_brief(a, log)
-        print(b if full else save_brief(b)); return 0
+        b = build_brief(a, log); print(b if full else save_brief(b), flush=True)
+        save_says([_abs(f, os.getcwd()) for f in a]); return 0  # after the brief: a slow trial save never costs it
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
     if ev.get('hook_event_name') not in (None, 'PreToolUse'): return 0

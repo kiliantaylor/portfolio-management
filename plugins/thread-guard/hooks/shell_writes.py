@@ -127,11 +127,14 @@ def read_shell(s, i=0, until=''):
     return lines, i
 
 
+ARGV = 'sys' + '.argv'  # looked for in the scripts being read; this file itself takes no arguments
 ALIAS = re.compile(r'^/mnt/attach/project-files(?=/|$)')  # the project folder's other name (a link)
 
 
 class _Scan:
-    def __init__(self, hit, needles, probes, whole):
+    by_name, script_args = False, None  # needles are file names, not folders; the words given to the script being read
+    def __init__(self, hit, needles, probes, whole, by_name=False):
+        self.by_name = by_name
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
         self.pick, self.choice, self.seen, self.found = 0, {}, {}, ''  # which value each folder takes in this reading, and how many it had (each_folder)
         self.branches, self.chains = [], []  # the if and case blocks, and the && / || lists, being read
@@ -452,7 +455,10 @@ class _Scan:
             script = [a for a in rest if not a.startswith('-')]
             if not script or rest[0] == '-':
                 return any(self.python(b, env, cwd) for b in bodies + self.piped(env)) or self.fed(stdin, env, cwd, True)
-            return self.run_file(script[0], env, cwd, True)  # a script file: a heredoc is its stdin data
+            self.script_args = [self.expand(a, env) for a in rest] if rest and not rest[0].startswith('-') and not any(
+                self.lost(a) or re.search(r'[*?\[{]', a) for a in rest) else None  # its arguments, when every word is known
+            try: return self.run_file(script[0], env, cwd, True)  # a script file: a heredoc is its stdin data
+            finally: self.script_args = None
         if INTERP_SH.match(name):
             c = next((k for k, a in enumerate(rest) if re.fullmatch(r'-[a-z]*c', a)), None)
             if c is not None:
@@ -542,6 +548,7 @@ class _Scan:
         finally: self.asking.discard((fn, how))
 
     def python(self, code, env, cwd):
+        script_args, self.script_args = self.script_args, None  # the words given to this very program; none it runs has them
         try:
             tree = ast.parse(code)
         except SyntaxError:
@@ -668,6 +675,9 @@ class _Scan:
             | {a.arg for n in ast.walk(tree) if isinstance(n, ast.Lambda) for a in ast.walk(n.args) if isinstance(a, ast.arg)} | {d.args.vararg.arg for d in defs.values() if d.args.vararg} | {d.args.kwarg.arg for d in defs.values() if d.args.kwarg} \
             | {x for n in ast.walk(tree) if isinstance(n, ast.AugAssign) for x in names(n.target)}  # p += name: built up in steps
         memo, FRESH = {}, '/tmp/\ue022'
+        argv_set = any(isinstance(n, ast.Attribute) and n.attr == 'argv' and ast.get_source_segment(code, n) != ARGV for n in ast.walk(tree)) or \
+            sum(isinstance(n, ast.Attribute) and n.attr == 'argv' for n in ast.walk(tree)) != sum(
+                isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and ast.get_source_segment(code, n.value) == ARGV for n in ast.walk(tree))  # used any other way: may have changed
 
         def vals(node, busy=()):
             """Every string this expression can be, when all of it can be worked out here; else None."""
@@ -686,6 +696,9 @@ class _Scan:
                     if busy: return out or None
                     memo[node.id] = out or None
                 return memo[node.id]
+            if isinstance(node, ast.Subscript) and ast.get_source_segment(code, node.value) == ARGV and script_args and not argv_set:
+                k = node.slice.value if isinstance(node.slice, ast.Constant) else None
+                return set(script_args[k]) if type(k) is int and 0 < k < len(script_args) and script_args[k] else None
             if isinstance(node, ast.IfExp):
                 a, b = vals(node.body, busy), vals(node.orelse, busy)
                 return None if a is None or b is None else a | b
@@ -707,14 +720,49 @@ class _Scan:
             for g in got[1:]: out = {glue(a, b) for a in out for b in g}
             return out
 
+        def last_names(node, busy=()):
+            """Every last name (file name) this path can end in, when that much is certain; else None."""
+            v = vals(node)
+            if v is not None: return {os.path.basename(x) for x in v}
+            if isinstance(node, ast.Name):
+                if node.id in busy or node.id in shut: return None
+                out = set()
+                for ts, x, loop in assigns:
+                    if not any(node.id in names(t) for t in ts): continue
+                    if loop or not all(isinstance(t, ast.Name) for t in ts if node.id in names(t)): return None
+                    got = last_names(x, busy + (node.id,))
+                    if got is None: return None
+                    out |= got
+                return out or None
+            if isinstance(node, ast.IfExp):
+                a, b = last_names(node.body, busy), last_names(node.orelse, busy)
+                return None if a is None or b is None else a | b
+            end = None
+            if isinstance(node, ast.JoinedStr) and node.values: end = node.values[-1]
+            elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add): end = node.right
+            if end is not None:  # text after the last slash
+                v = vals(end)
+                return {os.path.basename(x) for x in v} if v and all('/' in x for x in v) else None
+            if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div): return last_names(node.right, busy)
+            if isinstance(node, ast.Call) and node.args and not node.keywords and not any(isinstance(a, ast.Starred) for a in node.args) \
+                    and ast.get_source_segment(code, node.func) in ('os.path.join', 'Path', 'pathlib.Path'): return last_names(node.args[-1], busy)
+            return None
+
         def itself(node):
             self.follow = False
             try: return target(node)
             finally: self.follow = True
 
-        def target(node):
+        def target(node, src=None):  # src: what a copy or move puts there, whose name it takes when node is a folder
             v = vals(node)  # worked out in full: only where it lands counts
-            if v is not None and (cwd or all(x.startswith(('/', '~')) for x in v)): return any([self.lands(x, cwd) for x in v])
+            if v is not None and (cwd or all(x.startswith(('/', '~')) for x in v)):
+                inner = [os.path.join(x, s) for x in v if not os.path.splitext(x)[1] for s in last_names(src) or ()] if src is not None else []  # a name with an ending is a file
+                return any([self.lands(x, cwd) for x in [*v, *inner]])
+            if self.by_name:  # the folder is not known, the file's name is: another file (2026-12-22: supervisor.json counted as name_update.py)
+                ends = last_names(node)
+                if ends and src is not None and any(not os.path.splitext(e)[1] for e in ends): ends = ends | (last_names(src) or {''})  # it may be a folder
+                if ends and not any(not os.path.splitext(e)[1] or e in self.needles for e in ends): return False  # a name without an ending may be the folder that holds it
+                if ends and any(e in self.needles for e in ends): self.found = (); return True  # the guarded name in a folder not known
             maybe = bad(node) or (inside and told and not known(node))
             self.found = ()  # not worked out: which file it is stays open
             return maybe
@@ -755,9 +803,9 @@ class _Scan:
                                              'chmod', 'utime', 'mkfifo'):
                 if any((target if fname in ('truncate', 'chmod', 'utime') else itself)(a) for a in n.args): return True
             elif owner == 'shutil' and fname in ('move', 'rmtree'):
-                if any((target if k else itself)(a) for k, a in enumerate(n.args)): return True  # move enters a folder it is given
+                if any(target(a, n.args[0]) if k else itself(a) for k, a in enumerate(n.args)): return True  # move enters a folder it is given
             elif owner == 'shutil' and fname.startswith('copy'):
-                if len(n.args) > 1 and target(n.args[1]): return True
+                if len(n.args) > 1 and target(n.args[1], n.args[0]): return True
             elif owner == 'subprocess' or (isinstance(f, ast.Attribute) and owner == 'os' and fname in ('system', 'popen')):
                 for a in n.args:
                     s = a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else \
@@ -855,10 +903,11 @@ def code_writes_to(code, hit, needles=(), probes=()):
         return s.named(body)
 
 
-def writes_to(cmd, hit, needles=(), probes=(), cwd=None):
+def writes_to(cmd, hit, needles=(), probes=(), cwd=None, by_name=False):
     """True (or the protected paths it reaches, when they are known in full) when cmd writes to a path p with hit(p). needles: strings that name the target (for code that cannot be resolved);
-    probes: sample protected paths used to test glob targets; cwd: the folder the command starts in, when known."""
-    make = lambda: _Scan(hit, tuple(needles), tuple(probes), str(cmd or ''))
+    probes: sample protected paths used to test glob targets; cwd: the folder the command starts in, when known; by_name: needles are the names
+    of the files guarded, so a write whose file name is known to be another is not one of them."""
+    make = lambda: _Scan(hit, tuple(needles), tuple(probes), str(cmd or ''), by_name)
     whole = make().whole
     try:
         return each_folder(make, lambda x: x.shell(whole, None, cwd or None)) or False

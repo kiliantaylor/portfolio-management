@@ -650,6 +650,13 @@ def stable_cases():
     print('OK card stable paths')
 
 
+def pick_if_opens():
+    import card_check as K  # 12-22: "a company ..." was refused, since the condition had to open with two letters
+    for t in ('Pick if: a company files its own split', 'Pick if: an order lands', 'Pick if: 1.6T ships', 'Pick if: a 1.6T order lands'): assert K.PICK_IF.search(t), t
+    for t in ('Pick if: x', 'Pick if: a', 'Pick if:'): assert not K.PICK_IF.search(t), t
+
+
 if __name__ == '__main__':
+    pick_if_opens()
     stable_cases()
     main()

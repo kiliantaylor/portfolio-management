@@ -104,7 +104,7 @@ NOSRC = re.compile(r'no (?:outside )?sources?\s*[:\-–—]\s*(.+)', re.I)
 # you don't state ... explain why a rational actor would go with option 2 over option 1"; "what does 'take a while' mean and
 # could it actually mean a delay?"): each valuation option states the catalyst or evidence that would make it the pick, and
 # a vague quoted source phrase is followed by what it means.
-PICK_IF = re.compile(r'\b(?:pick|choose)(?: this| it)? (?:if|when)\b\s*[:\-–—]?\s*(?:[A-Za-z]{2,}|[\d$"“(+\-−][^\n]{2,})', re.I)  # a condition may open with a figure ("1.6T ships ...", CRDO 2026-12-14)
+PICK_IF = re.compile(r'\b(?:pick|choose)(?: this| it)? (?:if|when)\b\s*[:\-–—]?\s*(?:[A-Za-z]{2,}|an?\s+(?:[A-Za-z]{2,}|[\d$][^\n]{2,})|[\d$"“(+\-−][^\n]{2,})', re.I)  # a condition may open with a figure ("1.6T ships ...", CRDO 2026-12-14)
 VAGUE = re.compile(r'take (?:a )?(?:while|time)|over time|in time|soon|shortly|eventually|gradual(?:ly)?|near[- ]term|'
                    r'long(?:er)?[- ]term|ramp(?:ing)?(?: up)?|later|in the coming (?:quarters|years|months)|at some point|'
                    r'down the road|in due course|over the next few', re.I)
