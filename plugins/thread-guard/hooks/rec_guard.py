@@ -15,6 +15,12 @@ Refused, no override (text checks in valuation/rec_check.py, the live copy, so a
      recommends another option, or a message whose recommendation names another option of a posted card than the one
      recommended last, without a "New evidence: ..." line naming a link, project file or sized figure that the earlier
      recommendation's text did not hold. A question from Kilian is not new evidence: answer it and keep the call.
+  4. FULL CASE (stops the card; the others reach the session as a note, run.py). Kilian 2026-12-21: "what is the rigorous case for
+     your recommended option ... I have asked you to have one in the past so if you do not have one ready this is a process
+     failure". A recommendation card (card_check.recommends) needs a file in valuation/cases/ holding the case for that question,
+     its options as the card prints them and that recommendation, whose exact text passed the pre-send audit. When he asks, it
+     goes out only with a "Newer evidence since the card:" line, so what is sent was looked at and audited after he asked.
+     What makes a case complete is judged by the auditor (valuation/complaints_digest.md), not by a word test here.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rec_guard.py
 """
 import json, os, re, sys
@@ -114,6 +120,84 @@ def message_problems(text, path):
     return list(dict.fromkeys(P))
 
 
+def cases_dir():
+    return os.environ.get('RULES53_CASES') or os.path.join(os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation'), 'cases')
+
+
+def _flat(t): return re.sub(r'\s+', ' ', re.sub(r'[*_]', '', str(t or ''))).strip().lower()
+
+
+def _q(t): return re.sub(r'^\d+\.\s*', '', _flat(t))
+
+
+def _fits(text, inp):
+    """What keeps a case file from being the case for this card ('' = it fits)."""
+    lines = [_flat(l) for l in text.split('\n')]
+    for o in inp.get('options') or []:
+        if not isinstance(o, dict): continue
+        head = _flat(o.get('label')) + ': ' + _flat(o.get('consequence'))
+        if not any(re.sub(r'^[-•]\s*', '', l).startswith(head) for l in lines):
+            return f'it does not hold the option line "{o.get("label")}: {o.get("consequence")}" as the card prints it'
+    if 'recommended: ' + _flat(_rec_label(inp)) not in [l.rstrip('.') for l in lines]:
+        return f'it has no line "Recommended: {_rec_label(inp)}"'
+    return ''
+
+
+def case_problem(inp, path):
+    """RULES 53, FULL CASE: why this recommendation card has no full, checked case behind it ('' = it has, or needs none)."""
+    return case_for(inp, path)[1]
+
+
+def case_for(inp, path):
+    """(is a full case owed for this card, what is wrong with it or '', the passed case's text or '')."""
+    import audit_gate as A, card_check as C
+    if _rec_label(inp) is None: return False, '', ''  # no recommendation: reason_problems names that
+    msg = C.scan(path)[0] or C.scan_shared(path)[0] or ''
+    if not C.recommends(_labels(inp), _card_text(inp), msg): return False, '', ''
+    # options that change neither a model nor a holding (which thread fixes a page) say so on every line: nothing to argue
+    if all(re.search(r'\bno model or trade change\b', str(o.get('consequence', '')), re.I) for o in inp.get('options') or [] if isinstance(o, dict)): return False, '', ''
+    d, q, why = cases_dir(), _q(inp.get('question')), ''
+    try: names = sorted(n for n in os.listdir(d) if n.endswith('.md'))
+    except FileNotFoundError: names = []
+    except OSError as e: return True, f'the case folder {d} could not be read ({e})', ''
+    for n in names:
+        try: text = open(os.path.join(d, n), encoding='utf-8').read()
+        except OSError as e: why = why or f'{n} could not be read ({e})'; continue
+        head = A.full_case(text)
+        if head is None or _q(head) != q: continue
+        bad = _fits(text, inp)
+        if not bad:
+            v, reason = A.verdicts(path, text)
+            if v == 'pass': return True, '', text
+            bad = 'the audit failed this text' if v == 'fail' else 'its exact text has not passed the pre-send audit in this session' + (f' ({reason})' if reason else '')
+        why = f'{n}: {bad}'
+    return True, why or 'no case is written for this question', ''
+
+
+def ask_problem(text):
+    """A full case sent to him says what was looked at since the card, so the stored text never goes out as it stands."""
+    import audit_gate as A
+    if A.full_case(text) is None or re.search(r'^\W*Newer evidence since the card:\W*\w', text, re.I | re.M): return ''
+    return ('it has no line "Newer evidence since the card: <what was looked at, when (ET), what was found>". Look for news and filings after '
+            'the card, re-size the options if the live research target has moved, add the line and have the new text audited with --prior')
+
+
+def deny_case(why, rest):
+    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
+        'permissionDecisionReason': 'FULL CASE (RULES 53, Kilian 2026-12-21: "what is the rigorous case for your recommended option ... if you '
+        f'do not have one ready this is a process failure"). No override.\n- {why}\n' + (CASE_HOW.format(d=cases_dir(), here=HERE) if rest is not None else '')
+        + ('\nAlso (RULES 53):\n- ' + '\n- '.join(rest) if rest else '')}}))
+
+
+CASE_HOW = ('Fix: write {d}/<date>_<SYM>_<topic>.md as the message he would get: "**Full case: <the card question>**", one line per option '
+            '"**<label>**: <the card\'s own line> Pick if: <...>", "Recommended: <label>", then the evidence with a link each, the strongest '
+            'evidence against the pick, why it beats each other option, what each assumption is worth on the research target (12m), and what '
+            'would change the call. Run python3 {here}/audit_gate.py brief on that file and give the printout to the pre-send auditor. On a '
+            'fail do the missing work and audit the new text with --prior; a corrected text does not clear a case. Then send the card again; '
+            'the context message stays as posted. Only a card whose every option changes no model and no holding needs no case (a commit, which '
+            'thread does a job): each option\'s line then says "no model or trade change".')
+
+
 def deny(P):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
         'permissionDecisionReason': 'REFUSED (RULES 53, Kilian 2026-12-14: "your recommendations have to be actual recommendations", '
@@ -130,6 +214,10 @@ def hook():
         import card_check as C
         path = C.transcript(ev)
         P = card_problems(inp, path) if tool == CARD_TOOL else message_problems(str(inp.get('text', '')), path)
+        try: why = case_problem(inp, path) if tool == CARD_TOOL else ask_problem(str(inp.get('text', '')))
+        except ImportError: raise
+        except Exception as e: why = f'the case could not be checked ({e!r})'  # a failed read is not a pass
+        if why: deny_case(why, P if tool == CARD_TOOL else None); return
     except ImportError:
         return
     if P: deny(P)

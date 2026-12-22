@@ -231,6 +231,16 @@ def reports(main):
                 if VERDICT_LINE.search(rep): yield calls[b.get('tool_use_id')], rep
 
 
+FULL_CASE = re.compile(r'^[ \t]*\*\*Full case:[ \t]*(.+?)\*\*[ \t]*$', re.I | re.M)
+
+
+def full_case(text):
+    """The card question of a full case (RULES 53): the "**Full case: <question>**" header line, wherever it stands; None without one.
+    The auditor can cut or mark a claim but not supply missing evidence or sizing, so no corrected text ever clears a full case."""
+    m = FULL_CASE.search(text or '')
+    return m.group(1).strip() if m else None
+
+
 def verdicts(path, text):
     """(verdict or None, reason a found verdict was not counted) for this exact text. A text also passes when it is,
     word for word, the corrected text a counted audit handed back for an earlier draft (one audit per post, Kilian 12-21:
@@ -246,7 +256,7 @@ def verdicts(path, text):
             out = VERDICT_LINE.findall(rep)[-1].lower()
             continue
         fix = CORRECTED.findall(rep)
-        if fix and norm(fix[-1]) == norm(text):
+        if fix and norm(fix[-1]) == norm(text) and full_case(text) is None:
             draft = draft_in(prompt_of(inp))
             bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
             if bad: why = bad; continue
@@ -735,6 +745,18 @@ def record_ok(log):
                             'claims. Log this turn\'s wake with session_log.py wake, check THREAD_GUARD_LOG_DIR, or pass --log PATH.')
 
 
+def case_section(inp, log):
+    """The card's brief says whether a full case is owed (RULES 53) and carries the one that passed, so the auditor judges the short
+    card with its case and never fails a card that owes none for lacking one."""
+    try:
+        import rec_guard as G
+        owed, why, text = G.case_for(inp, log)
+    except Exception as e: return f'=== FULL CASE ===\n(could not be looked up: {e})\n\n'
+    if not owed: return '=== FULL CASE ===\nNone is owed: this card recommends no valuation or holding choice. Do not fail it for having no case.\n\n'
+    if why: return f'=== FULL CASE ===\nOwed, and not there: {why}. The card is refused at send until it is.\n\n'
+    return f'=== FULL CASE (passed its own audit; the card is judged together with it) ===\n{text}\n\n'
+
+
 def brief(draft, notes='', prior=None, log=None, digest=None, until=None):
     """The auditor's prompt for this draft. prior: (earlier draft, earlier report) for a re-audit."""
     if prior: prior = (_prior_draft(prior[0]), _prior_report(prior[1]))
@@ -754,12 +776,15 @@ def brief(draft, notes='', prior=None, log=None, digest=None, until=None):
     p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
     try: p += later_work(text, until=until, log=log)
     except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
+    if isinstance(card, dict) and str(tool).endswith('request_decision'): p += case_section(inp_, log)
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
     return p + f'=== NEVER SEND ===\n{rules}\n'
 
 
+FULL_CASE_HOW = ('This is a full case (RULES 53): on "Audit verdict: fail" do the missing work and have the new text audited with '
+                 '--prior; its corrected text does not clear a full case, whatever is said below. ')
 HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON; for a doc edit, thread rename or checklist held by a wording rule, {{"tool": "<tool name>", "input": <its input>}} as JSON), run python3 {here}/audit_gate.py '
        'brief DRAFT.md [NOTES.md] (it runs the other send checks first; after a failed audit add --prior OLD_DRAFT.md OLD_REPORT.md), '
        'and pass its short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
@@ -807,6 +832,7 @@ def check(tool, inp, path):
         if got == 'changed': return head + f'a stored value changed since this answer was looked up. It now reads as below; post that text unchanged and it goes out with no audit.\n{new}'
     v, why = verdicts(path, text)
     if v == 'pass': return None
+    if full_case(text) is not None: head += FULL_CASE_HOW
     k, how = key(text), HOW.format(here=HERE)
     if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Fix what it reported, then re-audit with --prior. ' + how
     if why: return head + f'an audit of this text (key {k}) was not counted: {why}. ' + how

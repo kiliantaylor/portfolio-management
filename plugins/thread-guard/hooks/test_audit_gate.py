@@ -66,6 +66,14 @@ other = A.brief(T, log='/tmp/other.jsonl', digest=os.devnull)
 r = A.check(POST, {'text': T}, log(agent(other, 'Audit verdict: pass')))
 check(r and "session's record" in r, 'a brief pointing at another record cannot pass a text')
 
+# a full case (RULES 53): a failed audit's corrected text clears any other message, never a full case
+for t_, passes in (('Nvidia sales were $5B.', True), ('Here it is.\n**Full case: Cut Nvidia?**\nNvidia sales were $5B (unchecked).', False)):
+    d_ = t_ + ' Wrong claim 7.'
+    lg = log(agent(A.brief(d_, log=MAIN, digest=os.devnull), f'- "7": no\n=== CORRECTED TEXT ===\n{t_}\n=== END CORRECTED TEXT ===\nAudit verdict: fail'))
+    r = A.check(POST, {'text': t_}, lg)
+    check((r is None) == passes, f'corrected text clears a message, not a full case: {t_[:20]}')
+    check(passes or 'does not clear a full case' in r, 'the refusal says to do the missing work')
+
 # re-audit brief: earlier draft and report, scope limited so rounds settle
 rb = A.brief(T, prior=('old draft', 'old report\nAudit verdict: fail'), log=MAIN, digest=os.devnull)
 check(A.REAUDIT in rb and 'old draft' in rb and 'old report' in rb, 'a re-audit carries the earlier draft and report')
