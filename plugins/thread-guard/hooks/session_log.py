@@ -451,7 +451,11 @@ def cli(argv):
     argv = cli_args(argv, 'session_log.py')
     if 'wake' in argv:  # a glob that matched two synced copies passes the second path first
         body = sys.stdin.read()
-        print('Wake logged.' + unconfirmed_note(body) + kilian_note(body))
+        note = ''
+        if KILIAN_MSG.search(body):  # the session decides whether he ordered a stop; the note asks (RULES 41)
+            import stop_check
+            note = stop_check.wake_note(main_log({}))
+        print('Wake logged.' + unconfirmed_note(body) + kilian_note(body) + note)
     elif argv[:1] == ['sync']:
         done = sync_all()
         print(f'Brought {len(done)} older plugin copy(ies) up to the newest synced copy.' if done else

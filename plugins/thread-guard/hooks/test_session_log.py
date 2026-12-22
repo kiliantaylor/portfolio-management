@@ -123,17 +123,6 @@ def main():
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's9.jsonl'))
     check('exact-word wording rule: refused, and the attempt is kept as refused',
           bool(r) and 'EXACT-WORD RULE' in r and not r.startswith('CONTEXT') and bool(files), (r, files))
-    # no halt (Kilian 2026-12-21 "THERE IS NO STOPPING WORK"): a logged stop makes no registered check refuse a call for it
-    hooks = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']
-    every = sorted({c['command'].split()[-1] for g in hooks['PreToolUse'] for c in g['hooks'] if 'run.py' in c['command']})
-    check('no halt: the registered checks are read, and none is a stop check', every and not [n for n in every if 'stop_check' in n], every)
-    for n, said in enumerate(('why did that happen stop it', 'stop')):
-        s = f'nohalt{n}'
-        call('Bash', {'command': wake_cmd(kilian(said, cid=f'cmsg_01KILIANNOHALT{n}'))}, e3, sid=s)
-        call('mcp__hearthbot__post_message', {'text': 'Checking the logs now.'}, e3, sid=s, checks=('thread_guard.py',))
-        for x in every:
-            r = call('Bash', {'command': 'ls'}, e3, sid=s, checks=(x,))
-            check(f'no halt: "{said}" stops no tool call ({x})', not r or r.startswith('CONTEXT'), r)
     call('Bash', {'command': wake_cmd(kilian('go on', cid='cmsg_01KILIANSHARED'))}, e3, sid='s7')
     r = call('Bash', {'command': 'rm -rf /mnt/project-files/valuation/runs/NVDA'}, e3, sid='s7', checks=('data_delete_check.py',))
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's7.jsonl'))
@@ -344,6 +333,18 @@ def kilian_note_cases():
     quoted = msg('<!-- reply 1 -->\n> The interest build is already done and checked, so dropping it now saves nothing.\n\nno that was in reply to this')
     o = wake(quoted)
     check('quoted correction: correction note only', o.startswith('Wake logged.') and 'undo it in this turn' in o and 'quotes no line' not in o, o)
+    call('Bash', {'command': wake_cmd(msg('stop', 'cmsg_READ1'))}, e, sid='rd1')
+    r = subprocess.run([sys.executable, os.path.join(HERE, 'session_log.py'), 'wake'], input=msg('stop', 'cmsg_READ1'), capture_output=True,
+                       text=True, env=dict(e, CLAUDE_CODE_SESSION_ID='rd1')).stdout
+    check('a wake with his message asks whether he ordered a stop', 'STOP ORDER? (RULES 41)' in r, r)
+    H = f'python3 {HERE}/stop_check.py '
+    call('Bash', {'command': H + 'halt'}, e, sid='rd1', checks=('stop_check.py',))
+    r = call('Bash', {'command': 'python3 x.py'}, e, sid='rd1', checks=('stop_check.py',))
+    check('a halt the session set refuses the next change', r and r.startswith('STOP'), r)
+    call('Bash', {'command': wake_cmd(msg('go on', 'cmsg_READ2'))}, e, sid='rd1', checks=('stop_check.py',))
+    call('Bash', {'command': H + 'resume'}, e, sid='rd1', checks=('stop_check.py',))
+    r = call('Bash', {'command': 'python3 x.py'}, e, sid='rd1', checks=('stop_check.py',))
+    check('his go on lifts it', not r, r)
     o = wake(msg("no because you're wasting my time and making unfounded assumptions"))
     check('unquoted pushback: both notes', 'undo it in this turn' in o and 'quotes no line' in o, o)
     for b in ("wait, you got that wrong", "you're misreading me", "why did you withdraw it?", "I never asked for that",
