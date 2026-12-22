@@ -33,12 +33,12 @@ NOTE = 'thread-guard note (not a refusal; Kilian card 2026-12-20 check rebuild):
 # Refusals an advisory check still makes: exact-word wording rules (Kilian 2026-12-21 "why are you allowed to ignore the
 # notes, that defeats the exercise!!!"). A deny whose reason carries the mark stays a deny.
 BINDING_MARKS = {
-    # Kilian 2026-12-21 on a thread that went quiet: "what happened to posting status updates", "THIS WAS A GLOBAL (!!)
-    # RULE". The keep-talking refusals stay refusals; its early nudges stay notes.
+    # Only an unanswered message of Kilian's still refuses. A missing or old status is a reminder and never stops work
+    # (Kilian 2026-12-22 on the stop itself: "lmfao your solution to slow work is to stop work are you kidding me").
     # Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"; "if you do not have one ready
     # this is a process failure": an option without its research target, and a recommendation without its full case, stop the card.
     'card_check.py': 'CARD REFUSED (RULES 65', 'rec_guard.py': 'FULL CASE',
-    'thread_guard.py': ('REPLY FIRST', 'KEEP TALKING', 'LONG SILENT CALL'),
+    'thread_guard.py': 'REPLY FIRST',
     'wording_check.py': 'EXACT-WORD RULE'}
 
 

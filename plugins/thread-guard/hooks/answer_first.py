@@ -12,7 +12,8 @@ I know I've already asked you to fix this and it hasn't worked").
 3. KEEP HIM POSTED (Kilian 2026-12-15, INTC card audit silent 6+ min after one line: "This is taking too long without you
    updating me on what you are doing this is also a code failure"). Within a turn, once REPLY_SECONDS have passed since
    the turn began or since the last status (post_message, request_decision, post_widget, or an update_progress_checklist
-   whose text changed), every tool call other than the thread tools is refused until a status goes out. The status is
+   whose text changed), a reminder comes, once per REPLY_SECONDS of quiet; no call is refused for it (Kilian 2026-12-22:
+   "lmfao your solution to slow work is to stop work are you kidding me"). The status is
    one plain-English line on what is being done now and what comes next. Same 5-minute bound as part 1: it is Kilian's
    own reply standard (11-30) and sits under the 6 minutes he called a failure; no new threshold is introduced.
    A single tool call that runs longer cannot be interrupted by a PreToolUse hook: post a line before starting one.
@@ -112,6 +113,16 @@ def silent_for(path, prompt_id=None, now=None):
     return age if age > REPLY_SECONDS else None
 
 
+def first_time(d, quiet, now=None):
+    """True once per REPLY_SECONDS of one quiet spell (thread_guard's marker): keyed by when the spell began."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import thread_guard as T
+        began = (now or dt.datetime.now(dt.timezone.utc)).timestamp() - quiet
+        return T.first_time(d, f'POST A STATUS-{began:.0f}-{int(quiet // REPLY_SECONDS)}')
+    except Exception: return True
+
+
 def mount_search(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
@@ -141,12 +152,11 @@ def main():
                     'mcp__hearthbot__post_message (the main finding or driver so far, in one or two lines, and what you are '
                     'checking next), then continue. Every other tool is refused until then.')
     quiet = None if sub else silent_for(d.get('transcript_path') or '', d.get('prompt_id'))
-    if quiet is not None:
+    if quiet is not None and first_time(d, quiet):
         return deny(f'POST A STATUS (Kilian 2026-12-15: "taking too long without you updating me on what you are doing"). '
-                    f'Nothing has gone to him for {int(quiet // 60)} min. Post one plain-English line now with '
-                    'mcp__hearthbot__post_message (what you are doing right now and what comes next, no ids), or update '
-                    'the checklist with the current step, then continue. Every other tool is refused until then. '
-                    'Before a step that will run for minutes, post a line first.')
+                    f'Nothing has gone to him for {int(quiet // 60)} min. Reminder, nothing is held: post one plain-English '
+                    'line with mcp__hearthbot__post_message (what you are doing right now and what comes next, no ids), or '
+                    'update the checklist with the current step. Before a step that will run for minutes, post a line first.')
     hit = mount_search(tool, inp)
     if hit:
         return deny('WHOLE-MOUNT SEARCH REFUSED (Kilian 2026-11-30): a recursive search rooted at the project files folder '

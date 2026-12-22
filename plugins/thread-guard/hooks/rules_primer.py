@@ -39,7 +39,7 @@ PRIMER = '\n'.join([
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
     "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53).",
-    "- Status: chat line every 3 min (held post: none), one just before an Agent (57); recheck open/fixed.",
+    "- Status: a line before long steps and on news (57); long commands in background; recheck open/fixed.",
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
