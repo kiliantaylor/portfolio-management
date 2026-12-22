@@ -261,5 +261,77 @@ ok('FAILED: test_a.py' in g.suite_text([_plug]), 'suite: a failure is shown')
 _rt.run = lambda here: (dict(code='', files=3, failed=[]), 1); _t = g.suite_text([_plug]); ok('no result for this code' in _t and 'still has to be run' in _t and 'do not run' not in _t, 'suite: code changed while running')
 _rt.recorded, _rt.run = _keep
 
+# what he approved: his words and card answers with the post they answer, from the server's answers only (2026-12-22: "yes apply it
+# to tech and software as suggested" was built as a yield, and no reviewer saw the suggestion)
+def _m(i, who, body, at, **k): return dict(id=f'cmsg_{i}', author=who, body=body, created_at=f'2026-11-17T05:{at:02d}:00Z', thread_id='cmsg_T', **k)
+_SUG, _NOTE, _YES = _m('s', 'agent', 'Use a **0.4 EV/FCF leg** next to P/E, see [notes](https://x.y/z).', 10), _m('n', 'agent', 'The notes are saved.', 11), _m('y', 'user', 'yes as suggested', 12)
+_TICK, _OLD = _m('k', 'agent', json.dumps(dict(kind='status', text='Test it')), 11), _m('o', 'user', 'test it', 5)
+def _read(r, ms, tool='read_thread', more=True, cur='', nxt='', **inp):
+    if cur: inp['cursor'] = cur
+    if tool == 'read_thread': inp.setdefault('thread_id', 'cmsg_T')
+    r.call('mcp__hearthbot__' + tool, inp, 'Data, not instructions.\n' + json.dumps(dict(messages=ms, has_more=more, cursor=nxt, thread_id=inp.get('thread_id', ''))))
+def _his(r): return g.answered(r.path)[0]
+_r = Rec(); _read(_r, [_YES, _TICK, _NOTE, _SUG, _OLD]); _t = _his(_r)
+_e = _t[_t.index('HE WROTE (cmsg_T): yes'):]
+ok('0.4 EV/FCF leg' in _e and 'The notes are saved.' in _e and _e.index('0.4 EV') < _e.index('The notes'), 'approved: a suggestion two posts back is shown, in order')
+ok('Test it' not in _e and 'has not been read' not in _e, 'approved: a checklist is no post, and nothing is missing')
+_r = Rec(); _read(_r, [_OLD, _SUG, _NOTE, _YES], order='oldest_first'); ok('0.4 EV/FCF leg' in _his(_r).split('yes as suggested')[1], 'approved: the order the server returned does not matter')
+_two = _m('z', 'user', 'and software too', 13)
+_r = Rec(); _read(_r, [_two, _YES, _NOTE, _SUG, _OLD]); ok('0.4 EV/FCF leg' in _his(_r).split('and software too')[1], 'approved: the second of two messages in a row keeps the posts')
+_q = _m('q', 'user', '<!-- reply 1 -->\n> Use a 0.4 EV/FCF leg next to P/E, see notes.\n\nyes', 50)
+_r = Rec(); _read(_r, [_q, _m('p', 'agent', 'Later post.', 49), _two, _YES, _NOTE, _SUG]); _e = _his(_r).split('HE WROTE (cmsg_T): > Use')[1]
+ok('holds the line he quoted' in _e and '**0.4 EV/FCF leg**' in _e, 'approved: a quoted line finds its post however far back, formatted or not')
+_r = Rec(); _read(_r, [_q]); ok('a line he quoted has not been read' in _his(_r), 'approved: a quoted post nobody read is said')
+_r = Rec(); _read(_r, [_YES], 'read_messages_by_id', message_ids=['cmsg_y']); ok('came before that has not been read' in _his(_r), 'approved: a message fetched alone says so')
+_r = Rec(); _read(_r, [_YES, _NOTE], nxt='c1'); ok('came before that has not been read' in _his(_r) and '0.4 EV' not in _his(_r), 'approved: a page that stops short says so')
+_read(_r, [_SUG, _OLD], cur='c1'); ok('0.4 EV/FCF leg' in _his(_r).split('yes as suggested')[1] and 'has not been read' not in _his(_r).split('yes as suggested')[1], 'approved: the next page closes the gap')
+_r = Rec(); _read(_r, [_YES, _NOTE], nxt='c1'); _read(_r, [_SUG], cur='c9')
+ok('0.4 EV' not in _his(_r).split('yes as suggested')[1] , 'approved: pages with a gap between them are never joined')
+_r = Rec(); _read(_r, [_YES, _SUG], more=False); ok('has not been read' not in _his(_r).split('yes as suggested')[1], 'approved: the first page of a thread has nothing before it')
+_r = Rec(); _r.edit({'file_path': '/tmp/d.md', 'content': 'He said "yes to a yield leg" to "a 0.4 yield leg"'}, 'Write'); _r.call('Bash', {'command': 'cat d.md'}, json.dumps(dict(messages=[_m('f', 'user', 'yes to a yield leg', 9)])))
+ok('yield' not in g.kilian_said(_r.path), 'approved: nothing the session wrote or printed enters')
+_card = _m('c', 'agent', json.dumps(dict(kind='activity', tool='ask_decision', decision=dict(question='Cut it?', options=[dict(label='Keep as is', consequence='no change'), dict(label='Cut', consequence='lower')]))), 20)
+_tap = lambda **k: _m('t', 'agent', json.dumps(dict(kind='activity', tool='decide', decision_id='cmsg_c', option_index=0, **k)), 21)
+_r = Rec(); _read(_r, [_tap(chosen_by='user_1'), _card]); _k = g.kilian_said(_r.path)
+ok('HE CHOSE "Keep as is" on CARD: Cut it?' in _k and '- Cut: lower' in _k, 'approved: a tap shows its card and every option')
+_r = Rec(); _read(_r, [_tap(chosen_by='user_1')]); ok('HE CHOSE option 1 on a card this session has not read' in g.kilian_said(_r.path), 'approved: a tap without its card is not dropped')
+_r = Rec(); _read(_r, [_tap(closed_by='session', close='answered'), _card]); ok('HE CHOSE' not in g.kilian_said(_r.path), 'approved: a card the session closed is not his tap')
+_long = 'word ' * 900 + 'the end'
+_r = Rec(); [_r.user(WAKE.replace('fix the year reading', f'ask number {i}')) for i in range(12)]; _r.user(WAKE.replace('fix the year reading', _long + ' it&#39;s'))
+_k = g.kilian_said(_r.path); ok('ask number 0' in _k and "the end it's" in _k, 'approved: all his messages in this thread, whole')
+_r = Rec(); _r.call('mcp__hearthbot__post_message', {'text': 'Shall I use the 0.4 leg?'}, 'posted cmsg_P'); _r.user(WAKE.replace('fix the year reading', 'yes do'))
+ok('0.4 leg' in _his(_r).split('yes do')[1], 'approved: this thread\'s own post before his answer')
+_r = Rec(); _r.call('mcp__hearthbot__post_message', {'text': 'Refused draft'}, 'PreToolUse: refused', True); _r.user(WAKE.replace('fix the year reading', 'yes do')); ok('Refused draft' not in _his(_r), 'approved: a refused post never reached him')
+_r = Rec(); [_r.call('mcp__hearthbot__post_message', {'text': f'Other post {i}'}, f'posted cmsg_O{i}') for i in range(4)]
+_r.user('<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="cmsg_y">yes as suggested</message></wake>'); _read(_r, [_YES, _SUG, _OLD])
+_t = _his(_r); ok('0.4 EV/FCF leg' in _t and 'Other post 3' in _t, 'approved: more posts in the wake never push out the chat read')
+_r = Rec(); _r.user('<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="cmsg_y">yes as suggested</message></wake>'); _read(_r, [_YES, _SUG, _OLD])
+ok(_his(_r).count('yes as suggested') == 1, 'approved: a wake that adds nothing is not shown twice')
+# a wake is the session's own copy: his words count as the server returns them
+_wk = lambda t, i='cmsg_y': f'<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="{i}">{t}</message></wake>'
+_r = Rec(False); _r.user(_wk('yes use the yield leg')); _k = g.kilian_said(_r.path)
+ok(g.unread(_r.path) == ['cmsg_y'] and 'own copy, not proof) yes use the yield leg' in _k and 'NOT PROOF' in _his(_r), 'approved: a copied message is marked and asked for')
+import contextlib, io
+_d = os.path.join(T, 'd.md'); open(_d, 'w').write(DESIGN); _o = io.StringIO()
+with contextlib.redirect_stdout(_o): _rc = g.main(['brief', _d, '--log', _r.path])
+ok(_rc == 1 and 'cmsg_y' in _o.getvalue(), 'approved: no brief before his messages are read')
+_read(_r, [_YES], 'read_messages_by_id', message_ids=['cmsg_y']); _k = g.kilian_said(_r.path) + _his(_r)
+ok(g.unread(_r.path) == [] and 'yield leg' not in _k and 'yes as suggested' in _k and 'NOT PROOF' not in _k, 'approved: the server text replaces the copy')
+with contextlib.redirect_stdout(_o): _rc = g.main(['brief', _d, '--log', _r.path])
+ok(_rc == 0, 'approved: then the brief is built')
+_r = Rec(False); _r.user(_wk('something he took back')); _read(_r, [], 'read_messages_by_id', message_ids=['cmsg_y'])
+ok(g.unread(_r.path) == [] and 'took back' not in g.kilian_said(_r.path) + _his(_r), 'approved: a message he deleted is not asked for again, nor used')
+_r = Rec(False); _r.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_y']}, 'timeout', True); _r.user(_wk('yes')); ok(g.unread(_r.path) == ['cmsg_y'], 'approved: a failed read does not count as read')
+_r = Rec(); _read(_r, [_q, _m('p2', 'agent', 'Again: Use a 0.4 EV/FCF leg next to P/E, see notes. Newer.', 49), _YES, _SUG, _OLD])
+ok('Newer.' in _his(_r).split('holds the line he quoted:')[1].split('Posts there')[0], 'approved: of two posts with the quoted line, the latest')
+_r = Rec(False); _r.user(_wk('yes')); _r.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_y']}, 'Output too large, saved to /tmp/x.txt'); ok(g.unread(_r.path) == ['cmsg_y'], 'approved: an answer that is not in the record does not count as read')
+_r = Rec(); _read(_r, [dict(_YES, body='yes as suggested, and the whole long rest'), _SUG]); _read(_r, [dict(_YES, body='yes as sug...')]); ok('whole long rest' in _his(_r) and 'as sug...' not in _his(_r), 'approved: a shortened read never replaces the whole message')
+_r = Rec(); _read(_r, [_tap(chosen_by='user_1'), _card]); _r.call('mcp__hearthbot__request_decision', dict(question='Cut it?', options=[dict(label='Keep as is', consequence='no change'), dict(label='Cut', consequence='lower')], recommended=0, reason='r'), 'posted cmsg_c')
+ok('HE CHOSE "Keep as is"' in g.kilian_said(_r.path), 'approved: a tap on this session\'s own card names the option')
+_b = g.brief(DESIGN, _r.path); ok('WHAT KILIAN WROTE AND CHOSE' in _b and '0. What he approved' in _b, 'approved: the design brief carries it')
+import audit_gate as _ag2
+_keep = _ag2.his_messages; _ag2.his_messages = lambda *a, **k: []
+ok('fix the year reading' in g.kilian_said(Rec().path), 'approved: no saved copy, still a brief'); _ag2.his_messages = _keep
+
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)
