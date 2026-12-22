@@ -277,13 +277,17 @@ def _lines(path):
 
 BRIEF_DIR = os.path.join(LOG_DIR, 'briefs')  # inside the record folder, so the session cannot write a brief after it is built
 BRIEF_LINE = re.compile(r'Audit brief:\s*(\S+)')
+DRAFT_HEAD = re.compile(r'^=== DRAFT ===$', re.M)
 
 
 def prompt_of(inp):
     """The auditor's whole brief: the brief file the prompt names (only from the guarded brief folder), or the prompt. A brief the
-    installed gate wrote is read alone, so nothing beside it in the prompt can stand in for what the auditor was told to read."""
+    installed gate wrote is read alone, so nothing beside it in the prompt can stand in for what the auditor was told to read.
+    Only a path above the draft heading is the prompt's own: below it a brief quotes the record, older briefs' paths included
+    (12-22: Intel's full case passed, but its whole brief was read here a second time and the pass went to the older text)."""
     p = str(inp.get('prompt') or '')
-    m = BRIEF_LINE.search(p)
+    head = DRAFT_HEAD.search(p)
+    m = BRIEF_LINE.search(p, 0, head.start() if head else len(p))
     if m and os.path.realpath(m.group(1)).startswith(os.path.realpath(BRIEF_DIR) + os.sep):
         try:
             with open(m.group(1), encoding='utf-8') as f: b = f.read()
