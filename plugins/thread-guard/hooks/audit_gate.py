@@ -160,9 +160,9 @@ GAP_DAYS = 2   # he writes most days, so a longer hole is named as unsaved; it o
 HIS_DIR = os.path.join(LOG_DIR, 'his_messages')
 
 
-def lately(files=None, before=None, path=None):
-    """His newest messages in any chat, oldest first, as many as fit: what he asked for is often in another chat. path: a file
-    that gets every saved one, whole, one a line, for an ask that is older or did not fit."""
+def newest(files=None, before=None, path=None):
+    """(his newest messages in any chat, oldest first, as many as fit; how many are saved; what the saved copy lacks). path: a
+    file that gets every saved one, whole, one a line, for an ask that is older or did not fit."""
     out, left, rows = [], LATELY_CAP, []
     for m in reversed(his_messages(files, before=before)):
         at = str(m.get('at') or m.get('created_at') or '')
@@ -172,17 +172,24 @@ def lately(files=None, before=None, path=None):
         if len(row) >= left: continue   # one long paste must not push out the rest
         left -= len(row) + 1
         out.append(row)
-    out = '\n'.join(reversed(out)).replace('===', '==')
+    out, gap = '\n'.join(reversed(out)).replace('===', '=='), ''
     if path and rows:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8') as f: f.write('\n'.join(reversed(rows)) + '\n')
         days = sorted({r[1:11] for r in rows})
         far = lambda a, b: (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days > GAP_DAYS
         gaps = [f'{a} to {b}' for a, b in zip(days, days[1:]) if far(a, b)]
-        out += (f'\nThe {len(rows)} messages of his that are saved, one a line, whole: {path}\nBefore you write SEND NOTHING or cut a question as '
+        gap = f'nothing before {days[0]}' + (', nothing between ' + ', '.join(gaps) if gaps else '') + ', and other days can be missing some'
+    return out, len(rows), gap
+
+
+def lately(files=None, before=None, path=None):
+    """His newest messages for the pre-send auditor: what he asked for is often in another chat."""
+    out, n, gap = newest(files, before, path)
+    if path and n:
+        out += (f'\nThe {n} messages of his that are saved, one a line, whole: {path}\nBefore you write SEND NOTHING or cut a question as '
                 'settled: Grep that file for the subject in the words he would use (several words, any case), and go by what you find. The '
-                f'saved copy is not complete: nothing before {days[0]}' + (', nothing between ' + ', '.join(gaps) if gaps else '') + ', and other days '
-                'can be missing some. So a subject you do not find there may still be one he asked about: never give "he did not ask" as the '
+                f'saved copy is not complete: {gap}. So a subject you do not find there may still be one he asked about: never give "he did not ask" as the '
                 'reason, and when only that would make a message useless, keep it in plain words.')
     return out
 

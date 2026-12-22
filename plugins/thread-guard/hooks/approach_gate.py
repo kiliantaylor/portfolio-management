@@ -29,11 +29,14 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
    design says, number by number, and whether anything was bent to a failing case or a result (the incident: the window moved
    from 180 to 90 days right after a test failed). A study re-run after a disappointing result and an edit needs a new build
    review, which sees that result.
+Both briefs carry what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
+   gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
+   (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
 Sessions with no wake in the record (a scheduled nightly) are not checked. Subagents are judged on the parent's record.
 Briefs are saved inside the session record folder, which no session may write (audit_gate.log_tamper).
 Tests: python3 test_approach_gate.py
 """
-import glob, hashlib, json, os, re, sys
+import glob, hashlib, html, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
@@ -65,6 +68,25 @@ INSTR = (
     'and then 90 after a test failed, when what decides which year a sentence means is its tense.\n'
     'Before you read the design, write one line: from the Ask and Kilian\'s words alone, what decides the outcome. Then work '
     'through these for THIS design, in your own terms:\n'
+    '0. What he approved for THIS work. Find it in what he wrote and chose (below), never in the design\'s own account of it: '
+    'Grep the two files named there for the subject of the work, in the words he would use. His message means what it says '
+    'together with the post or card it answers ("yes, as suggested" says nothing alone), so read both and decide which post he '
+    'answered. Then compare feature by feature with the design (for a build, with the code): which quantity, which formula, '
+    'which names, which dates, what is left out or added. A difference he was not asked about is a problem, whatever its merits: '
+    'quote what he approved and say what is built instead. No problem: a detail his approval leaves open; a difference he '
+    'himself later asked for or accepted; a fix that restores what he approved; work that rests on no approval and says so in '
+    'a line (a bug found, a standing instruction, the coordinator\'s ask).\n'
+    '   Read the code to be changed too. A credit to Kilian for the very behaviour this change alters points to an approval to '
+    'read; a credit for anything else in the file is none of this review\'s business. A code comment, a commit, a note and the '
+    'design are written by sessions: they only point to what to read and never show that the work matches, since a misreading '
+    'gets repeated in them.\n'
+    '   When the design rests on his approval, or such a credit governs the changed behaviour, and what he wrote and chose does '
+    'not show that approval with the post it answers (an order complete in itself needs no post), that is a problem with one fix: '
+    'the session finds that thread and reads it with its chat-reading tools, which puts it into the file below, and quotes it. '
+    'Never say that he did not approve it: the saved copy has holes. When the design says where the session looked and that the '
+    'post was not found, the missing post alone is no problem: judge by his own words and the posts that are shown. If those '
+    'leave the difference open and the session-written accounts conflict, name the conflict and say the choice is his, on a '
+    'card, before the behaviour changes.\n'
     '1. Outcome: what must it get right, on which cases, including cases nobody has tried yet?\n'
     '2. What decides it: what actually determines the right answer in the world (the mechanism, the cause, the information a '
     'careful expert would use)? Work this out yourself before you read the design\'s answer, then compare. A proxy (a cutoff, a '
@@ -84,7 +106,7 @@ INSTR = (
     'decides a breach, or a surface pattern that will both miss breaches and refuse legitimate work?\n'
     '6. Simplest correct: is there a more direct approach that is right for the right reason? Name it.\n'
     'Do not raise wording, style, naming, code quality, or risks that do not change the answer, and do not ask for more process. '
-    'A method Kilian himself chose (his words below, or a card he answered that the design cites) is not a problem; at most '
+    'A method Kilian himself chose (as 0 shows it) is not a problem; at most '
     'note a risk in one line. A mechanical change (a crash, an import, a path, a rename, plumbing) with no method choice in it '
     'is sound. A design too vague to tell what decides the outcome or where a number comes from is a problem: say what is '
     'missing. You may Read or Grep the code, data or record the design names to test a claim it makes; do not trust its claims.\n'
@@ -107,7 +129,8 @@ BUILD = (
 REREVIEW = (
     'RE-REVIEW. The earlier design and your earlier report are below. Check that each earlier problem is solved by a change of '
     'approach, not by rewording the design around it. Raise a new problem only in what changed.')
-DESIGN_HELP = ('the design states: Ask (Kilian\'s words), Outcome (what it must get right), What decides it (the mechanism, '
+DESIGN_HELP = ('the design states: Ask (Kilian\'s words and the words of the post or card he answered, read from the chat; or, in one '
+               'line, that the work rests on no approval of his: a bug found, a standing instruction, the coordinator\'s ask), Outcome (what it must get right), What decides it (the mechanism, '
                'and how you know), Method (how the build reads that), Numbers (every threshold, window, share or weight and '
                'where it comes from), Cases (the cases it was tried on beyond the one that started the work) and Files (each '
                'file it will write, by file name)')
@@ -345,9 +368,211 @@ def findings_topics():
     return ', '.join(x for x in names if x)
 
 
-def kilian_said(log, last=8):
-    said = [e[2] for e in events(log) if e[0] == 'kilian']
-    return '\n'.join('- ' + norm(x)[:600] for x in said[-last:]) or '(none in the record)'
+# ---- what he wrote and chose ----
+# Only what the server returned counts: the results of the chat-reading tools. A wake is in the record as the session copied it, so
+# it only names his messages: main() asks for each to be read once, by its id, and the server's text is used. Nothing a session
+# typed can stand in for his words (12-22 code review).
+# "yes apply it to tech and software as suggested" was built as a yield (12-22) because nobody had the suggestion in front of them.
+CHAT_READS = ('mcp__hearthbot__read_messages_by_id', 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_project_chat')
+OWN_POSTS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget')
+HIS_TAG = re.compile(r'<(cited|message)\b([^>]*)>(.*?)</\1>', re.S)
+HERE_ = 'this thread'
+
+
+def _card(d):
+    ops = [f"- {o.get('label') or ''}: {o.get('consequence') or ''}" for o in d.get('options') or [] if isinstance(o, dict)]
+    rec = d.get('recommended')
+    if isinstance(rec, int) and 0 <= rec < len(ops): ops.append(f"Recommended: {d['options'][rec].get('label') or ''}. {d.get('reason') or ''}")
+    return 'CARD: ' + str(d.get('question') or '') + '\n' + '\n'.join(ops)
+
+
+def _post(body):
+    """The text of a post by Claude as he saw it; '' for a row that is no post (a checklist, a routing note)."""
+    try: b = json.loads(body)
+    except ValueError: return body
+    if not isinstance(b, dict): return body
+    if isinstance(b.get('decision'), dict): return _card(b['decision'])
+    return '' if b.get('kind') in ('activity', 'status', 'thread_started', 'message_routed', 'error') else body
+
+
+def his_ids(log):
+    """(ids of his in the wakes, {id: his message as the server returned it}, ids the session asked the server for), in order."""
+    import kilian_log
+    wakes, got, asked = [], {}, set()
+    for path in [log] + sorted(glob.glob(glob.escape(log[:-len('.jsonl')]) + '/subagents/*.jsonl')):
+        use = {}
+        for d in _lines(path):
+            c = (d.get('message') or {}).get('content')
+            if isinstance(c, str) and d.get('type') == 'user' and path == log: wakes += [r['id'] for r in _wake_rows(c) if r['id']]
+            for b in c if isinstance(c, list) else []:
+                if not isinstance(b, dict): continue
+                if b.get('type') == 'tool_use' and b.get('name') in CHAT_READS: use[b.get('id')] = b.get('input') or {}
+                if b.get('type') == 'tool_result' and b.get('tool_use_id') in use and not b.get('is_error'):
+                    if not any('messages' in o for o in _answer(_flat(b.get('content')))): continue   # e.g. an answer too long to be shown here
+                    asked |= {str(x) for x in use[b['tool_use_id']].get('message_ids') or []}
+                    for m in kilian_log.parse(b.get('content')):   # a read can shorten a long body: the longest is the whole one
+                        if m['author'] == 'user' and len(m['body']) > len((got.get(m['id']) or {}).get('body') or ''): got[m['id']] = m
+    return list(dict.fromkeys(wakes)), got, asked
+
+
+def unread(log):
+    """His messages in the wakes that this session never read from the server. One it asked for and did not get back (he deleted
+    it) is not asked for again, and is left out of the brief."""
+    wakes, got, asked = his_ids(log)
+    return [i for i in wakes if i not in got and i not in asked]
+
+
+def _wake_rows(c):
+    out = []
+    for tag, at, body in HIS_TAG.findall(c):
+        a = dict(re.findall(r'([\w-]+)="([^"]*)"', at))
+        if (a.get('author') != 'user') if tag == 'cited' else (a.get('from') != 'human'): continue
+        out.append(dict(id=a.get('id') or '', at=a.get('sent-at') or a.get('at') or '', who='him', text=html.unescape(body).strip(), away=tag == 'cited'))
+    return out
+
+
+def chat_rows(log):
+    """[run]: each run is {thread, rows (oldest first, with no message missing between two of them), start (the thread's first message
+    is in it)}; a row is {id, at, who: him/claude/tap, text}. From the server's answers in this session's record and its
+    subagents', and from the wakes with this session's own posts."""
+    import kilian_log
+    _, got, asked = his_ids(log)
+    pages, here = [], []
+    for path in [log] + sorted(glob.glob(glob.escape(log[:-len('.jsonl')]) + '/subagents/*.jsonl')):
+        use = {}
+        for d in _lines(path):
+            c = (d.get('message') or {}).get('content')
+            if d.get('type') == 'user' and isinstance(c, str) and path == log:
+                for r in _wake_rows(c):
+                    if r['id'] in got: here.append(dict(r, text=got[r['id']]['body'], at=str(got[r['id']].get('created_at') or r['at'])))
+                    elif r['id'] not in asked: here.append(dict(r, copied=True))
+                continue
+            for b in c if isinstance(c, list) else []:
+                if not isinstance(b, dict): continue
+                if b.get('type') == 'tool_use': use[b.get('id')] = b
+                if b.get('type') != 'tool_result' or b.get('is_error') or b.get('tool_use_id') not in use: continue
+                u = use[b['tool_use_id']]
+                name, inp = u.get('name'), u.get('input') if isinstance(u.get('input'), dict) else {}
+                txt = _flat(b.get('content'))
+                if name in OWN_POSTS and path == log and not re.match(r'\s*(?:PreToolUse:|refused by )', txt):
+                    t = _card(inp) if name.endswith('request_decision') else str(inp.get('text') or '') or json.dumps(inp, ensure_ascii=False)
+                    here.append(dict(id=(re.findall(r'cmsg_\w+', txt) or [''])[0], at=str(d.get('timestamp') or ''), who='claude', text=t))
+                if name not in CHAT_READS: continue
+                rows = []
+                for m in kilian_log.parse(b.get('content')):
+                    row = dict(id=m['id'], at=str(m.get('created_at') or ''), who='him' if m['author'] == 'user' else 'claude',
+                               text=m['body'] if m['author'] == 'user' else _post(m['body']), thread=m.get('thread_id') or '')
+                    try: j = json.loads(m['body']) if m['author'] == 'agent' else None
+                    except ValueError: j = None
+                    if isinstance(j, dict) and j.get('kind') == 'activity' and j.get('tool') == 'decide' and j.get('chosen_by'):
+                        row.update(who='tap', card=str(j.get('decision_id') or ''), pick=j.get('option_index'))
+                    if isinstance(j, dict) and isinstance(j.get('decision'), dict): row['labels'] = [str(o.get('label') or '') for o in j['decision'].get('options') or [] if isinstance(o, dict)]
+                    rows.append(row)
+                if name == CHAT_READS[0]:   # single messages: nothing shows what stood before them
+                    pages += [dict(thread=r['thread'], rows=[r], start=False, cur='', nxt='', ) for r in rows]; continue
+                top = next((o for o in _answer(txt) if 'messages' in o), {})
+                cur, nxt = str(inp.get('cursor') or ''), str(top.get('cursor') or top.get('next_cursor') or '')
+                down = name.endswith('read_thread') and inp.get('order') != 'oldest_first'
+                start = top.get('has_more') is False if down else name.endswith('read_thread') and not cur
+                th = str(top.get('thread_id') or inp.get('thread_id') or '') if name.endswith('read_thread') else 'the project chat'
+                if rows: pages.append(dict(thread=th, rows=rows, start=start, cur=cur, nxt=nxt))
+    # pages of one thread that follow on from each other, or share a message, are one run
+    runs = []
+    for g in pages:
+        ids = {r['id'] for r in g['rows']}
+        join = [x for x in runs if x['thread'] == g['thread'] and (ids & set(x['rows']) or g['cur'] and g['cur'] in x['nxt'] or g['nxt'] and g['nxt'] in x['cur'])]
+        new = dict(thread=g['thread'], rows={r['id']: r for r in g['rows']}, start=g['start'], cur={g['cur']} - {''}, nxt={g['nxt']} - {''})
+        for x in join:
+            runs.remove(x)
+            new['rows'] = {**x['rows'], **new['rows'], **{i: q for i, q in x['rows'].items() if i in new['rows'] and len(q['text']) > len(new['rows'][i]['text'])}}
+            new['start'] |= x['start']; new['cur'] |= x['cur']; new['nxt'] |= x['nxt']
+        runs.append(new)
+    out = [dict(thread=x['thread'], start=x['start'], rows=sorted(x['rows'].values(), key=lambda r: r['at'])) for x in runs]
+    out.append(dict(thread=HERE_, start=False, rows=[r for r in here if not r.get('away')]))
+    return out + [dict(thread='another chat', start=False, rows=[r]) for r in here if r.get('away')]
+
+
+def _answer(t):
+    import server_traffic
+    return [o for o in server_traffic._objs(t) if isinstance(o, dict)]
+
+
+def _plain(t):
+    """Letters and digits only, link addresses dropped: a line he quotes comes back without its formatting."""
+    return re.sub(r'[\W_]+', '', re.sub(r'\]\([^)]*\)', '', html.unescape(t or ''))).lower()
+
+
+def quotes(body):
+    """The lines he quoted, one per block of > lines."""
+    return [q for q in (_plain(re.sub(r'^\s*>', '', m, flags=re.M)) for m in re.findall(r'(?:^[ \t]*>.*\n?)+', body, re.M)) if q]
+
+
+def answered(log):
+    """(the text of the file: every message and tap of his the server delivered here, each with what it can be answering;
+    the lines of his taps)."""
+    runs = chat_rows(log)
+    posts = [(x['thread'], r) for x in runs for r in x['rows'] if r['who'] == 'claude' and r['text']]
+    cards = {r['id']: r for _, r in sorted(posts, key=lambda v: 'labels' in v[1])}   # the server's copy of a card over this session's own
+    show = lambda r: f"  [{r['at'][:16]}] CLAUDE: {r['text'].strip()}"
+    best, taps = {}, {}
+    for x in runs:
+        for i, r in enumerate(x['rows']):
+            if r['who'] == 'tap':
+                c = cards.get(r['card'])
+                ls, k = (c or {}).get('labels') or [], r['pick']
+                got = f'"{ls[k]}"' if isinstance(k, int) and 0 <= k < len(ls) else f'option {k + 1}' if isinstance(k, int) else 'an option'
+                line = f"[{r['at'][:16]}] HE CHOSE {got} on " + (c['text'].strip() if c else 'a card this session has not read')
+                taps[r['id']] = (r['at'], line); continue
+            if r['who'] != 'him': continue
+            j = i
+            while j and (x['rows'][j - 1]['who'] == 'him' or not x['rows'][j - 1]['text'] and x['rows'][j - 1]['who'] != 'tap'): j -= 1   # several in a row
+            k = j
+            while k and x['rows'][k - 1]['who'] != 'him': k -= 1
+            since = [p for p in x['rows'][k:j] if p['who'] == 'claude' and p['text']]
+            whole = (k > 0 or x['start']) and x['thread'] != HERE_   # there only this session's own posts are known
+            t = [f"[{r['at'][:16]}] HE WROTE ({x['thread']}): {re.sub(r'<!--.*?-->', '', r['text']).strip()}" + ('\n  (NOT PROOF: the session\'s own copy; the server\'s text has not been read)' if r.get('copied') else '')]
+            for q in quotes(r['text']):
+                hit = sorted(((th == x['thread'], p['at'], p['id'], p) for th, p in posts if q in _plain(p['text']) and p['at'] <= r['at']), key=lambda v: v[:3])[-1:]   # this thread first, then the latest
+                t += ['  The post that holds the line he quoted:', show(hit[0][3])] if hit else ['  The post that holds a line he quoted has not been read.']
+            if since: t += ['  Posts there since his previous message, oldest first:'] + [show(p) for p in since]
+            if not whole: t.append('  (what came before that has not been read)')
+            # a chat read and a wake can both hold the message, with other posts before it: neither may push the other out
+            k2 = (r['id'] or t[0], x['thread'] in (HERE_, 'another chat'))
+            old, had = best.get(k2), {p['text'] for p in since}
+            if not old or len(had) > len(old[2]): best[k2] = (r['at'], '\n'.join(t), had)
+    rows = [v[:2] for (i, wake), v in best.items() if not (wake and (i, False) in best and v[2] <= best[(i, False)][2])]
+    rows = sorted(rows + list(taps.values()))
+    return '\n\n'.join(v[1] for v in rows), [v[1] for v in sorted(taps.values())]
+
+
+def kilian_said(log):
+    """What he wrote and chose, for a brief: this session's words of his whole, his newest in every chat, his taps, and the two
+    files that hold all of it."""
+    _, got, asked = his_ids(log)
+    said = []
+    for d in _lines(log):
+        c = (d.get('message') or {}).get('content')
+        for r in _wake_rows(c) if d.get('type') == 'user' and isinstance(c, str) else []:
+            if r['id'] in got: said.append(got[r['id']]['body'])
+            elif r['id'] not in asked: said.append('(the session\'s own copy, not proof) ' + r['text'])
+    out = 'IN THIS THREAD (the messages delivered to the session, newest last):\n' + ('\n'.join('- ' + norm(re.sub(r'<!--.*?-->', '', x)) for x in dict.fromkeys(said)) or '(none in the record)')
+    os.makedirs(BRIEF_DIR, exist_ok=True)
+    try: text, taps = answered(log)
+    except Exception as e: text, taps = '', [f'(his card answers could not be read: {e})']
+    if taps: out += '\n\nHIS CARD ANSWERS, as the server returned them:\n' + '\n'.join(taps)
+    if text:
+        p = os.path.join(BRIEF_DIR, f'his-{hashlib.sha256(text.encode()).hexdigest()[:12]}.txt')
+        with open(p, 'w', encoding='utf-8') as f: f.write(text + '\n')
+        out += ('\n\nEVERY MESSAGE AND CARD ANSWER OF HIS THE SERVER DELIVERED TO THIS SESSION, each with the posts it can be answering '
+                f'(the proof of what he answered; the gate wrote it from server answers only): {p}')
+    try:
+        import audit_gate
+        sp = os.path.join(BRIEF_DIR, f'saved-{key(log)}.txt')
+        new, n, gap = audit_gate.newest(path=sp)
+        if n: out += (f'\n\nHIS NEWEST MESSAGES IN EVERY CHAT (times in UTC):\n{new}\nThe {n} messages of his that are saved, one a line, whole, '
+                      f'without the posts they answer: {sp}\nThe saved copy is not complete: {gap}.')
+    except Exception as e: out += f'\n\n(his saved messages could not be read: {e})'
+    return out.replace('===', '==')
 
 
 def _tail(rules=True):
@@ -361,7 +586,7 @@ def _tail(rules=True):
 def brief(design, log, prior=None):
     k = key(design)
     p = f'Approach key: {k}\nKind: design\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
-    p += f'=== WHAT KILIAN WROTE (newest last) ===\n{kilian_said(log)}\n\n'
+    p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if prior:
         p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
     p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n' + _tail()
@@ -399,7 +624,7 @@ def build_brief(files, log):
     body = '\n'.join(f'Build file: {f}' for f in files)
     k = key(body + '\n'.join(_changes(f) for f in files))
     p = f'Approach key: {k}\nKind: build\n{body}\n\n{INSTR}\n\n{BUILD}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
-    p += f'=== WHAT KILIAN WROTE (newest last) ===\n{kilian_said(log)}\n\n'
+    p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     p += '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n'
     p += '=== SINCE THE DESIGN REVIEW ===\n' + ('\n\n'.join(ev[-8:]) or '(nothing)') + '\n\n'
     p += suite_text(files)
@@ -546,6 +771,13 @@ def check(tool, inp, path, cwd=''):
 
 
 def main(argv):
+    if argv[:1] in (['brief'], ['build']) and len(argv) >= 2:
+        l_ = argv[argv.index('--log') + 1] if '--log' in argv else newest_log()
+        ids = unread(l_)
+        if ids:
+            print('NOT BUILT YET: the review compares the work with what Kilian wrote, as the server has it, and these messages of his '
+                  'are here only as this session copied them. Read them with mcp__hearthbot__read_messages_by_id (full_bodies true, at '
+                  'most 8 a call), then run this again. One the server no longer returns is left out by itself.\n' + json.dumps(ids)); return 1
     if argv[:1] == ['brief'] and len(argv) >= 2:
         a, prior, log = argv[1:], None, None
         if '--prior' in a:
