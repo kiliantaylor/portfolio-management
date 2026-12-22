@@ -38,6 +38,7 @@ SAID = re.compile(r"\b(?:Kilian|he)" + ADV + r"\s+(?:said|says|wrote|writes|answ
                   r"decided|confirmed|rejected|asked|wants|wanted)\b", re.I)
 # He is named, and nothing but a verb of saying, a date, or a phrase ending ":" or "(" stands between him and the quote.
 LEAD = re.compile(r"\b(?:(?:Kilian|he)" + ADV + r"\s+(?:said|says|wrote|writes|answered|replied|added|asked|asks)(?:\s+that)?[\s:,]*"
+                  r"|\b(?:Kilian|he)\b[^\".!?]*\band (?:said|wrote|answered|replied|added|asked)[\s:,]*"
                   r"|\bper Kilian[\s:,]*|Kilian[\s\d:()/,-]*(?:[AP]M|ET|Z)?[\s:)]*|(?:Kilian|he|his)\b[^\".!?]*(?:\(|:[*_]*)\s*)$", re.I)
 WAS_TOLD = re.compile(r'\b(?:was|were|been|is) told\b[^"]*$', re.I)
 WAKE = re.compile(r'<(message|cited)\b([^>]*)>(.*?)</\1>', re.S)
@@ -137,12 +138,15 @@ def sentences(t):
 
 
 MARK = r'(\bhe was (?:answering|replying to)\s*:\s*)'
+ANSWERED = r'(\b(?:he|Kilian) (?:was|is) (?:answering|replying to)\b(?:(?!\b(?:said|says|wrote|answered|replied|added|asked)\b)[^".!?\n])*)'
 
 
 def without_answered(text, msgs):
     """The text with what follows 'He was replying to:' / 'He was answering:' cut out: Claude's line or the sender's, not his words."""
     for r in {replied_to(b) for b in msgs.values()} - {''}:
-        text = re.sub(MARK + r'"?' + r'\s+'.join(map(re.escape, flat(r).split())) + r'"?', r'\1', text, flags=re.I)
+        line = r'\s+'.join(map(re.escape, flat(r).split()))
+        text = re.sub(MARK + r'"?' + line + r'"?', r'\1', text, flags=re.I)
+        text = re.sub(ANSWERED + '"' + line + '"', r'\1', text, flags=re.I)  # the known line, whole, in whatever words he is said to answer it
     return re.sub(MARK + r'"[^"\n]*"', r'\1', text, flags=re.I)
 
 
