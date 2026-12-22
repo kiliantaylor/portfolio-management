@@ -100,6 +100,12 @@ for c in [_n, _w + 'wc -l /tmp/zq/s.sh', "echo '" + _n + "' > /tmp/zq/u.sh; bash
           "python3 - <<'E'\nimport subprocess\nsubprocess.run(['python3', 'name_update.py', 'start', 'TT'])\nE", 'python3 -c "import os; os.system(\'' + _s + '\')"', "python3 - <<'E'\nexec(\"import model_engine; model_engine.run('TT')\"); x = 'TT'\nE"]:
     assert frz(c), c
 assert m.bash_actions("cat > /tmp/zq/t.py <<'E'\nx = 1\ngit commit -m x\nE") == [] and m.bash_actions('cd /tmp && git commit -m x')
+# a program that moves into a frozen model's folder and loads what is there (2026-12-22), with and without the slash
+for d in ['driver_models/TT/', 'driver_models/TT', 'driver_models/TT/legs']:
+    for c in ["import os\nos.chdir('/mnt/project-files/valuation/%s')\nimport build", "from os import chdir\nchdir('/mnt/project-files/valuation/%s')\nimport build",
+              "import sys\nsys.path.insert(0, '/mnt/project-files/valuation/%s')\nimport build"]: assert frz("python3 - <<'E'\n" + c % d + "\nE"), (c, d)
+for c in ["import os\nos.chdir('/mnt/project-files/valuation/driver_models/TTX')\nimport build", "import os\nos.chdir('/tmp')\nprint('TT')", "print(open('/mnt/project-files/valuation/driver_models/TT/notes.md').read())"]:
+    assert not frz("python3 - <<'E'\n" + c + "\nE"), c
 print('test_model_work_check ok')
 import tempfile as _tf2
 _s = _tf2.mkdtemp() + '/s.sh'; open(_s, 'w').write('echo hello\n')  # a script that is already there, written again by this call and run

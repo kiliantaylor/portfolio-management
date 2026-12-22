@@ -149,7 +149,35 @@ def without_answered(text, msgs):
 def holds(q, own): return re.search(r'(?<!\w)' + re.escape(q) + r'(?!\w)', own) is not None
 
 
-def find(tool, inp, msgs):
+def titles(path):
+    """The titles of the project's threads, as a server listing in this session's record shows them."""
+    out, asked = set(), set()
+    try: f = open(path, encoding='utf-8')
+    except (OSError, TypeError): return out
+    with f:
+        for l in f:
+            if 'list_threads' not in l and not any(i in l for i in asked): continue
+            try: c = (json.loads(l).get('message') or {}).get('content')
+            except (ValueError, AttributeError): continue
+            for b in c if isinstance(c, list) else []:
+                if not isinstance(b, dict): continue
+                if b.get('type') == 'tool_use' and b.get('name') == 'mcp__hearthbot__list_threads': asked.add(str(b.get('id')))
+                if b.get('type') != 'tool_result' or b.get('tool_use_id') not in asked: continue
+                x = b.get('content'); x = x if isinstance(x, str) else ' '.join(str(y.get('text') or '') for y in x or [] if isinstance(y, dict))
+                for t in re.findall(r'"title":\s*("(?:[^"\\]|\\.)*")', x): out.add(norm(flat(json.loads(t))).strip(' .!?;,:'))
+    return out - {''}
+
+
+NAMED = re.compile(r'\b(?:threads?|chat) ?$', re.I)
+NAMED_AFTER = re.compile(r' ?(?:threads?\b|chat\b|\(?<?(?:#|https?://\S*)?cmsg_\w+)', re.I)
+
+
+def names_thread(q, before, after, known):
+    """Is this quote the name of a thread: the exact title of one, called a thread or given with its id right beside it?"""
+    return q in known and bool(NAMED.search(before) or NAMED_AFTER.match(after))
+
+
+def find(tool, inp, msgs, known=()):
     """(quotes of his that travel without what he answered: [(quote, {id: body})], sentences that credit him with no quote)"""
     text = flat(text_of(tool, inp))
     whole, old = norm(text), norm(flat(old_text(tool, inp))) if tool in MEMORY else ''
@@ -166,6 +194,7 @@ def find(tool, inp, msgs):
             said = bool(LEAD.search(before) or re.match(r'\s*\(Kilian\b', s[b:])) and not WAS_TOLD.search(before)
             hit = {i: msgs[i] for i, o in own.items() if holds(q, o)}
             if not said and len(hit) != 1 and not any(whole_clauses(q, b) for b in hit.values()): continue
+            if not hit and names_thread(q, before, s[b:], known): continue
             any_quote = True
             if att & set(hit) or any(a and a not in msgs for a in att): continue  # attached; or attached and not known here: the server shows it
             if any(i in text and (norm(replied_to(b)) in whole if replied_to(b) else ANSWERING.search(text)) for i, b in hit.items()): continue
@@ -174,12 +203,13 @@ def find(tool, inp, msgs):
     return bare, ([] if any_quote or att - {''} else credit)
 
 
-def refusal(tool, bare):
+def refusal(tool, bare, known=()):
     out = ['HIS WORDS WITHOUT WHAT HE WAS ANSWERING (Kilian 2026-12-22 "I WROTE THAT ABOUT COMPUTING BACKWARDS LOOKING STATS NOT FOR '
            'VALUATION"): this quotes him, and the reader cannot see what he was talking about.']
     for q, hit in bare:
         if not hit:
             out.append(f'- "{q}": in no message of his that this session holds. Read the message (read_messages_by_id or read_thread) and quote it exactly. If these are not his words, take the quote marks off.')
+            if q in known: out.append(f'  If you mean the thread of that name, write it so: the thread "{q}".')
             continue
         for i, b in sorted(hit.items()):
             r = replied_to(b)
@@ -197,8 +227,9 @@ def check(tool, inp, path=None, msgs=None):
     text = text_of(tool, inp) or ''
     if not HIM.search(text): return None, None
     msgs = his_messages(path) if msgs is None else msgs
-    bare, credit = find(tool, inp, msgs)
-    if bare: return refusal(tool, bare), None
+    known = titles(path) if path else ()
+    bare, credit = find(tool, inp, msgs, known)
+    if bare: return refusal(tool, bare, known), None
     if credit:
         return None, ('thread-guard note: this says Kilian said, chose or wants something and carries none of his words: "' + credit[0][:200] +
                       '". If the reader will act on it, quote him and attach the message, so they see what he was answering.')

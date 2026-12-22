@@ -493,8 +493,9 @@ def verdicts(path, text, sending=False):
 
 
 def newest_log():
-    L = [p for p in glob.glob(os.path.join(LOG_DIR, '*.jsonl')) if not os.path.basename(p).startswith('test-')]
-    return max(L, key=os.path.getmtime) if L else ''
+    import approach_gate
+    approach_gate.LOG_DIR = LOG_DIR
+    return approach_gate.newest_log()
 
 
 #  Record excerpts (12-21 cost measurement): the auditor's Grep returns whole record lines, and one line can hold a whole

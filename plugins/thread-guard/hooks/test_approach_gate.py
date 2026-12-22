@@ -437,5 +437,16 @@ with _cx.redirect_stderr(_said): g.save_says([F])
 ok('problem 2: ' in _said.getvalue(), 'the save lists all its problems as one text: none is cut off')
 _seen.clear(); _sp.run = lambda *a, **k: _seen.append(a); g.save_says(['/tmp/x.py']); ok(not _seen, 'no project file, no trial save'); _sp.run = _keep
 
+# ---- the session's own record: never another list of the folder, however new (2026-12-22: a passed review read as none)
+import tempfile as _tf, time as _tm
+_keepd, _keepid = g.LOG_DIR, os.environ.pop('CLAUDE_CODE_SESSION_ID', None); g.LOG_DIR = _tf.mkdtemp()
+_me, _it = 'eb94ade7-8eb6-5439-893a-f6c9566ec42a', '11111111-2222-3333-4444-555555555555'
+def _mk(n, age): _p = os.path.join(g.LOG_DIR, n + '.jsonl'); open(_p, 'w').write('{}\n'); os.utime(_p, (_tm.time() - age,) * 2); return _p
+_mk('kilian_messages', 0); _mk('kilian_cards', 0); _mk('test-x', 0); ok(g.newest_log() == '', 'no session record: none')
+_a, _b2 = _mk(_me, 60), _mk(_it, 5); ok(g.newest_log() == _b2, 'without an id: the newest one named by a session id')
+os.environ['CLAUDE_CODE_SESSION_ID'] = _me; ok(g.newest_log() == _a, "this session's own, though another's is newer")
+os.environ['CLAUDE_CODE_SESSION_ID'] = 'gone'; ok(g.newest_log() == _b2, 'an id with no record: the newest record')
+g.LOG_DIR = _keepd; os.environ.pop('CLAUDE_CODE_SESSION_ID'); _keepid and os.environ.update(CLAUDE_CODE_SESSION_ID=_keepid)
+
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)

@@ -114,7 +114,7 @@ SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thr
              'answering', 'attached_outputs', 'emoji', 'user', 'type',
              # routing fields Kilian never reads (12-17 replay: ids in these were refused as if they were in the text)
              'in_reply_to', 'referenced_thread_ids', 'decision_ids', 'context_message_ids', 'message_ids', 'thread_ts',
-             'session_id', 'thread_root_id'}
+             'session_id', 'thread_root_id', 'update_type', 'last_message'}
 LOG = os.environ.get('CARD_CHECK_LOG', '/mnt/project-files/valuation/data/rule_overrides.jsonl')
 # the command itself, not the words inside a heredoc or a script's text (12-18)
 ALLOW_CMD = re.compile(r'(?:\A|[;&|]\s*|\n)\s*python3\s+\S*wording_check\.py\s+allow-next\b')
