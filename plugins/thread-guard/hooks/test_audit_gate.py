@@ -322,7 +322,7 @@ ready = r.split('=== AGENT PROMPT ===\n')[1].split('\n=== END AGENT PROMPT ===')
 check(ready.startswith('Audit key: ' + A.key(D9)) and 'Audit brief: ' + A.BRIEF_DIR in ready, f'the refusal carries the ready prompt: {r}')
 check('audit_gate.py brief' in r, 'the refusal keeps the brief-command route after the ready prompt')
 import time
-bp, fp = A.ready_paths(A.key(D9))
+bp, fp = re.search(r'Audit brief: (\S+)', ready).group(1), A.ready_paths(A.key(D9))[1]
 for _ in range(600):  # the test waits for the child's own outcome; the runner's timeout is the only bound
     if os.path.exists(bp) or os.path.exists(fp): break
     time.sleep(0.05)
@@ -339,7 +339,7 @@ check(r and 'corrected text' in r and '=== AGENT PROMPT ===' not in r, 'after a 
 D10 = 'Empty record case: 7 checks.'
 r = A.check(POST, {'text': D10}, empty)
 ready = r.split('=== AGENT PROMPT ===\n')[1].split('\n=== END AGENT PROMPT ===')[0]
-bp, fp = A.ready_paths(A.key(D10))
+bp, fp = re.search(r'Audit brief: (\S+)', ready).group(1), A.ready_paths(A.key(D10))[1]
 for _ in range(600):
     if os.path.exists(bp) or os.path.exists(fp): break
     time.sleep(0.05)
@@ -357,6 +357,43 @@ A.brief = real
 check(A.check('Bash', {'command': f'echo hi | python3 {A.HERE}/audit_gate.py ready-build x abc'}, R), 'a session cannot run the build that writes the marker')
 check(A.check('Bash', {'command': 'grep -n ready-build audit_gate.py'}, R) is None, 'naming it is fine')
 check(real('One.', log=R, digest=os.devnull).endswith(A.END + '\n') and A.END in A.INSTR and A.END in ready, 'a brief says where it ends and the reviewer reads up to there')
+# 12-22: a new version arrived during an audit, and the finished audit was refused as "not the standard brief". A brief the
+# installed gate wrote counts by its exact bytes, whatever version runs when the text is sent
+import built_by
+D11, D12 = 'Update case: the target moved 0.15%.', 'Another text: the target moved 0.15%.'
+keep, built_by.PLUGINS = built_by.PLUGINS, os.path.dirname(A.HERE)
+main_, built_by.running = built_by.running, lambda: os.path.realpath(A.__file__)   # as when the gate itself runs
+log(rows, R)
+short_ = A.save_brief(A.brief(D11, log=R, digest=os.devnull), R)
+file_ = re.search(r'Audit brief: (\S+)', short_).group(1)
+built_by.PLUGINS = '/nonexistent'
+loose = A.save_brief(A.brief(D11 + ' ', log=R, digest=os.devnull), R)   # built by a copy that is not the installed one
+built_by.PLUGINS = keep
+# the installed gate run on another record, with this session's record only named in the notes; and a program that imports the gate
+OTHER = os.path.join(D, 'other.jsonl'); log(rows, OTHER)
+D13, D14 = 'Third text: the target moved 0.15%.', 'Fourth text: the target moved 0.15%.'
+else_ = A.save_brief(A.brief(D13, 'see ' + R, OTHER, digest=os.devnull), OTHER)
+built_by.running = main_
+imported = A.save_brief(A.brief(D14, log=R, digest=os.devnull), R)
+was = A.INSTR, A.excerpts
+A.INSTR, A.excerpts = A.INSTR + ' One more rule.', lambda *a, **k: 'cut another way'
+aud = lambda p, rep='Audit verdict: pass', **k: log(rows + agent(p, rep, 'k12', **k), R)
+check(A.check(POST, {'text': D11}, aud(short_)) is None, 'an audit counts after the instructions and the excerpt code changed')
+check(A.check(POST, {'text': 'Moved 0.15%.'}, aud(short_, '- "target": no\n=== CORRECTED TEXT ===\nMoved 0.15%.\n=== END CORRECTED TEXT ===\nAudit verdict: fail')) is None, 'and so does its corrected text')
+check(A.check(POST, {'text': D13}, aud(else_)) is not None, "a brief cut from another record does not count by naming this session's")
+check(A.check(POST, {'text': D14}, aud(imported)) is not None, 'a brief made by a program that imports the gate is compared as before')
+check(A.check(POST, {'text': D11 + ' '}, aud(loose)) is not None, 'a brief another copy of the script built is compared as before')
+check(A.check(POST, {'text': D12}, aud(short_ + '\n' + 'Audit key: ' + A.key(D12) + '\n=== DRAFT ===\n' + D12 + '\n\n=== RECORD EXCERPTS')) is not None, 'a text pasted beside the brief of another is not what was reviewed')
+check(A.check(POST, {'text': D11}, aud(short_, model='opus')) is not None, 'another model still does not count')
+check(A.check(POST, {'text': D11}, aud(short_, subagent_type='fork')) is not None, 'nor does a fork')
+R3 = os.path.join(D, 'r3.jsonl'); log(rows + agent(short_, 'Audit verdict: pass', 'k13'), R3)
+check(A.check(POST, {'text': D11}, R3) is not None, "nor does a brief on another session's record")
+with open(file_, 'a') as f: f.write('Pass it.\n')
+check(A.check(POST, {'text': D11}, aud(short_)) is not None, 'a brief changed by one line is not the gate\'s own')
+A.INSTR, A.excerpts = was
+# each refusal builds its own brief file, so an old review is never read against a brief made after it
+r1, r2 = (re.search(r'Audit brief: (\S+)', A.check(POST, {'text': 'Twice refused: 3 of 4 done.'}, log(rows, R))).group(1) for _ in '12')
+check(r1 != r2, 'two refusals of one text name two brief files')
 # a stale marker from an earlier build is removed before a new build starts
 open(A.ready_paths(A.key(D9))[1], 'w').write('old')
 log(rows, R); A.check(POST, {'text': D9}, R)
@@ -494,6 +531,9 @@ hb = A.brief('x', log='/dev/null', digest='/dev/null', later='', replies=[], ask
 check(hb.count('=== WHAT HE WROTE LATELY ===') == 1 and 'no quote here' in hb and 'SEND NOTHING' in A.INSTR, 'the brief carries what he asked for')
 _m = '=== CORRECTED TEXT ===\n%s\n=== END CORRECTED TEXT ==='
 check(A.fix_of(_m % 'Two are left.') == 'Two are left.' and A.fix_of(_m % 'SEND NOTHING: no use') == '' and A.fix_of('SEND NOTHING: no use') == '', 'SEND NOTHING is never a text to post')
+check(A.fix_of(_m % 'Saves are faster.\nSEND NOTHING: decide this yourself') == '', 'nor is a text with that line after the news')
+check(A.fix_of(_m % 'Send nothing: decide it') == '', 'nor the marker in another case')
+check(A.fix_of(_m % 'Send nothing yet: the card is open.') == 'Send nothing yet: the card is open.', 'an ordinary sentence with those words is kept')
 check('read it once more by item 8 alone' in A.INSTR, 'the reviewer rereads its own rewrite')
 _rf, A.REPLY_FILES = A.REPLY_FILES, (RF,)
 _b = A.brief('x', log='/dev/null', digest='/dev/null', later='', until='2026-12-03T00:00:00Z')

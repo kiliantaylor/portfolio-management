@@ -38,7 +38,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
 
-import shell_writes
+import built_by, shell_writes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
@@ -224,8 +224,9 @@ def qualified(inp):
     if not (st.endswith(AGENT) or (st in ('general-purpose', '') and str(inp.get('model') or '') == 'sonnet')):
         return 'it was not the approach reviewer (subagent_type "thread-guard:approach-reviewer")'
     b = brief_of(inp)
+    own = built_by.genuine(b, BRIEF_DIR, '')
     if not b: return 'its prompt does not name a brief built by approach_gate.py'
-    if norm(INSTR) not in norm(b): return 'its brief is not the standard brief'
+    if not own and norm(INSTR) not in norm(b): return 'its brief is not the standard brief'
     m = KEY_LINE.search(str(inp.get('prompt') or ''))
     if not m or f'Approach key: {m.group(1)}' not in b: return 'its key does not match its brief'
     return ''
@@ -409,6 +410,7 @@ def save_brief(p):
     k = KEY_LINE.search(p).group(1)
     path = os.path.join(BRIEF_DIR, f'{k}-{hashlib.sha256(p.encode()).hexdigest()[:8]}.txt')
     with open(path, 'w', encoding='utf-8') as fh: fh.write(p)
+    built_by.record(__file__, p, BRIEF_DIR)
     return (f'Approach key: {k}\nApproach brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; '
             'it is your whole task.')
 

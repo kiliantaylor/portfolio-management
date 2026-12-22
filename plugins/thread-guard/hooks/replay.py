@@ -80,7 +80,7 @@ def as_call(body):
         if j.get('direction') == 'sent' and j.get('target_surface'): return ('mcp__hearthbot__message_coordinator', dict(text=j['content'], **ids))
         return ('mcp__hearthbot__message_thread', dict(text=j['content'], **ids))
     if k == 'activity' and tool == 'ask_decision' and isinstance(j.get('decision'), dict):
-        d = j['decision']; return ('mcp__hearthbot__request_decision', {'question': d.get('question'), 'options': d.get('options')})
+        d = j['decision']; return ('mcp__hearthbot__request_decision', {k: d[k] for k in ('question', 'options', 'recommended', 'reason') if k in d})
     return None
 
 
