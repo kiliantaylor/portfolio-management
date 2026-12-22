@@ -24,7 +24,7 @@ PRIMER = '\n'.join([
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Ours vs Street vs whisper pre-print (EPS, revenue): valuation/preprint_figures.py SYM.",
     "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py; one call, "
-    "then answer. Thread list order is last activity, so its last page is not the first thread.",
+    "then answer. Thread list order is last activity, not start.",
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load()/book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
     "- Sizing dry runs: sizing_dry.py (37). Backtests: no fees, tax at review_settings rates (36).",
@@ -34,16 +34,17 @@ PRIMER = '\n'.join([
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step in chat before it runs (31). Stop means stop (41).",
-    "- Any ask for Kilian to act (merge, approve, turn on, click, sign in, tell me when) is a card, never text (30). Cards: "
+    "- Any ask for Kilian to act (merge, approve, click, sign in, tell me when) is a card, never text (30). Cards: "
     "check the context message with card_check.py draft MSG.md LABELS, post it (brief item context, one '**Label**: logic' "
-    "line per option; valuation: % or price + 'Pick if:'), then request_decision with question 'N. ...' and a reason "
+    "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
+    "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53).",
     "- Status: chat line every 3 min (held post: none), one just before an Agent (57); recheck open/fixed.",
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
-    "- Passing on something Kilian flagged: ask for the cause across all names, not a one-name patch.",
-    "- A no-book accuracy study (no trades or weights through time): name it analyze_*.py (36).",
+    "- Passing on his flag: ask the cause across all names.",
+    "- An accuracy study with no trades or weights: name it analyze_*.py (36).",
     "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output (head, or > file then grep); batch calls; "
     "new work, new thread.",
 ])
