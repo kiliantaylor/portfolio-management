@@ -335,6 +335,14 @@ ok('fix the year reading' in g.kilian_said(Rec().path), 'approved: no saved copy
 
 # 12-22: judged by where the write lands, not by the name (each refused a scratch copy in the real records)
 V_ = '/mnt/project-files/valuation'
+_T = lambda c, d='/mnt/project-files': g.targets('Bash', {'command': c}, d)
+ok(_T('for f in $(cat l); do git show HEAD:$f > /tmp/old/$f; done\nfor t in test_a test_b; do cp valuation/$t.py /tmp/old/valuation/; done') == [], '$t.py is no file t.py')
+ok(_T('for t in relative_dates; do sed -i s/a/b/ valuation/$t.py; done') == [F] and _T('n=relative_dates; echo x > valuation/${n}.py') == [F] and _T('for t in relative_dates; do cp /tmp/$t.py valuation/$t.py; done') == [F], 'a name a loop or a variable makes')
+ok(_T("python3 - <<'E'\nfor t in ['relative_dates']: open(f'valuation/{t}.py', 'w').write('x')\nE") == [F], 'a name a Python loop makes')
+ok(_T('for t in test_a; do sed -i s/a/b/ valuation/$t.py; done') == [] and _T('for t in relative_dates; do cp valuation/$t.py /tmp/$t.py; done') == [], 'a loop over tests, or out to scratch')
+ok(_T('D=valuation; echo x > $D/relative_dates.py') == [F], 'the folder is the variable, the name is whole')
+_t = "cat > test_li.py <<'E'\nimport subprocess, sys, tempfile\nT = tempfile.mkdtemp()\ndef script(body, name='build.py'):\n    open(f'{T}/{name}', 'w').write(body); r = subprocess.run([sys.executable, f'{T}/{name}'], capture_output=True, text=True); return r.stdout.split(), r.stderr\nout, err = script('x')\nopen(out[0], 'w')\nE\n"
+ok(_T(_t + 'python3 test_li.py; sed -i s/a/b/ relative_dates.py', V_) == [F], "a test's own temp file is no study file; the file the command edits still counts")
 ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/new/relative_dates.py; cd /tmp/w/new && sed -i s/a/b/ relative_dates.py'}, V_) == [], 'scratch copy with the same name')
 ok(g.targets('Bash', {'command': 'sed -i s/a/b/ relative_dates.py'}, V_) == [F], 'relative name in the session folder')
 ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/; cd {V_}; sed -i s/a/b/ relative_dates.py'}, '/tmp') == [F], 'after cd into the folder')

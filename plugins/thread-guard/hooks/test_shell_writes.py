@@ -241,5 +241,63 @@ for _b in ["CASES = [('python3 sens.py run TT', True)]\nfor c, w in CASES:\n    
     _g = _ran(_b); check(not any(_CMD in x for x in _g), f'data that reaches no command is not one: {_b!r} {_g}')
 _g = [str(x) for x in _SW.executed("python3 - <<'E'\nimport subprocess, json\nx = 'python3 sens.py run TT'\nc = ['git', 'status']\nsubprocess.run(c)\nE", '/')[0]]
 check(any(_CMD in x for x in _g), 'a program run now keeps the full rule')
+# ---- what a started program is given is the whole path, not the names in its parts (2026-12-22: a test's own temp file build.py counted as a study file)
+_P = '/mnt/project-files/valuation'
+_py = lambda body, cwd: _SW.writes_to("python3 - <<'E'\n" + body + "\nE", lambda p: str(p).endswith('/valuation/combine.py') if str(p).startswith('/') else os.path.basename(str(p)) == 'combine.py', needles=('combine.py',), probes=(_P + '/combine.py',), cwd=cwd, by_name=True)
+_TT = "import subprocess, sys, tempfile, h\nT = tempfile.mkdtemp()\nn = 'combine.py'\n"
+_S = "import os, h\nfrom pathlib import Path\nsrc = '/tmp/stage/combine.py'\n"
+for _w, _b in [(False, "import subprocess, tempfile\nT = tempfile.mkdtemp()\nr = subprocess.run(['x', f'{T}/combine.py'])\nopen(r.stdout, 'w')"), (False, "c = r['combine.py'] == 1\nopen(f(c), 'w')"),
+               (True, f"import subprocess\nr = subprocess.run(['x', '{_P}/combine.py'])\nopen(r.stdout, 'w')"), (True, _S + f"open(os.path.join('{_P}', os.path.basename(src)), 'w')"),
+               (True, _S + f"open('{_P}/' + Path(src).name, 'w')"), (True, _S + f"open('{_P}/' + src.split('/')[-1], 'w')"), (True, _S + "open(src.replace('/tmp/stage', R), 'w')"), (True, _S + "open(h.go(src), 'w')"),
+               # the command inline, in a name, as a sum of lists, with a starred list, as one string
+               (False, _TT + "c = ['python3', f'{T}/{n}']\nr = subprocess.run(c)\nopen(r.stdout, 'w')"), (False, _TT + "r = subprocess.run(['python3', f'{T}/{n}'] + ['-v'])\nopen(r.stdout, 'w')"),
+               (False, _TT + "subprocess.run([sys.executable, *[f'{T}/{n}']])"), (False, _TT + "r = subprocess.run(f'python3 {T}/{n}', shell=True, capture_output=True)\nopen(r.stdout, 'w')"),
+               (True, _TT + f"c = ['cp', f'{{T}}/{{n}}', '{_P}/combine.py']\nsubprocess.run(c)"), (True, _TT + f"c = ['cp', f'{{T}}/{{n}}']\nsubprocess.run(c + ['{_P}/' + n])"),
+               (True, _TT + f"subprocess.run(['cp', f'{{T}}/{{n}}', '{_P}/' + n])"), (True, _TT + f"subprocess.run(f'cp {{T}}/{{n}} {_P}/{{n}}', shell=True)"),
+               (True, _TT + f"c = ['cp', 'x']\nc.append('{_P}/combine.py')\nsubprocess.run(c)"), (True, _TT + "c = ['cp', 'x', h.D + '/' + n]\nsubprocess.run(c)"),
+               # reached through a helper, a second use, a step, an unknown flag, or another launcher
+               (False, _TT + "def go(c): return subprocess.run(c)\ngo(['python3', f'{T}/{n}'])\nr = go(['python3', f'{T}/b.py'])\nopen(r.stdout, 'w')"),
+               (False, _TT + "c = ['python3', f'{T}/{n}']\nsubprocess.run(c)\nc = ['ls', T]\nsubprocess.run(c)"), (False, _TT + "c = ['python3', f'{T}/{n}']\nc.append('-v')\nr = subprocess.run(c)\nopen(r.stdout, 'w')"),
+               (False, _TT + "r = subprocess.run(f'python3 {T}/{n} {h.flag}', shell=True)\nopen(r.stdout, 'w')"), (False, _TT + "import os\nos.system(f'python3 {T}/{n}')\nopen(os.popen(f'cat {T}/{n}').read(), 'w')"),
+               (True, _TT + f"def go(c): return subprocess.run(c)\ngo(['ls'])\ngo(['cp', 'x', '{_P}/' + n])"), (True, _TT + f"import os\nos.system(f'cp x {_P}/{{n}}')"),
+               (True, _TT + f"for d in ['/tmp/a', '{_P}']: subprocess.run(['cp', 'x', d + '/' + n])"), (False, _TT + "for d in ['/tmp/a', '/tmp/b']: subprocess.run(['cp', 'x', d + '/' + n])"),
+               (True, _TT + f"c = [*h.PRE]\nsubprocess.run(['sed', '-i', 's/a/b/', '{_P}/combine.py', *c])"), (False, "import subprocess\nr = 1\nr = subprocess.run(['x', r])\nopen(r, 'w')"),
+               # path calls give what they give when they run
+               (True, _TT + _S + f"subprocess.run(['cp', src, os.path.join('{_P}', os.path.basename(src))])"), (True, _TT + _S + f"os.system('cp x ' + os.path.join('{_P}', os.path.basename(src)))"),
+               (False, _TT + _S + f"subprocess.run(['cp', '/tmp/other.py', os.path.dirname('{_P}/combine.py')])"), (True, _TT + _S + f"subprocess.run(['cp', '/tmp/combine.py', os.path.dirname('{_P}/gate.py')])"),
+               (True, _TT + _S + f"c = ['cp', 'x', os.environ.get('F', '{_P}/combine.py')]\nsubprocess.run(c)"), (False, _TT + "r = subprocess.run(['python3', f'{T}/{n}'] + h.extra)\nopen(r.stdout, 'w')"),
+               (True, _TT + _S + "H = os.path.dirname(os.path.abspath(__file__))\nsubprocess.run(['cp', 'x', os.path.join(H, n)])"),
+               (False, _TT + _S + "H = os.path.dirname(os.path.abspath(__file__))\nc = [sys.executable, os.path.join(H, n)]\nsubprocess.run(c)"),
+               # text calls too
+               (True, _TT + f"subprocess.run('cp /tmp/stage/{{0}} {_P}/{{0}}'.format('combine.py'), shell=True)"), (True, _TT + f"subprocess.run('cp {{1}} {_P}/{{0}}'.format('combine.py', '/tmp/x'), shell=True)"),
+               (False, _TT + f"subprocess.run('cp {_P}/{{0}} {{1}}'.format('combine.py', '/tmp/x'), shell=True)"), (True, _TT + f"subprocess.run('cp x {_P}/{{a}}'.format(a='combine.py'), shell=True)"),
+               (True, _TT + f"subprocess.run(['cp', 'x', '{_P}/' + 'xxcombine.py'.lstrip('x')])"), (True, _TT + f"subprocess.run(f'cp x {_P}/{{n:s}}', shell=True)"),
+               (True, _TT + f"subprocess.run(' '.join(['cp', 'x', '{_P}/' + n]), shell=True)"), (True, _TT + f"c = ['cp', 'x', '{_P}/' + n]\nsubprocess.run(' '.join(h.q(w) for w in c), shell=True)"),
+               # one word stays one word
+               (True, _TT + f"c = ['bash', '-c', 'cp /tmp/x.py {_P}/combine.py']\nsubprocess.run(c)"), (True, _TT + f"import shlex\ni = 'cp /tmp/x.py {_P}/combine.py'\nsubprocess.run(f'bash -c {{shlex.quote(i)}}', shell=True)"),
+               (False, _TT + f"c = ['grep', '-n', 'x > {_P}/combine.py', '/tmp/a']\nsubprocess.run(c)"), (True, _TT + f"import os\nc = ['cp', 'x', '{_P}' + os.sep + n]\nsubprocess.run(c)"),
+               (True, _TT + f"import os, shlex\nc = ['cp', 'x', '{_P}/' + n]\nos.system(shlex.join(c))"), (True, _TT + f"import shutil\nc = [shutil.which('cp'), 'x', '{_P}/' + n]\nsubprocess.run(c)"), (False, _TT + f"import shutil\nc = [shutil.which('git'), 'show', '{_P}/' + n]\nsubprocess.run(c)"),
+               (False, _TT + "subprocess.run('echo x > combine.py', shell=True, cwd=T)"), (True, _TT + f"D = '{_P}'\nsubprocess.run('echo x > combine.py', shell=True, cwd=D)"), (True, _TT + "subprocess.run('echo x > combine.py', shell=True, cwd=h.D)")]:
+    for _d in (_P, '/tmp'): check(bool(_py(_b, _d)) == _w, f'worked-out path, from {_d}: {_b!r}')
+check(bool(_py("import subprocess\nfor f in subprocess.check_output(['git', 'ls-files', 'combine.py'], text=True).split(): open(f, 'w')", _P)), 'names a program prints are still followed')
+for _w, _b in [(True, 'cp /tmp/n/combine.py valuation/'), (True, 'cp /tmp/n/combine.py valuation'), (True, 'cd valuation; cp /tmp/n/combine.py .'), (True, 'cp -t valuation /tmp/n/combine.py /tmp/n/x.md'), (True, 'mv /tmp/n/combine.py valuation/'),
+               (True, 'for t in combine; do cp /tmp/n/$t.py valuation/; done'), (True, 'install -m 644 /tmp/n/combine.py valuation/'), (True, "mkdir /tmp/zz; cat > /tmp/zz/combine.py <<'E'\nx\nE\ncp /tmp/zz/*.py valuation/"), (False, 'cp valuation/combine.py /tmp/x/'), (False, 'cp valuation/combine.py valuation/gate.py /tmp'),
+               (False, 'cp valuation/combine.py "$D/"'), (False, 'cp valuation/combine.py $HOME/x/'), (False, 'cp /tmp/n/test_a.py valuation/'), (False, 'cp -r /tmp/n/docs valuation/'),
+               (False, 'rsync -a --exclude combine.py /tmp/stage/ valuation/'), (True, 'rsync -a --exclude x.md /tmp/n/combine.py valuation/'), (True, 'cp -f /tmp/n/combine.py valuation/'), (True, 'cp -rt valuation/ /tmp/n/combine.py'), (True, 'rsync -t /tmp/n/combine.py valuation/'), (True, 'rsync -rt /tmp/n/combine.py valuation/')]:
+    check(bool(_SW.writes_to(_b, lambda p: str(p) == _P + '/combine.py', needles=('combine.py',), cwd='/mnt/project-files', by_name=True)) == _w, f'a copy into a folder is the file it makes there: {_b!r}')
+_folder = lambda f: bool(_SW.writes_to(f"python3 - <<'E'\nimport subprocess\nfor f in subprocess.check_output(['grep', '-rl', 'x', '{f}'], text=True).split(): open(f, 'w')\nE", lambda p: '/mem_x/' in str(p), needles=('/mem_x/',), cwd='/tmp'))
+check(_folder('/tmp/mem_x/') and not _folder('/tmp/other_x/'), 'files listed from a guarded folder and then written')
+_new = "import subprocess, tempfile\nT = tempfile.mkdtemp()\nd = %s\nopen(f'{d}/combine.py', 'w')\nr = subprocess.run(['python3', f'{d}/combine.py'], capture_output=True, text=True)\nopen(r.stdout, 'w')"
+for _w, _b in [(False, "tempfile.mkdtemp(prefix='t_')"), (False, "tempfile.mkdtemp(dir=T)"), (False, "tempfile.mkdtemp('', 't_', T)"), (False, "tempfile.mkdtemp(dir=None, suffix=T)"), (False, "tempfile.TemporaryDirectory(prefix='t_').name"),
+               (False, "T\nt = tempfile.TemporaryDirectory()\nd = t.name"),
+               (True, "tempfile.mkdtemp(dir=h.D)"), (True, f"'{_P}'")]:
+    check(bool(_py(_new % _b, _P)) == _w, f'a file in a new temporary folder is no guarded file: {_b}')
+check(bool(_SW.writes_to("python3 - <<'E'\nimport tempfile\nd = tempfile.mkdtemp(dir='/tmp/mem_x')\nopen(d + '/a.md', 'w')\nE", lambda p: '/mem_x/' in str(p), needles=('/mem_x/',), cwd='/tmp')), 'a new folder made inside a guarded one')
+for _b in (f'''f'realpath "{_P}/{{n}}"', shell=True''', f"['bash', '-c', f'realpath {_P}/{{n}}']"):
+    check(bool(_py(_TT + f"open(subprocess.check_output({_b}), 'w')", '/tmp')), f'a path printed by a quoted or shell-run command: {_b}')
+import subprocess as _sp
+_many = "import sys; sys.path.insert(0, '.'); import shell_writes as S; print(S.writes_to(\"python3 -c \\\"p='/tmp/a/combine.py'; open(p,'w'); p='/tmp/b/x.md'; open(p,'w')\\\"\", lambda p: str(p).endswith('combine.py'), needles=('combine.py',), cwd='/tmp', by_name=True))"
+_got = {_sp.run([sys.executable, '-c', _many], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(_SW.__file__)), env=dict(os.environ, PYTHONHASHSEED=str(k))).stdout.strip() for k in range(1, 7)}
+check(_got == {"('/tmp/a/combine.py',)"}, f'a name with two values: the place it lands on, in any order {_got}')
 if bad: sys.exit(f'{bad} failed, {ok} ok')
 print(f'ok {ok} checks')
