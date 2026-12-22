@@ -144,8 +144,21 @@ p = tr(held)
 expect('refused status line does not count: Read at 200 s after the last line that went out -> KEEP TALKING',
        g.check('Read', {}, p, T('17:03:30')), True)
 BRIEF = {'command': "cat > /tmp/d.md <<'E'\nx\nE\npython3 /h/hooks/audit_gate.py brief /tmp/d.md"}
-AUD = {'subagent_type': 'thread-guard:pre-send-auditor', 'prompt': 'Audit key: abc'}
-expect('held figure line + auditor, no plain line since: refused', g.check('Agent', AUD, p, T('17:00:40')), True)
+import audit_gate as A
+def aud(t, **kw):   # the prompt the send check hands out for a held text; its brief file does not exist yet
+    k = A.key(t); return dict({'subagent_type': 'thread-guard:pre-send-auditor', 'prompt': f'Audit key: {k}\nAudit brief: {A.ready_paths(k)[0]}\nRead'}, **kw)
+AUD = aud('PR 209 merged')
+for when, what in (('17:00:40', 'no filler line since'), ('17:06:50', 'KEEP TALKING due')):   # 2026-12-22: every post is audited
+    expect(f'held figure post + its auditor, {what}: allowed', g.check('Agent', AUD, p, T(when)), False)
+    expect(f'held figure post + the Sonnet fallback, {what}: allowed', g.check('Agent', aud('PR 209 merged', subagent_type='general-purpose', model='sonnet'), p, T(when)), False)
+    expect(f'held figure post + its draft file, {what}: allowed', g.check('Write', {'file_path': '/tmp/D.md', 'content': 'PR 209  merged\n'}, p, T(when)), False)
+expect('held post + an auditor for another text at 400 s: refused', g.check('Agent', aud('Something else'), p, T('17:06:50')), True)
+expect('held post + an agent on another model at 400 s: refused', g.check('Agent', aud('PR 209 merged', subagent_type='general-purpose'), p, T('17:06:50')), True)
+expect('held post + another file at 400 s: refused', g.check('Write', {'file_path': '/tmp/x', 'content': 'x'}, p, T('17:06:50')), True)
+CARD_IN = {'question': '1. Merge it?', 'options': [{'label': 'Yes', 'consequence': 'merged'}], 'reason': 'r'}
+pc = tr(ok_line + [callid('17:00:20', 'mcp__hearthbot__request_decision', 'u9', CARD_IN), res('17:00:20', 'u9', True)])
+expect('held card + its draft as JSON at 400 s: allowed', g.check('Write', {'file_path': '/tmp/D.json', 'content': json.dumps(CARD_IN)}, pc, T('17:06:50')), False)
+expect('held card + its auditor at 400 s: allowed', g.check('Agent', aud(A.text_of('mcp__hearthbot__request_decision', CARD_IN)), pc, T('17:06:50')), False)
 p = tr(held + [callid('17:00:45', P, 'u4', {'text': 'Checking my reply before I post it.'}), res('17:00:45', 'u4', False),
                call('17:00:50', 'Bash', BRIEF)])
 expect('... after a plain line and the brief: allowed', g.check('Agent', AUD, p, T('17:00:55')), False)
@@ -154,14 +167,26 @@ expect('5-minute auditor run after a plain line: allowed (announced); Kilian las
 hp = ok_line + [callid('17:00:20', P, 'u5', {'text': 'Checking the test results now.'}), res('17:00:20', 'u5', True)]
 p = tr(hp)
 expect('held plain line (wording hold) + brief Bash at 400 s: allowed', g.check('Bash', BRIEF, p, T('17:06:50')), False)
-expect('held plain line + auditor at 400 s: allowed', g.check('Agent', AUD, p, T('17:06:50')), False)
+expect('held plain line + auditor at 400 s: allowed', g.check('Agent', aud('Checking the test results now.'), p, T('17:06:50')), False)
 expect('held plain line + other Bash at 400 s: refused', g.check('Bash', {'command': 'ls'}, p, T('17:06:50')), True)
 expect('held plain line + Read at 400 s: refused', g.check('Read', {}, p, T('17:06:50')), True)
 p = tr(ok_line)
 expect('no held line + audit brief Bash at 400 s: KEEP TALKING', g.check('Bash', BRIEF, p, T('17:06:50')), True)
 p = tr([wake('17:00:00', 'q2'), callid('17:00:20', P, 'u3', {'text': 'On it.'}), res('17:00:20', 'u3', True)])
 expect('only reply refused: REPLY FIRST at 90 s', (lambda r: r if (r or '').startswith('REPLY FIRST') else None)(g.check('Read', {}, p, T('17:01:30'))), True)
-expect('... the auditor still runs for a held plain reply', g.check('Agent', AUD, p, T('17:01:30')), False)
+expect('... the auditor still runs for a held plain reply', g.check('Agent', aud('On it.'), p, T('17:01:30')), False)
+
+# 12-22, project chat: he was answered in 4 s, the wake was logged right after, and every tool was refused as unanswered.
+def owake(t, i, stamp=None, opened=True):   # a wake logged with its opening line is stamped with that line's time
+    r = wake(stamp or t, i)
+    if opened: r['message']['content'] = r['message']['content'].replace('<wake reason="mention">', f'<wake reason="mention" current-time="2026-12-01T{t}Z">')
+    return r
+def first(rows): return (lambda r: r if (r or '').startswith('REPLY FIRST') else None)(g.check('Read', {}, tr(rows), T('17:02:00')))
+expect('reply after the turn began, wake logged after it: answered', first([call('17:00:04', P), owake('17:00:00', 'o1')]), False)
+expect('reply from before the turn began: refused', first([call('16:59:50', P), owake('17:00:00', 'o2')]), True)
+expect('wake logged without its opening line: refused', first([call('17:00:04', P), owake('17:00:00', 'o3', '17:00:09', opened=False)]), True)
+expect('the only reply was refused: refused', first([callid('17:00:04', P, 'o4r', {'text': 'x'}), res('17:00:04', 'o4r', True), owake('17:00:00', 'o4')]), True)
+expect('first message answered, a later one not: refused', first([owake('16:59:00', 'o5'), call('16:59:05', P), owake('17:00:00', 'o6')]), True)
 
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)

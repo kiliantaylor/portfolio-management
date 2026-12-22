@@ -62,7 +62,7 @@ WAKE = ("- No transcript on disk here, so thread-guard cannot see your wakes: ma
         "logged as one line, e.g. its reason. A coordinator or thread note is evidence the audit needs: log its <note> text "
         "verbatim, including one that arrives in the middle of a turn (log it in your next batch):\n"
         "  python3 " + _stable() + " wake <<'WAKE_END'\n"
-        "  <the wake's <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
+        "  <the wake's opening <wake ... current-time=...> line, its <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
 
 
 def no_transcript():

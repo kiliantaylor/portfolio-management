@@ -14,8 +14,9 @@ It only acts in thread sessions (a <wake> in the transcript) and never blocks th
    the hook cannot see run_in_background on it here (12-21), so it may start only right after a line that reached him,
    with only reads or its brief in between: its silence is announced, not bounded.
 A chat line counts only when it reached him: a post a hook refused (held for the pre-send audit, say) is no line (12-21).
-LOCKOUT GUARD: a held line is released by posting plain words first. Only when the held line is itself plain (a wording
-rule held it) do the audit brief and the pre-send auditor pass all three parts, the only way out then.
+LOCKOUT GUARD (2026-12-22, every post is audited now): once a post is held, the steps that review that post (its draft file,
+its brief, the auditor called on its own key) pass all three parts whatever the post holds, so the send check and this one
+can never wait on each other and no filler line is needed before a review. Only the post that then reaches him counts.
 BINDING (12-21, Kilian "THIS WAS A GLOBAL (!!) RULE"): run.py keeps these three refusals as refusals (BINDING_MARKS).
 Whose messages count: Kilian's own (from="human", trust="principal", trigger="true") and his messages the COORDINATOR
 forwards (<cited author="user"> inside <relay from="coordinator">), since he is waiting on this thread for those. A cited
@@ -96,8 +97,12 @@ def human_msgs(text):
 def human_ids(text): return [i for i, _ in human_msgs(text)]
 
 
+OPENED = re.compile(r'<wake\b[^>]*\bcurrent-time="')   # a wake logged with its opening line: its time is when the turn began
+
+
 def _events(path):
-    """(is thread, events in order, refused ids): ('h', arrival, when he wrote it) per new message of Kilian's, ('line', id,
+    """(is thread, events in order, refused ids): ('h', arrival, when he wrote it, arrival is the wake's own time, his
+    message's own time) per new message of Kilian's, ('line', id,
     time, is a reply) per chat line. 12-21: a status line refused by the pre-send audit still counted as a line, so KEEP
     TALKING stayed quiet while Kilian saw nothing ("what happened to posting status updates"); a line counts only when no
     is_error tool_result carries its id (run.py logs every refusal so in sessions with no transcript; a transcript on disk
@@ -122,17 +127,25 @@ def _events(path):
                 for i, at in human_msgs(t):
                     if i in seen: continue
                     seen.add(i)
-                    if ts(e): ev.append(('h', ts(e), min(x for x in (at, ts(e)) if x is not None)))
+                    if ts(e): ev.append(('h', ts(e), min(x for x in (at, ts(e)) if x is not None), bool(OPENED.search(t)), at))
             elif e.get('type') == 'assistant':
                 for x in m.get('content') or []:
                     if not (isinstance(x, dict) and x.get('type') == 'tool_use' and ts(e)): continue
                     n += 1
                     if x.get('name') in LINE_TOOLS:
                         ev.append(('line', x.get('id') or f'_noid{n}', ts(e), x.get('name') in REPLY_TOOLS,
-                                   str((x.get('input') or {}).get('text') or '') if isinstance(x.get('input'), dict) else ''))
+                                   held_text(x.get('name'), x.get('input'))))
                     else:
                         ev.append(('call', x.get('name') or '', x.get('input') if isinstance(x.get('input'), dict) else {}, ts(e)))
     return wake, ev, refused
+
+
+def held_text(tool, inp):
+    """The text the send check keys an audit on for this call (a card's question, options and reason; a post's text)."""
+    try:
+        import audit_gate
+        return audit_gate.text_of(tool, inp)
+    except Exception: return str((inp or {}).get('text') or '') if isinstance(inp, dict) else ''
 
 
 def state(path, held=False):
@@ -140,14 +153,20 @@ def state(path, held=False):
     with held=True three more: the held line's text when the newest line attempt was refused (else None), and the calls
     made since the last line that went out [(name, input)]."""
     wake, ev, refused = _events(path)
-    last_h, replied, last_line, wrote, hold, since = None, True, None, None, None, []
+    last_h, replied, last_line, wrote, hold, since, last_reply = None, True, None, None, None, [], None
     for e in ev:
-        if e[0] == 'h': last_h, replied, wrote = e[1], False, e[2]
+        if e[0] == 'h':
+            # Answered, then logged (12-22, project chat: answered in 4 s, logged right after, then refused as unanswered). The
+            # wake's own time is when the turn carrying his message began, so a reply that went out later had it in view.
+            last_h, wrote = e[1], e[2]
+            replied = bool(e[3] and last_reply and last_reply > max(e[1], e[4] or e[1]))
         elif e[0] == 'call': since.append((e[1], e[2]))
         elif e[1] in refused: hold = e[4]
         else:
             hold, last_line, since = None, e[2], []
-            if e[3] and last_h is not None: replied = True
+            if e[3]:
+                last_reply = e[2]
+                if last_h is not None: replied = True
     r = (wake, last_h, replied, last_line, wrote)
     return r + (hold, since) if held else r
 
@@ -180,7 +199,6 @@ def longest_run(tool, inp):
 BRIEF = re.compile(r'(?:audit|approach)_gate\.py["\']?\s+brief\b')
 AUDIT_BRIEF = re.compile(r'audit_gate\.py["\']?\s+brief\b')
 READS = {'Read', 'Grep', 'Glob'}
-PLAIN = re.compile(r'\d|https?://|\]\(|^\s*\*\*[^*\n]+\*\*\s*:', re.M)
 
 
 def announced(since):
@@ -193,10 +211,19 @@ def announced(since):
     return True
 
 
-def releases_line(tool, inp):
-    """The audit steps that release a held plain line: the audit brief, and the pre-send auditor."""
+def releases_line(tool, inp, hold):
+    """True for a step that reviews the held post: its draft written to a file, the audit brief, or the auditor called on
+    this post's own key with a brief path in the guarded brief folder. The brief file need not exist yet: the send check
+    builds it in a detached child and the auditor waits for it. Whether the verdict counts is audit_gate.qualified's call."""
+    import audit_gate as A
     if tool == 'Bash': return bool(AUDIT_BRIEF.search(str(inp.get('command') or '')))
-    if tool in ('Agent', 'Task'): return 'pre-send-auditor' in str(inp.get('subagent_type') or '')
+    if tool == 'Write':   # a post's draft is its text, a card's its input as JSON
+        c = str(inp.get('content') or '')
+        return bool(A.norm(hold)) and (A.norm(hold) in A.norm(c) or A.norm(hold) == A.norm(A.text_of(*A.tool_and_input(c))))
+    if tool in ('Agent', 'Task'):
+        st, p, k = str(inp.get('subagent_type') or ''), str(inp.get('prompt') or ''), A.key(hold)
+        return (st.endswith(A.AUDITOR) or inp.get('model') == 'sonnet') and st != 'fork' and f'Audit key: {k}' in p and \
+            f'Audit brief: {A.BRIEF_DIR}/{k}-' in p
     return False
 
 
@@ -210,15 +237,13 @@ def check(tool, inp, path, now=None, sub=False):
     wake, last_h, replied, last_line, wrote, hold, since_calls = state(path, held=True)
     if not wake or last_h is None: return None
     if cards_hold_lines(path): return None
-    # LOCKOUT GUARD: a held line is released by a plain line first; only when a plain line itself is held (a wording rule
-    # holds even plain lines) do the audit steps pass, since then no line can go out without them
-    if hold is not None and not PLAIN.search(hold) and releases_line(tool, inp): return None
+    if hold is not None and releases_line(tool, inp, hold): return None   # LOCKOUT GUARD
     now = now or dt.datetime.now(dt.timezone.utc)
     h_age = (now - last_h).total_seconds()
     if not replied and h_age > REPLY_S:
         return (f'REPLY FIRST (Kilian 2026-12-01: "you\'re not telling me what you\'re doing"). His newest message is '
                 f'{int(h_age)} s old and has no reply that reached him. Post one now with mcp__hearthbot__post_message: what you '
-                'already know, and what you are doing next (plain words with no figure or link need no audit). Every other '
+                'already know, and what you are doing next. It is held for its audit, and the audit steps on it are allowed. Every other '
                 'tool is refused until then.')
     if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
     since = max(x for x in (last_line, last_h) if x is not None)
@@ -234,8 +259,8 @@ def check(tool, inp, path, now=None, sub=False):
         return ('LONG SILENT CALL (Kilian 2026-12-01; 12-21: "what happened to posting status updates"). An agent call blocks '
                 'until it is done and nothing can post while it runs, so Kilian must be told right before it starts. Post a '
                 'one-line status with mcp__hearthbot__post_message (what the agent does), then call the agent next; only reads '
-                '(Read, Grep, Glob) and building its audit or approach brief may come between. A held post does not count: '
-                'post plain words (no figure or link) first.')
+                '(Read, Grep, Glob) and building its audit or approach brief may come between. A held post does not count, '
+                'but the auditor for that held post may always run.')
     if run and quiet + run > BEAT_S:
         return (f'LONG SILENT CALL (Kilian 2026-12-01; 12-21: "what happened to posting status updates"). This foreground '
                 f'{tool} call may run {int(run)} s, and your last chat line that reached Kilian was {int(quiet)} s ago, so he '
