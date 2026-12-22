@@ -5,9 +5,12 @@ and then prevents any misinformation or anything i have complained about from re
 way possible. the worst things for me are when you lie to me outright or present me with bad options based on inaccurate
 information"; then on the first version's gaps: "address all of these").
 
-Audited: every decision card (request_decision) and widget card (post_widget), and every post_message / edit_message whose
-text carries a figure (a digit), a link, or option lines ("**Label**: ..."). A plain-words line with none of these (a status
-line) is not audited.
+Audited: every decision card (request_decision), widget card (post_widget), post_message and edit_message. Until 2026-12-22
+a post with no figure, link or option line skipped the audit, a choice the builder made to save tokens (PR 185); replayed on
+the posts Kilian complained about, 6 of 17 went out that way (Kilian 2026-12-22: "why?? that's not what i wanted at all").
+There is no exempt wording: any test for "claims nothing" can be written around, and a post held for the audit had been
+reworded without its figures and sent. The one exception is unedited stored_answer.py output, matched exactly.
+When the auditor cannot run (outage() below), a held post may go out only behind DOWN, which tells Kilian so.
 
 A text passes only on an auditor report that ends "Audit verdict: pass" from an Agent call that
   - is a fresh agent (not a fork of the session) running on Sonnet (model "sonnet", or the plugin's pre-send-auditor agent,
@@ -19,7 +22,7 @@ A report ending "Audit verdict: fail" refuses that text. Re-audits get the earli
 the earlier problems are fixed and whether the changed text adds a problem, so rounds settle.
 The session record cannot be edited by the session: a Write/Edit to it, or a Bash command that names it and writes, is refused.
 
-Build the brief:  python3 audit_gate.py brief DRAFT.md [NOTES.md] [--prior PRIOR_DRAFT.md PRIOR_REPORT.md] [--log PATH]
+Build the brief:  python3 audit_gate.py brief DRAFT.md [NOTES.md] [--log PATH]
 (DRAFT.md: the message text, or the request_decision / post_widget input as JSON). Pass its output unchanged as the prompt of
 an Agent call with subagent_type "thread-guard:pre-send-auditor", or "general-purpose" with model "sonnet".
 Tests: python3 test_audit_gate.py
@@ -67,8 +70,28 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'A claim no tool result in the record shows is a problem, however plausible; a result that only echoes the draft is not '
          'evidence. For every option or recommendation, check '
          'that its premise, figures and consequence are shown by the record and that it can do what it says. Then check the '
-         'never-send list, applying only items that fit this message. Raise only problems that are on the never-send list; '
-         'wording you would merely prefer is not a problem. Change nothing.\n'
+         'never-send list, applying only items that fit this message. Take every sentence through the whole list, including one you '
+         'already flagged as not shown: name each item it breaks, because a sentence that is backed later must still not go out. Raise only problems that are on the never-send list '
+         'or that the second reading under HIS PAST REPLIES finds; '
+         'A line that says a step is starting now is posted before the step, so the record cannot show it running: it is a problem '
+         'only if the record shows nothing prepared for it (no prompt, brief, script or command), or it claims a result. When the '
+         'session\'s previous post said a step was starting and the record shows it never ran, or failed, the draft must say so. '
+         'wording you would merely prefer is not a problem. A word he used himself is not jargon. Something the draft leaves out is a '
+         'problem when it leaves his question or request unanswered, or misleads him about the state of things, and not otherwise. '
+         'Change nothing. This brief ends in the line === END OF BRIEF ===: give no verdict before you have read up to it, because '
+         'the never-send list and his past replies stand last.\n'
+         'Write down these quotes before the verdict, whatever you found so far. For a card\'s recommended option, and for a post '
+         'that recommends a figure, method, peer or trade for a valuation: the words of the draft that give its evidence, the strongest point against it, and what would '
+         'change it. For every effect that comes from changing one figure: the words that say which connected figures moved with '
+         'it, or why none would. For every statement of what Kilian said, chose or wants: his own message and the post it answered. '
+         'A quote you cannot give is a problem under never-send item 2, unless a full case for that choice already passed. An '
+         'earlier message that is not such a case does not stand in for it.\n'
+         'OPEN REJECTIONS holds each earlier draft of this session that a reviewer failed and that is not settled, with that '
+         'report. For each, say whether this draft still makes that claim or keeps that fault, in any wording. If it does, it is a '
+         'problem again, unless one of two things settles it: a tool result in the record, newer than that report or missed by it, '
+         'that answers it (quote it), or that report was itself mistaken (quote what it misread: its draft, the record line or the '
+         'never-send item, and say why). Only then write the line "Open rejection <key>: answered". Judging it differently is no '
+         'reason. If this draft does not touch it, say so and do not write that line. This limits nothing else in your review.\n'
          'Report each problem as "- <quote from the draft>: <why>, <what would fix it>". If there are problems, then give the '
          'whole draft with only those problems fixed, everything else word for word (for a card, the same lines in the same '
          'order), between a line "=== CORRECTED TEXT ===" and a line "=== END CORRECTED TEXT ===". Fix only with what the record '
@@ -81,11 +104,52 @@ WORDING_HEAD = ('=== WORDING RULE MATCHES (Kilian\'s complaints, matched by patt
                 'line below, judge whether the draft really breaks the rule as Kilian means it. If it does, report it as a problem '
                 'and fix it in the corrected text. If the match is a false hit (the word is named or quoted rather than used, or the '
                 'pattern misread the sentence), it is not a problem: say so in one line.')
+# The second reading (Kilian 2026-12-22, the third time he asked for the same mistakes to stop). Rules written by a Claude from
+# his complaints caught the posts they were written from and none of 10 others; his own replies, word for word, did better on
+# posts whose own reply was left out (scores: repeat_cases.json). So the examples are his words, and each new reply of his
+# joins them by itself, with no Claude turning it into a rule.
+READING = ('These are Kilian\'s REAL past replies, word for word: LINE is the line of a message he quoted, HE SAID is what he wrote back. '
+           'Work out from them what makes him object: not topics, but what is wrong with the line for him.')
+PREDICT = ('Assume every fact is true. Go through the message sentence by sentence and find every sentence he would object to, what '
+           'he would say or ask, and the numbers of the past replies that show it. If the past replies give no real reason to expect '
+           'an objection, there is none: most ordinary messages get no objection, and a false alarm costs him a delay.')
+FIX_READING = ('This is the SECOND READING of the draft, done after the facts and the never-send list and apart from them. Report each '
+               'objection as a problem in the same form, with the past replies\' numbers. In the corrected text, answer the objection '
+               'in the sentence itself when the record shows the answer. When it does not, keep the sentence and say plainly that the '
+               'point is not known yet, and below the text tell the session what to look up, fix or decide before it posts. Never '
+               'invent the answer, and never cut a true failure, inability, status or risk because he may dislike it.')
+REPLY_FILES = ('/mnt/project-files/message_search/messages.json',)   # never a copy in the plugin: its repo is public
+
+
+def his_replies(files=None, skip=(), before=None):
+    """[(quoted line, his reply)], oldest first: every message of his that quotes a line, from the project's saved messages
+    and this session's own record of him, which has the newest. before: only replies he wrote before that time."""
+    rows = {}
+    for f in files or REPLY_FILES + (os.path.join(LOG_DIR, 'kilian_messages.jsonl'),):
+        try: raw = open(f, encoding='utf-8').read()
+        except OSError: continue
+        try: ms = json.loads(raw)
+        except ValueError:
+            ms = []
+            for l in raw.splitlines():
+                try: ms.append(json.loads(l))
+                except ValueError: pass
+        for m in ms if isinstance(ms, list) else []:
+            if isinstance(m, dict) and m.get('id') and m.get('body') and m['id'] not in skip and not (before and str(m.get('at') or m.get('created_at') or '') >= before): rows.setdefault(m['id'], m)
+    out = []
+    for m in sorted(rows.values(), key=lambda m: str(m.get('at') or '')):
+        ls = re.sub(r'<!--.*?-->', '', m['body']).strip().splitlines()
+        q, said = norm(' '.join(l[1:] for l in ls if l.startswith('>'))), norm(' '.join(l for l in ls if not l.startswith('>')))
+        if q and said: out.append((q, said))
+    return out
+
+
+def replies_text(replies): return '\n'.join(f'{i}. LINE: {q}\n   HE SAID: {a}' for i, (q, a) in enumerate(replies, 1))
+
+
 CORRECTED = re.compile(r'=== CORRECTED TEXT ===\s*\n(.*?)\n\s*=== END CORRECTED TEXT ===', re.S)
-REAUDIT = ('RE-AUDIT. The earlier draft and its audit report are below. Check that each earlier problem is fixed. Raise a new '
-           'problem only if it is in text that changed since the earlier draft, or it is a false statement or an option built '
-           'on wrong information (never-send items 1 and 2). Do not re-raise points the earlier report did not make about '
-           'unchanged text. The sentences that changed are listed under CHANGED; check those and the earlier problems only.')
+END = '=== END OF BRIEF ==='
+READ_ON = f'one Read call; if that did not reach the line {END}, read on with offset until it does'
 
 
 def norm(t): return re.sub(r'\s+', ' ', t or '').strip()
@@ -98,6 +162,8 @@ def text_of(tool, inp):
         parts = [str(inp.get('question') or '')]
         for o in inp.get('options') or []:
             if isinstance(o, dict): parts += [str(o.get('label') or ''), str(o.get('consequence') or '')]
+        r, ops = inp.get('recommended'), inp.get('options') or []
+        if isinstance(r, int) and 0 <= r < len(ops) and isinstance(ops[r], dict): parts.append(f"Recommended: {ops[r].get('label') or ''}")
         parts.append(str(inp.get('reason') or ''))
         return '\n'.join(parts)
     if tool.endswith('post_widget'): return json.dumps(inp, sort_keys=True, ensure_ascii=False)
@@ -124,8 +190,7 @@ def wording_notes(tool, text, path=None):
 
 def needs_audit(tool, text, path=None):
     if tool in WORDING_ONLY: return bool(wording_notes(tool, text, path))
-    if tool.endswith(('request_decision', 'post_widget')): return True
-    return bool(re.search(r'\d', text) or LINK.search(text) or OPTION.search(text)) or bool(wording_notes(tool, text, path))
+    return tool in TOOLS
 
 
 def main_log(path):
@@ -163,7 +228,41 @@ def draft_in(prompt):
 
 
 def qualified(inp, text, log):
-    """Why this Agent call cannot pass the text ('' = it can)."""
+    """Why this Agent call cannot pass the text ('' = it can). The answer for one call can never change: its brief is pinned to
+    the record's first N lines and the record only grows. So it is worked out once and kept in the guarded brief folder, under a
+    hash of everything it is read from; else each review of a settled rejection was judged again inside every later one (12-22
+    code review: 12 settled rejections took 77 s, past the hook's limit, and a hook past its limit lets the post through)."""
+    prompt = prompt_of(inp)
+    m = EX_HEAD.search(prompt)
+    h = hashlib.sha256(json.dumps([prompt, text, log, inp.get('subagent_type'), inp.get('model')]).encode() + CODE())
+    if m and log: h.update(_first_lines(log, int(m.group(1))))
+    p = os.path.join(BRIEF_DIR, f'counted-{h.hexdigest()[:32]}.txt')
+    try:
+        with open(p, encoding='utf-8') as f: return f.read()
+    except OSError: pass
+    why = _qualified(inp, text, log)
+    try:
+        os.makedirs(BRIEF_DIR, exist_ok=True)
+        with open(f'{p}.{os.getpid()}', 'w', encoding='utf-8') as f: f.write(why)
+        os.replace(f'{p}.{os.getpid()}', p)
+    except OSError: pass
+    return why
+
+
+def CODE():
+    """This file's own bytes: a changed rule judges every review afresh."""
+    if not hasattr(CODE, 'b'):
+        with open(os.path.abspath(__file__), 'rb') as f: CODE.b = f.read()
+    return CODE.b
+
+
+def _first_lines(path, n):
+    try:
+        with open(path, 'rb') as f: return b''.join(l for _, l in zip(range(n), f))
+    except OSError: return b''
+
+
+def _qualified(inp, text, log):
     st = str(inp.get('subagent_type') or '')
     inp = dict(inp, prompt=prompt_of(inp))
     prompt = norm(str(inp.get('prompt') or ''))
@@ -177,6 +276,8 @@ def qualified(inp, text, log):
     if not m: return 'its prompt has no record excerpts (build the brief with audit_gate.py brief)'
     if log and norm(excerpts(text, log, int(m.group(1)))) not in prompt:
         return 'its record excerpts are not the ones the script cuts from the record (they were edited or chosen)'
+    if log and norm(rejections_text(open_rejections(log, int(m.group(1))))) not in prompt:
+        return 'its open rejections are not the ones the record holds (they were edited or left out)'
     return ''
 
 
@@ -197,14 +298,18 @@ def _unjson(content):
     return '\n'.join(out) if out else content
 
 
-def reports(main):
-    """(Agent call input, auditor report text) for each audit call in the record, oldest first."""
+def _events(main):
+    """(record line, Agent call input, auditor report text) for each audit call in the record and (record line, None, text) for
+    each message or card that went out, oldest first."""
     sub = main[:-len('.jsonl')] + '/subagents'
-    calls = {}
-    for d in _lines(main):
+    calls, posts = {}, {}
+    for n, d in enumerate(_lines(main), 1):
         for b in (d.get('message') or {}).get('content') or []:
             if not isinstance(b, dict): continue
-            if b.get('type') == 'tool_use' and b.get('name') in ('Agent', 'Task'):
+            if b.get('type') == 'tool_use' and b.get('name') in TOOLS: posts[b.get('id')] = text_of(b['name'], b.get('input'))
+            elif b.get('type') == 'tool_result' and b.get('tool_use_id') in posts and not b.get('is_error') and not _flat(b.get('content')).startswith('refused by '):
+                yield n, None, posts.pop(b['tool_use_id'])
+            elif b.get('type') == 'tool_use' and b.get('name') in ('Agent', 'Task'):
                 inp = b.get('input') or {}
                 # The key is looked for in the brief file the prompt names too (12-21: a prompt that named the brief but had
                 # lost its "Audit key:" line went uncounted, so one answer was refused after its audit and audited again).
@@ -228,7 +333,53 @@ def reports(main):
                                 parts += [v for v in (c.get('input') or {}).values() if isinstance(v, str)]
                     own = '\n'.join(x for x in parts if VERDICT_LINE.search(x) or CORRECTED.search(x))
                 if VERDICT_LINE.search(own): rep = own
-                if VERDICT_LINE.search(rep): yield calls[b.get('tool_use_id')], rep
+                if VERDICT_LINE.search(rep): yield n, calls[b.get('tool_use_id')], rep
+
+
+_SEEN = {}
+
+
+def events(main):
+    """_events, read once per state of the record (the brief, the count and the gate all walk it)."""
+    if not main or not os.path.exists(main): return []
+    st = (main, os.path.getsize(main), os.stat(main).st_mtime_ns)
+    if st not in _SEEN: _SEEN.clear(); _SEEN[st] = list(_events(main))
+    return _SEEN[st]
+
+
+#  OPEN REJECTIONS (12-22): a pass counted for the exact text only, so a rejected claim went out by running the reviewer again
+#  or by changing a word. Every brief now carries each failed report that is not settled, and only the record supplies them.
+ANSWERED = re.compile(r'^\W*Open rejection ([0-9a-f]{12})\W*: \W*answered\b', re.I | re.M)
+
+
+def open_rejections(main, upto=None):
+    """{audit key: (record line, draft, report, corrected text)} for each failed audit in the record's first `upto` lines that is
+    not settled: its corrected text went out (and with it the draft that one was the corrected text of), or a counted audit
+    wrote that it is answered."""
+    out = {}
+    for n, inp, rep in events(main):
+        if upto is not None and n > upto: break
+        if inp is None:
+            done = [k for k, r in out.items() if r[3] and r[3] == norm(rep)]
+            while done:
+                r = out.pop(done.pop(), None)
+                if r: done += [k for k, q in out.items() if q[3] and q[3] == norm(r[1])]
+            continue
+        prompt = prompt_of(inp)
+        k, draft = KEY_LINE.search(prompt).group(1), draft_in(prompt) or ''
+        ans = [a for a in ANSWERED.findall(rep) if a in out]
+        if ans and not qualified(inp, draft, main):
+            for a in ans: out.pop(a, None)
+        if VERDICT_LINE.findall(rep)[-1].lower() == 'fail':
+            fix = CORRECTED.findall(rep)
+            out.pop(k, None)
+            out[k] = (n, draft, CORRECTED.sub('', rep).strip(), norm(fix[-1]) if fix else '')
+    return out
+
+
+def rejections_text(rs):
+    body = '\n\n'.join(f'Open rejection {k}. The draft:\n{r[1]}\nThe report on it:\n{r[2]}' for k, r in rs.items())
+    return '=== OPEN REJECTIONS ===\n' + (body.replace('===', '==') or '(none)') + '\n'   # no heading of a brief quoted inside it
 
 
 FULL_CASE = re.compile(r'^[ \t]*\*\*Full case:[ \t]*(.+?)\*\*[ \t]*$', re.I | re.M)
@@ -241,27 +392,33 @@ def full_case(text):
     return m.group(1).strip() if m else None
 
 
-def verdicts(path, text):
+def verdicts(path, text, sending=False):
     """(verdict or None, reason a found verdict was not counted) for this exact text. A text also passes when it is,
     word for word, the corrected text a counted audit handed back for an earlier draft (one audit per post, Kilian 12-21:
-    "why are you auditing your answer 3 times this is ridiculous")."""
+    "why are you auditing your answer 3 times this is ridiculous"). sending: the text is going out now, so a pass counts only
+    when its brief held every rejection that is open now; a full case looked up for its card (rec_guard) is not going out, and
+    the card's own rejection must not undo it."""
     if not path: return None, ''
     main = main_log(path)
-    k, out, why = key(text), None, ''
-    for inp, rep in reports(main):
-        m = KEY_LINE.search(str(inp.get('prompt') or ''))
-        if m and m.group(1) == k:
-            bad = qualified(inp, text, main)
-            if bad: why = bad; continue
-            out = VERDICT_LINE.findall(rep)[-1].lower()
-            continue
-        fix = CORRECTED.findall(rep)
-        if fix and norm(fix[-1]) == norm(text) and full_case(text) is None:
-            draft = draft_in(prompt_of(inp))
-            bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
-            if bad: why = bad; continue
-            out = 'pass'
-    return out, why
+    k, out, why, now = key(text), None, '', open_rejections(main)
+    if k in now: return 'fail', ''
+    for _, inp, rep in events(main):
+        if inp is None: continue
+        prompt = prompt_of(inp)
+        m, own = KEY_LINE.search(prompt), None
+        if m and m.group(1) == k: draft = text
+        else:
+            fix = CORRECTED.findall(rep)
+            if not fix or norm(fix[-1]) != norm(text) or full_case(text) is not None: continue
+            draft, own = draft_in(prompt), m.group(1)   # its own rejection is what this corrected text answers
+        bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
+        if bad: why = bad; continue
+        if own is None and VERDICT_LINE.findall(rep)[-1].lower() == 'fail': out = 'fail'; continue
+        held = open_rejections(main, int(EX_HEAD.search(prompt).group(1)))
+        if sending and any(j != own and (j not in held or held[j][0] != r[0]) for j, r in now.items()):
+            why = 'another draft was rejected since its brief was built, and this text must be reviewed beside that rejection'; continue
+        out = 'pass'
+    return out, '' if out == 'pass' else why
 
 
 def newest_log():
@@ -564,24 +721,7 @@ def save_brief(p):
     k = KEY_LINE.search(p).group(1)
     path = os.path.join(BRIEF_DIR, f'{k}-{hashlib.sha256(p.encode()).hexdigest()[:8]}.txt')
     with open(path, 'w', encoding='utf-8') as f: f.write(p)
-    return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; it is your whole task.\n(Pass this whole printout unchanged as the Agent prompt.)'
-
-
-def _prior_report(rep):
-    """Only the earlier audit's own findings: its problem lines and verdict, never a brief or draft nested inside it, so a
-    re-audit cannot audit an old round's draft (12-21: one reply took 4 audits that way)."""
-    rep = rep or ''
-    if '=== DRAFT ===' in rep or 'Audit key:' in rep or 'EARLIER REPORT' in rep:
-        tail = rep.split('=== NEVER SEND ===')[-1] if '=== NEVER SEND ===' in rep else rep
-        keep = [l for l in tail.splitlines() if l.lstrip().startswith('- "') or VERDICT.search(l)]
-        fix = CORRECTED.findall(tail)
-        rep = '\n'.join(keep) + (f'\n=== CORRECTED TEXT ===\n{fix[-1]}\n=== END CORRECTED TEXT ===' if fix else '')
-    return rep
-
-
-def _prior_draft(d):
-    inner = draft_in(d or '')
-    return inner if inner is not None else d
+    return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full ({READ_ON}) and carry it out exactly; it is your whole task.\n(Pass this whole printout unchanged as the Agent prompt.)'
 
 
 # LATER WORK (Kilian 2026-12-21, on a thread that said two tests still failed after an overnight fix: "how do you not know
@@ -716,9 +856,13 @@ def later_work(text, repos=None, until=None, log=None):
                 got = [(t, sj, recent.get(t, f)) for t, sj, f in got]
             except Exception: pass
         rows += [(t, label, sj, f) for t, sj, f in got if not (until and _utc(t) > _utc(until))]
-    rows.sort(key=lambda r: _utc(r[0]), reverse=True)
     os.makedirs(LATER_DIR, exist_ok=True)
-    path = os.path.join(LATER_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt')
+    return later_section(rows, os.path.join(LATER_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt'), bad)
+
+
+def later_section(rows, path, bad=()):
+    """Write the commits (time, repo, subject, files) to path and return the section that names it (also used by the replay)."""
+    rows = sorted(rows, key=lambda r: _utc(r[0]), reverse=True)
     with open(path, 'w', encoding='utf-8') as f:
         for t, label, sj, files in rows:
             f.write(f'{_et(t)} | {label} | {sj}' + (f' | files: {" ".join(files)}' if files else '') + '\n')
@@ -730,7 +874,7 @@ def later_work(text, repos=None, until=None, log=None):
            'the backing look\'s time in the record, then Read this file from the top down to that time (offset/limit as needed) '
            'and judge every entry above it for the claim\'s subject. Any entry on the subject newer than the look makes it '
            'stale (never-send item 1): cut the claim or mark it unchecked. Grep may help find a line, but an empty Grep never '
-           'counts as "nothing later".'] + bad
+           'counts as "nothing later".'] + list(bad)
     return '\n'.join(out) + '\n\n'
 
 
@@ -757,9 +901,9 @@ def case_section(inp, log):
     return f'=== FULL CASE (passed its own audit; the card is judged together with it) ===\n{text}\n\n'
 
 
-def brief(draft, notes='', prior=None, log=None, digest=None, until=None):
-    """The auditor's prompt for this draft. prior: (earlier draft, earlier report) for a re-audit."""
-    if prior: prior = (_prior_draft(prior[0]), _prior_report(prior[1]))
+def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None):
+    """The auditor's prompt for this draft. later: a fixed LATER WORK
+    section (tests, whose briefs must come out the same on every machine). replies: his past replies, else read from the saved ones."""
     try: rules = open(digest or DIGEST, encoding='utf-8').read()
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
@@ -768,30 +912,33 @@ def brief(draft, notes='', prior=None, log=None, digest=None, until=None):
     text = text_of(tool, inp_) if isinstance(card, dict) else draft
     log = log or newest_log()
     p = f'Audit key: {key(text)}\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line, every tool call and its result): {log}\n\n'
-    if prior:
-        p += f'{REAUDIT}\n\n=== EARLIER DRAFT ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
-        old = set(norm(x) for x in SENT.split(prior[0]))
-        new = [x for x in SENT.split(text) if norm(x) and norm(x) not in old]
-        p += '=== CHANGED ===\n' + ('\n'.join('- ' + norm(x) for x in new) or '(no sentence changed)') + '\n\n'
-    p += f'=== DRAFT ===\n{text}\n\n' + excerpts(text, log) + '\n'
-    try: p += later_work(text, until=until, log=log)
+    ex = excerpts(text, log)
+    m = EX_HEAD.search(ex)
+    p += f'=== DRAFT ===\n{text}\n\n{ex}\n' + rejections_text(open_rejections(log, int(m.group(1)) if m else None)) + '\n'
+    try: p += later if later is not None else later_work(text, until=until, log=log)
     except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
     if isinstance(card, dict) and str(tool).endswith('request_decision'): p += case_section(inp_, log)
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
-    return p + f'=== NEVER SEND ===\n{rules}\n'
+    p += f'=== NEVER SEND ===\n{rules}\n'
+    rs = his_replies() if replies is None else replies
+    if rs: p += f'\n=== HIS PAST REPLIES ===\n{FIX_READING}\n{READING}\n{PREDICT}\n\n{replies_text(rs)}\n'
+    return p + f'\n{END}\n'
 
 
-FULL_CASE_HOW = ('This is a full case (RULES 53): on "Audit verdict: fail" do the missing work and have the new text audited with '
-                 '--prior; its corrected text does not clear a full case, whatever is said below. ')
+FULL_CASE_HOW = ('This is a full case (RULES 53): on "Audit verdict: fail" do the missing work and have the new text '
+                 'audited; its corrected text does not clear a full case, whatever is said below. ')
 HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON; for a doc edit, thread rename or checklist held by a wording rule, {{"tool": "<tool name>", "input": <its input>}} as JSON), run python3 {here}/audit_gate.py '
-       'brief DRAFT.md [NOTES.md] (it runs the other send checks first; after a failed audit add --prior OLD_DRAFT.md OLD_REPORT.md), '
+       'brief DRAFT.md [NOTES.md] (it runs the other send checks first), '
        'and pass its short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
        'that agent is not in your agent list (a session started before thread-guard 0.3.4): on the same brief it cost 44,199 tokens '
        'against 16,937 (12-21). '
        'Send the text once a report ends "Audit verdict: pass". On "Audit verdict: fail" the report hands back a corrected text: '
        'send that text word for word and it counts as passed, with no second audit. Re-audit only if you change it further.')
+RUNS_BUILD = re.compile(r'audit_gate\.py["\']?\s+["\']?ready-build\b')
+
+
 def log_tamper(tool, inp):
     """A write to the session record (the auditor's ground truth)."""
     root = os.path.realpath(LOG_DIR)
@@ -803,6 +950,7 @@ def log_tamper(tool, inp):
     if tool in WRITERS:
         p = str(inp.get('file_path') or inp.get('notebook_path') or '')
         return bool(p) and hit(p)
+    if tool == 'Bash' and RUNS_BUILD.search(str(inp.get('command') or '')): return True   # it writes the outage marker
     if tool == 'Bash':  # only a real write to the record counts, never a mention of its path (12-21 false blocks)
         return shell_writes.writes_to(str(inp.get('command') or ''), hit, needles=(LOG_DIR, 'thread-guard-log'),
                                       probes=(root, os.path.join(root, 's.jsonl'), os.path.join(root, 's', 'subagents', 'a.jsonl')))
@@ -818,6 +966,45 @@ def stored_current(text):
     except Exception: return None, ''
 
 
+DOWN = 'Not reviewed, the reviewer is down: '
+DOWN_OPEN = 'Not reviewed, the reviewer is down, and an earlier post here was rejected and is still open: '
+# Service failures as the harness words them. Anything else (a hook's refusal, a bad argument, an unknown agent, an
+# interruption, a denied permission) is not an outage and holds the post.
+SERVICE = re.compile(r'overloaded(?:_error)?\b|rate_limit_error|\bAPI Error:? \(?(?:429|5\d\d)\b|\bapi_error\b|'
+                     r'\bHTTP (?:429|5\d\d)\b|\bAPI Error: (?:Connection error|Request timed out)', re.I)
+
+
+CRASHED = 'build failed\n'
+
+
+def outage(text, path):
+    """Why the auditor could not run on this exact text ('' = no sign of that): its brief build crashed (the marker only the
+    detached build writes), or a standard audit call for it failed in the agent service. An auditor that failed the text was
+    not down for it, whatever a build or a later call did."""
+    if not path or verdicts(path, text)[0] == 'fail': return ''
+    try:
+        with open(ready_paths(key(text))[1], encoding='utf-8') as f:
+            if f.read() == CRASHED: return 'its brief could not be built'
+    except OSError: pass
+    main, calls = main_log(path), {}
+    for d in _lines(main):
+        for b in (d.get('message') or {}).get('content') or []:
+            if not isinstance(b, dict): continue
+            if b.get('type') == 'tool_use' and b.get('name') in AGENTS: calls[b.get('id')] = b.get('input') or {}
+            elif b.get('type') == 'tool_result' and b.get('is_error') and b.get('tool_use_id') in calls:
+                c = b.get('content')
+                c = ' '.join(x.get('text', '') for x in c if isinstance(x, dict)) if isinstance(c, list) else str(c)
+                if c.startswith('refused by ') or 'hook error' in c or not SERVICE.search(c): continue
+                inp = calls[b['tool_use_id']]
+                if f'Audit key: {key(text)}' in prompt_of(inp) and not qualified(inp, text, main): return 'the agent service failed'
+    return ''
+
+
+def down_label(path):
+    """What a post the reviewer could not read starts with; it also says so when an earlier rejection is unsettled."""
+    return DOWN_OPEN if path and open_rejections(main_log(path)) else DOWN
+
+
 def check(tool, inp, path):
     head = ('PRE-SEND AUDIT (Kilian 2026-12-20: "prevents any misinformation or anything i have complained about from reaching '
             'me"): ')
@@ -830,19 +1017,22 @@ def check(tool, inp, path):
         got, new = stored_current(text)
         if got == 'pass': return None
         if got == 'changed': return head + f'a stored value changed since this answer was looked up. It now reads as below; post that text unchanged and it goes out with no audit.\n{new}'
-    v, why = verdicts(path, text)
+    v, why = verdicts(path, text, sending=True)
     if v == 'pass': return None
+    down = down_label(path)
+    if text.startswith(down) and outage(text[len(down):], path): return None
     if full_case(text) is not None: head += FULL_CASE_HOW
     k, how = key(text), HOW.format(here=HERE)
-    if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Fix what it reported, then re-audit with --prior. ' + how
-    if why: return head + f'an audit of this text (key {k}) was not counted: {why}. ' + how
+    if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Send its corrected text word for word, or fix what it reported. Any new wording is reviewed beside this rejection. If the rejection was mistaken, have this text reviewed again: ' + how
     ready = ready_prompt(tool, inp, text, path)
+    if why: head += f'an audit of this text was not counted: {why}. '
     if ready:
         return head + (f'no auditor has passed this exact text (key {k}). Audit prompt ready (built for this exact text): pass '
                        'the lines between the markers unchanged as the prompt of an Agent call with subagent_type '
-                       '"thread-guard:pre-send-auditor", then send the text once its report ends "Audit verdict: pass", or on '
+                       '"thread-guard:pre-send-auditor" (if that agent cannot be loaded: general-purpose with model "sonnet"), then send the text once its report ends "Audit verdict: pass", or on '
                        '"Audit verdict: fail" send its corrected text word for word.\n=== AGENT PROMPT ===\n'
-                       f'{ready}\n=== END AGENT PROMPT ===\nIf that audit ends with no verdict (its brief could not be built): ' + how)
+                       f'{ready}\n=== END AGENT PROMPT ===\nIf that audit ends with no verdict (its brief could not be built) or the agent service '
+                       f'fails, the exact text may go out only as "{down}<the text>". To build a brief by hand: ' + how)
     return head + f'no auditor has passed this exact text (key {k}). ' + how
 
 
@@ -864,17 +1054,18 @@ def ready_paths(k): return os.path.join(BRIEF_DIR, f'{k}-ready.txt'), os.path.jo
 
 
 def ready_build(draft, log, k):
-    """Child process: write the brief for this draft, or the .failed marker; never neither."""
+    """Child process: write the brief for this draft, or the .failed marker; never neither. A call that is not the hook's own (the
+    key of another text, or no record there) leaves nothing: the marker is what lets a post out as "not reviewed"."""
+    if key(text_of(*tool_and_input(draft))) != k or not os.path.isfile(log): return
     brief_p, failed = ready_paths(k)
     try:
         record_ok(log)
         b = brief(draft, log=log)
-        if KEY_LINE.search(b).group(1) != k: raise ValueError('key mismatch')
         tmp = brief_p + f'.{os.getpid()}.tmp'
         with open(tmp, 'w', encoding='utf-8') as f: f.write(b)
         os.replace(tmp, brief_p)
-    except BaseException:
-        with open(failed, 'w', encoding='utf-8') as f: f.write('build failed\n')
+    except BaseException as e:   # a record with nothing in it is the session's to fix (log the wake), so it is no outage
+        with open(failed, 'w', encoding='utf-8') as f: f.write('nothing in the session record\n' if isinstance(e, RecordMissing) else CRASHED)
 
 
 def ready_prompt(tool, inp, text, path):
@@ -895,7 +1086,7 @@ def ready_prompt(tool, inp, text, path):
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         p.stdin.write(d.encode('utf-8')); p.stdin.close()
     except OSError: return ''
-    return (f'Audit key: {k}\nAudit brief: {brief_p}\nRead the brief file in full (one Read call) and carry it out exactly; it '
+    return (f'Audit key: {k}\nAudit brief: {brief_p}\nRead the brief file in full ({READ_ON}) and carry it out exactly; it '
             f'is your whole task. If it is not there yet, Glob {BRIEF_DIR} for "{k}-ready.*" again until {os.path.basename(brief_p)} '
             f'or {os.path.basename(failed)} exists; on the .failed file reply "brief build failed" and end with no verdict line.')
 
@@ -904,9 +1095,8 @@ def main(argv):
     if argv[:1] == ['warm-git'] and len(argv) >= 4:
         warm_git(argv[1], argv[2], argv[3] == '1'); return 0
     if argv[:1] == ['brief'] and len(argv) >= 2:
-        a, prior, log = argv[1:], None, None
-        if '--prior' in a:
-            i = a.index('--prior'); prior = (open(a[i + 1], encoding='utf-8').read(), open(a[i + 2], encoding='utf-8').read()); a = a[:i] + a[i + 3:]
+        a, log = argv[1:], None
+        if '--prior' in a: a = a[:a.index('--prior')] + a[a.index('--prior') + 3:]   # dropped: the record supplies every open rejection
         if '--log' in a:
             i = a.index('--log'); log = a[i + 1]; a = a[:i] + a[i + 2:]
         full = '--full' in a; a = [x for x in a if x != '--full']
@@ -918,7 +1108,7 @@ def main(argv):
             print('NOT BUILT: these send checks would refuse this draft, so fix it first (no audit is spent on it):\n- ' + '\n- '.join(refusals))
             return 1
         if notes_: print('Notes from the wording checks (fix any that apply before the audit):\n- ' + '\n- '.join(notes_) + '\n', file=sys.stderr)
-        try: record_ok(log); b = brief(draft, notes, prior, log)
+        try: record_ok(log); b = brief(draft, notes, log)
         except RecordMissing as e:
             print('NOT BUILT: ' + str(e), file=sys.stderr); return 2
         print(b if full else save_brief(b)); return 0

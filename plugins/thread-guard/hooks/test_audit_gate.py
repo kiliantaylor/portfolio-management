@@ -35,7 +35,10 @@ def agent(prompt, report, uid='t1', **inp):
 
 T = 'PR 184 merged at 6:15 PM ET; all 124 wrongful refusals now pass.'
 empty = log([], os.path.join(D, 'e.jsonl'))
-check(A.check(POST, {'text': 'Working on the tests now.'}, empty) is None, 'a plain status line is not audited')
+# 2026-12-22 (Kilian on posts skipping the reviewer: "why?? that's not what i wanted at all"): plain words are audited too
+for t in ('Working on the tests now.', "A plain script can't write Claude Sheets, so an update still needs a session.", 'On it.'):
+    check(A.check(POST, {'text': t}, empty) is not None, 'a plain post needs an audit: ' + t)
+    check(A.check('mcp__hearthbot__edit_message', {'text': t, 'message_id': 'm'}, empty) is not None, 'an edit too: ' + t)
 check(A.check(POST, {'text': T}, empty) is not None, 'a message with figures needs an audit')
 check(A.check(POST, {'text': 'See [the PR](https://github.com/x/y/pull/1).'}, empty) is not None, 'a link needs an audit')
 check(A.check(POST, {'text': 'Pick one.\n**Keep it**: holds the build.'}, empty) is not None, 'option lines need an audit')
@@ -50,7 +53,7 @@ check(A.check(POST, {'text': T + ' Also done.'}, MAIN) is not None, 'a changed t
 check(A.check(POST, {'text': '  ' + T.replace(' ', '  ') + ' '}, MAIN) is None, 'spacing does not change the key')
 r = A.check(POST, {'text': T}, log(agent(b, '- "124": record shows 120\nAudit verdict: fail')))
 check(r and 'failed this exact text' in r, 'a failed text is refused with that reason')
-check(A.check(POST, {'text': T}, log(agent(b, 'Audit verdict: fail', 'a') + agent(b, 'Audit verdict: pass', 'b'))) is None, 'the last verdict wins')
+check(A.check(POST, {'text': T}, log(agent(b, 'Audit verdict: fail', 'a') + agent(b, 'Audit verdict: pass', 'b'))) is not None, 'running the reviewer again does not undo a fail')
 
 # independence and model are enforced (Kilian 2026-12-20 "address all of these")
 r = A.check(POST, {'text': T}, log(agent(b, 'Audit verdict: pass', subagent_type='fork')))
@@ -69,15 +72,103 @@ check(r and "session's record" in r, 'a brief pointing at another record cannot 
 # a full case (RULES 53): a failed audit's corrected text clears any other message, never a full case
 for t_, passes in (('Nvidia sales were $5B.', True), ('Here it is.\n**Full case: Cut Nvidia?**\nNvidia sales were $5B (unchecked).', False)):
     d_ = t_ + ' Wrong claim 7.'
+    log([{'type': 'user', 'message': {'content': 'wake'}}])
     lg = log(agent(A.brief(d_, log=MAIN, digest=os.devnull), f'- "7": no\n=== CORRECTED TEXT ===\n{t_}\n=== END CORRECTED TEXT ===\nAudit verdict: fail'))
     r = A.check(POST, {'text': t_}, lg)
     check((r is None) == passes, f'corrected text clears a message, not a full case: {t_[:20]}')
     check(passes or 'does not clear a full case' in r, 'the refusal says to do the missing work')
 
-# re-audit brief: earlier draft and report, scope limited so rounds settle
-rb = A.brief(T, prior=('old draft', 'old report\nAudit verdict: fail'), log=MAIN, digest=os.devnull)
-check(A.REAUDIT in rb and 'old draft' in rb and 'old report' in rb, 'a re-audit carries the earlier draft and report')
-check(A.check(POST, {'text': T}, log(agent(rb, 'Audit verdict: pass'))) is None, 'a passed re-audit counts')
+# when the auditor cannot run, the text goes out only behind DOWN; nothing a session can cause counts as an outage
+def err(b_, msg, **inp):
+    r_ = agent(b_, msg, **inp); r_[1]['message']['content'][0]['is_error'] = True; return r_
+def down(rows, t=T): return A.check(POST, {'text': A.DOWN + t}, log(rows)) is None
+SVC = 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'
+check(down(err(b, SVC)), 'the agent service failed: goes out marked')
+check(A.check(POST, {'text': T}, log(err(b, SVC))) is not None, '... never unmarked')
+check(not down(err(b, SVC), T + ' And more.'), '... never with other text')
+for msg, what in (('refused by filing_route_check.py: API Error: 529 overloaded', 'a hook refusal'),
+                  ('PreToolUse:Agent hook error: API Error: 529', 'a hook refusal in a transcript'),
+                  ("Agent type 'x' not found", 'an unknown agent'), ('InputValidationError: prompt', 'a bad argument'),
+                  ('[Request interrupted by user]', 'an interruption'), ('something new', 'an unrecognised error')):
+    check(not down(err(b, msg)), what + ' is not an outage')
+_e = err(b, SVC)
+_e[0]['message']['content'][0]['id'] = _e[1]['message']['content'][0]['tool_use_id'] = 'later'
+check(not down(agent(b, 'Audit verdict: fail') + _e), 'a failed audit, then a service failure on the same text: held')
+check(not down(err('Audit key: ' + A.key(T), SVC)), 'a call without the standard brief is not an outage')
+check(not down(agent(b, 'I could not decide.')), 'a report with no verdict still holds')
+check(not down(agent(b, 'Audit verdict: fail')), 'a failed audit still holds')
+os.makedirs(A.BRIEF_DIR, exist_ok=True)
+check(not down([]), 'no audit at all still holds')
+def marker(t):
+    with open(A.ready_paths(A.key(T))[1], 'w') as f: f.write(t)
+marker('nothing in the session record\n')
+check(not down([]), 'an empty session record is the session\'s to fix, not an outage')
+marker(A.CRASHED)
+check(down([]), 'a crashed brief build: goes out marked')
+check(not down(agent(b, 'Audit verdict: fail')), 'a crashed build, then a failed audit on a hand-built brief: held')
+os.remove(A.ready_paths(A.key(T))[1])
+
+# OPEN REJECTIONS (12-22): a failed claim cannot go out by a second run or a changed word
+RJ = os.path.join(D, 'rej.jsonl')
+FAIL = '- "124": the record shows 120\nAudit verdict: fail'
+base = [{'type': 'user', 'message': {'content': 'wake'}}]
+def brief_at(rows_, t): log(rows_, RJ); return A.brief(t, log=RJ, digest=os.devnull)
+def says(rows_, t, tool=POST): log(rows_, RJ); return A.check(tool, t if isinstance(t, dict) else {'text': t}, RJ)
+def sent(t, i): return [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': i, 'name': POST, 'input': {'text': t}}]}},
+                        {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': i, 'content': '{"message_id":"m"}'}]}}]
+OTHER, REWORD = 'The build is on main.', T + ' For now.'
+b0, o0, w0 = brief_at(base, T), brief_at(base, OTHER), brief_at(base, REWORD)
+check('=== OPEN REJECTIONS ===\n(none)' in b0, 'no rejection: the brief says none')
+failed = base + agent(b0, FAIL, 'f1')
+check(f'Open rejection {A.key(T)}' in brief_at(failed, OTHER) and 'the record shows 120' in brief_at(failed, OTHER), 'every later brief carries the open rejection')
+check(says(failed + agent(w0, 'Audit verdict: pass', 'w0'), REWORD), 'a reworded post whose review ran without the rejection is held')
+w1 = brief_at(failed, REWORD)
+check(says(failed + agent(w1, 'Audit verdict: pass', 'w1'), REWORD) is None, 'a reworded post reviewed beside the rejection goes out')
+check(says(failed + agent(w1.replace('the record shows 120', 'nothing found'), 'Audit verdict: pass', 'w2'), REWORD), 'an edited rejection does not count')
+c0 = {'question': REWORD, 'options': []}
+check(says(failed + agent(w0, 'Audit verdict: pass', 'w0'), c0, CARD), 'a card made of the rejected claim is held')
+o1 = brief_at(failed, OTHER)
+rows_ = failed + agent(o1, 'Not touched.\nAudit verdict: pass', 'o1')
+check(says(rows_, OTHER) is None and A.key(T) in A.open_rejections(RJ), 'an unrelated draft passes and leaves the rejection open')
+again = brief_at(failed, T)
+check(says(failed + agent(again, 'Audit verdict: pass', 'g1'), T), 'the same text passing with its own rejection unanswered is held')
+ANS = f'Open rejection {A.key(T)}: answered\nAudit verdict: pass'
+check(says(failed + agent(again, ANS, 'g2'), T) is None, 'a counted review that settles a rejection sends the text')
+check(says(failed + agent(again, ANS, 'g3', model='opus'), T), 'an uncounted review settles nothing')
+fixed = base + agent(b0, '- "124": wrong\n=== CORRECTED TEXT ===\nAll 120 pass.\n=== END CORRECTED TEXT ===\nAudit verdict: fail', 'x1')
+check(says(fixed, 'All 120 pass.') is None, 'the corrected text goes out with no second review')
+log(fixed + sent('All 120 pass.', 's1'), RJ); check(not A.open_rejections(RJ), 'sending the corrected text settles its rejection')
+two = fixed + agent(o0, '- "main": unshown\nAudit verdict: fail', 'x2')
+check(says(two, 'All 120 pass.'), 'a rejection that opened since holds the corrected text for one more review')
+c1 = brief_at(two, 'All 120 pass.')
+case_ = '**Full case: Keep it?**\nThe build is on main.'
+cased = base + agent(brief_at(base, case_), 'Audit verdict: pass', 'y1')
+cased += agent(brief_at(cased, T), '- "124": wrong\n=== CORRECTED TEXT ===\nAll 120 pass.\n=== END CORRECTED TEXT ===\nAudit verdict: fail', 'y2')
+log(cased, RJ)
+check(A.verdicts(RJ, case_) == ('pass', '') and says(cased, 'All 120 pass.') is None, 'a rejected card does not undo its passed case, and the corrected card goes out')
+check(says(cased, case_), 'the case itself sent as a post is reviewed beside the rejection')
+chain = two + agent(c1, '- "All": no\n=== CORRECTED TEXT ===\n120 pass.\n=== END CORRECTED TEXT ===\nAudit verdict: fail', 'x3') + sent('120 pass.', 's2')
+log(chain, RJ); check(list(A.open_rejections(RJ)) == [A.key(OTHER)], 'a corrected text of a corrected text settles both')
+check(A.down_label(RJ) == A.DOWN_OPEN and A.down_label(MAIN) in (A.DOWN, A.DOWN_OPEN), 'the outage label says an earlier rejection is open')
+# a long thread: every settled rejection is judged once, so the check stays far inside the hook's 30 s
+import time as _t
+long_, t0 = list(base), None
+for i in range(14):
+    t_ = f'Claim number {i + 20} holds.'
+    long_ += agent(brief_at(long_, t_), f'- "{i + 20}": unshown\nAudit verdict: fail', f'q{i}')
+    long_ += agent(brief_at(long_, t_), f'Open rejection {A.key(t_)}: answered\nAudit verdict: pass', f'p{i}')
+log(long_, RJ); A._SEEN.clear()
+for p_ in os.listdir(A.BRIEF_DIR):
+    if p_.startswith('counted-'): os.remove(os.path.join(A.BRIEF_DIR, p_))
+t0 = _t.time(); left = A.open_rejections(RJ); took = _t.time() - t0
+check(not left and took < 10, f'14 settled rejections judged from nothing: {took:.1f} s, left {len(left)}')
+nest = base + agent(b0, b0 + '\n- "x": unbacked\nAudit verdict: fail', 'n1')
+check(brief_at(nest, OTHER).count('=== DRAFT ===\n') == 1 and A.draft_in(brief_at(nest, OTHER)) == OTHER, 'a report that quotes a brief adds no second draft')
+
+# a card is shown whole
+full = dict(card, recommended=1, reason='The build is red.')
+check('Recommended: No\nThe build is red.' in A.text_of(CARD, full), 'the reviewer sees which option a card recommends and why')
+check(A.key(A.text_of(CARD, full)) != A.key(A.text_of(CARD, dict(full, recommended=0))), 'changing the recommended option needs a new review')
 
 # a background agent hands its report back as a tool call in its own log (seen live 12-20)
 rows = [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'h1', 'name': 'Agent', 'input': {'prompt': b, 'model': 'sonnet'}}]}},
@@ -160,7 +251,7 @@ check(A.terms('BKNG target $6,120, 11% up at 6:15 PM ET; PR 1 at `run.py` "it pa
 # one audit per post (Kilian 12-21 "why are you auditing your answer 3 times this is ridiculous")
 D2 = 'PR 184 merged at 6:15 PM ET; all 125 wrongful refusals now pass.'
 FIXED = 'PR 184 merged at 6:15 PM ET; all 124 wrongful refusals now pass.'
-b2 = A.brief(D2, log=R, digest=os.devnull)
+log(rows, R); b2 = A.brief(D2, log=R, digest=os.devnull)
 rep = '- "125": record shows 124\n=== CORRECTED TEXT ===\n' + FIXED + '\n=== END CORRECTED TEXT ===\nAudit verdict: fail'
 log(rows + agent(b2, rep, 'k1'), R)
 check(A.check(POST, {'text': FIXED}, R) is None, 'the corrected text an audit handed back goes out with no second audit')
@@ -206,7 +297,7 @@ check(A.check(POST, {'text': FIXED}, R) is not None and A.check(POST, {'text': D
 # the brief is read from a file the session cannot write, so a long brief is never pasted short
 os.makedirs(A.BRIEF_DIR, exist_ok=True)
 short = A.save_brief(b2)
-check(len(short) < 300 and 'Audit brief: ' + A.BRIEF_DIR in short, f'the Agent prompt is a short pointer to the brief file: {short}')
+check(len(short) < 450 and 'Audit brief: ' + A.BRIEF_DIR in short, f'the Agent prompt is a short pointer to the brief file: {short}')
 log(rows + agent(short, 'Audit verdict: pass', 'k3'), R)
 check(A.check(POST, {'text': D2}, R) is None, 'an audit that read the brief file passes its text')
 outside = short.replace(A.BRIEF_DIR, '/tmp')
@@ -243,7 +334,7 @@ log(rows + agent(ready, 'Audit verdict: pass', 'k9') + rows, R)
 check(A.check(POST, {'text': D9}, R) is None, 'the ready brief stays valid as the record grows (excerpts are pinned to lines 1-N)')
 log(rows + agent(ready, '- "0.15%": wrong\nAudit verdict: fail', 'k10'), R)
 r = A.check(POST, {'text': D9}, R)
-check(r and '--prior' in r and '=== AGENT PROMPT ===' not in r, 'after a fail the refusal gives the --prior route, not a fresh prompt')
+check(r and 'corrected text' in r and '=== AGENT PROMPT ===' not in r, 'after a fail the refusal gives the corrected text, not a fresh prompt')
 # an empty record: the child leaves the .failed marker, and an auditor that ends with no verdict counts as no audit
 D10 = 'Empty record case: 7 checks.'
 r = A.check(POST, {'text': D10}, empty)
@@ -257,15 +348,19 @@ log([{'type': 'user', 'message': {'content': 'wake'}}] + agent(ready, 'brief bui
 r = A.check(POST, {'text': D10}, os.path.join(D, 'e2.jsonl'))
 check(r and 'no auditor has passed' in r and 'failed this exact text' not in r, 'a no-verdict audit counts as no audit, not a fail')
 # a build that raises writes the marker
-A.ready_build('x', os.path.join(D, 'missing.jsonl'), 'abcabcabcabc')
-check(os.path.exists(A.ready_paths('abcabcabcabc')[1]), 'a failed build writes the .failed marker')
+real, A.brief = A.brief, lambda *a, **k: 1 / 0
+A.ready_build('x', R, A.key('x'))
+check(open(A.ready_paths(A.key('x'))[1]).read() == A.CRASHED, 'a failed build writes the .failed marker')
+A.ready_build('another text', R, A.key('y')); A.ready_build('z', os.path.join(D, 'missing.jsonl'), A.key('z'))
+check(not any(os.path.exists(A.ready_paths(A.key(x))[1]) for x in 'yz'), 'a build with another key or no record cannot fake an outage')
+A.brief = real
+check(A.check('Bash', {'command': f'echo hi | python3 {A.HERE}/audit_gate.py ready-build x abc'}, R), 'a session cannot run the build that writes the marker')
+check(A.check('Bash', {'command': 'grep -n ready-build audit_gate.py'}, R) is None, 'naming it is fine')
+check(real('One.', log=R, digest=os.devnull).endswith(A.END + '\n') and A.END in A.INSTR and A.END in ready, 'a brief says where it ends and the reviewer reads up to there')
 # a stale marker from an earlier build is removed before a new build starts
 open(A.ready_paths(A.key(D9))[1], 'w').write('old')
 log(rows, R); A.check(POST, {'text': D9}, R)
 check(not os.path.exists(A.ready_paths(A.key(D9))[1]), 'a stale .failed marker is removed before a new build')
-# a re-audit lists only the sentences that changed
-rb3 = A.brief('One. Two changed.', prior=('One. Two.', 'r\nAudit verdict: fail'), log=R, digest=os.devnull)
-check('=== CHANGED ===\n- Two changed.\n' in rb3, f'the re-audit names the changed sentence: {rb3[:0]}')
 # the other send checks run before the audit
 T2 = tempfile.mkdtemp()
 open(os.path.join(T2, 'figure_check.py'), 'w').write("import json;print(json.dumps({'hookSpecificOutput':{'permissionDecision':'deny','permissionDecisionReason':'figure not in a tool result'}}))")
@@ -274,12 +369,6 @@ here = A.HERE; A.HERE = T2
 ref, notes = A.prechecks('Target $50.', R)
 A.HERE = here
 check(ref == ['figure_check.py: figure not in a tool result'] and notes == ['wording_check.py: say ET'], f'pre-checks: {ref} {notes}')
-# 12-21: a re-audit whose earlier report is itself a brief audits only the newest draft
-nested = A.brief('Old round draft. Old claim.', log=R, digest=os.devnull) + '\n- "Old claim.": unbacked\nAudit verdict: fail'
-rb4 = A.brief('New draft.', prior=(A.brief('Earlier draft.', log=R, digest=os.devnull), nested), log=R, digest=os.devnull)
-check(rb4.count('=== DRAFT ===\n') == 1 and 'Old round draft' not in rb4 and '- "Old claim.": unbacked' in rb4,
-      'a nested earlier brief is cut to its findings, so only the newest draft is audited')
-check('=== EARLIER DRAFT ===\nEarlier draft.\n' in rb4, 'an earlier draft given as a whole brief is cut to its draft')
 check('Audit only the text under === DRAFT ===' in A.INSTR, 'the auditor is told to audit only the newest draft')
 # 12-21: an empty record stops the brief instead of letting the auditor hedge true claims
 emp = log([], os.path.join(D, 'empty.jsonl'))
@@ -374,4 +463,15 @@ check(A.subjects(TRUE22) == [('check', 'test'), ('report', 'list'), ('pick', 'ch
 AG = calls(('Agent', {'prompt': 'audit this: the pick check test passes', 'subagent_type': 'x'}, 'Audit verdict: pass'))
 check('[line 3' not in A.excerpts('The pick check test passes.', AG), 'an agent prompt (it holds the draft) is not evidence')
 check('never by agreement' in A.INSTR and 'not absence' in A.INSTR, 'the auditor is told how subject excerpts are chosen')
+# his own replies as the second reading (12-22)
+RF = os.path.join(tempfile.mkdtemp(), 'r.json')
+with open(RF, 'w') as f: json.dump([{'id': 'a', 'at': '2026-12-01T00:00:00Z', 'body': '> Two limits remain.\n\nfix'},
+                                    {'id': 'b', 'at': '2026-12-02T00:00:00Z', 'body': 'no quote here'},
+                                    {'id': 'c', 'at': '2026-12-03T00:00:00Z', 'body': '> It is not checked.\n\nwhy'}], f)
+check(A.his_replies(files=(RF,)) == [('Two limits remain.', 'fix'), ('It is not checked.', 'why')], 'only replies to a quoted line are examples')
+check(A.his_replies(files=(RF,), before='2026-12-02T12:00:00Z') == [('Two limits remain.', 'fix')], 'no reply from after a tested post')
+check(A.his_replies(files=(RF,), skip=('a',)) == [('It is not checked.', 'why')], 'a left-out reply is left out')
+hb = A.brief('Two limits are left.', log='/dev/null', digest='/dev/null', later='', replies=A.his_replies(files=(RF,)))
+check('=== HIS PAST REPLIES ===' in hb and 'HE SAID: fix' in hb and 'never cut a true failure' in hb, 'the brief carries the second reading')
+check('=== HIS PAST REPLIES ===\n' not in A.brief('x', log='/dev/null', digest='/dev/null', later='', replies=[]), 'no replies, no section')
 print(f'ok {ok} checks')

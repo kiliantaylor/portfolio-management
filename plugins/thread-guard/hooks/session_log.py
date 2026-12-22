@@ -14,7 +14,7 @@ This module writes a stand-in transcript, in the transcript's own line format so
   - refusals: run.py logs a check's deny as an is_error result ("PreToolUse:<tool> hook error: <reason>").
   - the wake: hooks cannot see it, so the session logs it itself as its first call of each turn:
         python3 <hooks>/session_log.py wake <<'WAKE_END'
-        <the wake's <message>, <relay>, <cited> lines, verbatim>
+        <the wake's opening <wake> line and its <message>, <relay>, <cited> lines, verbatim>
         WAKE_END
     PreToolUse writes it as a user line (the text the checks parse for Kilian's messages, taps and stops) stamped with the
     wake's current-time. run.py lets that exact command through every other check. WAKE LOG: in a project session with no

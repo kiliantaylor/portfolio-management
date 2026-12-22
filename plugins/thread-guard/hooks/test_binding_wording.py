@@ -81,7 +81,7 @@ for t in NAMED:
     ok(d != 'deny', (t, d))
 for t in NAMED[2:5] + NAMED[6:]:                        # a named word the older mention filter does not drop: the auditor judges it
     ok(any(W.tag(x).endswith('-named') for x in held(t)), (t, held(t)))
-    ok(A.needs_audit(POST, t), t)                      # no figure or link needed: the wording match alone holds it
+    ok(A.needs_audit(POST, t), t)                      # held for the auditor
 for t in ('Keep that in mind and bear in mind the print date.', 'It will bear out over the quarter.'):
     ok(not W.problems(t, POST), t)                     # the verb is not a label
 
@@ -93,7 +93,7 @@ ok(d == 'note', d)
 ok(A.check(POST, {'text': FUZZY}, None) and 'PRE-SEND AUDIT' in A.check(POST, {'text': FUZZY}, None), 'fuzzy post held')
 ok(A.check('mcp__hearthbot__update_progress_checklist', {'text': 'Status\n\n✓ ' + FUZZY}, None), 'fuzzy checklist held')
 CLEAN = 'Starting on the fix now. I will post the result here.'
-ok(A.check(POST, {'text': CLEAN}, None) is None, 'clean status line needs no audit')
+ok(A.check(POST, {'text': CLEAN}, None), 'a clean status line is audited too (Kilian 2026-12-22)')
 ok(not binding('Option B: market-only sizing.') and A.needs_audit(POST, 'Option B: market-only sizing.'), 'agent-views is audited')
 ok(A.check('mcp__hearthbot__update_progress_checklist', {'text': 'Fix\n\n✓ Step 1 done\n✱ Step 2'}, None) is None,
    'a checklist with digits and no wording match needs no audit')
@@ -131,7 +131,7 @@ rows = ''.join(json.dumps({'message': {'content': [b]}}) + '\n' for b in (
 ok(through_run(POST, {'text': 'Kilian wrote: the bull case is fine.'}, rows)[0] != 'deny', 'quote override still works')
 _p = W.problems
 W.problems = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('broken'))
-ok(A.wording_notes(POST, FUZZY) == [] and A.check(POST, {'text': CLEAN}, None) is None, 'a broken wording check holds nothing')
+ok(A.wording_notes(POST, FUZZY) == [], 'a broken wording check notes nothing')
 W.problems = _p
 ok('wording_check.py' in run.ADVISORY and run.BINDING_MARKS['wording_check.py'] == W.BINDING_MARK, 'runner keeps only marked refusals')
 deny = lambda r: json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
@@ -142,7 +142,7 @@ ok('"deny"' not in run.soften('card_check.py', deny(W.BINDING_MARK + ' REFUSED: 
 
 # 5. A held post costs an audit, so a rule must not fire on honest state (12-21 coordinator: no-park on running work)
 for t in ('Not checked yet, while work is still going.', 'The trace is not checked yet; the check round is still running.'):
-    ok(not W.parked(t) and not A.needs_audit(POST, t), t)
+    ok(not W.parked(t), t)
 for t in ('The AVGO driver is not checked yet.', 'Not done yet, we can do it in the next update.'):
     ok(W.parked(t) and A.needs_audit(POST, t), t)
 
