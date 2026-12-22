@@ -240,11 +240,12 @@ def page_values(out, now=None):
     try:
         import stored_answer
         if os.path.realpath(stored_answer.VAL) != os.path.realpath(VAL): return
-        names = stored_answer.page_state(now)[0]
+        names, _, _, stale = stored_answer.page_state(now, closes=True)
     except Exception: return
     for s, r in names.items():
         d = out.setdefault(s, {'rt': [], 't12': [], 'spot': []})
         for k, kk in (('fair_value_median', 'rt'), ('target', 't12'), ('spot', 'spot')):
+            if stale and kk != 'rt': continue   # these move in session and today's move could not be read
             if isinstance(r.get(k), (int, float)): d[kk] = (d[kk] or []) + [float(r[k])]
 
 

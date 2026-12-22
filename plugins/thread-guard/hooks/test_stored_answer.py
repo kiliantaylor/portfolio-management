@@ -28,8 +28,17 @@ def sessions(a, b):
     return out
 if __name__ == '__main__': print(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'stats.json')).read())
 ''')
-put(VAL + '/book_sync.py', "import json, os\ndef trades(): return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'trades.json')))\n")
-put(VAL + '/book.py', "import json, os\ndef load(): return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'fakebook.json')))\n")
+put(VAL + '/book_sync.py', """import json, os
+H = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data'); _DONE = False
+def trades():
+    why = os.path.join(H, 'why_stale')
+    if not _DONE and os.path.exists(why): raise RuntimeError('BOOK-STALE: ' + open(why).read())
+    return json.load(open(os.path.join(H, 'trades.json')))
+""")
+put(VAL + '/live_quotes.py', """import json, os
+def quote(s): return s, json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'feed.json')))[s]
+""")
+put(VAL + '/book.py', "import json, os\nimport book_sync\ndef load(): book_sync.trades(); return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'fakebook.json')))\n")
 W = dict(days=57, gain=314.6, avg_capital=10400.3, ret=.03025, vol=.298, drawdown=-1407.3, drawdown_pct=-.135, sharpe=.31, sharpe_se=2.29, last='2026-12-21')
 put(VAL + '/data/stats.json', dict(first='2026-10-01', last='2026-12-21', invested=W, spy_same_dollars=dict(W, ret=-.0575, sharpe=-1.17), names={'NVDA': W}))
 put(VAL + '/data/trades.json', [dict(symbol='NVDA', side='buy', shares=16, price=150, date='2026-10-01')])
@@ -97,22 +106,56 @@ check(gate('NVDA doubles by 2027.') is not None, 'a record whose lookup prints s
 
 # page state: build, live update, session
 clock[0] = NOON
-check(stops(['target', 'NVDA'], 'market has opened'), 'no live update once the market has opened: no answer')
-check('no auditor' in gate(t), 'and the old answer goes to the audit')
+def quote(p=150.0, prev=141.44, d='2026-12-22', t=dt.datetime(2026, 12, 22, 11, 45, tzinfo=NY), **k): return dict(dict(price=p, prev_close=prev, date=d, session='regular', time_utc=int(t.timestamp())), **k)
+def feed(**q): put(VAL + '/data/feed.json', q)
+feed(NVDA=quote())
+q1 = S.answer(['target', 'NVDA'])
+check(q1 == "Nvidia's research target (12m) is $236.21, 57.5% above the last price of $150.00 at 11:45 AM ET on Dec 22.", 'no live page: the target against the market feed: ' + q1)
+check('stored value changed' in gate(t), 'and the close-based answer is replaced')
+feed(NVDA=quote(151.0)); check(gate(q1) is None, 'the price ticks on: the text states its time, so it still posts')
+m = S.answer(['stop', 'NVDA']); check(m.startswith("Nvidia's stop-loss was $89.11 at the Dec 21 close, 37.0% below that close of $141.44."), m)
+check(gate(m) is None, 'a dated stop posts')
+check('last price of Nvidia (NVDA) is $151.00' in S.answer(['price', 'NVDA']), 'price from the feed')
+for why, q in (('no feed', {}), ('a quote from the session before', dict(NVDA=quote(d='2026-12-21'))), ('a split', dict(NVDA=quote(75.0, 70.72))), ('pre-market', dict(NVDA=quote(session='pre')))):
+    feed(**q); x = S.answer(['target', 'NVDA'])
+    check(x == "Nvidia's research target (12m) is $236.21, 67.0% above the price of $141.44 at the Dec 21 close.", f'{why}: the target still comes, against the dated close: {x}')
+    check(stops(['price', 'NVDA'], 'no current price'), why + ': no price is given as the last one')
+os.makedirs(VAL + '/runs/2026-12-21/NVDA'); put(VAL + '/runs/2026-12-21/NVDA/result.json', dict(BASE['results'][0], fair_value_median=300.0))
+put(VAL + '/data/hourly_publish_state.json', {'run_date': '2026-12-21'})
+L = T.live(now=NOON); check(236.2149 in L['NVDA']['rt'] and not L['NVDA']['t12'], 'the label check takes only the unmoving target from an unread page')
+feed(NVDA=quote())
 put(D + '/patch.json', dict(PATCH, base='2026-12-21|2026-12-22T00:10:00Z|None'))
-check(stops(['target', 'NVDA'], 'market has opened'), 'an update for a superseded build of the same day is not used')
+check(S.answer(['target', 'NVDA']) == q1, 'an update for a superseded build of the same day is not used')
+# GitHub refused for the book: trades.json while it still matches the stamp of its last check, with that time
+import hashlib
+sha = lambda: hashlib.sha256(open(VAL + '/data/trades.json', 'rb').read()).hexdigest()
+def stamp(at): put(VAL + '/data/book_sync.json', dict(checked_at=at, trades_sha256=sha()))
+put(VAL + '/data/why_stale', 'cannot read the page fills on GitHub (HTTP 403)')
+import book_sync
+def fresh(a): book_sync._DONE = False; return S.answer(a)
+stamp('2026-12-22T01:41:07Z'); x = fresh(['position', 'NVDA'])
+check(x.endswith('Fills entered or removed on Price Targets after 8:41 PM ET on Dec 21 are not in this.') and '$2,400.00 at the last price of $150.00 at 11:45 AM ET' in x, x)
+stamp('2026-12-22T01:55:07Z'); book_sync._DONE = False; check(gate(x) is None, 'a newer stamp of the same trades keeps the older time true')
+y = fresh(['stats']); check('8:55 PM ET' in y, y); book_sync._DONE = False; check(gate(y) is None, 'stats without GitHub post too')
+T0 = open(VAL + '/data/trades.json').read(); put(VAL + '/data/trades.json', T0.replace('16', '17')); book_sync._DONE = False
+check(stops(['position', 'NVDA'], 'cannot be checked') and gate(x) is not None, 'trades that no longer match the stamp: no answer')
+put(VAL + '/data/trades.json', T0); put(VAL + '/data/why_stale', 'page fills still missing after the fold'); book_sync._DONE = False
+try: S.answer(['position', 'NVDA']); check(False, 'a rejected fill gives no answer')
+except RuntimeError as e: check('still missing' in str(e), 'a rejected fill gives no answer')
+os.remove(VAL + '/data/why_stale'); book_sync._DONE = False
 put(D + '/patch.json', PATCH)
 n = S.answer(['target', 'NVDA'])
 check(n == "Nvidia's research target (12m) is $240.00, 60.0% above the last price of $150.00 on Price Targets at 12:00 PM ET on Dec 22.", n)
 g = gate(t); check('stored value changed' in g and n in g and gate(n) is None, 'a moved value is refused with the new text, which then posts')
 check('at the Dec 21 close' in S.answer(['target', 'AVGO']), 'a name the update left alone keeps its own price date')
-os.makedirs(VAL + '/runs/2026-12-21/NVDA'); put(VAL + '/runs/2026-12-21/NVDA/result.json', dict(BASE['results'][0], fair_value_median=300.0))
-put(VAL + '/data/hourly_publish_state.json', {'run_date': '2026-12-21'})
 check(S.answer(['target', 'NVDA']) == n, 'an unpublished rebuild of the run files is not read')
 put(D + '/patch_cache.json', dict(PATCH, set=[]))   # the label check's own cached patch is older
 L = T.live(now=NOON)
 check(240.0 in L['NVDA']['rt'] and 236.2149 not in L['NVDA']['rt'], 'the label check counts what the page shows now, and no earlier value')
 report(dict(BASE, generated='2026-12-22T15:00:00Z')); check(stops(['target', 'NVDA'], 'could not be read'), 'an unpublished page build is not read')
+os.rename(D + '/patch.json', D + '/kept'); put(VAL + '/data/published_page.json', dict(key=KEY, values=BASE)); check(S.answer(['target', 'NVDA']) == q1, 'the values stored with the key then answer')
+put(VAL + '/data/published_page.json', dict(key=KEY, values=dict(BASE, generated='x'))); check(stops(['target', 'NVDA'], 'could not be read'), 'values of another build do not')
+os.rename(D + '/kept', D + '/patch.json')
 put(D + '/base.json', BASE); check(S.answer(['target', 'NVDA']) == n, 'the published build then comes from live-data')
 report(BASE); os.remove(D + '/patch.json'); clock[0] = NIGHT
 put(VAL + '/data/daily_NVDA.csv', 'date,close\n2026-12-18,141.44\n'); check(stops(['price', 'NVDA'], 'date is unknown'), 'a price with no matching close stops')
