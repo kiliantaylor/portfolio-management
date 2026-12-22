@@ -339,6 +339,11 @@ _T = lambda c, d='/mnt/project-files': g.targets('Bash', {'command': c}, d)
 ok(_T('for f in $(cat l); do git show HEAD:$f > /tmp/old/$f; done\nfor t in test_a test_b; do cp valuation/$t.py /tmp/old/valuation/; done') == [], '$t.py is no file t.py')
 ok(_T('for t in relative_dates; do sed -i s/a/b/ valuation/$t.py; done') == [F] and _T('n=relative_dates; echo x > valuation/${n}.py') == [F] and _T('for t in relative_dates; do cp /tmp/$t.py valuation/$t.py; done') == [F], 'a name a loop or a variable makes')
 ok(_T("python3 - <<'E'\nfor t in ['relative_dates']: open(f'valuation/{t}.py', 'w').write('x')\nE") == [F], 'a name a Python loop makes')
+# 12-22: a scratch file named by a command's output, and a scratch script that runs project scripts, were read as writes to the scripts named
+ok(_T('cd valuation; for f in $(bash vgit.sh ls-tree -r --name-only HEAD); do git show HEAD:$f > /tmp/w/mr_t/$(basename $f); done') == [], 'recovering old files to scratch')
+ok(_T("cat > /tmp/w/brief_t.py <<'E'\nimport sys,os,subprocess,shutil\nV='/mnt/project-files/valuation'; os.chdir(V)\nU,s=sys.argv[1:3]; rd=f'{V}/runs/{U}/{s}'\nfor c in (['derived_sync.py','sync',U,s],['pick_check.py','brief',U,s]): subprocess.run([sys.executable,*c])\n"
+      "for f in os.listdir(f'{rd}/gate'): shutil.copy(f'{rd}/gate/{f}',f'/tmp/w/pc_t/{s}/{f}')\nE\npython3 /tmp/w/brief_t.py 2026-11-24 INTC") == [], 'a scratch script that only runs project scripts')
+ok(_T('cd valuation; echo x > $(pwd)/relative_dates.py') == [F], 'a name after $(pwd)/')
 ok(_T('for t in test_a; do sed -i s/a/b/ valuation/$t.py; done') == [] and _T('for t in relative_dates; do cp valuation/$t.py /tmp/$t.py; done') == [], 'a loop over tests, or out to scratch')
 ok(_T('D=valuation; echo x > $D/relative_dates.py') == [F], 'the folder is the variable, the name is whole')
 _t = "cat > test_li.py <<'E'\nimport subprocess, sys, tempfile\nT = tempfile.mkdtemp()\ndef script(body, name='build.py'):\n    open(f'{T}/{name}', 'w').write(body); r = subprocess.run([sys.executable, f'{T}/{name}'], capture_output=True, text=True); return r.stdout.split(), r.stderr\nout, err = script('x')\nopen(out[0], 'w')\nE\n"

@@ -295,6 +295,22 @@ for _w, _b in [(False, "tempfile.mkdtemp(prefix='t_')"), (False, "tempfile.mkdte
 check(bool(_SW.writes_to("python3 - <<'E'\nimport tempfile\nd = tempfile.mkdtemp(dir='/tmp/mem_x')\nopen(d + '/a.md', 'w')\nE", lambda p: '/mem_x/' in str(p), needles=('/mem_x/',), cwd='/tmp')), 'a new folder made inside a guarded one')
 for _b in (f'''f'realpath "{_P}/{{n}}"', shell=True''', f"['bash', '-c', f'realpath {_P}/{{n}}']"):
     check(bool(_py(_TT + f"open(subprocess.check_output({_b}), 'w')", '/tmp')), f'a path printed by a quoted or shell-run command: {_b}')
+# a path known only in part: a scratch folder with nothing guarded under it settles it (2026-12-22, `> /tmp/w/mr/$(basename $f)` and f'/tmp/w/pc/{s}/{f}')
+_R = tempfile.mkdtemp(); os.makedirs(_R + '/full/a/zz_guard'); open(_R + '/full/a/zz_guard/g.txt', 'w').close(); os.makedirs(_R + '/ok/a'); os.makedirs(_R + '/lnk/a'); os.symlink(_R + '/full/a', _R + '/lnk/a/l')
+_gh = lambda p: str(p).endswith('/zz_guard/g.txt') if str(p).startswith('/') else os.path.basename(str(p)) == 'g.txt'
+_ga = lambda c: bool(_SW.writes_to(c, _gh, needles=('g.txt',), cwd='/tmp', by_name=True))
+_gp = lambda body: "cat zz_guard/g.txt; python3 - <<'E'\nimport os, sys, glob, pathlib\nfor c in ['g.txt']: print(c)\n" + body + "\nE"
+for _w, _c in [(False, f'cat g.txt; echo x > {_R}/ok/$(cat w)'), (False, f'cat g.txt; echo x > {_R}/new/$(basename $f)'), (True, f'cat g.txt; echo x > {_R}/full/$(cat w)'), (True, f'cat g.txt; echo x > {_R}/full/$(cat w)/g.txt'),
+               (True, f'cat g.txt; echo x > {_R}/lnk/$(cat w)'), (True, f'cat g.txt; echo x > {_R}/$(cat w)'), (True, f'mv {_R}/full {_R}/n; cat g.txt; echo x > {_R}/n/$(cat w)'), (True, f'cp -r zz {_R}/n; cat g.txt; echo x > {_R}/n/$(cat w)'),
+               (True, f'git worktree add -q {_R}/n HEAD; cat g.txt; echo x > {_R}/n/$(cat w)'), (True, f'ln -s /srv/zz_guard {_R}/ok/l; cat g.txt; echo x > {_R}/ok/$(cat w)'), (True, 'echo x > $(echo g.txt)'), (True, f'cat g.txt; echo x > {_R}/ok/$(cat w)/../../zz_guard/g.txt'), (True, f'cp -s zz_guard/g.txt {_R}/ok/l; echo x > {_R}/ok/$(cat w)'), (True, f'cat g.txt; echo x > {_R}/fu*/$(cat w)'), (True, 'export TMPDIR=/srv/zz_guard; D=$(mktemp -d); cat g.txt; echo x > $D/$(cat w)'),
+               (True, _gp(f"os.symlink('/srv/zz_guard', sys.argv[2])\nfor c in ['g.txt']: open(f'{_R}/ok/{{sys.argv[1]}}/{{c}}', 'w')")), (True, 'cat g.txt; echo x > /srv/$(cat w)'),
+               # a new temporary folder, and another file's name in a folder not known
+               (False, 'D=$(mktemp -d); cat g.txt > $D/out.txt'), (False, 'D=$(mktemp -d); cp zz_guard/g.txt $D/'), (False, 'D=$(mktemp -d /tmp/q.XXXX); cp zz_guard/g.txt "$D/g.txt"'), (False, 'cat g.txt > $(pwd)/out.txt'),
+               (True, 'D=$(mktemp -d -p /srv/zz_guard); echo x > $(dirname $D)/g.txt'), (True, 'D=$(cat w); echo x > $D/g.txt'), (True, 'cat g.txt; echo x > $(pwd)/g.txt'),
+               # the same in Python; in a join, a piece not known may be a full path
+               (False, _gp(f"s = sys.argv[1]\nfor f in os.listdir(s): open(f'{_R}/ok/{{s}}/{{f}}', 'w')")), (False, _gp(f"for f in os.listdir('/srv'): open(os.path.join('{_R}/ok', f), 'w')")), (False, _gp(f"for p in pathlib.Path('/srv').glob('*'): (pathlib.Path('{_R}/ok') / p.name).write_text('x')")),
+               (True, _gp(f"for f in glob.glob('/srv/zz_guard/g.txt'): open(os.path.join('{_R}/ok', f), 'w')")), (True, _gp(f"edits = {{'a/zz_guard/g.txt': 1}}\nfor r in edits: open(f'{_R}/full/{{r}}', 'w')")), (True, _gp("for c in ['g.txt']: open(sys.argv[1] + c, 'w')"))]:
+    check(_ga(_c) == _w, f'a path known only in part: {_c.replace(_R, "/tmp/R")!r}')
 import subprocess as _sp
 _many = "import sys; sys.path.insert(0, '.'); import shell_writes as S; print(S.writes_to(\"python3 -c \\\"p='/tmp/a/combine.py'; open(p,'w'); p='/tmp/b/x.md'; open(p,'w')\\\"\", lambda p: str(p).endswith('combine.py'), needles=('combine.py',), cwd='/tmp', by_name=True))"
 _got = {_sp.run([sys.executable, '-c', _many], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(_SW.__file__)), env=dict(os.environ, PYTHONHASHSEED=str(k))).stdout.strip() for k in range(1, 7)}

@@ -215,7 +215,7 @@ def written(tool, inp, cwd=''):
         cur = os.path.normpath(d if d.startswith('/') else os.path.join(cur or '/', d)); bases.append(cur)
     links = [w for w in re.findall(r'[\w./~-]+', cmd) if any(real(w, b) != _abs(w, b) for b in bases)]  # a link may have any name
     named = [m[0] for m in CAND.finditer(cmd) if '/' in m[0] or cmd[m.start() - 1:m.start()] not in ('$', '}')]  # $t.py is the tail of a name, no file t.py (2026-12-22)
-    words = dict.fromkeys(named + links + re.findall(r'\}/([\w-]+\.(?:py|json|sh))\b', cmd))  # f'{folder}/name.py': the folder may be any of those here
+    words = dict.fromkeys(named + links + re.findall(r'[})]/([\w-]+\.(?:py|json|sh))\b', cmd))  # f'{folder}/name.py', $(pwd)/name.py: the folder may be any of those here
     for name in dict.fromkeys(os.path.basename(real(w, b)) for w in words for b in bases):
         may = list(dict.fromkeys(real(w, b) for w in words for b in bases if os.path.basename(real(w, b)) == name and guarded(w, b)))
         # where the reader says the write lands decides, asked again until no further place is written; a name in a folder it does not
