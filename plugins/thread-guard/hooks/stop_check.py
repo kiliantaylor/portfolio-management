@@ -12,8 +12,9 @@ prints NOTE under each logged message of his. No word of his is matched here. Th
                                   thread and its subagents. Posts, reads and TaskStop go through.
   python3 stop_check.py resume    he released it. Counts only when a message of his was logged after the halt.
 
-Both are read back from the session record. Any error lets the call through. Only this file decides; the project's scripts hold no
-copy (two copies are how a "removed" halt stayed live). A new container starts a new record, so a halt does not outlive it.
+Both are read back from the session record. That record ends with the thread's machine, so a halt also leaves a file named for the
+thread in the shared project folder, and the replay starts from it; releasing it removes the file. Any error lets the call through.
+Only this file decides; the project's scripts hold no copy (two copies are how a "removed" halt stayed live).
 Tests: python3 plugins/thread-guard/hooks/test_stop_check.py
 """
 import json, os, re, sys
@@ -37,10 +38,18 @@ STANDS = (' AN ORDER TO STOP STANDS (RULES 41). Does this message release it: go
           f'wrong? Then run `{HOW} resume` and work. A question or a complaint about the mistake does not release it.')
 
 
-def halted(path):
-    """True while a halt the session set stands, replayed from the thread's record."""
+def held_file():
+    """The halt's file in the shared folder, named for the thread (the same id on every machine it runs on); None outside a thread."""
+    import session_log as L
+    me = re.sub(r'\W', '', os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID', ''))
+    return os.path.join(L.SHARED, 'halts', me) if me else None
+
+
+def replay(path):
+    """(a halt stands, a message of his was logged since it was set), from the thread's record, starting from its halt file."""
     import audit_gate as A, session_log as L
-    stands = heard = False
+    f = held_file()
+    stands, heard = bool(f and os.path.exists(f)), False
     for e in A._lines(A.main_log(path)):
         if e.get('isSidechain'): continue
         c = (e.get('message') or {}).get('content')
@@ -52,7 +61,10 @@ def halted(path):
             m = CMD.match(str((b.get('input') or {}).get('command') or ''))
             if m and m.group(1) == 'halt': stands, heard = True, False
             elif m and heard: stands = False
-    return stands
+    return stands, heard
+
+
+def halted(path): return replay(path)[0]
 
 
 def wake_note(path):
@@ -74,8 +86,17 @@ def check(tool, inp, path):
 
 def main():
     if sys.argv[1:] in (['halt'], ['resume']):
-        print('Halt set: nothing that changes anything runs until he releases it.' if sys.argv[1] == 'halt' else
-              'Resumed, if a message of his was logged after the halt. Otherwise the halt stands.'); return
+        import session_log as L
+        f = held_file()
+        if sys.argv[1] == 'halt':
+            if f:
+                os.makedirs(os.path.dirname(f), exist_ok=True)
+                open(f, 'w').close()
+            print('Halt set: nothing that changes anything runs until he releases it.'); return
+        stands, heard = replay(L.main_log({}))
+        if stands and not heard: print('The halt stands: no message of his was logged after it.'); return
+        if f and os.path.exists(f): os.remove(f)
+        print('Resumed.'); return
     try:
         d = json.load(sys.stdin)
         r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '')
