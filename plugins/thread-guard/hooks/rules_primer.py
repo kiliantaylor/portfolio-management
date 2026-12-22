@@ -10,12 +10,14 @@ Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
 import json, os, sys
 
-PRIMER_MAX = 2800
+PRIMER_MAX = 3000
 LESSONS_MAX = 700
 LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
 PRIMER = '\n'.join([
     "Kilian's rules, script first (thread-guard refuses other routes):",
+    "- His target ('blended' = research target (12m)), price, stop, profit, position, holdings, stats: stored_answer.py "
+    "target NVDA (beside session_log.py), with the wake log; post its text as is, no audit.",
     f"- Filed or not (SEC form, 8-K item): {V}edgar_filings.py check SYM --form F --since D; state YES/NO/FAILED (42).",
     f"- Page won't open: {V}source_ladder.py exhaust URL before saying so (40).",
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",

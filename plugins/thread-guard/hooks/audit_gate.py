@@ -784,6 +784,15 @@ def log_tamper(tool, inp):
     return False
 
 
+def stored_current(text):
+    """('pass' | 'changed' | None, new text) from stored_answer.py for a post (Kilian 2026-12-22: "this should be instant btw
+    you are calling one value stored on Price Targets"). None = not an unedited lookup, or it could not be re-read: audit."""
+    try:
+        import stored_answer
+        return stored_answer.current(text)
+    except Exception: return None, ''
+
+
 def check(tool, inp, path):
     head = ('PRE-SEND AUDIT (Kilian 2026-12-20: "prevents any misinformation or anything i have complained about from reaching '
             'me"): ')
@@ -792,6 +801,10 @@ def check(tool, inp, path):
     if tool not in TOOLS + WORDING_ONLY: return None
     text = text_of(tool, inp)
     if not text.strip() or not needs_audit(tool, text, path): return None
+    if tool.endswith('post_message'):  # an unedited stored_answer.py answer that still prints the same: no session wrote a word of it
+        got, new = stored_current(text)
+        if got == 'pass': return None
+        if got == 'changed': return head + f'a stored value changed since this answer was looked up. It now reads as below; post that text unchanged and it goes out with no audit.\n{new}'
     v, why = verdicts(path, text)
     if v == 'pass': return None
     k, how = key(text), HOW.format(here=HERE)

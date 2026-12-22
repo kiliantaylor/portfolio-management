@@ -201,7 +201,23 @@ def live(asof=None, patch=None, now=None):
         if in_session(now):
             for s, d in out.items():
                 if not pv.get(s, {}).get('target'): d['t12'] = None
+        if patch is None: page_values(out, now)
     return out
+
+
+def page_values(out, now=None):
+    """Adds what Price Targets shows now, read by the function the stored-value lookup uses (stored_answer.page_state), so a
+    figure the page shows is never refused from an older cached patch or an unpublished rebuild. Nothing is stored; a failed
+    read adds nothing."""
+    try:
+        import stored_answer
+        if os.path.realpath(stored_answer.VAL) != os.path.realpath(VAL): return
+        names = stored_answer.page_state(now)[0]
+    except Exception: return
+    for s, r in names.items():
+        d = out.setdefault(s, {'rt': [], 't12': [], 'spot': []})
+        for k, kk in (('fair_value_median', 'rt'), ('target', 't12'), ('spot', 'spot')):
+            if isinstance(r.get(k), (int, float)): d[kk] = (d[kk] or []) + [float(r[k])]
 
 
 # ---------- reading the message ----------
