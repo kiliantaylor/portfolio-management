@@ -24,4 +24,8 @@ for c in ('python3 /mnt/project-files/valuation/sizing_dry.py 2026-12-01 --x 1.2
           'rsync -a /tmp/overlay/ /tmp/other/'):
     assert B(c) is None, c
 assert h.check('Edit', {'file_path': '/tmp/x/valuation/review.py'}) is None
+_x = 'cp -r /mnt/project-files/valuation /tmp/v'
+assert B(_x) and B('(cd /mnt/project-files && cp -r valuation /tmp/v)') and B("python3 - <<'E'\nimport shutil\nshutil.copytree('/mnt/project-files/valuation', '/tmp/v')\nE")
+assert B("cat > /tmp/zq/n.md <<'E'\n" + _x + "\nshutil.copytree('/mnt/project-files/valuation', '/tmp/v')\nE") is None  # a note that names the copy (2026-12-22)
+assert B("cat > /tmp/zq/c.py <<'E'\nimport shutil\nshutil.copytree('/mnt/project-files/valuation', '/tmp/v')\nE") and B("cat > /tmp/zq/c.sh <<'E'\n" + _x + "\nE")  # a script for a later run
 print('sizing_copy_check tests passed')

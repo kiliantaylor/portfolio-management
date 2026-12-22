@@ -6,8 +6,8 @@ T = tempfile.mkdtemp(); os.makedirs(f'{T}/data'); os.makedirs(f'{T}/runs/2026-11
 URL = 'https://www.sec.gov/Archives/edgar/data/1692819/000169281926000025/vistra-20260930.htm'
 
 
-def run(tool, inp):
-    r = subprocess.run([sys.executable, H], input=json.dumps(dict(tool_name=tool, tool_input=inp)), capture_output=True, text=True,
+def run(tool, inp, **ev):
+    r = subprocess.run([sys.executable, H], input=json.dumps(dict(tool_name=tool, tool_input=inp, **ev)), capture_output=True, text=True,
                        env=dict(os.environ, SPEED_CHECK_VAL_DIR=T))
     return 'deny' in r.stdout
 
@@ -45,4 +45,11 @@ check('batch_clear refused', run('mcp__Google_Sheets__batch_clear_values', dict(
 check('xlsx update_file refused', run('mcp__Google_Drive__update_file', dict(fileId='x', title='m.xlsx')), False)
 check('get_values passes', run('mcp__Google_Sheets__get_values', dict(spreadsheetId='abc', range='A1')), False)
 check('other doc passes', run('mcp__Google_Drive__create_file', dict(title='notes', contentMimeType='text/plain')), False)
+_u = 'https://www.sec.gov/Archives/edgar/data/1692819/000169281926000031/vistra-20260930.htm'
+check('a note naming a fetch', run('Bash', dict(command="cat > /tmp/zq/n.md <<'E'\ncurl " + _u + "\nE")), False)
+check('a fetch of a listed address', run('Bash', dict(command="while read u; do curl \"$u\"; done <<'E'\n" + _u + "\nE")), True)
+check('a fetch script written by echo', run('Bash', dict(command="echo 'curl " + _u + "' > /tmp/zq/f.sh")), True)
+open(f'{T}/r.py', 'w').write('print(1)')
+_n = dict(command="python3 r.py && git commit -m 'curl " + _u + "'")
+check('a commit message naming a fetch, beside a script of this folder', run('Bash', _n, cwd=T), False)
 print('ok' if not fails else f'{fails} failed'); sys.exit(1 if fails else 0)

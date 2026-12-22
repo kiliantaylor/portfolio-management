@@ -110,4 +110,6 @@ allow = ["cat valuation/RULES.md", "grep -n '^62' valuation/RULES.md",
          "echo 'RULES.md mentioned' > /tmp/note.txt"]
 assert all(RC.writes_rules(c) for c in refuse), [c for c in refuse if not RC.writes_rules(c)]
 assert not any(RC.writes_rules(c) for c in allow), [c for c in allow if RC.writes_rules(c)]
+assert not RC.writes_rules("cat > /tmp/zq/n.md <<'E'\nsed -i 's/a/b/' valuation/RULES.md\nE") and RC.writes_rules("bash -c \"sed -i 's/a/b/' valuation/RULES.md\"") and RC.writes_rules("cd /mnt/project-files/valuation && echo x >> RULES.md")  # 2026-12-22: a note naming the edit is no edit
+assert RC.writes_rules("cat > /tmp/zq/e.py <<'E'\nopen('/mnt/project-files/valuation/RULES.md', 'a').write('x')\nE") and not RC.writes_rules("cat > /tmp/zq/e.py <<'E'\nprint(open('/mnt/project-files/valuation/RULES.md').read())\nE")  # a script for a later run
 print('rule_check tests passed')

@@ -26,6 +26,7 @@ when it cannot be loaded, edits of RULES.md and standing memory are refused (fai
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rule_check.py
 """
 import importlib.util, json, os, re, sys
+import shell_writes
 
 ROUTINES = os.environ.get('RULE_CHECK_ROUTINES_DIR', '/mnt/project-files/routines')
 MEM_RX = re.compile(r'/memory/[^\s\'"]*\.md\b')
@@ -36,20 +37,11 @@ WRITE_RX = re.compile(r'\bsed\b[^|;&]*\s-i|\bperl\b[^|;&]*\s-[a-z]*i|>>?\s*["\']
 TARGET = r'(?:RULES\.md|MEMORY\.md|/memory/[^\s\'"]*\.md)'
 
 
-def writes_rules(cmd):
+def writes_rules(cmd, cwd=None):
     """The command writes RULES.md or a memory file itself: an in-place edit, redirect, tee, copy or move aimed at it, or Python
     that opens it (or a name bound to its path) for writing. A command that only mentions the file while writing something else
     (a test file, a script, /tmp) is not refused (Kilian 2026-12-17 "avoid false positives as much as false negatives")."""
-    segs = re.split(r'[;&|\n]', cmd)
-    for seg in segs:
-        if re.search(r'\b(?:sed\b[^|;&]*\s-i|perl\b[^|;&]*\s-[a-z]*i)', seg) and re.search(TARGET, re.sub(r'\s#[^\'"]*$', '', seg)): return True
-        if re.search(r'>>?\s*["\']?\S*' + TARGET, seg) or re.search(r'\btee\b[^|;&]*' + TARGET, seg): return True
-        if re.search(r'\b(?:cp|mv|install|dd|truncate)\b.*' + TARGET + r'\S*\s*$', seg.strip()): return True
-    names = set(re.findall(r'\b(\w+)\s*=\s*(?:Path\()?["\'][^"\'\n]*' + TARGET, cmd))
-    path = r'(?:["\'][^"\'\n]*' + TARGET + r'[^"\'\n]*["\']' + (r'|\b(?:' + '|'.join(map(re.escape, names)) + r')\b' if names else '') + ')'
-    if re.search(r'open\(\s*' + path + r'\s*,\s*["\'][wa]', cmd): return True
-    if re.search(r'(?:Path\(\s*' + path + r'\s*\)|' + path + r')\.write_(?:text|bytes)\(', cmd): return True
-    return False
+    return bool(shell_writes.writes_or_will(cmd, lambda p: bool(re.search(TARGET + '$', p)), needles=('RULES.md', 'MEMORY.md', '/memory/'), cwd=cwd))
 
 
 MEM_TOOLS = ('mcp__memory__memory_write', 'mcp__memory__memory_str_replace', 'mcp__memory__memory_append')
@@ -184,7 +176,7 @@ TAIL = ('Build the check first (a script, a test or a hook that refuses the brea
         'actually do stuff when i say it").')
 
 
-def check(tool, inp, m=None):
+def check(tool, inp, m=None, cwd=None):
     if tool in MEM_TOOLS: return memory_tool(tool, inp, m)
     if tool in ('Edit', 'Write', 'MultiEdit'):
         path = str(inp.get('file_path') or '')
@@ -216,7 +208,7 @@ def check(tool, inp, m=None):
         cmd = str(inp.get('command') or '')
         if not (re.search(r'RULES\.md', cmd) or MEM_RX.search(cmd) or 'MEMORY.md' in cmd): return None
         if EXEMPT_CMD.search(cmd): return None
-        if writes_rules(cmd):
+        if writes_rules(cmd, cwd):
             return ('RULE CHECK: this command looks like it writes valuation/RULES.md or a memory file outside Edit/Write, '
                     'which would skip the check that every new rule names its enforcing code. Use the Edit or Write tool. '
                     'Reading (cat, grep, git show/diff) is fine.')
@@ -230,7 +222,7 @@ def main():
         if (d.get('tool_name') or '') in MEM_TOOLS + ('mcp__memory__memory_read',):
             remember(d.get('tool_name'), d.get('tool_input') or {}, d.get('tool_response'))
         return
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {})
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, cwd=d.get('cwd'))
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))

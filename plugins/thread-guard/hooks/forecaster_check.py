@@ -17,6 +17,7 @@ All of 1-3 pass for a round already approved in that file. No override.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_forecaster_check.py
 """
 import json, os, re, sys
+import shell_writes
 
 VAL = os.environ.get('MODEL_FREEZE_VAL_DIR', '/mnt/project-files/valuation')
 PF = r'/mnt/(?:attach/)?project-files/valuation/'
@@ -54,15 +55,8 @@ def path_refusal(p, exists, fg):
     return (f'Writing {m.group(0)}: ' + r) if r else None
 
 
-WRITE_SEG = re.compile(r'(?:>>?|\btee\b|\bsed\s+(?:-\w*\s+)*-i|\b(?:cp|mv|rsync|install|truncate|dd)\b|\bjson\.dump\b|'
-                       r'open\([^)]*[\'"][wa]\+?[\'"]|write_text|write_bytes|shutil\.(?:copy|move)|os\.(?:rename|replace))')
-READ_ONLY = re.compile(r'^\s*(?:git\s+(?:add|diff|show|log|status|ls-files|commit|stash\s+list)|cat|head|tail|less|grep|rg|ls|wc|'
-                       r'jq|diff|md5sum|sha\w*sum|stat|file)\b')
-
-
-def bash_refusal(cmd, fg):
-    for seg in re.split(r'\|\||&&|;|\n', cmd):
-        if not seg.strip(): continue
+def bash_refusal(cmd, fg, cwd=None):
+    for seg in (d.plain for d in shell_writes.executed(cmd, cwd)[0]):
         for script in ('prep_briefs.py', 'revise_briefs.py'):
             if re.search(r'\b' + re.escape(script) + r'\b', seg) and re.search(r'\bpython', seg):
                 a = seg.split(script, 1)[1].split()
@@ -71,15 +65,11 @@ def bash_refusal(cmd, fg):
                     for s in (x.upper() for x in a[1:] if re.match(r'[A-Za-z][A-Za-z.\-]{0,9}$', x)):
                         r = fg.brief_refusal(a[0], s)
                         if r: return f'{RULE}: {script} {a[0]} {s} would start a forecaster rerun. {r}'
-        hits = list(AGENT_PATH.finditer(seg))
-        if hits and WRITE_SEG.search(seg) and not READ_ONLY.match(seg):
-            # a plain copy out of a forecaster file (cp/rsync with it as the source only) writes nothing to it
-            last = seg.strip().split()[-1] if seg.strip() else ''
-            if re.match(r'^\s*(?:cp|rsync)\b', seg) and not AGENT_PATH.search(last) and '>' not in seg: continue
-            for m in hits:
-                if not fg.approved(m.group(1), m.group(2)):
-                    return (f'{RULE}: this command writes {m.group(0)}; a shell write to a forecaster file is an edit of its '
-                            'figures.' + how(m.group(1), m.group(2)))
+    got = shell_writes.writes_or_will(cmd, lambda p: bool(AGENT_PATH.search(p)), needles=('/agent_',), cwd=cwd)
+    for m in [m for t in (got if got and got is not True else [cmd] if got else []) for m in AGENT_PATH.finditer(t)]:
+        if not fg.approved(m.group(1), m.group(2)):
+            return (f'{RULE}: this command writes {m.group(0)}; a shell write to a forecaster file is an edit of its '
+                    'figures.' + how(m.group(1), m.group(2)))
     return None
 
 
@@ -184,14 +174,14 @@ def approvals_refusal(tool, inp, transcript):
     return None
 
 
-def check(tool, inp, transcript=None):
+def check(tool, inp, transcript=None, cwd=None):
     if tool.startswith('mcp__hearthbot__'): return None
     p = str(inp.get('file_path') or inp.get('notebook_path') or '')
     if tool in ('Edit', 'Write', 'MultiEdit', 'NotebookEdit') and p.endswith('/' + OK_FILE):
         return approvals_refusal(tool, inp, transcript)
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
-        if OK_FILE in cmd and WRITE_SEG.search(cmd) and not all(READ_ONLY.match(x) for x in re.split(r'\|\||&&|;|\n', cmd) if OK_FILE in x):
+        if OK_FILE in cmd and shell_writes.writes_or_will(cmd, lambda p: os.path.basename(p) == OK_FILE, needles=(OK_FILE,), cwd=cwd):
             return f'{RULE}: write valuation/data/{OK_FILE} with Edit or Write, so the card check runs. No override.'
     relevant = (tool in ('Edit', 'Write', 'MultiEdit', 'NotebookEdit') and AGENT_PATH.search(p)) or \
                (tool == 'Bash' and (AGENT_PATH.search(str(inp.get('command') or '')) or re.search(r'(?:prep|revise)_briefs\.py', str(inp.get('command') or '')))) or \
@@ -202,14 +192,14 @@ def check(tool, inp, transcript=None):
         return f'{RULE}: the project check valuation/forecaster_guard.py could not load ({type(e).__name__}), so forecaster work is refused. Fix it first. No override.'
     if tool in ('Edit', 'Write', 'MultiEdit', 'NotebookEdit'):
         return path_refusal(p, tool != 'Write' or os.path.exists(p), fg)
-    if tool == 'Bash': return bash_refusal(str(inp.get('command') or ''), fg)
+    if tool == 'Bash': return bash_refusal(str(inp.get('command') or ''), fg, cwd)
     return agent_refusal(inp, fg)
 
 
 def main():
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
-    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path'))
+    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path'), ev.get('cwd'))
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))

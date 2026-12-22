@@ -84,4 +84,10 @@ check('approved round write', fc.check('Write', dict(file_path=F('2026-12-04/NEW
 check('approved round launch', fc.check('Agent', dict(prompt=f"Read {F('2026-12-04/NEW/brief_agent_1.md')}")), False)
 check('other round still refused', fc.check('Edit', dict(file_path=F('2026-12-03/NEW/agent_1.json'), old_string='a', new_string='b')), True)
 
+_p = 'python3 /mnt/project-files/valuation/prep_briefs.py 2026-12-03 NEW'; _b = lambda c: fc.check('Bash', dict(command=c), cwd='/tmp')  # 2026-12-22: a note naming the run is no run
+check('briefs run', _b(_p), True); check('briefs run in a loop', _b(_p.replace('NEW', '$s').join(['for s in NEW; do ', '; done'])), True)
+check('briefs named in a note', _b("cat > /tmp/zq/n.md <<'E'\n" + _p + "\nE"), False); check('briefs named in a commit message', _b('git commit -m "x\n' + _p + '"'), False)
+check('approvals file written', _b('echo x > /mnt/project-files/valuation/data/' + fc.OK_FILE), True); check('approvals file named beside another write', _b('echo "' + fc.OK_FILE + '" > /tmp/zq/n.md'), False)
+check('a script that will write a forecaster file', _b("cat > /tmp/zq/e.py <<'E'\nopen('/mnt/project-files/valuation/runs/2026-12-03/NEW/agent_1.json', 'w').write('x')\nE"), True)
+check('a script that will run the briefs', _b("cat > /tmp/zq/e.sh <<'E'\n" + _p + "\nE"), True)
 print('\n'.join(fails) or 'forecaster_check tests passed'); sys.exit(1 if fails else 0)
