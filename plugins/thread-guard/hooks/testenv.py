@@ -1,13 +1,13 @@
 """Imported first by every test_*.py: points the folders thread-guard keeps its live record in at a fresh temporary
 folder, so a test run never reads or writes the live record (2026-12-21: test_figure_check passed or failed on figures a
 real hand-off had put in the shared vetted-figure record, and test_run_soften wrote test refusals into the live refusal
-review). A folder already set to a non-live path is kept; a test that sets its own folder after this import still wins.
+review; until 2026-12-22 session files such as s9.json went into the live usage records). A folder already set to a non-live path is kept; a test that sets its own folder after this import still wins.
 """
 import os, tempfile
 
 _d = tempfile.mkdtemp(prefix='tg_test_')
 LIVE = ('/mnt/', '/tmp/thread-guard-log', '/tmp/thread-guard-figs')  # the modules' live defaults
-for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs'), ('FIGURE_CHECK_DIR', 'figs'),
+for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs'), ('FIGURE_CHECK_DIR', 'figs'), ('USAGE_ROOT', 'usage_root'),
                ('CARD_CHECK_LOG', 'rule_overrides.jsonl'), ('KILIAN_LOG', os.path.join('logs', 'kilian_messages.jsonl'))):
     v = os.environ.get(k, '')
     if not v or v.startswith(LIVE):

@@ -17,4 +17,7 @@ assert R.run(here=h)[0]['failed'] == [] and R.recorded(h)
 w('a.py', 'x = 2\n'); assert R.recorded(h) is None
 w('test_b.py', f'open({os.path.join(h, "a.py")!r}, "a").write("# moved")\n'); R.run(here=h)
 assert R.recorded(h) is None, 'code that changed during the run has no result'
+# a test run leaves nothing in the live usage records (2026-12-22: the nightly's first list of slow steps named a test's session)
+import usage_log
+assert not usage_log.ROOT.startswith('/mnt/'), usage_log.ROOT
 print('run_tests tests passed')
