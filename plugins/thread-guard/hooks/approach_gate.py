@@ -214,7 +214,8 @@ def written(tool, inp, cwd=''):
         d = os.path.expanduser(d.strip('\'"'))
         cur = os.path.normpath(d if d.startswith('/') else os.path.join(cur or '/', d)); bases.append(cur)
     links = [w for w in re.findall(r'[\w./~-]+', cmd) if any(real(w, b) != _abs(w, b) for b in bases)]  # a link may have any name
-    words = dict.fromkeys(re.findall(CAND, cmd) + links + re.findall(r'\}/([\w-]+\.(?:py|json|sh))\b', cmd))  # f'{folder}/name.py': the folder may be any of those here
+    named = [m[0] for m in CAND.finditer(cmd) if '/' in m[0] or cmd[m.start() - 1:m.start()] not in ('$', '}')]  # $t.py is the tail of a name, no file t.py (2026-12-22)
+    words = dict.fromkeys(named + links + re.findall(r'\}/([\w-]+\.(?:py|json|sh))\b', cmd))  # f'{folder}/name.py': the folder may be any of those here
     for name in dict.fromkeys(os.path.basename(real(w, b)) for w in words for b in bases):
         may = list(dict.fromkeys(real(w, b) for w in words for b in bases if os.path.basename(real(w, b)) == name and guarded(w, b)))
         # where the reader says the write lands decides, asked again until no further place is written; a name in a folder it does not
@@ -230,6 +231,12 @@ def written(tool, inp, cwd=''):
             if got: at += [a for a in [a for a in may if os.path.exists(a)] or may if a not in at]
             break
         out += [a for a in at if a not in out]
+    while True:  # names the text never holds: a loop or a variable makes them (for t in combine; do sed -i ... valuation/$t.py), so ask where the writes land
+        try: got = shell_writes.writes_to(cmd, lambda p: str(p).startswith('/') and protected(_abs(p)) and _abs(p) not in out, cwd=cwd)
+        except Exception: break
+        new = [p for p in dict.fromkeys(_abs(p) for p in got if p.startswith('/')) if p not in out] if got and got is not True else []
+        if not new: break
+        out += new
     return out
 
 

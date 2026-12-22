@@ -24,7 +24,7 @@ to a file and run in the same command is read as that program. data_delete_check
 Tests: python3 test_shell_writes.py
 """
 import functools
-import ast, contextlib, fnmatch, json, os, pickle, re, select, shlex, signal, sys, time
+import ast, contextlib, fnmatch, glob, json, os, pickle, re, select, shlex, signal, sys, time
 
 INTERP_PY = re.compile(r'^(?:.*/)?python[0-9.]*$')
 INTERP_SH = re.compile(r'^(?:.*/)?(?:ba|z|da|k)?sh$')
@@ -33,6 +33,9 @@ WRAP_VALUE = {'sudo': 'ughpCTUrtDR', 'env': 'uC', 'nice': 'n', 'timeout': 'sk', 
 WRAP_FOLDER = {('sudo', '-D'), ('env', '-C')}  # the ones whose word is the folder to run in
 ALL_ARGS = {'tee', 'rm', 'mv', 'truncate', 'shred', 'touch', 'unlink', 'rmdir', 'chmod', 'chown', 'chgrp'}
 LAST_ARG = {'cp', 'rsync', 'install', 'scp'}
+VALUED = {'cp': ('-S', '--suffix', '-t', '--target-directory'), 'mv': ('-S', '--suffix', '-t', '--target-directory'),  # options whose value is the next word
+          'install': ('-m', '--mode', '-o', '--owner', '-g', '--group', '-S', '--suffix', '-t', '--target-directory'), 'scp': ('-c', '-F', '-i', '-J', '-l', '-o', '-P', '-S'),
+          'rsync': ('--exclude', '--include', '--exclude-from', '--include-from', '--files-from', '-f', '--filter', '-e', '--rsh', '--suffix', '--backup-dir', '--temp-dir', '-T')}
 ON_NAME = {'rm', 'mv', 'unlink', 'rmdir', 'rsync', 'install'}  # they remove or replace the name itself; when it is a link, the file it points to stays as it is
 REDIR = {'>', '>>', '>|', '&>', '&>>', '<>'}
 ASSIGN = re.compile(r'[A-Za-z_]\w*=.*', re.S)
@@ -478,6 +481,8 @@ class _Scan:
 
     ROOT = ''  # the folder a relative cd starts from when none is known
 
+    def starts(self, a, commands): return commands(a)  # the command texts a call to subprocess or os.system may be
+
     def lost(self, d): return bool(VAR.search(d) or SUB.search(d) or '$(' in d or '`' in d)
 
     def words(self, ws, env, cwd):
@@ -494,6 +499,7 @@ class _Scan:
         cwd = cwd_box[0]
         files = [a for a in rest if not a.startswith('-')]
         if name == 'ln': return self.link(rest, env, cwd)
+        if (name in LAST_ARG or name == 'mv') and self.into(name, rest, files, env, cwd): return True
         if name in ALL_ARGS:
             how = self.itself if name in ON_NAME else self.target
             return any((self.target if name == 'mv' and k and self.a_folder(a, env, cwd) else how)(a, env, cwd) for k, a in enumerate(files))
@@ -517,6 +523,29 @@ class _Scan:
                 if rest else False
         return None
 
+    def sources(self, ws, env, cwd):
+        """The files copied: a pattern stands for the names its folder holds now or was given by this command; with no such name, none is known."""
+        for w in self.words(ws, env, cwd):
+            p = os.path.join(cwd or '/nowhere', os.path.expanduser(w))
+            if re.search(r'[*?\[]', os.path.basename(p)): yield from dict.fromkeys(glob.glob(p) + [f for f in self.written if fnmatch.fnmatch(f, p)])
+            else: yield w
+
+    def into(self, name, rest, files, env, cwd):
+        """cp, mv and the like into a folder write a file of the same name in it (2026-12-22: `cp /tmp/x.py valuation/` named only the folder). A folder that is not
+        known here is left to the caller's own reading of its name."""
+        k = next((k for k, a in enumerate(rest) if name in ('cp', 'mv', 'install') and re.fullmatch(r'-[A-Za-z]*t|--target-directory', a)), None)  # rsync's -t keeps times
+        to = rest[k + 1] if k is not None and k + 1 < len(rest) else next((a.split('=', 1)[1] for a in rest if a.startswith('--target-directory=')), None)
+        given = {k + 1 for k, a in enumerate(rest) if a in VALUED.get(name, ())}  # an option's own value (`rsync --exclude x.py`) is no file copied
+        files = [a for i, a in enumerate(rest) if not a.startswith('-') and i not in given and (k is None or i != k + 1)]
+        src = [f for f in files if f != to] if to is not None else files[:-1]
+        if to is None:
+            if len(files) < 2: return False
+            to = files[-1]
+            if len(files) == 2 and not to.endswith('/') and os.path.basename(to) not in ('.', '..') and not self.a_folder(to, env, cwd): return False
+        got = [self.found for d in self.expand(to, env) if not self.lost(d) and (cwd or d.startswith(('/', '~'))) for s in self.sources(src, env, cwd) if os.path.basename(s.rstrip('/')) and self.target1(os.path.join(d, os.path.basename(s.rstrip('/'))), cwd)]
+        self.found = tuple(dict.fromkeys(p for g in got for p in g)) if all(got) else ()
+        return bool(got)
+
     def a_folder(self, word, env, cwd):
         return any(os.path.isdir(p) for w in self.expand(word, env) for p in self.places(w, cwd))
 
@@ -525,6 +554,7 @@ class _Scan:
     # or a replace() argument that named a check file counted as a write to it). File contents never carry the path.
     CONTENT_ATTR = {'read', 'read_text', 'read_bytes', 'readline', 'readlines', 'getvalue', 'load', 'loads', 'splitlines'}
     CONTENT_NAME = {'print', 'len', 'input'}
+    STARTS = {('subprocess', x) for x in ('run', 'call', 'check_call', 'check_output', 'Popen')} | {('os', 'system'), ('os', 'popen')}
     RECV_ONLY = {'replace', 'strip', 'lstrip', 'rstrip', 'lower', 'upper', 'title', 'encode', 'decode', 'split', 'rsplit',
                  'partition', 'count', 'find', 'startswith', 'endswith'}
     KNOWN_CALL = {'join', 'Path', 'PurePath', 'str', 'abspath', 'normpath', 'expanduser', 'realpath', 'format', 'replace',
@@ -568,6 +598,7 @@ class _Scan:
             """May this expression carry the target path?"""
             if node is None: return False
             if isinstance(node, ast.Constant): return self.pathlike(node.value, cwd)
+            if isinstance(node, ast.Compare): return False  # true or false, no path
             if isinstance(node, ast.Name): return node.id in tainted
             if isinstance(node, ast.Call):
                 fn, f = fname_of(node)
@@ -578,12 +609,100 @@ class _Scan:
                     if self.once(fn, defs, bad, any): return True
                 if isinstance(f, ast.Attribute) and fn in self.CONTENT_ATTR: return False
                 if isinstance(f, ast.Name) and fn in self.CONTENT_NAME: return False
+                if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and (f.value.id, fn) in self.STARTS:
+                    return any(given(x) for x in list(node.args) + [k.value for k in node.keywords])
                 if isinstance(f, ast.Attribute) and fn in self.RECV_ONLY and not (fn == 'replace' and len(node.args) == 1):
                     return bad(f.value)
                 parts = ([f.value] if isinstance(f, ast.Attribute) else []) + list(node.args) + [k.value for k in node.keywords]
                 return any(bad(x) for x in parts)
             if isinstance(node, ast.Attribute): return bad(node.value)
             return any(bad(x) for x in ast.iter_child_nodes(node))
+
+        class Commands(Flow):
+            """What a started program is given, followed through names, lists, loops and functions. A piece that is not known here is $x; one that may
+            also carry the target's path is Lost, and the caller goes by the names in it."""
+            def _of(me, e):
+                v = {'/'} if isinstance(e, ast.Attribute) and ast.unparse(e) == 'os.sep' else vals(e)
+                if v: return sorted(v)
+                try:
+                    if isinstance(e, (ast.List, ast.Tuple)):
+                        parts = [[v if isinstance(v, tuple) else ('$x',) for v in me.of(x.value)] if isinstance(x, ast.Starred) else [(v,) for v in me.of(x)] for x in e.elts]
+                        return me.product(parts, lambda g: tuple(w for t in g for w in t))
+                    if isinstance(e, ast.BinOp) and isinstance(e.op, ast.Add):
+                        a, b = me.of(e.left), me.of(e.right)
+                        if any(isinstance(x, tuple) for x in a + b):
+                            a, b = [[x if isinstance(x, tuple) else ('$x',) for x in y] for y in (a, b)]
+                            return me.product([a, b], lambda g: g[0] + g[1])
+                    if isinstance(e, ast.JoinedStr) and any(isinstance(x, ast.FormattedValue) and (x.format_spec or x.conversion not in (-1, 115)) for x in e.values): raise Lost
+                    got = super()._of(e)
+                    if not got: raise Lost
+                    return got
+                except Lost:
+                    if bad(e): raise
+                    return ['$x']
+
+            def call(me, e, fn):
+                """Only calls carried out here as they run; any other is a piece that is not known."""
+                last = fn.rsplit('.', 1)[-1]
+                if any(isinstance(a, ast.Starred) for a in e.args) or any(k.arg is None for k in e.keywords): raise Lost
+                if isinstance(e.func, ast.Attribute) and last in ('format', 'strip', 'lstrip', 'rstrip', 'removeprefix', 'removesuffix') and (last == 'format' or not e.keywords):
+                    def does(g):
+                        try: return getattr(g[0], last)(*g[1:len(e.args) + 1], **{k.arg: v for k, v in zip(e.keywords, g[len(e.args) + 1:])})
+                        except (ValueError, LookupError, TypeError, AttributeError): raise Lost
+                    return me.product([me.text(e.func.value)] + [me.text(a) for a in e.args] + [me.text(k.value) for k in e.keywords], does)
+                if fn in ('shutil.which', 'which') and len(e.args) == 1 and not e.keywords: return me.text(e.args[0])  # the same program
+                if fn in ('sorted', 'set'): raise Lost  # another order of words
+                if fn in ('shlex.quote', 'quote') and len(e.args) == 1: return [shlex.quote(t) for t in me.text(e.args[0])]
+                if fn == 'shlex.join' and len(e.args) == 1:
+                    got = me.of(e.args[0])
+                    if not all(isinstance(t, tuple) for t in got): raise Lost
+                    return [shlex.join(map(str, t)) for t in got]
+                if fn in ('shlex.split', 'split') and len(e.args) == 1 and not e.keywords:
+                    try: return [tuple(shlex.split(t)) for t in me.text(e.args[0])]
+                    except ValueError: raise Lost
+                if not me.OUTSIDE_CALL.fullmatch(fn): return super().call(e, fn)
+                if last not in ('join', 'Path', 'basename', 'dirname', 'abspath', 'realpath', 'normpath', 'expanduser') or e.keywords or not e.args: raise Lost
+                def runs(g):
+                    if last in ('join', 'Path'): return os.path.join(*g)
+                    if last in ('basename', 'dirname'): return getattr(os.path, last)(g[0]) or ('$x' if g[0].startswith('$x') else '')  # still not known
+                    p = os.path.expanduser(g[0]) if last == 'expanduser' else g[0]
+                    return p if last == 'expanduser' or p.startswith('$x') else os.path.normpath(os.path.join(cwd or '', p) if last != 'normpath' else p)  # from the script's folder
+                if last in ('abspath', 'realpath') and not cwd and any(not t.startswith(('/', '$x')) for t in me.text(e.args[0])): raise Lost
+                return me.product([me.text(a) for a in e.args], runs)
+
+        nodes, reading = list(ast.walk(tree)), set()
+
+        def given(node):
+            """May a program started with this print the target's path? A word worked out in full is the path it is, not the names in its parts
+            (2026-12-22: a test ran its own temp file build.py, and all it printed counted as a study file of that name)."""
+            if id(node) in reading: return False  # its own output is among its words: the others decide
+            reading.add(id(node))
+            try: got = Commands(nodes).of(node)
+            except Lost: return bad(node)
+            finally: reading.discard(id(node))
+            def words(c):  # those of a text it hands to a shell too
+                ws = c
+                if isinstance(c, str):
+                    try: ws = shlex.split(c)
+                    except ValueError: ws = c.split()
+                for k, w in enumerate(ws):
+                    if isinstance(w, str): yield from words(w) if k and re.fullmatch(r'-[a-z]*c', str(ws[k - 1])) and re.search(r'\s', w) else [w]
+            return any(self.lands(w, cwd) or w.endswith('/') and self.pathlike(w, cwd) or os.path.isdir(w) and self.pathlike(w + '/', cwd) if w.startswith(('/', '~')) else self.pathlike(w, cwd) for c in got for w in words(c))
+
+        def commands(node):
+            """Every command text this argument can be; None when one of its words is not known here and may carry the target's path."""
+            flow = Commands(nodes)
+            try:
+                if isinstance(node, (ast.List, ast.Tuple)):  # written in the call itself: such a word is left open, the others are read
+                    def part(x):
+                        try: return flow.of(ast.List(elts=[x], ctx=ast.Load()))
+                        except Lost: return [('$x',)]
+                    got = flow.product([part(x) for x in node.elts], lambda g: tuple(w for t in g for w in t))
+                else:
+                    got = flow.of(node)
+                    if any(str((c or ('$x',))[0] if isinstance(c, tuple) else c).startswith('$x') for c in got): raise Lost  # which program runs is not known
+            except Lost: return None
+            return list(dict.fromkeys(' '.join(shlex.quote(str(w)) for w in c) if isinstance(c, tuple) else c for c in got))
 
         def holds(node):
             """May this folder (or folder + pattern) hold the target? Unknown folders are judged by known() instead."""
@@ -648,16 +767,6 @@ class _Scan:
             while isinstance(t, ast.Attribute): t = t.value
             return {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
         assigned = {x for ts, _, _ in assigns for t in ts for x in names(t)}
-        kept = self.found
-        for _ in range(4):  # a few rounds for chains
-            for ts, v, loop in assigns:
-                b = bad(v)
-                k = known(v)
-                for t in ts:
-                    if b: tainted.update(names(t))
-                    if not k: unknown.update(names(t))
-        self.found = kept  # a path only assigned or read is not a place written
-
         def mode_writes(call, pos):
             m = call.args[pos] if len(call.args) > pos else next((k.value for k in call.keywords if k.arg == 'mode'), None)
             if m is None: return False
@@ -703,7 +812,16 @@ class _Scan:
             if isinstance(node, ast.IfExp):
                 a, b = vals(node.body, busy), vals(node.orelse, busy)
                 return None if a is None or b is None else a | b
+            if isinstance(node, ast.Attribute) and node.attr == 'name':  # a TemporaryDirectory's folder; a Path's .name is something else
+                made = [v for ts, v, _ in assigns for t in ts if node.value.id in names(t)] if isinstance(node.value, ast.Name) else [node.value]
+                return vals(node.value, busy) if made and all(isinstance(v, ast.Call) and fname_of(v)[0] == 'TemporaryDirectory' for v in made) else None
             glue, parts = None, []
+            if isinstance(node, ast.Call) and fname_of(node)[0] in ('mkdtemp', 'TemporaryDirectory'):  # always a new folder, whatever it is named: only where it is made can matter
+                if any(isinstance(a, ast.Starred) for a in node.args) or any(k.arg is None for k in node.keywords): return None
+                at = node.args[2] if len(node.args) > 2 else next((k.value for k in node.keywords if k.arg == 'dir'), None)
+                if at is None or isinstance(at, ast.Constant) and at.value is None: return {FRESH}
+                got = vals(at, busy)
+                return got and {os.path.join(d, os.path.basename(FRESH)) for d in got}
             if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Div)):
                 glue, parts = (lambda a, b: a + b) if isinstance(node.op, ast.Add) else os.path.join, [node.left, node.right]
             elif isinstance(node, ast.JoinedStr):
@@ -711,7 +829,6 @@ class _Scan:
                 glue, parts = lambda a, b: a + b, [x.value if isinstance(x, ast.FormattedValue) else x for x in node.values]
             elif isinstance(node, ast.Call) and not node.keywords and not any(isinstance(a, ast.Starred) for a in node.args):
                 fn, f = fname_of(node)
-                if fn in ('mkdtemp', 'TemporaryDirectory') and not node.args: return {FRESH}
                 if fn in ('Path', 'PurePath') or fn == 'join' and ast.get_source_segment(code, f) in ('os.path.join', 'join', 'path.join'): glue, parts = os.path.join, node.args
                 elif fn == 'joinpath': glue, parts = os.path.join, [f.value] + node.args
                 elif isinstance(f, ast.Name) and fn == 'str' or ast.get_source_segment(code, f) in ('os.path.expanduser', 'os.path.normpath'): glue, parts = os.path.join, node.args
@@ -720,6 +837,16 @@ class _Scan:
             out = got[0]
             for g in got[1:]: out = {glue(a, b) for a in out for b in g}
             return out
+
+        kept = self.found
+        for _ in range(4):  # a few rounds for chains
+            for ts, v, loop in assigns:
+                b = bad(v)
+                k = known(v)
+                for t in ts:
+                    if b: tainted.update(names(t))
+                    if not k: unknown.update(names(t))
+        self.found = kept  # a path only assigned or read is not a place written
 
         def last_names(node, busy=()):
             """Every last name (file name) this path can end in, when that much is certain; else None."""
@@ -758,7 +885,9 @@ class _Scan:
             v = vals(node)  # worked out in full: only where it lands counts
             if v is not None and (cwd or all(x.startswith(('/', '~')) for x in v)):
                 inner = [os.path.join(x, s) for x in v if not os.path.splitext(x)[1] for s in last_names(src) or ()] if src is not None else []  # a name with an ending is a file
-                return any([self.lands(x, cwd) for x in [*v, *inner]])
+                hits = [self.found for x in [*v, *inner] if self.lands(x, cwd)]  # a name with several values: each place it lands on, whatever order they come in
+                self.found = tuple(dict.fromkeys(p for h in hits for p in h)) if all(hits) else ()
+                return bool(hits)
             if self.by_name:  # the folder is not known, the file's name is: another file (2026-12-22: supervisor.json counted as name_update.py)
                 ends = last_names(node)
                 if ends and src is not None and any(not os.path.splitext(e)[1] for e in ends): ends = ends | (last_names(src) or {''})  # it may be a folder
@@ -809,12 +938,11 @@ class _Scan:
                 if len(n.args) > 1 and target(n.args[1], n.args[0]): return True
             elif owner == 'subprocess' or (isinstance(f, ast.Attribute) and owner == 'os' and fname in ('system', 'popen')):
                 for a in n.args:
-                    s = a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else \
-                        ' '.join(shlex.quote(e.value) for e in a.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)) \
-                        if isinstance(a, (ast.List, ast.Tuple)) else None
+                    run = self.starts(a, commands)
                     at = next((k.value for k in n.keywords if k.arg == 'cwd'), None)
-                    if s and self.shell(s, env, cwd if at is None else at.value if isinstance(at, ast.Constant) and str(at.value).startswith('/') else None): return True
-                    if s is None and bad(a): return True
+                    w = {cwd} if at is None else vals(at) or {None}  # the folder it starts in
+                    if any(self.shell(s, env, d if d is None or d.startswith('/') else None) for d in w for s in run or () if s): return True
+                    if run is None and bad(a): return True
         return False
 
 
@@ -980,6 +1108,11 @@ class _Runs(_Scan):
     def python(self, code, env, cwd):
         if code not in self.code: self.code.append(code); self.started(code, self.later)
         return super().python(code, env, cwd)
+
+    def starts(self, a, commands):
+        """started() below says which commands a program starts; here only the plain words of a call are read on, for what they lead to."""
+        if isinstance(a, (ast.List, ast.Tuple)): return [' '.join(shlex.quote(e.value) for e in a.elts if isinstance(e, ast.Constant) and isinstance(e.value, str))]
+        return [a.value] if isinstance(a, ast.Constant) and isinstance(a.value, str) else []
 
     def started(self, code, later=False):
         """The commands a Python program starts: each command given to subprocess, os.system or os.popen, line by line. One it builds or keeps in
