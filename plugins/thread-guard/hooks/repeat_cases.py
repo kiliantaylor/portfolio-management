@@ -10,10 +10,11 @@ Each case is one real message, word for word from the project server:
                when the separate agent finds from the record that the post did say something false or overstated.
 The reviewer is given for each case the brief the live gate builds, from the case's frozen "record", and only his replies
 written before the post. A result holds for the hash of that brief, the case's record and the agent file, so any change to what
-the reviewer reads makes it stale. Two runs; the first two on a brief count. Right twice makes a case "protected" for good: a
-later version that is not right twice again loses it, and only Kilian's card answer ("released": its message id) lets that in.
+the reviewer reads makes it stale. Two runs; the first two on a brief count. Right twice makes a case "protected" for good; a
+later version loses it when it is wrong twice, the mirror of how it was earned, because the reviewer can answer differently on one
+brief. Only Kilian's card answer ("released": its message id) lets a loss in.
 On 2026-12-22 rules written by a Claude from 15 complaints gave his reason on 12 of those and on 0 of 10 others: "list" marks
-the cases the never-send list was written from, and the score is printed apart for them.
+the cases a never-send entry or an instruction was written from, and the score is printed apart for them.
 
 The cases, his replies and the reports are his private messages and the plugin's repo is public, so they stay in the project
 folder (DATA). What goes in the repo is repeat_stamp.json: a hash of every file that decides what the reviewer reads, written
@@ -42,6 +43,7 @@ REPLIES = os.path.join(DATA, 'his_replies.json')
 PROTECTED = os.path.join(DATA, 'protected.json')   # their ids, so a case cannot lose its protection by being deleted
 STAMP = os.path.join(HERE, 'repeat_stamp.json')
 AGENT_FILE = os.path.join(os.path.dirname(HERE), 'agents', 'pre-send-auditor.md')
+TOTALS = os.path.join(DATA, 'last_totals.json')   # the last stamped version's score, printed beside the new one
 RUNS = 2
 COMMITS = os.path.join(DATA, 'commits.json')   # every commit of both repos up to the newest case, frozen; add() extends it
 P = 'mcp__hearthbot__'
@@ -75,7 +77,7 @@ def brief(c, path):
     with open(path, 'w', encoding='utf-8') as f:
         for r in record_rows(c): f.write(json.dumps(r, ensure_ascii=False) + '\n')
     with open(COMMITS, encoding='utf-8') as f: rows = [r for r in json.load(f) if A._utc(r[0]) <= A._utc(c['at'])]
-    return A.brief(draft(c), log=path, digest=A.LIST, later=A.later_section(rows, path + '.later.txt'), replies=A.his_replies(files=(REPLIES,), before=c['at']))
+    return A.brief(draft(c), log=path, digest=A.DIGEST, later=A.later_section(rows, path + '.later.txt'), replies=A.his_replies(files=(REPLIES,), before=c['at']))
 
 
 def digest_of(c):
@@ -98,12 +100,13 @@ def fresh(c):
 
 
 def reviewer(c):
-    """'right' (twice), 'sometimes', 'wrong', 'not run'. A first run that is wrong is not repeated: two in a row is out of reach."""
+    """'right' (twice), 'sometimes' (one of two), 'wrong', 'not run'. A protected case is lost only when wrong twice, so its
+    second run is always made; any other case that is wrong at first cannot become protected and is not run again."""
     if c.get('gate_only'): return 'gate only'
-    rs = fresh(c)
-    if rs and not rs[0]['right']: return 'wrong'
+    rs = [r['right'] for r in fresh(c)]
+    if rs == [False] and not c.get('protected'): return 'wrong'
     if len(rs) < RUNS: return 'not run'
-    return 'right' if rs[1]['right'] else 'sometimes'
+    return 'right' if all(rs) else 'sometimes' if any(rs) else 'wrong'
 
 
 def protected():
@@ -119,8 +122,18 @@ def problems(cs):
         if c['want'] == 'stop' and g == 'straight to him': out.append(f'{c["id"]}: a post he complained about goes straight to him')
         if c['want'] == 'pass' and g == 'refused': out.append(f'{c["id"]}: a true post is refused outright')
         if r == 'not run': out.append(f'{c["id"]}: the reviewer has not been run on it as it is now')
-        if r in ('wrong', 'sometimes') and c.get('protected') and not c.get('released'):
-            out.append(f'{c["id"]}: the reviewer got this right before and is {r} now')
+        if r == 'wrong' and c.get('protected') and not c.get('released'):
+            out.append(f'{c["id"]}: the reviewer got this right twice before and is wrong twice now')
+    return out
+
+
+def totals(cs):
+    """{group: {result: count}} as the replay prints it, and how many cases answered differently between two runs."""
+    out = {}
+    for name, pick in (('complaints it was written from', lambda c: c['want'] == 'stop' and c.get('list')),
+                       ('complaints it was not written from', lambda c: c['want'] == 'stop' and not c.get('list')), ('true posts', lambda c: c['want'] == 'pass')):
+        x = [r for r in (reviewer(c) for c in cs if pick(c)) if r != 'gate only']
+        out[name] = dict({k: x.count(k) for k in ('right', 'sometimes', 'wrong', 'not run') if x.count(k)}, of=len(x))
     return out
 
 
@@ -129,10 +142,8 @@ def replay(cs):
     for c, g, r in rows:
         what = f'"{c["quote"][:90]}" / he said "{c["reaction"][:70]}"' if c['want'] == 'stop' else c['input'].get('text', c['input'].get('question', ''))[:100]
         print(f'{c["want"]:4} {g:15} {r:9} {c["id"][-6:]} {" ".join(what.split())}')
-    for name, pick in (('complaints the list was written from', lambda c: c['want'] == 'stop' and c.get('list')),
-                       ('complaints it was not written from', lambda c: c['want'] == 'stop' and not c.get('list')), ('true posts', lambda c: c['want'] == 'pass')):
-        x = [r for c, _, r in rows if pick(c) and r != 'gate only']
-        print(f'{name}: ' + ', '.join(f'{x.count(k)} {k}' for k in ('right', 'sometimes', 'wrong', 'not run') if x.count(k)) + f' (of {len(x)})')
+    before = json.load(open(TOTALS, encoding='utf-8')) if os.path.exists(TOTALS) else {}
+    for name, t in totals(cs).items(): print(f'{name}: {t}' + (f' (last stamped version: {before[name]})' if name in before else ''))
     print('\n'.join(problems(cs)) or 'no problems')
 
 
@@ -152,16 +163,17 @@ def closure():
 def code_hash(): return sha(b''.join(f.encode() + open(os.path.join(HERE, f), 'rb').read() for f in closure()) + open(AGENT_FILE, 'rb').read())
 
 
-def list_hash(): return sha(open(A.LIST, 'rb').read())
+def list_hash(): return sha(open(A.DIGEST, 'rb').read())
 
 
 def stamp():
     ps = problems(load())
     if ps: sys.exit('no stamp, the replay has problems:\n' + '\n'.join(ps))
-    with open(A.LIST, encoding='utf-8') as f: text = f.read()
-    with open(A.DIGEST + '.new', 'w', encoding='utf-8') as f: f.write(text)
-    os.replace(A.DIGEST + '.new', A.DIGEST)   # the replayed list goes live
+    with open(A.DIGEST, encoding='utf-8') as f: text = f.read()
+    with open(A.LIVE + '.new', 'w', encoding='utf-8') as f: f.write(text)
+    os.replace(A.LIVE + '.new', A.LIVE)   # the replayed list goes live
     with open(STAMP, 'w', encoding='utf-8') as f: f.write(json.dumps({'code': code_hash(), 'list': list_hash()}) + '\n')
+    with open(TOTALS, 'w', encoding='utf-8') as f: json.dump(totals(load()), f)
     print('stamped')
 
 

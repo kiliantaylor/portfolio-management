@@ -44,6 +44,9 @@ WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__b
 WRITERS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
+# The copy the replay stamped (repeat_cases.py stamp): an edit to the list reaches no post before it was replayed on the posts
+# Kilian complained about. With no copy the list itself is read, so a missing copy never stops a post.
+LIVE = os.environ.get('AUDIT_LIVE', '/mnt/project-files/thread-guard/repeat/never_send_live.md')
 AUDITOR = 'pre-send-auditor'
 VERDICT = re.compile(r'Audit verdict:\s*(pass|fail)\b', re.I)
 # A report's verdict is a line of its own. The instructions name both verdicts inside quotes, so a result that carries the
@@ -904,7 +907,7 @@ def case_section(inp, log):
 def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None):
     """The auditor's prompt for this draft. later: a fixed LATER WORK
     section (tests, whose briefs must come out the same on every machine). replies: his past replies, else read from the saved ones."""
-    try: rules = open(digest or DIGEST, encoding='utf-8').read()
+    try: rules = open(digest or (LIVE if os.path.exists(LIVE) else DIGEST), encoding='utf-8').read()
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
     except ValueError: card = None

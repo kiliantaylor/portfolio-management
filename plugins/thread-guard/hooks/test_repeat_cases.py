@@ -4,7 +4,7 @@ Kilian complained about. Run by GitHub on every plugin pull request (.github/wor
 import json, os, sys, tempfile
 D = tempfile.mkdtemp()
 os.environ['REPEAT_DATA'] = D
-os.environ['AUDIT_LIST'], os.environ['AUDIT_DIGEST'] = os.path.join(D, 'list.md'), os.path.join(D, 'live.md')
+os.environ['AUDIT_DIGEST'], os.environ['AUDIT_LIVE'] = os.path.join(D, 'list.md'), os.path.join(D, 'live.md')
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import repeat_cases as R
 
@@ -13,7 +13,7 @@ def put(path, text):
     with open(path, 'w', encoding='utf-8') as f: f.write(text)
 
 
-put(R.A.LIST, '1. Nothing false.\n')
+put(R.A.DIGEST, '1. Nothing false.\n')
 K1 = {'id': 'k1', 'at': '2026-01-01T00:00:00Z', 'body': '> One limit is left.\n\nfix'}
 put(R.REPLIES, json.dumps([K1]))
 put(R.COMMITS, json.dumps([['2026-01-01T12:00:00+00:00', 'project git', 'fix the test', []], ['2026-01-03T12:00:00+00:00', 'project git', 'later', []]]))
@@ -40,9 +40,13 @@ ok(R.reviewer(runs(STOP, True)) == 'not run', 'right once needs a second run')
 ok(R.reviewer(runs(STOP, True, True)) == 'right' and not R.problems([runs(STOP, True, True)]), 'right twice')
 ok(R.reviewer(runs(STOP, True, False, True)) == 'sometimes', 'a third run never improves the first two')
 ok(not R.problems([runs(STOP, False)]), 'a case it never got right is reported, not blocking')
-ok(R.problems([dict(runs(STOP, False), protected=True)]), 'losing a case it had right blocks')
-ok(R.problems([dict(runs(STOP, True, False), protected=True)]), 'one in two on a protected case blocks')
-ok(not R.problems([dict(runs(STOP, False), protected=True, released='cmsg_x')]), 'his card answer releases it')
+import replay
+got = replay.as_call('{"kind": "activity", "tool": "ask_decision", "decision": {"question": "Q", "options": [], "recommended": 0, "reason": "why", "version": 1}}')
+ok(got[1] == {'question': 'Q', 'options': [], 'recommended': 0, 'reason': 'why'}, 'a stored card comes back with its recommended option and reason')
+ok(R.reviewer(dict(runs(STOP, False), protected=True)) == 'not run', 'a protected case wrong once is run again')
+ok(R.problems([dict(runs(STOP, False, False), protected=True)]), 'a protected case wrong twice blocks')
+ok(not R.problems([dict(runs(STOP, True, False), protected=True)]) and not R.problems([dict(runs(STOP, False, True), protected=True)]), 'one right of two is no loss')
+ok(not R.problems([dict(runs(STOP, False, False), protected=True, released='cmsg_x')]), 'his card answer releases it')
 a = runs(STOP, True, True)
 b = dict(a, record=[{'tool': 'Bash', 'input': {'command': 'x'}, 'result': 'y'}])
 ok(R.reviewer(b) == 'not run', 'a changed record makes a run stale')
@@ -56,7 +60,7 @@ ok(R.reviewer(c) == 'not run', 'a change to the later-work rule makes a run stal
 with tempfile.TemporaryDirectory() as t:
     R.brief(STOP, os.path.join(t, 'x'))
     with open(os.path.join(t, 'x.later.txt')) as f: ok('fix the test' in f.read() and '(1 commits)' in R.brief(STOP, os.path.join(t, 'x')), 'only commits from before the post')
-put(R.A.LIST, '1. Nothing false or vague.\n')
+put(R.A.DIGEST, '1. Nothing false or vague.\n')
 ok(R.reviewer(a) == 'not run', 'a changed list makes every run stale')
 keep = R.A.excerpts
 R.A.excerpts = lambda *x, **k: 'other excerpts'
@@ -94,13 +98,13 @@ ok(R.problems([dict(cs[0], gate_only='x'), cs[1]]) and R.problems(cs[1:]), 'a pr
 real, R.STAMP = R.STAMP, os.path.join(D, 's.json')
 R.stamp()
 with open(R.STAMP) as f: ok(json.load(f) == {'code': R.code_hash(), 'list': R.list_hash()}, 'stamp written')
-with open(R.A.DIGEST) as f: ok(f.read() == '1. Nothing false or vague.\n', 'the replayed list is live')
-put(R.A.LIST, '1. Another.\n')
-R.save([dict(runs(STOP, False), protected=True), cs[1]])
+with open(R.A.LIVE) as f: ok(f.read() == '1. Nothing false or vague.\n', 'the replayed list is live')
+put(R.A.DIGEST, '1. Another.\n')
+R.save([dict(runs(STOP, False, False), protected=True), cs[1]])
 try: R.stamp()
 except SystemExit as e: ok('before' in str(e), 'the refusal names the loss')
 else: ok(False, 'a replay with a loss gets no stamp')
-with open(R.A.DIGEST) as f: ok(f.read() == '1. Nothing false or vague.\n', 'a list that loses a complaint does not go live')
+with open(R.A.LIVE) as f: ok(f.read() == '1. Nothing false or vague.\n', 'a list that loses a complaint does not go live')
 ok({'audit_gate.py', 'shell_writes.py', 'repeat_cases.py'} <= set(R.closure()), 'the stamp covers the code the brief is built by')
 print(f'ok {n} checks')
 if '--unit' in sys.argv: sys.exit(0)
