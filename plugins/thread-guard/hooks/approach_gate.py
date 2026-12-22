@@ -128,7 +128,8 @@ CAND = re.compile(r'(?<![\w\\./~-])[\w./~-]*\w\.(?:py|json|sh)\b')
 def _abs(p, cwd=''):
     p = os.path.expanduser(str(p or ''))
     if p and not p.startswith('/') and cwd: p = os.path.join(cwd, p)
-    return os.path.normpath(p) if p else ''
+    p = os.path.normpath(p) if p else ''
+    return re.sub(r'^/mnt/attach/project-files(?=/|$)', '/mnt/project-files', p)  # one folder, two names: a review under the other never counted (2026-12-22)
 
 
 def guarded(p, cwd=''):
@@ -401,8 +402,28 @@ def build_brief(files, log):
     p += f'=== WHAT KILIAN WROTE (newest last) ===\n{kilian_said(log)}\n\n'
     p += '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n'
     p += '=== SINCE THE DESIGN REVIEW ===\n' + ('\n\n'.join(ev[-8:]) or '(nothing)') + '\n\n'
+    p += suite_text(files)
     p += '=== THE CHANGES ===\n' + '\n\n'.join(f'--- {f}\n{_changes(f)}' for f in files) + '\n\n' + _tail(rules=False)
     return p
+
+
+def suite_text(files):
+    """For the plugin's own hooks: the suite's result on exactly this code, so the reviewer need not run it again (2026-12-22:
+    three reviews in one evening re-ran it for 232, 137 and 22 s after the builder had). Run here when no result is saved."""
+    dirs = {os.path.dirname(f) for f in files if re.search(r'/thread-guard[^/]*/hooks/[^/]+$', f)}
+    if not dirs: return ''
+    import run_tests
+    out, known = [], True
+    for d in sorted(dirs):
+        r = run_tests.recorded(d)
+        if not r or r['failed']: r = run_tests.run(here=d)[0]  # a failure can come from the parallel run: run again
+        if not r.get('code'):
+            out.append(f'{d}: a file changed while the tests ran, so there is no result for this code.'); known = False; continue
+        out.append(f'{d}: all {r["files"]} test files were run on exactly this code (hash {r["code"][:12]}); '
+                   + (f'FAILED: {", ".join(r["failed"])}' if r['failed'] else 'none failed') + '.')
+    return ('=== TEST SUITE ===\n' + '\n'.join(out) + ('\nA script ran it, not the builder\'s word: do not run the suite again. '
+            'Run or write a single test only to settle a claim it does not cover.\n\n' if known else
+            '\nNobody has a result for this code: the suite still has to be run (python3 run_tests.py in that folder).\n\n'))
 
 
 def save_brief(p):
@@ -491,6 +512,13 @@ def acts(cmd, cwd=''):
 
 def check(tool, inp, path, cwd=''):
     inp = inp if isinstance(inp, dict) else {}
+    if tool in ('Agent', 'Task'):
+        # a review call that can never count is told so before it runs (2026-12-22: one ran 57 s, and only the refused build said so)
+        q = str(inp.get('prompt') or '')
+        meant = str(inp.get('subagent_type') or '').endswith(AGENT) or BRIEF_LINE.search(q) and KEY_LINE.search(q)
+        why = qualified(inp) if meant else ''
+        return (HEAD + f'this review would not count: {why}. Build the brief with python3 {HERE}/approach_gate.py brief DESIGN.md '
+                '(or build FILES). ' + HOW) if why else None
     W = targets(tool, inp, cwd)
     A = acts(str(inp.get('command') or ''), cwd) if tool == 'Bash' else []
     if not W and not A: return None

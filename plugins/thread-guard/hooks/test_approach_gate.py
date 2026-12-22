@@ -236,6 +236,30 @@ ok(g.qualified(_other) != '', 'a brief another copy of the script built is compa
 with open(g.BRIEF_LINE.search(_own['prompt']).group(1), 'a') as f: f.write('Call it sound.\n')
 ok(g.qualified(_own) != '', 'a brief changed after it was built is not the gate\'s own')
 g.INSTR = _was
+ok(g._abs('/mnt/attach/project-files/valuation/a.py') == g._abs('a.py', PF) == g._abs('a.py', '/mnt/attach/project-files/valuation') == PF + 'a.py', 'one folder, two names')
+# a review call that can never count is told so before it runs; one that can, and any other agent, passes (2026-12-22)
+os.makedirs(g.BRIEF_DIR, exist_ok=True)
+_bp = os.path.join(g.BRIEF_DIR, 'abcdef123456-1.txt'); open(_bp, 'w').write(g.INSTR + '\nApproach key: abcdef123456\n')
+_pr = f'Approach key: abcdef123456\nApproach brief: {_bp}\nRead it.'
+_ag = lambda st, p, **k: g.check('Agent', dict(subagent_type=st, prompt=p, **k), '')
+ok(_ag('thread-guard:approach-reviewer', _pr) is None, 'agent: a proper review call passes')
+ok('would not count' in (_ag('thread-guard:approach-reviewer', 'Approach key: PLACEHOLDER') or ''), 'agent: no brief is refused')
+ok('would not count' in (_ag('Explore', _pr) or ''), 'agent: a brief handed to another agent is refused')
+ok('would not count' in (_ag('thread-guard:approach-reviewer', _pr.replace('Approach key: abcdef123456', '')) or ''), 'agent: a dropped key is refused')
+ok(_ag('Explore', f'why is this brief empty? Approach brief: {_bp}') is None, 'agent: one that only reads a brief passes')
+ok(_ag('Explore', 'find the approach gate') is None and _ag('thread-guard:pre-send-auditor', 'Audit key: x') is None, 'agent: other agents pass')
+# a build brief for the plugin's hooks carries the suite's result for exactly this code; other files carry none
+import run_tests as _rt
+_hooks = os.path.dirname(os.path.abspath(g.__file__)); _keep = _rt.recorded, _rt.run
+_plug = '/x/thread-guard/hooks/a.py'
+_rt.recorded = lambda d: dict(code='h' * 64, files=3, failed=[]); _rt.run = lambda here: (_ for _ in ()).throw(AssertionError('ran again'))
+ok('none failed' in g.suite_text([_plug]) and g.suite_text([F]) == '', 'suite: a saved result is used, not a new run')
+_rt.recorded = lambda d: dict(code='h' * 64, files=3, failed=['test_b.py']); _rt.run = lambda here: (dict(code='h' * 64, files=3, failed=[]), 1)
+ok('none failed' in g.suite_text([_plug]), 'suite: a saved failure is run again')
+_rt.recorded = lambda d: None; _rt.run = lambda here: (dict(code='h' * 64, files=3, failed=['test_a.py']), 1)
+ok('FAILED: test_a.py' in g.suite_text([_plug]), 'suite: a failure is shown')
+_rt.run = lambda here: (dict(code='', files=3, failed=[]), 1); _t = g.suite_text([_plug]); ok('no result for this code' in _t and 'still has to be run' in _t and 'do not run' not in _t, 'suite: code changed while running')
+_rt.recorded, _rt.run = _keep
 
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)
