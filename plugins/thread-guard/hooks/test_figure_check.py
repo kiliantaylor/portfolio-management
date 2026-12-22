@@ -143,4 +143,8 @@ if _old_sh is None: os.environ.pop('THREAD_GUARD_SHARED')
 else: os.environ['THREAD_GUARD_SHARED'] = _old_sh
 # 12-17 replay: a counterfactual example is not a figure given as fact
 assert [x[0] for x in m.figures('If a tool had printed 8.39%, then writing 8.4% would have passed. Up 9.7% today.')] == ['9.7%']
+# 2026-12-22: "I'm running on Opus 5.6 now" was refused; a model's version is no figure, its score is
+assert m.figures("I'm running on Opus 5.6 now, and GPT-5.1 or Gemini 3.5 were not used.") == []
+for _t, _n in (('Brier: Opus 0.21, GPT 0.24, Gemini 0.19.', 3), ('Opus 5.6% error', 1), ('Opus cut the error 5.6%', 1), ('Opus 5.6 points behind', 1), ('Opus 5.62', 1), ('GPT 2.1 pp', 1), ('Median error: Opus 8.4, GPT 7.9.', 2), ('Error in %: Opus 8.4, GPT 7.9.', 2), ('Opus 5.6x', 1), ('Magnum 5.6', 1)):
+    assert len(m.figures(_t)) == _n, (_t, m.figures(_t))
 print('ok')

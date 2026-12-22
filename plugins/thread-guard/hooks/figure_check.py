@@ -48,6 +48,9 @@ I = re.I
 STRIP = [re.compile(r'```.*?```', re.S), re.compile(r'`[^`\n]*`'), re.compile(r'\]\([^)]*\)'),
          re.compile(r'https?://\S+'), re.compile(r'\bv?\d+\.\d+\.\d+(?:\.\d+)*\b'), re.compile(r'#cmsg_\w+'),
          re.compile(r'\b\d{1,2}:\d{2}(?::\d{2})?\b')]
+# An AI model's version, written as one ("Opus 5.6"); a score ("Opus 0.21"), a figure with its unit, or any number in a line about scores is not (2026-12-22)
+VERSION = re.compile(r'\b(?:Claude|Opus|Sonnet|Haiku|Fable|GPT|Gemini|Grok|Llama)[ -][1-9]\.\d(?!\d|\.\d|\s?(?:%|percent\b|bps?\b|basis\b|points?\b|pts?\b|pp\b|[x×BMKT](?!\w)|bn\b|mn\b|[mbtr]*illion\b))', I)
+SCORED = re.compile(r'\b(?:errors?|scores?|scored|accura\w+|brier|mape|mae|rmse|calibrat\w+|hit rate|rank ic|bias|beats?|median|mean|average|points?)\b|%', I)
 FIG = re.compile(r'(?<![\w.:/#@])(?P<cur>[$€£])?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![\d,]\d)(?!\.\d)'
                  r'(?P<unit>\s?%|\s?percent\b|\s?bps?\b|\s?basis points?\b|[x×](?![\w])|(?:bn|B)(?![\w])|\s?billion\b|'
                  r'(?:mn|M)(?![\w])|\s?million\b|T(?![\w])|\s?trillion\b|[Kk](?![\w])|\s?thousand\b)?')
@@ -100,7 +103,7 @@ SENT = re.compile(r'(?<=[.!?])\s+(?=[A-Z(*"])|\n+')
 
 def figures(text):
     """[(shown text, value, decimals, unit, approx)] for each checked figure."""
-    text = '\n'.join(x for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x) and not COUNTERFACTUAL.search(x))
+    text = '\n'.join(x if SCORED.search(x) else VERSION.sub(' ', x) for x in SENT.split(clean(text)) if not OWN_ESTIMATE.search(x) and not COUNTERFACTUAL.search(x))
     out = []
     for m in FIG.finditer(text):
         num, unit, cur = m.group('num'), _unit(m.group('unit')), m.group('cur')

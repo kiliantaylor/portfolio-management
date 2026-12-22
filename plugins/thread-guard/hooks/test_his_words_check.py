@@ -150,6 +150,17 @@ class HisWords(unittest.TestCase):
     def test_a_real_quote_that_is_a_title_is_still_his(self):
         self.assertTrue(H.find(T, {'text': 'Kilian (thread "new thread idea"): "it can\'t happen again"'}, MSGS, {"it can't happen again"})[0])
 
+    def test_the_line_he_answered_in_other_words(self):
+        """2026-12-22: 'He was answering my line: "The stop check misread one bare "stop it" ..."' was refused as an invented quote."""
+        line = 'The stop check misread one bare \u201cstop it\u201d in testing, so a halt now needs two separate readers to agree.'
+        ms = dict(MSGS, cmsg_two=f'> {line}\n\nno. be more efficient')
+        r = lambda t, **k: ref(T, t, ms, **k)[0]
+        self.assertIsNone(r(f'Kilian rejected it. He was answering my line: "{line}" His answer: "no. be more efficient"', context_message_ids=['cmsg_two']))
+        self.assertIsNone(r(f'He was replying to the thread\'s report that "{line}"', context_message_ids=['cmsg_two']))
+        for t in (f'His words: "{line}"', f'Kilian said "{line}"', 'He was answering my card when he said "use half".', 'He was replying to the sizing post and wrote "drop the name".',
+                  f'He was replying to the sizing post and wrote "{line}"', 'He was answering my line and said "no. be more efficient".', 'He was answering my line: "The stop check misread every bare word".'):
+            self.assertTrue(r(t), t)
+
     def entries(self):
         with open(os.path.join(HERE, 'hooks.json')) as f: h = json.load(f)['hooks']['PreToolUse']
         return [e for e in h if 'his_words_check' in e['hooks'][0]['command']]
