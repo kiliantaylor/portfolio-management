@@ -27,14 +27,14 @@ Build the brief:  python3 audit_gate.py brief DRAFT.md [NOTES.md] [--log PATH]
 an Agent call with subagent_type "thread-guard:pre-send-auditor", or "general-purpose" with model "sonnet".
 Tests: python3 test_audit_gate.py
 """
-import datetime, glob, hashlib, json, os, re, sys
+import datetime, glob, hashlib, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass  # a copy of this one file alone (tests)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import shell_writes
+import built_by, shell_writes
 TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
          'mcp__hearthbot__post_widget')
 CHECKLIST = 'mcp__hearthbot__update_progress_checklist'   # audited only when a wording rule holds it (12-21)
@@ -44,6 +44,9 @@ WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__b
 WRITERS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
+# The copy the replay stamped (repeat_cases.py stamp): an edit to the list reaches no post before it was replayed on the posts
+# Kilian complained about. With no copy the list itself is read, so a missing copy never stops a post.
+LIVE = os.environ.get('AUDIT_LIVE', '/mnt/project-files/thread-guard/repeat/never_send_live.md')
 AUDITOR = 'pre-send-auditor'
 VERDICT = re.compile(r'Audit verdict:\s*(pass|fail)\b', re.I)
 # A report's verdict is a line of its own. The instructions name both verdicts inside quotes, so a result that carries the
@@ -226,9 +229,10 @@ def text_of(tool, inp):
 
 
 def fix_of(rep):
-    """The corrected text a report hands back, '' without one. "SEND NOTHING: why" between the markers is not a text to post."""
-    fix = [norm(x) for x in CORRECTED.findall(rep)]
-    return fix[-1] if fix and not re.match(r'\W*SEND NOTHING\b', fix[-1], re.I) else ''
+    """The corrected text a report hands back, '' without one. A line "SEND NOTHING: why" between the markers is for the session,
+    so a text that holds one is not a text to post."""
+    fix = CORRECTED.findall(rep)
+    return norm(fix[-1]) if fix and not re.search(r'^\W*(?:SEND NOTHING\b|(?i:send nothing)\s*:)', fix[-1], re.M) else ''
 
 
 def key(text): return hashlib.sha256(norm(text).encode()).hexdigest()[:12]
@@ -269,11 +273,14 @@ BRIEF_LINE = re.compile(r'Audit brief:\s*(\S+)')
 
 
 def prompt_of(inp):
-    """The auditor's whole brief: the prompt, or the brief file the prompt names (only from the guarded brief folder)."""
+    """The auditor's whole brief: the brief file the prompt names (only from the guarded brief folder), or the prompt. A brief the
+    installed gate wrote is read alone, so nothing beside it in the prompt can stand in for what the auditor was told to read."""
     p = str(inp.get('prompt') or '')
     m = BRIEF_LINE.search(p)
     if m and os.path.realpath(m.group(1)).startswith(os.path.realpath(BRIEF_DIR) + os.sep):
-        try: return p + '\n' + open(m.group(1), encoding='utf-8').read()
+        try:
+            with open(m.group(1), encoding='utf-8') as f: b = f.read()
+            return b if built_by.genuine(b, BRIEF_DIR) else p + '\n' + b
         except OSError: pass
     return p
 
@@ -322,14 +329,16 @@ def _qualified(inp, text, log):
     st = str(inp.get('subagent_type') or '')
     inp = dict(inp, prompt=prompt_of(inp))
     prompt = norm(str(inp.get('prompt') or ''))
+    own = built_by.genuine(inp['prompt'], BRIEF_DIR, log)   # on this session's record, written by the installed gate, whichever version it was then
     if st == 'fork': return 'a fork shares the session\'s context, so it is not independent'
     if not (st.endswith(AUDITOR) or str(inp.get('model') or '') == 'sonnet'):
         return 'it did not run on Sonnet (subagent_type thread-guard:pre-send-auditor, or model "sonnet")'
-    if norm(INSTR) not in prompt: return 'its prompt is not the standard brief (the instructions were changed)'
+    if not own and norm(INSTR) not in prompt: return 'its prompt is not the standard brief (the instructions were changed)'
     if norm('=== DRAFT ===\n' + text) not in prompt: return 'its prompt does not hold this exact text'
     if log and log not in prompt: return f'its prompt does not point at this session\'s record ({log})'
     m = EX_HEAD.search(str(inp.get('prompt') or ''))
     if not m: return 'its prompt has no record excerpts (build the brief with audit_gate.py brief)'
+    if own: return ''
     if log and norm(excerpts(text, log, int(m.group(1)))) not in prompt:
         return 'its record excerpts are not the ones the script cuts from the record (they were edited or chosen)'
     if log and norm(rejections_text(open_rejections(log, int(m.group(1))))) not in prompt:
@@ -770,12 +779,13 @@ def prechecks(draft, log):
     return refusals, notes
 
 
-def save_brief(p):
+def save_brief(p, log=''):
     """Write the brief where the session cannot change it, and return the short Agent prompt that names it."""
     os.makedirs(BRIEF_DIR, exist_ok=True)
     k = KEY_LINE.search(p).group(1)
     path = os.path.join(BRIEF_DIR, f'{k}-{hashlib.sha256(p.encode()).hexdigest()[:8]}.txt')
     with open(path, 'w', encoding='utf-8') as f: f.write(p)
+    built_by.record(__file__, p, BRIEF_DIR, log)
     return f'Audit key: {k}\nAudit brief: {path}\nRead the brief file in full ({READ_ON}) and carry it out exactly; it is your whole task.\n(Pass this whole printout unchanged as the Agent prompt.)'
 
 
@@ -956,10 +966,10 @@ def case_section(inp, log):
     return f'=== FULL CASE (passed its own audit; the card is judged together with it) ===\n{text}\n\n'
 
 
-def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None, asks=None):
+def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None, asks=None, case=None):
     """The auditor's prompt for this draft. later: a fixed LATER WORK
-    section (tests, whose briefs must come out the same on every machine). replies, asks: his past replies and his newest messages, else read from the saved ones."""
-    try: rules = open(digest or DIGEST, encoding='utf-8').read()
+    section (tests, whose briefs must come out the same on every machine). replies, asks, case: his past replies, his newest messages and the card's full case section, else read from the saved ones."""
+    try: rules = open(digest or (LIVE if os.path.exists(LIVE) else DIGEST), encoding='utf-8').read()
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
     except ValueError: card = None
@@ -972,7 +982,7 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     p += f'=== DRAFT ===\n{text}\n\n{ex}\n' + rejections_text(open_rejections(log, int(m.group(1)) if m else None)) + '\n'
     try: p += later if later is not None else later_work(text, until=until, log=log)
     except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
-    if isinstance(card, dict) and str(tool).endswith('request_decision'): p += case_section(inp_, log)
+    if isinstance(card, dict) and str(tool).endswith('request_decision'): p += case_section(inp_, log) if case is None else case
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
@@ -1097,7 +1107,8 @@ def check(tool, inp, path):
 # chain cost about 5.5 s of think time (median, measured on the AMAT session), so the refusal names a ready brief and the
 # session goes straight to the Agent call. The hook never waits for the build (a hook past its timeout lets the post through,
 # and the build scales with the record): a detached child builds it with the same brief(), and always leaves exactly one of
-# BRIEF_DIR/<key>-ready.txt (renamed into place whole) or <key>-ready.failed. The auditor waits for one of the two; on the
+# BRIEF_DIR/<key>-<build>-ready.txt (renamed into place whole) or <key>-ready.failed. Each build has its own file: a file
+# rewritten by a later refusal of the text let an old review count as if it had read a rejection made after it. The auditor waits for one of the two; on the
 # marker it ends with no verdict line, which counts as no audit, so a lost race or a crashed build is never a fail on the text.
 
 
@@ -1107,19 +1118,20 @@ def _draft_of(tool, inp):
     return json.dumps({'tool': tool, 'input': inp}, ensure_ascii=False)
 
 
-def ready_paths(k): return os.path.join(BRIEF_DIR, f'{k}-ready.txt'), os.path.join(BRIEF_DIR, f'{k}-ready.failed')
+def ready_paths(k, n=0): return os.path.join(BRIEF_DIR, f'{k}-{n}-ready.txt'), os.path.join(BRIEF_DIR, f'{k}-ready.failed')
 
 
-def ready_build(draft, log, k):
+def ready_build(draft, log, k, n=0):
     """Child process: write the brief for this draft, or the .failed marker; never neither. A call that is not the hook's own (the
     key of another text, or no record there) leaves nothing: the marker is what lets a post out as "not reviewed"."""
     if key(text_of(*tool_and_input(draft))) != k or not os.path.isfile(log): return
-    brief_p, failed = ready_paths(k)
+    brief_p, failed = ready_paths(k, n)
     try:
         record_ok(log)
         b = brief(draft, log=log)
         tmp = brief_p + f'.{os.getpid()}.tmp'
         with open(tmp, 'w', encoding='utf-8') as f: f.write(b)
+        built_by.record(__file__, b, BRIEF_DIR, log)
         os.replace(tmp, brief_p)
     except BaseException as e:   # a record with nothing in it is the session's to fix (log the wake), so it is no outage
         with open(failed, 'w', encoding='utf-8') as f: f.write('nothing in the session record\n' if isinstance(e, RecordMissing) else CRASHED)
@@ -1134,17 +1146,17 @@ def ready_prompt(tool, inp, text, path):
     d = _draft_of(tool, inp)
     t_, i_ = tool_and_input(d)
     if norm(d if t_ == 'mcp__hearthbot__post_message' else text_of(t_, i_)) != norm(text): return ''
-    k = key(text)
-    brief_p, failed = ready_paths(k)
+    k, n = key(text), time.time_ns()
+    brief_p, failed = ready_paths(k, n)
     try:
         os.makedirs(BRIEF_DIR, exist_ok=True)
         if os.path.exists(failed): os.remove(failed)  # a marker from an earlier build of this text is not this build's outcome
-        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), 'ready-build', log, k], stdin=subprocess.PIPE,
+        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), 'ready-build', log, k, str(n)], stdin=subprocess.PIPE,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         p.stdin.write(d.encode('utf-8')); p.stdin.close()
     except OSError: return ''
     return (f'Audit key: {k}\nAudit brief: {brief_p}\nRead the brief file in full ({READ_ON}) and carry it out exactly; it '
-            f'is your whole task. If it is not there yet, Glob {BRIEF_DIR} for "{k}-ready.*" again until {os.path.basename(brief_p)} '
+            f'is your whole task. If it is not there yet, Glob {BRIEF_DIR} for "{k}-*ready.*" again until {os.path.basename(brief_p)} '
             f'or {os.path.basename(failed)} exists; on the .failed file reply "brief build failed" and end with no verdict line.')
 
 
@@ -1168,9 +1180,9 @@ def main(argv):
         try: record_ok(log); b = brief(draft, notes, log)
         except RecordMissing as e:
             print('NOT BUILT: ' + str(e), file=sys.stderr); return 2
-        print(b if full else save_brief(b)); return 0
+        print(b if full else save_brief(b, log)); return 0
     if argv[:1] == ['ready-build'] and len(argv) >= 3:
-        ready_build(sys.stdin.buffer.read().decode('utf-8'), argv[1], argv[2]); return 0
+        ready_build(sys.stdin.buffer.read().decode('utf-8'), argv[1], argv[2], *argv[3:4]); return 0
     if argv[:1] == ['key'] and len(argv) >= 2:
         d = open(argv[1], encoding='utf-8').read()
         try: c = json.loads(d)
