@@ -917,6 +917,8 @@ class Ran(str):
     """One command as it runs: its words joined, with args (the words), cwd (its folder, None when not known) and near (the paths it
     is given: its folder, its words against that folder, its redirects, its PYTHONPATH, and what is piped into an interpreter that reads its program there)."""
 
+    seen = True
+
     @property
     def plain(self):
         """Without the words that hold a text of their own (a commit message, an echoed line), where the program only stores or prints them."""
@@ -930,6 +932,7 @@ class _Runs(_Scan):
     def __init__(self, whole):
         super().__init__(lambda p: False, (), (), whole)
         self.did, self.code, self.unread, self.followed, self.raw, self.runs = [], [], False, set(), [], set()
+        self.later = False  # reading a script this call only writes
 
     def ran(self, args, env, cwd):
         vals = [self.expand(a, env) or [a] for a in args]
@@ -975,31 +978,246 @@ class _Runs(_Scan):
         return super().segment(seg, env, bodies, cwd_box)
 
     def python(self, code, env, cwd):
-        if code not in self.code: self.code.append(code); self.started(code)
+        if code not in self.code: self.code.append(code); self.started(code, self.later)
         return super().python(code, env, cwd)
 
-    def started(self, code):
+    def started(self, code, later=False):
         """The commands a Python program starts: each command given to subprocess, os.system or os.popen, line by line. One it builds or keeps in
-        a name may be any text of the program."""
+        a name may be any text of the program; in a script only written now (later), the texts that reach the command, when that can be followed."""
         try: N = list(ast.walk(ast.parse(code)))
         except (SyntaxError, ValueError): return
+        flow = Flow(N) if later else None
+        also = {a.asname + '.': a.name + '.' for n in N if isinstance(n, ast.Import) for a in n.names if a.asname and a.name in ('subprocess', 'os')} \
+            | {a.asname: a.name for n in N if isinstance(n, ast.ImportFrom) and n.module in ('subprocess', 'os') for a in n.names if a.asname}
+        def called(n):
+            f = ast.unparse(n.func); head = f.split('.')[0]
+            return also.get(head, head) if '.' not in f else also.get(head + '.', head + '.') + f.split('.', 1)[1]
         for n in N:
-            if not isinstance(n, ast.Call) or not re.fullmatch(r'(?:subprocess\.)?(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)|(?:os\.)?(?:system|popen)', ast.unparse(n.func)): continue
+            if not isinstance(n, ast.Call) or not re.fullmatch(r'(?:subprocess\.)?(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)|(?:os\.)?(?:system|popen)', called(n)): continue
+            if later and isinstance(n.func, ast.Name) and n.func.id in flow.defs: continue  # a function of the script by that name: what it starts is read where it does
             a = n.args[0] if n.args else next((k.value for k in n.keywords if k.arg in ('args', 'cmd', 'command')), None)
+            if later:
+                try:
+                    said, fed = flow.commands(a), flow.fed(n)
+                    for t in said + fed: self.did += whole(t)
+                    self.code += [t for t in fed if t not in self.code]
+                    continue
+                except Lost: a = None  # not followed: every text of the script counts, below
             if isinstance(a, (ast.List, ast.Tuple)): said = [' '.join('python3' if ast.unparse(e) == 'sys.executable' else str(e.value) if isinstance(e, ast.Constant) else '$x' for e in a.elts)]
             elif isinstance(a, ast.Constant): said = [str(a.value)]
             else: said = [m.value for m in N if isinstance(m, ast.Constant) and isinstance(m.value, str)]
             for t in said: self.did += whole(t)
 
 
+class Lost(Exception):
+    """A value that cannot be followed back through the script."""
+
+
+class Flow:
+    """The texts that can reach an argument of a Python script, followed back through its names, loops, functions and text methods. What is not
+    one of the ways listed here is Lost: the caller then counts every text of the script."""
+    MOST = 400  # values of one expression; past it the reading gives up
+    OUTSIDE = re.compile(r'__file__|sys\.argv|os\.environ|os\.sep')  # comes from outside the script, so it holds none of its text
+    OUTSIDE_CALL = re.compile(r'(?:os\.)?(?:getcwd|getenv|getpid)|os\.environ\.get|(?:os\.)?path\.\w+|(?:tempfile\.)?(?:mkdtemp|mkstemp|gettempdir|mktemp)|(?:pathlib\.)?Path')
+    READS = re.compile(r'(?:subprocess\.)?(?:run|call|check_call|check_output|Popen)|print|len|str|list|tuple|sorted|set|any|all|enumerate|zip|(?:shlex\.)?(?:join|quote)|.*\.join|json\.dumps')
+    HARMLESS = {'index', 'count', 'copy', 'split', 'strip', 'format', 'join', 'startswith', 'endswith', 'lower', 'upper', 'rstrip', 'lstrip', 'splitlines'}
+
+    def __init__(self, nodes):
+        self.N = nodes; self.defs, self.busy, self.memo = {}, set(), {}
+        for n in nodes:
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)): self.defs[n.name] = None if n.name in self.defs else n  # two of one name: not followed
+        self.called = {id(c.func): c for c in nodes if isinstance(c, ast.Call)}
+        self.up = {id(c): p for p in nodes for c in ast.iter_child_nodes(p)}
+
+    def commands(self, a):
+        if a is None: raise Lost
+        return [' '.join(map(str, v)) if isinstance(v, tuple) else v for v in self.of(a)]
+
+    def fed(self, n):
+        """What the program this call starts reads as commands: its input, unless that program takes it as data."""
+        kw = {k.arg: k.value for k in n.keywords}
+        if None in kw: raise Lost
+        def data(c):
+            w = c.split() or ['?']; name = os.path.basename(w[0])
+            if INTERP_PY.match(name) or INTERP_SH.match(name): return any(not x.startswith('-') or x in ('-c', '-m') for x in w[1:])
+            return keeps_text(w)
+        a = n.args[0] if n.args else next((kw[k] for k in ('args', 'cmd', 'command') if k in kw), None)
+        if all(data(c) for c in self.commands(a)): return []
+        out = [t for t in ([kw['input']] if 'input' in kw else [])]
+        if 'stdin' in kw and not re.fullmatch(r'(?:subprocess\.)?(?:PIPE|DEVNULL)|None', ast.unparse(kw['stdin'])): raise Lost
+        for c in self.N:  # written to it later
+            if isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and (c.func.attr == 'communicate' or ast.unparse(c.func).endswith('stdin.write')):
+                out += c.args[:1] + [k.value for k in c.keywords if k.arg == 'input']
+        return [t for x in out for t in self.commands(x)]
+
+    def of(self, e):
+        out = self._of(e)
+        if len(out) > self.MOST: raise Lost
+        return out
+
+    def product(self, parts, join):
+        got = [()]
+        for p in parts:
+            got = [g + (v,) for g in got for v in p]
+            if len(got) > self.MOST: raise Lost
+        return list(dict.fromkeys(join(g) for g in got))
+
+    def text(self, e):
+        v = self.of(e)
+        if any(isinstance(x, tuple) for x in v): raise Lost
+        return v
+
+    def items(self, e):
+        """The things a loop over e gives, one by one."""
+        out = []
+        for v in self.of(e):
+            if not isinstance(v, tuple): raise Lost
+            out += v
+        return list(dict.fromkeys(out))
+
+    def _of(self, e):
+        src = ast.unparse(e) if isinstance(e, (ast.Attribute, ast.Name, ast.Call, ast.Subscript)) else ''
+        if isinstance(e, ast.Constant): return [e.value.decode('utf-8', 'replace') if isinstance(e.value, bytes) else str(e.value)]
+        if src == 'sys.executable': return ['python3']
+        if self.OUTSIDE.match(src) and not isinstance(e, ast.Call): return ['$x']
+        if isinstance(e, (ast.List, ast.Tuple, ast.Set)):
+            parts = [[v if isinstance(v, tuple) else None for v in self.of(x.value)] if isinstance(x, ast.Starred) else [(v,) for v in self.of(x)] for x in e.elts]
+            if any(None in p for p in parts): raise Lost
+            return self.product(parts, lambda g: tuple(x for t in g for x in t))
+        if isinstance(e, ast.JoinedStr): return self.product([self.text(x.value if isinstance(x, ast.FormattedValue) else x) for x in e.values], ''.join) if e.values else ['']
+        if isinstance(e, ast.IfExp): return list(dict.fromkeys(self.of(e.body) + self.of(e.orelse)))
+        if isinstance(e, ast.BoolOp): return list(dict.fromkeys(v for x in e.values for v in self.of(x)))
+        if isinstance(e, ast.BinOp) and isinstance(e.op, (ast.Add, ast.Div)):
+            a, b = self.of(e.left), self.of(e.right); kind = {isinstance(x, tuple) for x in a + b}
+            if len(kind) != 1: raise Lost
+            sep = '/' if isinstance(e.op, ast.Div) else ''
+            return self.product([a, b], lambda g: g[0] + g[1] if kind == {True} else g[0] + sep + g[1])
+        if isinstance(e, ast.Subscript):
+            vs = self.items(e.value)
+            if isinstance(e.slice, ast.Slice): raise Lost
+            if isinstance(e.slice, ast.Constant) and isinstance(e.slice.value, int):
+                k = e.slice.value; got = [v[k] for v in self.of(e.value) if -len(v) <= k < len(v)]
+                return list(dict.fromkeys(got)) or vs
+            return vs
+        if isinstance(e, (ast.ListComp, ast.GeneratorExp, ast.SetComp)): return [tuple(self.of(e.elt))] + [(v,) for v in self.of(e.elt)]  # all it gives, and each alone
+        if isinstance(e, ast.Call): return self.call(e, ast.unparse(e.func))
+        if isinstance(e, ast.Name): return self.name(e.id)
+        raise Lost
+
+    def call(self, e, fn):
+        if any(isinstance(a, ast.Starred) for a in e.args): raise Lost
+        if self.OUTSIDE_CALL.fullmatch(fn):
+            return self.product([['$x']] + [self.text(a) for a in e.args], lambda g: '/'.join(g[1:]) or g[0])
+        if fn in ('str', 'list', 'tuple', 'sorted', 'set', 'shlex.quote', 'quote') and len(e.args) == 1 and (fn == 'str' or not e.keywords): return self.of(e.args[0])
+        if fn in ('shlex.split', 'split') and len(e.args) == 1: return [tuple(t.split()) for t in self.text(e.args[0])]
+        if fn == 'shlex.join' and len(e.args) == 1: return [' '.join(v) for v in self.of(e.args[0])]
+        if isinstance(e.func, ast.Name) and e.func.id in self.defs:
+            d = self.defs[e.func.id]
+            if d is None or d.decorator_list or d.name in self.busy: raise Lost
+            self.busy.add(d.name)
+            try:
+                inner = [x for b in d.body for x in ast.walk(b)]
+                back = [x for x in inner if isinstance(x, ast.Return) and x.value is not None]
+                if not back or any(isinstance(x, (ast.Yield, ast.YieldFrom, ast.FunctionDef, ast.Lambda)) for x in inner): raise Lost
+                return list(dict.fromkeys(v for r in back for v in self.of(r.value)))
+            finally: self.busy.discard(d.name)
+        if isinstance(e.func, ast.Attribute) and not e.keywords:
+            base, m = e.func.value, e.func.attr
+            if m == 'join' and len(e.args) == 1: return [t.join(map(str, v)) for t in self.text(base) for v in self.of(e.args[0]) if isinstance(v, tuple)]
+            if m in ('strip', 'rstrip', 'lstrip', 'copy'): return self.of(base)
+            if m in ('split', 'splitlines') and not e.args: return [tuple(t.split() if m == 'split' else t.splitlines()) for t in self.text(base)]
+            if m == 'format' and e.args:
+                def fill(g):
+                    rest = list(g[1:]); return re.sub(r'\{[^{}]*\}', lambda _: rest.pop(0) if rest else '$x', g[0]) + ''.join(' ' + x for x in rest)
+                return self.product([self.text(base)] + [self.text(a) for a in e.args], fill)
+        raise Lost
+
+    def name(self, k):
+        if k in self.memo: return self.memo[k]
+        if k in self.busy: raise Lost
+        self.busy.add(k)
+        try: out = self.bound(k)
+        finally: self.busy.discard(k)
+        self.memo[k] = out
+        return out
+
+    def bound(self, k):
+        base, adds, seen = [], [], 0
+        def unpack(t, vals):
+            """The values of k when each of vals is given to target t."""
+            if isinstance(t, ast.Name): return list(vals) if t.id == k else []
+            if not isinstance(t, (ast.Tuple, ast.List)): return []
+            if any(isinstance(x, ast.Starred) for x in t.elts): raise Lost
+            out = []
+            for v in vals:
+                if not isinstance(v, tuple) or len(v) != len(t.elts): raise Lost
+                for x, y in zip(t.elts, v): out += unpack(x, [y])
+            return out
+        has = lambda t: any(isinstance(x, ast.Name) and x.id == k and isinstance(x.ctx, ast.Store) for x in ast.walk(t))
+        for n in self.N:
+            if isinstance(n, ast.Assign):
+                for t in n.targets:
+                    if has(t): base += unpack(t, self.of(n.value)); seen += 1
+            elif isinstance(n, (ast.AnnAssign, ast.NamedExpr)) and has(n.target):
+                if n.value is not None: base += unpack(n.target, self.of(n.value)); seen += 1
+            elif isinstance(n, ast.AugAssign) and has(n.target):
+                if not isinstance(n.op, ast.Add): raise Lost
+                adds.append((n.lineno, n.col_offset, self.of(n.value)))
+            elif isinstance(n, (ast.For, ast.AsyncFor, ast.comprehension)) and has(n.target): base += unpack(n.target, self.items(n.iter)); seen += 1
+            elif isinstance(n, (ast.With, ast.AsyncWith)) and any(i.optional_vars is not None and has(i.optional_vars) for i in n.items): raise Lost
+            elif isinstance(n, (ast.Global, ast.Nonlocal)) and k in n.names: pass  # the same name, read as one here
+            elif isinstance(n, (ast.Import, ast.ImportFrom)) and any((a.asname or a.name).split('.')[0] == k for a in n.names): raise Lost
+            elif isinstance(n, ast.ExceptHandler) and n.name == k or isinstance(n, ast.Delete) and any(isinstance(x, ast.Name) and x.id == k for x in ast.walk(n)): raise Lost
+            elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+                a = n.args; pos = a.posonlyargs + a.args; every = pos + a.kwonlyargs
+                if k in {x.arg for x in (a.vararg, a.kwarg) if x}: raise Lost
+                if k not in {x.arg for x in every}: continue
+                if isinstance(n, ast.Lambda) or self.defs.get(n.name) is not n or n.decorator_list: raise Lost
+                i = next((j for j, x in enumerate(pos) if x.arg == k), None); seen += 1
+                default = dict(zip([x.arg for x in pos][len(pos) - len(a.defaults):], a.defaults)) | {x.arg: d for x, d in zip(a.kwonlyargs, a.kw_defaults) if d is not None}
+                if k in default: base += self.of(default[k])
+                for u in self.N:  # what each call of it gives; used any other way it may be called from where this cannot see
+                    if not (isinstance(u, ast.Name) and u.id == n.name or isinstance(u, ast.Attribute) and u.attr == n.name): continue
+                    c = self.called.get(id(u))
+                    if c is None or not isinstance(u, ast.Name) or any(isinstance(x, ast.Starred) for x in c.args) or any(x.arg is None for x in c.keywords): raise Lost
+                    v = next((x.value for x in c.keywords if x.arg == k), c.args[i] if i is not None and i < len(c.args) else None)
+                    if v is not None: base += self.of(v)
+        if not seen: raise Lost
+        if any(isinstance(v, tuple) for v in base):  # a list can be changed in place
+            for u in self.N:
+                if not (isinstance(u, ast.Name) and u.id == k and isinstance(u.ctx, ast.Load)): continue
+                p = self.up.get(id(u))
+                if isinstance(p, ast.Attribute):
+                    c = self.called.get(id(p))
+                    if c is not None and p.attr in ('append', 'extend') and not c.keywords and c.args:
+                        v = self.of(c.args[-1]); v = v if p.attr == 'extend' else [(x,) for x in v]
+                        if len(v) > 1 and all(isinstance(x, tuple) for x in v): v = v + [tuple(y for x in v for y in x)]  # in a loop it may add each in turn
+                        adds.append((u.lineno, u.col_offset, v))
+                    elif c is None or p.attr not in self.HARMLESS: raise Lost
+                elif isinstance(p, ast.Call) and u in p.args and self.READS.fullmatch(ast.unparse(p.func)): pass
+                elif isinstance(p, ast.Subscript) and p.value is u and isinstance(p.ctx, ast.Load): pass
+                elif isinstance(p, (ast.Starred, ast.Compare, ast.BinOp, ast.FormattedValue, ast.UnaryOp, ast.If, ast.While, ast.Return, ast.Expr)): pass
+                elif isinstance(p, (ast.For, ast.AsyncFor, ast.comprehension)) and p.iter is u: pass
+                else: raise Lost  # changed by index, under a second name, or by a function it is handed to
+        if adds:
+            grown, adds = [], [a[2] for a in sorted(adds, key=lambda a: a[:2])]  # in the order the script adds them
+            for b in base:
+                for some in [adds] + [[a] for a in adds]:  # all that is added, and each addition alone
+                    if any(isinstance(x, tuple) != isinstance(b, tuple) for a in some for x in a): raise Lost
+                    grown += self.product([[b]] + some, lambda g: tuple(x for t in g for x in t) if isinstance(b, tuple) else ''.join(g))
+            base += grown
+        return list(dict.fromkeys(base))
+
+
 def lines_of(cmd): return [p for p in re.split(r'\|\||&&|;|\||\n', cmd) if p.strip()]
 
 
-def whole(t):
-    """A text as commands, line by line, for what cannot be followed."""
+def whole(t, seen=True):
+    """A text as commands, line by line, for what cannot be followed. seen: False when it is the whole call, counted only because something in it
+    could not be followed."""
     out = []
     for p in lines_of(t.replace('\\n', '\n')):  # printf writes a line break as \\n
-        r = Ran(p); r.cwd, r.near = None, []
+        r = Ran(p); r.cwd, r.near, r.seen = None, [], seen
         try: r.args = shlex.split(p)
         except ValueError: r.args = p.split()
         out.append(r)
@@ -1027,20 +1245,21 @@ def executed(cmd, cwd=None):
         while k < most:  # a folder with several possible values is read once for each
             r = _Runs(cmd); r.pick = k; r.shell(r.whole, None, cwd or None)
             unknown = unknown or r.unread; runs |= r.runs
+            r.later = True
             for p, t in list(r.written.items()):
                 if t in r.code or p in r.followed: continue
                 if is_script(p, t): (r.python if p.endswith('.py') or re.match(r'\s*#!.*python', t) else r.shell)(t, {}, None)
-            if r.unread: r.did += whole(cmd); r.code.append(cmd)
+            if r.unread: r.did += whole(cmd, False); r.code.append(cmd)
             for x in r.did:
                 if (x, x.cwd) not in [(y, y.cwd) for y in did]: did.append(x)
             code += [c for c in r.code if c not in code]; written.update(r.written)
             k, most = k + 1, max([most, *r.seen.values()])
         return did, code, written, unknown, runs
     try: did, code, written, unknown, runs = apart(read)
-    except Unreadable: return whole(cmd), [cmd], {}, True
+    except Unreadable: return whole(cmd, False), [cmd], {}, True
     own = {os.path.basename(p) for p in runs if cmd.count(os.path.basename(p)) > 1}
     if not unknown and own and writes_to(cmd, lambda p: os.path.basename(str(p)) in own, needles=tuple(own), cwd=cwd):  # it runs a file it also writes, by whatever means
-        did, code, unknown = did + whole(cmd), code + [cmd], True
+        did, code, unknown = did + whole(cmd, False), code + [cmd], True
     return did, code, written, unknown
 
 

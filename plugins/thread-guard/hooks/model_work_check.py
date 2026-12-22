@@ -136,13 +136,14 @@ MODEL_MODS = {'model_engine', 'model_sheet', 'name_update', 'model_drivers', 'sc
 def runs_model(code, s):
     """Does this Python program load model code and name s? Read from the program, not from text inside its strings (a test of this check holds
     such text). A program that runs or loads code from text, or that cannot be parsed, is judged by its words."""
-    folder = re.search(r'driver_models/' + re.escape(s) + r'/', code)
+    folder = re.search(r'driver_models/' + re.escape(s) + r'(?![\w.-])', code)
     if not folder and not (MODEL_IMPORT.search(code) and re.search(r'["\']' + re.escape(s) + r'["\']', code)): return False
     try: N = list(ast.walk(ast.parse(code)))
     except (SyntaxError, ValueError): return True
     if any(isinstance(n, ast.Name) and n.id in ('exec', 'eval', 'compile', '__import__', 'import_module', 'runpy', 'importlib', 'subprocess')
            or isinstance(n, ast.Attribute) and n.attr in ('system', 'popen') or isinstance(n, (ast.Import, ast.ImportFrom)) and re.search(r'\b(?:subprocess|importlib|runpy)\b', ast.unparse(n))
-           or folder and isinstance(n, ast.Attribute) and ast.unparse(n) == 'sys.path' for n in N): return True
+           or folder and (isinstance(n, ast.Attribute) and ast.unparse(n) in ('sys.path', 'os.chdir', 'os.fchdir')
+                          or isinstance(n, ast.ImportFrom) and n.module in ('sys', 'os') and {a.name for a in n.names} & {'path', 'chdir'}) for n in N): return True
     mods = {a.name.split('.')[-1] for n in N if isinstance(n, ast.Import) for a in n.names} | {str(n.module).split('.')[-1] for n in N if isinstance(n, ast.ImportFrom)} \
         | {a.name for n in N if isinstance(n, ast.ImportFrom) for a in n.names}
     return bool(mods & MODEL_MODS) and any(isinstance(n, ast.Constant) and n.value == s for n in N)

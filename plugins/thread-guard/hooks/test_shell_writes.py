@@ -216,5 +216,30 @@ import shell_writes as _SW
 _d, _c, _f, _ = _SW.executed("cd /tmp/zq; for a in x y; do echo $a > $a.txt; done; cat > n.md <<'E'\nrm z\nE\npython3 -c 'print(1)'", '/')
 check([str(x) for x in _d] == ['echo x', 'echo y', 'done', 'cat', 'python3 -c print(1)'] and {x.cwd for x in _d} == {'/tmp/zq'}, f'executed: each command once per loop value, with its folder {_d}')
 check(_c == ['print(1)'] and _f['/tmp/zq/n.md'].strip() == 'rm z', f'executed: programs and written files {_c} {list(_f)}')
+# ---- a script only written now: the texts that reach a started command, and no others (2026-12-22: a test file whose data named one was refused)
+_W = lambda body: "cat > /tmp/zq/later.py <<'E'\nimport subprocess, sys, os, json\n" + body + "\nE"
+_ran = lambda body: [str(x) for x in _SW.executed(_W(body), '/')[0]]
+_CMD = 'python3 sens.py run TT'
+for _b in ["c = ['python3', 'sens.py', 'run', 'TT']\nsubprocess.run(c)", "for s in ['NVDA', 'TT']:\n    subprocess.run(['python3', 'sens.py', 'run', s])",
+           "for c in [['ls'], ['python3', 'sens.py', 'run', 'TT']]: subprocess.run(c)", "c = ['python3', 'sens.py']\nc.append('run')\nc += ['TT']\nsubprocess.run(c)",
+           "def go(c): return subprocess.run(c)\ngo(['python3', 'sens.py', 'run', 'TT'])", "def mk(s):\n    return ['python3', 'sens.py', 'run', s]\nsubprocess.run(mk('TT'))",
+           "S = 'TT'\nsubprocess.run(f'python3 sens.py run {S}', shell=True)", "subprocess.run('python3 sens.py run TT'.split())", "S = 'TT'\nsubprocess.run([sys.executable, 'sens.py', 'run', S])",
+           "import shlex\nsubprocess.run(shlex.split('python3 sens.py run {}'.format('TT')))", "for a, s in [('x', 'TT')]: os.system('python3 sens.py run ' + s)",
+           "import subprocess as sp\nsp.run(['python3', 'sens.py', 'run', 'TT'])", "from subprocess import run as r\nr(['python3', 'sens.py', 'run', 'TT'])",
+           "subprocess.run(['bash'], input='python3 sens.py run TT', text=True)", "s = 'python3 sens.py run TT'\nc = ['bash']\nsubprocess.run(c, input=s.encode())" .replace('s.encode()', 's'),
+           "p = subprocess.Popen(['sh'], stdin=subprocess.PIPE)\np.communicate('python3 sens.py run TT')", "p = subprocess.Popen(['sh'], stdin=subprocess.PIPE)\np.stdin.write('python3 sens.py run TT')",
+           "c = []\nfor w in ['python3', 'sens.py', 'run', 'TT']: c.append(w)\nsubprocess.run(c)", "c = ['sens.py run TT']\nc.insert(0, 'python3 sens.py run TT')\nsubprocess.run(c)",
+           # not followed: every text of the script counts
+           "D = {'a': 'python3 sens.py run TT'}\nsubprocess.run(D['a'], shell=True)", "c = ['ls', 'x']\nc[0] = 'python3 sens.py run TT'\nsubprocess.run(c)",
+           "c = ['ls']\nd = c\nd.append('python3 sens.py run TT')\nsubprocess.run(c)", "c = ['ls']\ndef grow(x): x.append('python3 sens.py run TT')\ngrow(c)\nsubprocess.run(c)",
+           "x = json.loads(open('/tmp/a').read())\ny = 'python3 sens.py run TT'\nsubprocess.run(x)", "class A:\n    c = 'python3 sens.py run TT'\nsubprocess.run(A.c, shell=True)",
+           "import functools\ngo = functools.partial(subprocess.run, 'python3 sens.py run TT', shell=True)\nsubprocess.run(open('/tmp/a').read())"]:
+    _g = _ran(_b); check(any(_CMD in x for x in _g), f'a command that reaches subprocess in a later script counts: {_b!r} {_g}')
+for _b in ["CASES = [('python3 sens.py run TT', True)]\nfor c, w in CASES:\n    r = subprocess.run([sys.executable, 'hook.py'], input=json.dumps({'command': c}), capture_output=True)\n    assert bool(r.stdout) == w",
+           "HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hook.py')\nbad = 'python3 sens.py run TT'\na = [sys.executable, HOOK]\nsubprocess.run(a, input=bad)",
+           "note = 'next: python3 sens.py run TT'\nopen('/tmp/zq/n.md', 'w').write(note)\nc = ['git', 'status']\nsubprocess.run(c)", "m = 'python3 sens.py run TT'\nc = ['cat']\nsubprocess.run(c, input=m)"]:
+    _g = _ran(_b); check(not any(_CMD in x for x in _g), f'data that reaches no command is not one: {_b!r} {_g}')
+_g = [str(x) for x in _SW.executed("python3 - <<'E'\nimport subprocess, json\nx = 'python3 sens.py run TT'\nc = ['git', 'status']\nsubprocess.run(c)\nE", '/')[0]]
+check(any(_CMD in x for x in _g), 'a program run now keeps the full rule')
 if bad: sys.exit(f'{bad} failed, {ok} ok')
 print(f'ok {ok} checks')

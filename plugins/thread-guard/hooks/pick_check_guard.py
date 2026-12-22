@@ -8,28 +8,25 @@ carrying its pick_check id has closed. The same check refuses inside name_update
 threads where repo hooks do not fire. No override.
 `fix` is not checked here (2026-12-22): this looked at the whole round, so a narrow fix was refused over rows it did not change
 (10 of 19 live rounds had some). name_update.py fix judges the rows the fix changes, and undoes the build before the engine.
-The text of a here-document counts only when a shell runs it: a test file being written that names the command is not a run of it.
+What a call runs is read by shell_writes.executed, as in the other checks: a test file being written that names the command is not a run of it.
 Tests: python3 plugins/thread-guard/hooks/test_pick_check_guard.py
 """
 import json, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shell_writes
-from model_work_check import RUN, segments
+from model_work_check import RUN
 
 VAL = os.environ.get('PICK_CHECK_VAL_DIR', os.environ.get('MODEL_FREEZE_VAL_DIR', '/mnt/project-files/valuation'))
 FIN = re.compile(RUN + r'name_update\.py\s+finish\s+(\d{4}-\d\d-\d\d|\S+)\s+([A-Za-z.]{1,6})\b')
 
 
 def targets(cmd):
-    """[(U, SYM)] finish runs in a Bash command."""
+    """[(U, SYM)] finish runs a Bash command is seen to make. A line that counts only because some other part of the call could not be followed is left
+    to the finish itself, which asks the same check first (2026-12-22: a call that edited this check's test and ran it was refused as INTC's finish)."""
     out = []
-    try: parts = [t for ln, bodies, subs in shell_writes.read_shell(cmd or '')[0]
-                  for t in [ln, *map(str, subs)] + ([str(x) for x in bodies] if re.search(r'(?:^|[\s;&|/])(?:ba|z|da)?sh\b', ln) else [])]
-    except Exception: parts = [cmd or '']
-    parts += [x[1] for x in re.findall(r'\b(?:ba|z|da)?sh\s+(?:-\w+\s+)*-\w*c\s+(["\'])(.*?)\1', cmd or '', re.S)]  # the quoted script of sh -c
-    for seg in (s for t in parts for s in segments(t)):
-        m = FIN.match(seg)
-        if m: out.append((m.group(1), m.group(2).upper()))
+    for c in shell_writes.executed(cmd)[0]:
+        m = FIN.match(c.plain) if c.seen else None
+        if m and (m.group(1), m.group(2).upper()) not in out: out.append((m.group(1), m.group(2).upper()))
     return out
 
 

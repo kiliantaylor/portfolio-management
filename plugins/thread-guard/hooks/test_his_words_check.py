@@ -130,6 +130,26 @@ class HisWords(unittest.TestCase):
         o = json.loads(p.stdout)['hookSpecificOutput']
         self.assertEqual(o['permissionDecision'], 'deny'); self.assertIn('not any price target', o['permissionDecisionReason'])
 
+    def test_a_threads_title_is_no_quote_of_him(self):
+        """2026-12-22: "On Kilian's question here ...: "Speed up slow work" now has this run" was refused as a quote in no message of his."""
+        d = tempfile.mkdtemp(); p = os.path.join(d, 's.jsonl')
+        ls = json.dumps({'sessions': [{'thread_id': 'cmsg_a', 'title': 'Speed up slow work'}]})
+        def row(name, i): return json.dumps({'message': {'content': [{'type': 'tool_use', 'id': i, 'name': name, 'input': {}}]}}) + '\n' + \
+            json.dumps({'message': {'content': [{'type': 'tool_result', 'tool_use_id': i, 'content': ls}]}}) + '\n'
+        open(p, 'w').write(row('mcp__hearthbot__list_threads', 't1'))
+        r = lambda t, path=p: H.check(T, {'text': t}, path, MSGS)[0]
+        for t in ('On Kilian\'s question about the hours: the thread "Speed up slow work" now has this run.', 'His hours question (thread "Speed up slow work") has this run.',
+                  'On his question: "Speed up slow work" (cmsg_01HdhA) now has this run.', 'For Kilian (see "Speed up slow work" thread): this run is next.'):
+            self.assertIsNone(r(t), t)
+        for t in ('Kilian said "Speed up slow work" today.', 'His ask: "Speed up slow work".', 'His ask: "Speed up slow work" and do it today.', 'Kilian wants: "Speed up slow work" on every card.',
+                  'Kilian said in chat: "Speed up slow work".', 'On his question: "Speed up all slow work" (cmsg_01HdhA) now has this run.'):
+            self.assertTrue(r(t), t)
+        self.assertIn('the thread "speed up slow work"', r('His ask: "Speed up slow work".'))
+        open(p, 'w').write(row('Bash', 't2')); self.assertTrue(r('On his question: "Speed up slow work" (cmsg_01HdhA) now has this run.'), 'only a server listing counts')
+
+    def test_a_real_quote_that_is_a_title_is_still_his(self):
+        self.assertTrue(H.find(T, {'text': 'Kilian (thread "new thread idea"): "it can\'t happen again"'}, MSGS, {"it can't happen again"})[0])
+
     def entries(self):
         with open(os.path.join(HERE, 'hooks.json')) as f: h = json.load(f)['hooks']['PreToolUse']
         return [e for e in h if 'his_words_check' in e['hooks'][0]['command']]

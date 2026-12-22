@@ -596,4 +596,8 @@ for _calls, _want in (((_ov, _ck), False), ((_ov, _bad), True), ((_ov,), False))
                         input=_j.dumps(_ev), capture_output=True, text=True, env=dict(_env, THREAD_GUARD_NO_SELF_UPDATE='1'))
     assert ('"deny"' in _r.stdout) == _want, (_calls, _r.stdout[-300:])
     if _want: assert 'thread-guard ' in _r.stdout
+# the type of an update is never shown to him, so it is no text (2026-12-22: a post of type needs_you was refused for an internal id); in the text it is
+_ty = {'text': 'Two names are left.', 'update_type': 'needs_you', 'last_message': 'x_y'}
+assert list(W.strings(_ty)) == ['Two names are left.'] and any('needs_you' in s for s in W.strings({'text': 'Its type is needs_you.', 'update_type': 'result'}))
+assert W.plain_english('Its type is needs_you.')
 print('OK override kept until the flagged message')

@@ -25,6 +25,16 @@ for c in ['out=$(python3 name_update.py finish 2026-12-09 INTC)', 'bash -c "cd x
 # and there it is judged together with the other checks before the engine, where a refusal undoes the build
 _sf = '/mnt/project-files/valuation/scoped_finish.py'
 if os.path.exists(_sf): assert "undo, bef, ('set', 'tail'))" in open(_sf).read()
+# a script written now for later: one that only holds the words as data passes, one that starts the finish does not (2026-12-22)
+_w = lambda b: "cat > /tmp/zq/later.py <<'E'\nimport subprocess, sys, json\n" + b + "\nE"
+assert g.check('Bash', B(_w("BAD = 'python3 name_update.py finish 2026-12-09 INTC'\na = [sys.executable, 'hook.py']\nsubprocess.run(a, input=json.dumps(BAD))")), FAIL) is None
+for b in ["c = ['python3', 'name_update.py', 'finish', '2026-12-09', 'INTC']\nsubprocess.run(c)", "for s in ['INTC']: subprocess.run(['python3', 'name_update.py', 'finish', '2026-12-09', s])"]:
+    assert g.check('Bash', B(_w(b)), FAIL), b
+assert g.check('Bash', B("python3 - <<'E'\nimport subprocess\nsubprocess.run(['python3', 'name_update.py', 'finish', '2026-12-09', 'INTC'])\nE"), FAIL)
+assert g.check('Bash', B("git commit -m 'python3 name_update.py finish 2026-12-09 INTC'"), FAIL) is None
+# the recorded call: it edits this file through a script, runs it, and runs a program found by ls
+_c = "cat > /tmp/zq/w.py <<'E'\nt = \"\"\"for c in ['x', 'cd x && python3 name_update.py finish 2026-12-09 INTC']: pass\"\"\"\nopen('/tmp/zq/test_g.py', 'a').write(t)\nE\npython3 /tmp/zq/w.py; cd /tmp/zq; python3 test_g.py; python3 $(ls -d /x/*/gate.py | head -1) build a.py"
+assert g.check('Bash', B(_c), FAIL) is None and g.check('Bash', B(_c + '; python3 name_update.py finish 2026-12-09 INTC'), FAIL)
 # not a finish: gate, start, reading the file, the check itself, other tools
 for c in ['python3 name_update.py gate 2026-12-09 INTC --why x', 'python3 name_update.py start INTC', 'grep -n finish name_update.py',
           'python3 pick_check.py check 2026-12-09 INTC', 'sed -n 1,20p name_update.py']:

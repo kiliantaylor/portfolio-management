@@ -385,8 +385,15 @@ def thread_session(log):
     return False
 
 
+SESSION_ID = re.compile(r'[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}')
+
+
 def newest_log():
-    L = [p for p in glob.glob(os.path.join(LOG_DIR, '*.jsonl')) if not os.path.basename(p).startswith('test-')]
+    """This session's record: the one named by its own id, else the newest one named by a session id. Other lists kept in the folder (Kilian's
+    messages, his cards) are no record (2026-12-22: written in the same second, one was taken for it and a passed review read as none)."""
+    own = os.path.join(LOG_DIR, re.sub(r'[^\w.-]', '_', os.environ.get('CLAUDE_CODE_SESSION_ID') or ' ') + '.jsonl')
+    if os.path.exists(own): return own
+    L = [p for p in glob.glob(os.path.join(LOG_DIR, '*.jsonl')) if SESSION_ID.fullmatch(os.path.basename(p)[:-len('.jsonl')])]
     return max(L, key=os.path.getmtime) if L else ''
 
 
