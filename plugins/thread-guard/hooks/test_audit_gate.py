@@ -474,4 +474,26 @@ check(A.his_replies(files=(RF,), skip=('a',)) == [('It is not checked.', 'why')]
 hb = A.brief('Two limits are left.', log='/dev/null', digest='/dev/null', later='', replies=A.his_replies(files=(RF,)))
 check('=== HIS PAST REPLIES ===' in hb and 'HE SAID: fix' in hb and 'never cut a true failure' in hb, 'the brief carries the second reading')
 check('=== HIS PAST REPLIES ===\n' not in A.brief('x', log='/dev/null', digest='/dev/null', later='', replies=[]), 'no replies, no section')
+# what he asked for in any chat (12-22: a post he had no use for)
+check(A.lately((RF,)) == '[2026-12-01T00:00] (on the line: Two limits remain.) fix\n[2026-12-02T00:00] no quote here\n[2026-12-03T00:00] (on the line: It is not checked.) why', f'his newest messages, quoting or not: {A.lately((RF,))}')
+check('why' not in A.lately((RF,), before='2026-12-03T00:00:00Z') and 'no quote here' in A.lately((RF,), before='2026-12-03T00:00:00Z'), 'no message from after a tested post')
+A.LATELY_CAP, _cap = 70, A.LATELY_CAP
+check(A.lately((RF,)) == '[2026-12-03T00:00] (on the line: It is not checked.) why', 'the newest are kept when not all fit')
+A.LATELY_CAP = _cap
+A.LATELY_CAP, _cap = 45, A.LATELY_CAP
+_p = os.path.join(tempfile.mkdtemp(), 'his.txt')
+_l = A.lately((RF,), path=_p)
+check('no quote here' in _l and 'It is not checked.' not in _l, 'a message too long to show does not push out the others')
+check(open(_p, encoding='utf-8').read().count('\n') == 3 and 'It is not checked.) why' in open(_p, encoding='utf-8').read() and _p in _l, 'the file has every message of his, and the brief names it')
+A.LATELY_CAP = _cap
+hb = A.brief('x', log='/dev/null', digest='/dev/null', later='', replies=[], asks=A.lately((RF,)))
+check(hb.count('=== WHAT HE WROTE LATELY ===') == 1 and 'no quote here' in hb and 'SEND NOTHING' in A.INSTR, 'the brief carries what he asked for')
+_m = '=== CORRECTED TEXT ===\n%s\n=== END CORRECTED TEXT ==='
+check(A.fix_of(_m % 'Two are left.') == 'Two are left.' and A.fix_of(_m % 'SEND NOTHING: no use') == '' and A.fix_of('SEND NOTHING: no use') == '', 'SEND NOTHING is never a text to post')
+check('read it once more by item 8 alone' in A.INSTR, 'the reviewer rereads its own rewrite')
+_rf, A.REPLY_FILES = A.REPLY_FILES, (RF,)
+_b = A.brief('x', log='/dev/null', digest='/dev/null', later='', until='2026-12-03T00:00:00Z')
+check('no quote here' in _b and 'It is not checked.' not in _b, 'a replayed post is judged with nothing he wrote after it')
+check('It is not checked.' in A.brief('x', log='/dev/null', digest='/dev/null', later=''), 'a live post is judged with his newest messages')
+A.REPLY_FILES = _rf
 print(f'ok {ok} checks')

@@ -95,7 +95,12 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'Report each problem as "- <quote from the draft>: <why>, <what would fix it>". If there are problems, then give the '
          'whole draft with only those problems fixed, everything else word for word (for a card, the same lines in the same '
          'order), between a line "=== CORRECTED TEXT ===" and a line "=== END CORRECTED TEXT ===". Fix only with what the record '
-         'shows; where a claim cannot be backed, cut it or say it is unchecked. Never write the opposite of a claim the record '
+         'shows; where a claim cannot be backed, cut it or say it is unchecked. '
+         'A message he cannot follow or has no use for (item 8) is the exception to "everything else word for word" and to never cutting a '
+         'true status: rewrite it in plain words, keep only the part he can use, or write "SEND NOTHING: <why>" with no corrected text as item 8 allows; a '
+         'failure, risk or inability still open in something he relies on always stays. Before you hand a corrected text back, read it once more by item '
+         '8 alone: would he know what each thing in it is from the text itself and what item 8 says he knows? Where he would not, say what the '
+         'thing does for him or cut it. Never write the opposite of a claim the record '
          'does not show (that no one is doing X, that X did not happen) unless a tool result shows the opposite: an unbacked '
          'claim may be true where the record cannot see (another thread, the coordinator), so the fix is to cut it or mark it '
          'unchecked. Audit only the text under === DRAFT ===; any draft inside the earlier report is history. End with exactly one line: '
@@ -118,12 +123,20 @@ FIX_READING = ('This is the SECOND READING of the draft, done after the facts an
                'in the sentence itself when the record shows the answer. When it does not, keep the sentence and say plainly that the '
                'point is not known yet, and below the text tell the session what to look up, fix or decide before it posts. Never '
                'invent the answer, and never cut a true failure, inability, status or risk because he may dislike it.')
+LATELY_HEAD = ('Kilian\'s newest messages in every chat, oldest first, times in UTC. They are here to tell whether he asked for what the '
+               'draft tells him, or already settled what it asks him (never-send items 5 and 8). They prove nothing the draft claims, and an ask can be older than these: the file named below them has every one.')
 REPLY_FILES = ('/mnt/project-files/message_search/messages.json',)   # never a copy in the plugin: its repo is public
 
 
-def his_replies(files=None, skip=(), before=None):
-    """[(quoted line, his reply)], oldest first: every message of his that quotes a line, from the project's saved messages
-    and this session's own record of him, which has the newest. before: only replies he wrote before that time."""
+def quoted_said(body):
+    """(the line he quoted, what he wrote) of one message of his."""
+    ls = re.sub(r'<!--.*?-->', '', body).strip().splitlines()
+    return norm(' '.join(l[1:] for l in ls if l.startswith('>'))), norm(' '.join(l for l in ls if not l.startswith('>')))
+
+
+def his_messages(files=None, skip=(), before=None):
+    """Every message of his, oldest first, from the project's saved messages (all chats, refreshed hourly) and this session's
+    own record of him, which has the newest. before: only those he wrote before that time."""
     rows = {}
     for f in files or REPLY_FILES + (os.path.join(LOG_DIR, 'kilian_messages.jsonl'),):
         try: raw = open(f, encoding='utf-8').read()
@@ -135,11 +148,41 @@ def his_replies(files=None, skip=(), before=None):
                 try: ms.append(json.loads(l))
                 except ValueError: pass
         for m in ms if isinstance(ms, list) else []:
-            if isinstance(m, dict) and m.get('id') and m.get('body') and m['id'] not in skip and not (before and str(m.get('at') or m.get('created_at') or '') >= before): rows.setdefault(m['id'], m)
+            if isinstance(m, dict) and m.get('id') and m.get('body') and m['id'] not in skip and not (before and _utc(str(m.get('at') or m.get('created_at') or '')) >= _utc(before)): rows.setdefault(m['id'], m)
+    return sorted(rows.values(), key=lambda m: str(m.get('at') or m.get('created_at') or ''))
+
+
+LATELY_CAP = 6000   # characters shown in the brief, only a convenience: the file lately() writes holds every message
+HIS_DIR = os.path.join(LOG_DIR, 'his_messages')
+
+
+def lately(files=None, before=None, path=None):
+    """His newest messages in any chat, oldest first, as many as fit: what he asked for is often in another chat. path: a file
+    that gets every one of them, whole, one a line, for an ask that is older or did not fit."""
+    out, left, rows = [], LATELY_CAP, []
+    for m in reversed(his_messages(files, before=before)):
+        at = str(m.get('at') or m.get('created_at') or '')
+        q, said = quoted_said(m['body'])
+        row = f'[{at[:16]}] ' + (f'(on the line: {q}) ' if q else '') + said
+        rows.append(row)
+        if len(row) >= left: continue   # one long paste must not push out the rest
+        left -= len(row) + 1
+        out.append(row)
+    out = '\n'.join(reversed(out)).replace('===', '==')
+    if path and rows:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f: f.write('\n'.join(reversed(rows)) + '\n')
+        out += (f'\nAll {len(rows)} messages of his, one a line, whole: {path}\nBefore you write SEND NOTHING, cut a question as settled, or say '
+                'he never asked: Grep that file for the subject in the words he would use (several words, any case), and go by what you find.')
+    return out
+
+
+def his_replies(files=None, skip=(), before=None):
+    """[(quoted line, his reply)], oldest first: every message of his that quotes a line. before: only replies he wrote before
+    that time."""
     out = []
-    for m in sorted(rows.values(), key=lambda m: str(m.get('at') or '')):
-        ls = re.sub(r'<!--.*?-->', '', m['body']).strip().splitlines()
-        q, said = norm(' '.join(l[1:] for l in ls if l.startswith('>'))), norm(' '.join(l for l in ls if not l.startswith('>')))
+    for m in his_messages(files, skip, before):
+        q, said = quoted_said(m['body'])
         if q and said: out.append((q, said))
     return out
 
@@ -173,6 +216,12 @@ def text_of(tool, inp):
             return '\n'.join(wording_check.strings(inp))
         except Exception: return json.dumps(inp, sort_keys=True, ensure_ascii=False)
     return str(inp.get('text') or '')
+
+
+def fix_of(rep):
+    """The corrected text a report hands back, '' without one. "SEND NOTHING: why" between the markers is not a text to post."""
+    fix = [norm(x) for x in CORRECTED.findall(rep)]
+    return fix[-1] if fix and not re.match(r'\W*SEND NOTHING\b', fix[-1], re.I) else ''
 
 
 def key(text): return hashlib.sha256(norm(text).encode()).hexdigest()[:12]
@@ -371,9 +420,8 @@ def open_rejections(main, upto=None):
         if ans and not qualified(inp, draft, main):
             for a in ans: out.pop(a, None)
         if VERDICT_LINE.findall(rep)[-1].lower() == 'fail':
-            fix = CORRECTED.findall(rep)
             out.pop(k, None)
-            out[k] = (n, draft, CORRECTED.sub('', rep).strip(), norm(fix[-1]) if fix else '')
+            out[k] = (n, draft, CORRECTED.sub('', rep).strip(), fix_of(rep))
     return out
 
 
@@ -408,8 +456,8 @@ def verdicts(path, text, sending=False):
         m, own = KEY_LINE.search(prompt), None
         if m and m.group(1) == k: draft = text
         else:
-            fix = CORRECTED.findall(rep)
-            if not fix or norm(fix[-1]) != norm(text) or full_case(text) is not None: continue
+            fix = fix_of(rep)
+            if not fix or fix != norm(text) or full_case(text) is not None: continue
             draft, own = draft_in(prompt), m.group(1)   # its own rejection is what this corrected text answers
         bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
         if bad: why = bad; continue
@@ -901,9 +949,9 @@ def case_section(inp, log):
     return f'=== FULL CASE (passed its own audit; the card is judged together with it) ===\n{text}\n\n'
 
 
-def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None):
+def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None, asks=None):
     """The auditor's prompt for this draft. later: a fixed LATER WORK
-    section (tests, whose briefs must come out the same on every machine). replies: his past replies, else read from the saved ones."""
+    section (tests, whose briefs must come out the same on every machine). replies, asks: his past replies and his newest messages, else read from the saved ones."""
     try: rules = open(digest or DIGEST, encoding='utf-8').read()
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
@@ -921,8 +969,10 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
+    asked = lately(before=until, path=os.path.join(HIS_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt')) if asks is None else asks
+    if asked: p += f'=== WHAT HE WROTE LATELY ===\n{LATELY_HEAD}\n{asked}\n\n'
     p += f'=== NEVER SEND ===\n{rules}\n'
-    rs = his_replies() if replies is None else replies
+    rs = his_replies(before=until) if replies is None else replies
     if rs: p += f'\n=== HIS PAST REPLIES ===\n{FIX_READING}\n{READING}\n{PREDICT}\n\n{replies_text(rs)}\n'
     return p + f'\n{END}\n'
 
