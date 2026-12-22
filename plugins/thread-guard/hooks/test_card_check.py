@@ -3,6 +3,23 @@
 import testenv  # first: a test never touches the live thread-guard record
 import json, os, shutil, subprocess, sys, tempfile, time
 
+# The live research target (12m) the card lines tie to (target_label_check.live): AMAT only, so a fixture about another name needs none.
+LIVE = tempfile.mkdtemp(prefix='cardcheck_live_'); os.environ['TARGET_CHECK_VAL'] = LIVE
+os.environ['TARGET_CHECK_PATCH'] = os.path.join(LIVE, 'patch.json')
+
+
+def live(**rt):
+    """Write the published run the target checks read: live(AMAT=426.37)."""
+    shutil.rmtree(LIVE, ignore_errors=True); os.makedirs(os.path.join(LIVE, 'data'))
+    json.dump({'run_date': '2026-12-18'}, open(os.path.join(LIVE, 'data', 'hourly_publish_state.json'), 'w'))
+    json.dump({}, open(os.environ['TARGET_CHECK_PATCH'], 'w'))  # no live re-mark: the test reads no network
+    for s, v in rt.items():
+        d = os.path.join(LIVE, 'runs', '2026-12-18', s); os.makedirs(d)
+        json.dump({'symbol': s, 'target': round(v * 0.8, 2), 'fair_value_median': v, 'spot': round(v * 0.7, 2),
+                   'research_leg': {'model_target': v}}, open(os.path.join(d, 'result.json'), 'w'))
+
+
+live(AMAT=426.37)
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'card_check.py')
 
 GOOD = """AMAT 2027 WFE growth is the main driver of semis-systems revenue: the set books +12% from the customer capex build \
@@ -28,9 +45,15 @@ SHORT2 = SHORT + """
 """
 
 
-def card(labels=LABELS, q='Pick the 2027 WFE growth for AMAT', uid='c1'):
+# each option's own card line, measured from the live 426.37
+LINES = ['Research target (12m) stays $426.37, 0.00%.', 'Research target (12m) would be $457.26 (+7.2%).', 'Research target (12m) would be $380.10 (-10.9%).']
+WF = ['x', 'x', 'x']  # a workflow card's lines carry no target
+
+
+def card(labels=LABELS, q='Pick the 2027 WFE growth for AMAT', uid='c1', lines=None):
     return {'type': 'tool_use', 'id': uid, 'name': 'mcp__hearthbot__request_decision',
-            'input': {'question': q, 'options': [{'label': l, 'consequence': 'x'} for l in labels], 'recommended': 0}}
+            'input': {'question': q, 'options': [{'label': l, 'consequence': c} for l, c in
+                                                  zip(labels, lines or LINES)], 'recommended': 0}}
 
 
 def msg(text, uid='m1'):
@@ -108,7 +131,7 @@ def main():
           'blocking anything here. No source: a workflow choice with nothing outside to cite.\n'
           '2. Fold in - fewer threads to follow, but it makes the Nov 18 update longer and mixes two questions in one place. '
           'No source: a workflow choice with nothing outside to cite.\n')
-    r = run([msg(wf), res('m1')], card(['Own thread', 'Fold in'], q='Run the study in its own thread?'))
+    r = run([msg(wf), res('m1')], card(['Own thread', 'Fold in'], q='Run the study in its own thread?', lines=WF))
     R.append(check('workflow card with "No source:" passes', r, False, reason=r))
     allow = {'type': 'tool_use', 'id': 'b1', 'name': 'Bash',
              'input': {'command': 'python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-next --why "Kilian 11-13 3:10am ET: just give me a bare yes/no card"'}}
@@ -122,6 +145,7 @@ def main():
     R += short_form_tests()
     R += named_round_tests()
     R += dollar_label_tests()
+    R += target_tests()
     shutil.rmtree(VAL, ignore_errors=True)
     # approval card on a blocked step (Kilian 2026-12-14): process form, no sized number / Pick if / source line
     STEP = ("Auto mode blocked the git commit of NVDA's floor build and its 12-04 round file, so the research target change is not "
@@ -256,7 +280,7 @@ def gate_tests():
           '2. Fold in - fewer threads to follow, but it makes this thread longer and mixes two questions in one place. '
           'No source: a workflow choice with nothing outside to cite.\n')
     r = run(touch + [bash('ls runs/2026-11-15/AMAT/', 'b2'), res('b2'), msg(wf), res('m1')],
-            card(['Own thread', 'Fold in'], q='Run the study in its own thread?'))
+            card(['Own thread', 'Fold in'], q='Run the study in its own thread?', lines=WF))
     R.append(check('gate: workflow card naming no symbol is not gate-checked', r, False, reason=r))
     ung = bash('python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/card_check.py allow-ungated --why "AMAT driver-set approval before the build; no gate yet"', 'b3')
     base = touch + [bash('ls runs/2026-11-15/AMAT/', 'b2'), res('b2')]
@@ -319,27 +343,64 @@ def process_tests():
     R = []
     os.makedirs(os.path.join(VAL, 'driver_models', 'NVDA'), exist_ok=True)
     pq = 'Remove the --why override from the nightly market-hours stop?'
-    r = run([msg(PROC), res('m1')], card(PLAB, q=pq)); R.append(check('process: code card with reasoning, no sources or sizes, passes', r, False, reason=r))
-    r = run([msg(PROC.split('\n\n', 1)[1]), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs context', r, True, 'context before', r))
+    r = run([msg(PROC), res('m1')], card(PLAB, q=pq, lines=WF)); R.append(check('process: code card with reasoning, no sources or sizes, passes', r, False, reason=r))
+    r = run([msg(PROC.split('\n\n', 1)[1]), res('m1')], card(PLAB, q=pq, lines=WF)); R.append(check('process: still needs context', r, True, 'context before', r))
     thin = PROC.split('**Keep')[0] + '**Keep the override**:\n'
-    r = run([msg(thin), res('m1')], card(PLAB, q=pq)); R.append(check('process: still needs reasoning per option', r, True, 'option 3 "Keep the override": no reasoning', r))
+    r = run([msg(thin), res('m1')], card(PLAB, q=pq, lines=WF)); R.append(check('process: still needs reasoning per option', r, True, 'option 3 "Keep the override": no reasoning', r))
     # 2026-12-02: a 78-char context was refused by a 120-char floor Kilian never asked for ("i never asked for that fix it")
     brief = 'The merge of PR #71 was stopped by the safety check, so it needs your tap:\n\n' + PROC.split('\n\n', 1)[1]
-    r = run([msg(brief), res('m1')], card(PLAB, q=pq)); R.append(check('process: short context passes (no length floor)', r, False, reason=r))
-    r = run([msg(PROC.replace('**Remove it entirely**', 'Or drop all of it')), res('m1')], card(PLAB, q=pq))
+    r = run([msg(brief), res('m1')], card(PLAB, q=pq, lines=WF)); R.append(check('process: short context passes (no length floor)', r, False, reason=r))
+    r = run([msg(PROC.replace('**Remove it entirely**', 'Or drop all of it')), res('m1')], card(PLAB, q=pq, lines=WF))
     R.append(check('process: still needs a section per option', r, True, 'option 2 "Remove it entirely" has no section', r))
-    r = run([], card(PLAB, q=pq)); R.append(check('process: still needs a context message', r, True, 'No context message', r))
+    r = run([], card(PLAB, q=pq, lines=WF)); R.append(check('process: still needs a context message', r, True, 'No context message', r))
     # valuation cards that use process words stay valuation cards
     for name, t in [('strong word (research target)', PROC.replace('finished target', 'research target')),
                     ('covered ticker named', PROC.replace('--after-targets and', '--after-targets NVDA and')),
                     ('$ price named', PROC.replace('rule 33\'s go-live path', 'a $412 target'))]:
-        r = run([msg(t), res('m1')], card(PLAB, q=pq)); R.append(check(f'process: {name} -> valuation form required', r, True, 'no sized number', r))
+        r = run([msg(t), res('m1')], card(PLAB, q=pq, lines=WF)); R.append(check(f'process: {name} -> valuation form required', r, True, 'no sized number', r))
     r = run([msg(NOLINKS + '\nThe nightly check runs it.\n'), res('m1')], card())
     R.append(check('process: a valuation card naming the nightly still needs a source', r, True, 'no source link anywhere', r))
     w = ('Pick the NVDA position weight after the trim: the book holds it at the cap and the trim rule fires on the next print, so '
          'this is a sizing call that changes live trades tomorrow and the page.\n\n**Hold 6%**: keeps the cap. ' + 'x' * 90 +
          '\n**Cut to 4%**: matches the vol target. ' + 'y' * 90 + '\n')
     r = run([msg(w), res('m1')], card(['Hold 6%', 'Cut to 4%'], q='Set NVDA weight')); R.append(check('process: weight card naming a ticker is valuation', r, True, 'no sized number', r))
+    return R
+
+
+def target_tests():
+    """RULES 65 (Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"; "THE RESEARCH TARGET IS
+    THE BLENDED VALUE"): every option's own card line gives the research target (12m) and its % change, or says "no model change"."""
+    R = []
+    live(NVDA=236.21, APP=624.18, AVGO=374.53)
+    def one(name, bad, q, opts, ctx='', needle='RULES 65'):
+        sec = '\n'.join(f'**{l}**: the filed figures support it. Pick if: they hold. Research target (12m) sized on the card, +1.0%. https://www.sec.gov/x' for l, _ in opts)
+        r = run([msg((ctx or 'The choice moves the exit multiple and the revenue path.') + '\n\n' + sec), res('m1')],
+                card([l for l, _ in opts], q=q, lines=[c for _, c in opts]))
+        R.append(check('target: ' + name, r, bad, needle if bad else None, r or ''))
+    NV, AP = '1. NVDA China revenue?', '1. APP: book the Criteo deal?'
+    one('the Nvidia China card as posted is refused', True, NV, [('Keep China at $0', '0.00%.'), ('Cut both years', 'Down 6.28% (driver model value $221.38).')])
+    one('the same card in the asked form passes', False, NV, [('Keep the floor', 'Research target (12m) stays $236.21, 0.00%.'),
+                                                              ('Cut both years', 'Research target (12m) would be $221.38 (-6.28%).')])
+    one('a driver figure with no target is refused', True, NV, [('Book $8B', 'China revenue $8B in FY27.'), ('Book none', 'China revenue $0.')])
+    one('options with no figure at all are refused', True, '1. Broadcom deal timing?', [('Book the deal', 'Book the Broadcom deal on its delivery schedule.'), ('Leave it out', 'Leave it out.')])
+    one('one unsized option among sized ones is refused', True, NV, [('Add the deal', 'Add the OpenAI deal: $5B in FY27.'), ('Leave it', 'Research target (12m) stays $236.21, 0.00%.')], needle='"Add the deal"')
+    one('"no model change" options pass', False, '1. NVDA check: change it?', [('Change the check', 'No model change.'), ('Leave it', 'No model change.')], 'The check reads the NVDA research target.')
+    one('a trade option says "no model change" too', True, '1. Trim NVDA after the move?', [('Trim', 'Sell part of the NVDA position.'), ('Hold', 'No model change.')], needle='"Trim"')
+    one('a round card without the live figure is refused', True, AP, [('Book', 'Round research target (12m) $655.00 (+2.3%).'), ('Leave out', 'Round research target (12m) $640.03, unchanged.')], needle='gives the live one')
+    one('a round card whose context gives the live figure passes', False, AP, [('Book', 'Round research target (12m) $655.00 (+2.3%).'), ('Leave out', 'Round research target (12m) $640.03, unchanged.')],
+        'APP update round, not live yet. The live research target (12m) is $624.18.')
+    one('a method card naming no covered company needs no target', False, '1. Which exit multiple window?', [('Five years', '5-year median, 18x.'), ('Three years', '3-year median, 21x.')])
+    nm = ('The check reads the NVDA research target; two cards were refused wrongly.\n\n**Change the check**: no model change; it stops refusing them. '
+          'Pick if: false refusals cost more. https://www.sec.gov/x\n**Leave it**: no model change; both stay refused. Pick if: they were right.')
+    r = run([msg(nm), res('m1')], card(['Change the check', 'Leave it'], q='1. NVDA check: change it?', lines=['No model change.'] * 2))
+    R.append(check('target: a message whose options say "no model change" needs no size either', r, False, reason=r or ''))
+    one('a draft figure is refused when only the context names the company', True, '1. Which ad-revenue path?', [('Faster', 'Research target (12m) would be $700.00 (+9.37%).'), ('Slower', 'Research target (12m) would be $600.00 (-6.25%).')],
+        'AppLovin ad revenue is the open call.', needle='is not measured from the live one')
+    one('tied figures pass when only the context names the company', False, '1. Which ad-revenue path?', [('Faster', 'Ads +30%. Research target (12m) would be $639.78 (+2.5%).'), ('Slower', 'Ads +20%. Research target (12m) would be $608.58 (-2.5%).')],
+        'AppLovin ad revenue is the open call.')
+    live(NVDA=239.33)  # Dec 14, as those cards were posted
+    one('the Dec 14 Nvidia pause card passes as posted', False, '1. NVDA pause quarter?', [('One quarter', 'Research target (12m) 242.64 (+1.38%).'), ('Two quarters', 'Research target (12m) 228.93 (-4.35%).'), ('Keep', 'Research target (12m) stays 239.33.')])
+    live(AMAT=426.37)
     return R
 
 

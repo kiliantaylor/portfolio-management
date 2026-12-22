@@ -42,7 +42,7 @@ for t in ('APP round research target (12m) $640.03.', "The update round's resear
           'For APP the research target (12m) would be $640.03 if the deal closes.',
           'APP: the research target (12m) moves to $640.03 from $624.18.',
           'On the round, the research target (12m) moves from $624.18 to $640.03 for APP.',
-          'APP draft research target $640.03.', 'APP: driver model value $640.03.'):
+          'APP draft research target $640.03.'):
     assert c(t) is None, t
 # 3. a dated figure is held to that night's run
 r = c('On Dec 18 the APP research target (12m) was $517.36.'); assert refused(r, 'Dec 18', 'APP $624.18'), r
@@ -74,8 +74,8 @@ r = c('APP 12-month target $530.00.', patch={'base': '2026-12-17|x', 'set': [[['
 assert refused(r), r  # out of session the nightly figure holds
 # 8. cards: every per-share dollar figure labelled; bare "target" refused; amounts and other labels pass
 ok = {'question': '1. Book the Criteo deal in APP at 91% odds?', 'options': [
-    {'label': 'Book at 91%', 'consequence': 'Driver model value $640.03 (+2.5%); research target (12m) $640.03 once live.'},
-    {'label': 'Book at 70%', 'consequence': 'Driver model value $639.63; stop $202.68, take-profit $737.73, Street target $600.'},
+    {'label': 'Book at 91%', 'consequence': 'Research target (12m) would be $639.78 (+2.5%).'},
+    {'label': 'Book at 70%', 'consequence': 'Round research target (12m) $639.63; stop $202.68, take-profit $737.73, Street target $600.'},
     {'label': 'Leave out', 'consequence': 'Criteo revenue $2.43B stays out; last price $491.71; deal at $27.50 a share.'}]}
 assert c(ok, CARD) is None, c(ok, CARD)
 bad = {'question': '1. Book the Criteo deal?', 'options': [{'label': 'Book', 'consequence': 'Moves it to $640.03 (+2.5%).'},
@@ -83,12 +83,53 @@ bad = {'question': '1. Book the Criteo deal?', 'options': [{'label': 'Book', 'co
 r = c(bad, CARD); assert refused(r, '$640.03 on a card has no label', '"target $624.18"'), r
 # a card's context message (it has "Pick if:"), and a blanket label for every figure
 r = c('Context.\n- **Book**: -> $640.03 (+2.5%). Pick if: the deal holds.'); assert refused(r, 'no label'), r
-assert c('Every dollar figure below is the **driver model value** in this draft.\n- **Book**: -> $640.03. Pick if: it holds.') is None
-# option lines describe what a pick would do: no live check there
-assert c('Intro for APP.\n- **Book**: research target (12m) $640.03 (+2.5%). Pick if: the deal holds.') is None
-assert c({'question': '1. APP: book it?', 'options': [{'label': 'Book', 'consequence': 'Research target (12m) $640.03.'}]}, CARD) is None
-r = c({'question': '1. APP: book it? Research target (12m) $640.03 today.', 'options': [{'label': 'Book', 'consequence': 'Driver model value $640.03.'}]}, CARD)
-assert refused(r, '$640.03 is called'), r
+assert c('Every dollar figure below is the **round research target (12m)** in this draft.\n- **Book**: -> $640.03. Pick if: it holds.') is None
+# option lines are measured from the live research target; a round's or a draft's figure says so
+o = lambda *t, q='1. APP: book it?': c({'question': q, 'options': [{'label': f'Pick {i}', 'consequence': x} for i, x in enumerate(t)]}, CARD)
+ON = "is not measured from the live one"
+assert c('Intro for APP.\n- **Book**: research target (12m) $639.78 (+2.5%). Pick if: the deal holds.') is None
+r = c('Intro for APP.\n- **Book**: research target (12m) $700.00 (+9.37%). Pick if: the deal holds.'); assert refused(r, ON), r
+for t in ('Research target (12m) $639.78 (+2.5%).', 'research target (12m) would be $639.78 (+2.5%)', 'Research target (12m) 639.78 (+2.5%)',
+          'Research target (12m) stays $624.18, 0.00%.', 'research target (12m) stays $624.18', 'blended target would be $639.78 (+2.5%)',
+          'Research target (12m) $608.58 (down 2.5%).', 'research target (12m) down 2.5% to $608.58', 'research target (12m) would fall 2.5% to $608.58',
+          'research target (12m) moves from $624.18 to $639.78 (+2.5%)', 'research target (12m) is now $624.18, would be $639.78 (+2.5%)',
+          'research target (12m) $624.18 -> $639.78 (+2.5%)', 'research target (12m) $608.58 (2.5% lower)', 'research target (12m) $608.58 (-2.5%) from $624.18',
+          'Research target (12m) would be $639.78 (+2.5%), moves to 2027 delivery', 'Research target (12m) would be $639.78 (+2.5%); moves 2027 sales into 2028',
+          'Research target (12m) stays $624.18, moves 2027 sales into 2028', 'Research target (12m) stays $624.18; Street target goes to $700.00',
+          'Round research target (12m) moves from $640.03 to $655.00 (+2.3%); live research target (12m) stays $624.18.',
+          'Round research target (12m) $640.03, unchanged.', 'Research target (12m): $639.78, +2.5%', 'research target (12m) **$639.78** (+2.5%)'):
+    assert o(t) is None, (t, o(t))
+for t in ('Research target (12m) $640.03.', 'Research target (12m) $640.03, unchanged.', 'Research target (12m) $700.00 (+9.37%).',
+          'Research target (12m) $600.00 (-6.25%).', 'research target (12m) would be $700.00 (+9.37%)', 'Research target (12m) 700.00 (+9.37%)',
+          'research target (12m) $639.78 (-2.5%)', 'blended target would be $700.00 (+9.37%)'):
+    r = o(t); assert refused(r, ON), (t, r)
+for t in ('research target (12m) moves from $624.18 to $700.00', 'research target (12m) is now $624.18, would be $700.00',
+          'research target (12m) moves from $624.18 to $700.00 (+9.37%)'):
+    r = o(t); assert refused(r, '700.00', ON), (t, r)
+r = o('research target (12m) moves from $640.03 to $700.00 (+12.15%)'); assert refused(r, 'starts from', '640.03'), r
+r = o('research target (12m) moves up from $624.18 on the deal'); assert refused(r, "can't be read"), r
+r = o('research target (12m) under the slower advertising path and the lower margin that the new contract brings with it ends at $700.00'); assert refused(r, "can't be read"), r
+assert c('**Booked now**: APP research target (12m) was $600.00 on Dec 1.\n**Book**: research target (12m) $639.78 (+2.5%). Pick if: it holds.') is None
+r = c('**Today**: APP research target (12m) is $640.03.\n**Book**: research target (12m) $639.78 (+2.5%). Pick if: it holds.'); assert refused(r, '$640.03 is called'), r
+r = c('Intro for APP.\n- **Book**: research target (12m) $700.00 (+9.37%).\n  Pick if: it holds.'); assert refused(r, ON), r
+assert c('Intro for APP.\n- **Book**: research target (12m) $639.78 (+2.5%).\n  Pick if: it holds.\n- **Leave**: stays.\n  Pick if: not.') is None
+r = o('research target (12m) $624.18 (0.00%), would be $700.00'); assert refused(r, '700.00', ON), r
+x = '**A**: one\nmore\n**B**: two\nPick if: b\ntail\n**C**: three. Pick if: c'  # every line lands in exactly one of the two
+assert m.split_options(x) == (['**B**: two\nPick if: b', '**C**: three. Pick if: c'], '**A**: one\nmore\ntail'), m.split_options(x)
+# the figure needs its change beside it, or words bound to it that say it is unchanged
+L = m.live(patch={}); miss = lambda t: m.option_missing({'options': [{'label': 'A', 'consequence': t}]}, 'APP', L)
+for t in ('research target (12m) would be $624.18', 'round research target (12m) $640.03; P/E stays 30x', 'round research target (12m) $700.00, booked', 'China revenue $8B'): assert miss(t) == ['A'], t
+for t in ('research target (12m) stays $624.18', 'round research target (12m) $640.03, unchanged', 'research target (12m) $639.78 (+2.5%)', 'No model change.'): assert miss(t) == [], t
+r = o('Research target (12m) $624.18.', q='1. APP: book it? Research target (12m) $640.03 today.'); assert refused(r, '$640.03 is called'), r
+# "driver model value" never names the figure; his "blended" is the research target (12m)
+for t in ('APP: driver model value $640.03.', 'APP $640.03 driver model value.', 'APP driver model value per share: $221.38.', 'APP driver model value would be $221.38.'):
+    r = c(t); assert refused(r, 'would be $X (+Y%)'), (t, r)
+for t in ('The old card said "driver model value $221.38" for APP.', '> driver model value $221.38', 'APP driver model value of China revenue $8B.',
+          'APP blended target $624.18.', 'APP blended research target (12m) $624.18.'):
+    assert c(t) is None, (t, c(t))
+r = c('APP blended target $517.36.'); assert refused(r, 'is the live 12-month target'), r
+r = c('Intro for APP.\n- **Book**: round research target (12m) $655.00 (+2.3%). Pick if: it holds.'); assert refused(r, 'also gives the live one'), r
+assert c('APP live research target (12m) $624.18.\n- **Book**: round research target (12m) $655.00 (+2.3%). Pick if: it holds.') is None
 # 9. not checked: other tools, posts with no target label, no data
 assert m.check('Bash', {'command': 'echo research target (12m) $1'}) is None
 assert c('APP closed at $491.71.') is None and c('Plain text, no figures.') is None

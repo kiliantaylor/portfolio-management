@@ -245,8 +245,8 @@ def problems(text, labels, valuation=None, process=False):
         prose = re.sub(r'\s+', ' ', URL.sub('', prose)).strip()
         if not WORDS.search(prose[len(lab):] if prose.lower().startswith(lab.lower()) else prose):
             P.append(f'option {i + 1} "{lab}": no reasoning: one line on the logic behind it')
-        if valuation and not SIZED.search(sec):
-            P.append(f'option {i + 1} "{lab}": valuation card but no sized number (its research target (12m) or % effect)')
+        if valuation and not SIZED.search(sec) and not re.search(r'\bno\s+model\s+change\b', sec, re.I):  # RULES 65: such a pick has no target to give
+            P.append(f'option {i + 1} "{lab}": valuation card but no sized number (the research target (12m) it leads to and its % change)')
         if valuation and not process and not PICK_IF.search(sec):
             P.append(f'option {i + 1} "{lab}": no "Pick if: <catalyst or evidence>": say what would make a rational forecaster '
                      f'choose this option over the others (Kilian 2026-12-09: options must be reconcilable with each other)')
@@ -698,6 +698,25 @@ CTX_SECTION = re.compile(r'^\s*\*\*([^*\n]{1,60})\*\*\s*:', re.M)
 POST_TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message')
 
 
+def target_missing(inp, msg, valuation):
+    """RULES 65 (Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"): on a valuation card
+    about a covered name every option's own card line gives the research target (12m) it leads to and its % change, or says "no
+    model change"; options on a round's figure come with the live one. Read by target_label_check.py, which owns the labels."""
+    if not valuation: return []
+    try:
+        import target_label_check as TL
+        L = TL.live()  # the same live figures target_label_check holds the card to
+        whole = TL._clean(TL.plain(inp) + '\n' + (msg or ''))
+        P = [f'option "{l}": its card line gives no research target (12m) with its % change. Write "{TL.FORM}" (unchanged: "research '
+             'target (12m) stays $X, 0.00%"; a round that is not live: "round research target (12m) $X (+Y%)"). A pick that changes no '
+             'model, a share trade included, says "no model change"' for l in TL.option_missing(inp, whole, L)]
+        miss = TL.round_without_live(TL.option_texts(CARD_TOOL, inp), whole, L)
+        P += TL.option_problems(TL.option_texts(CARD_TOOL, inp), whole, L)  # the name may stand only in the context message
+        return P + ([f'the options use a round research target (12m) and neither the card nor its context gives the live one ({miss})'] if miss else [])
+    except Exception as e:  # fail open, as target_label_check does
+        sys.stderr.write(f'card_check target_missing: {e!r}\n'); return []
+
+
 def _draft_key(text):
     import hashlib
     return hashlib.sha256(re.sub(r'\s+', ' ', text or '').strip().encode('utf-8')).hexdigest()
@@ -785,6 +804,12 @@ def hook():
              'wrong option (one valid option left: book it, no card); give each option the level of the figure it books. Then post the '
              'context message and the card again. No override.')
         return
+    TM = target_missing(inp, msg, _kind(card_text + ' ' + (msg or '')))  # RULES 65: no override
+    if TM:
+        deny(gate_txt + 'CARD REFUSED (RULES 65, Kilian 2026-12-21: "i need the blended research target impact quoted for each option '
+             'always"; "THE RESEARCH TARGET IS THE BLENDED VALUE"):\n- ' + '\n- '.join(TM) + '\nFix the card\'s option lines only and send '
+             'the card again; the context message stays as posted. No override.')
+        return
     RD = relative_date(msg, inp)  # RULES 47: no override, so it is checked before allow-next
     if RD:
         deny(gate_txt + 'CARD REFUSED (RULES 47, Kilian 2026-12-10 INTC: Oct-2026 "second half of next year" = H2 2027, booked Q3 FY2028):\n- '
@@ -795,7 +820,7 @@ def hook():
     head = ('CARD REFUSED (project rule, Kilian 11-10/11-13: every card comes with its reasoning laid out). ')
     how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with brief context on what the item '
            'is, then one line per option starting with the option label, giving the logic behind it and, for a valuation '
-           'card, its sized research target (12m) / % effect and "Pick if: <the catalyst or evidence that makes it the '
+           'card, the research target (12m) it leads to with its % change and "Pick if: <the catalyst or evidence that makes it the '
            'rational pick over the others>"; a quoted vague source phrase is followed by what it means (a short source '
            'link is fine). Several cards may share one '
            'message. Then post the card again. '
@@ -866,7 +891,8 @@ def main(a):
         labels = [x for x in a[2:] if x != '--valuation']
         txt = open(a[1], encoding='utf-8').read(); P = draft_problems(txt, labels, True if val else None)
         if not P: record_draft(txt)  # the context message may now post, once, as this exact text
-        print('OK: the card can go out after this message.' if not P else 'PROBLEMS:\n- ' + '\n- '.join(P))
+        print('OK: the card can go out after this message. On a covered name each option\'s card line gives "research target (12m) would be '
+              '$X (+Y%)" or says "no model change".' if not P else 'PROBLEMS:\n- ' + '\n- '.join(P))
         sys.exit(1 if P else 0)
     sys.exit(__doc__)
 
