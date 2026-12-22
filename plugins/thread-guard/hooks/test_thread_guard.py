@@ -111,6 +111,32 @@ expect('subagent found by its transcript path: allowed',
        g.check('Read', {}, p, sub=g.is_subagent({'transcript_path': '/x/s/subagents/agent-a1.jsonl'})), False)
 expect('parent itself 9 min quiet: still KEEP TALKING', run_hook({'tool_name': 'Read', 'tool_input': {}}, p), True)
 
+# 2026-12-22: a missing status is a reminder, once per 3 min of quiet and kind, through the runner every hook call goes through
+def runner(inp, path, sid):
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'run.py'), 'thread_guard.py'],
+                       input=json.dumps(dict(inp, transcript_path=path, session_id=sid, hook_event_name=inp.get('hook_event_name', 'PreToolUse'))),
+                       capture_output=True, text=True).stdout
+    h = json.loads(r)['hookSpecificOutput'] if r.strip() else {}
+    return h.get('permissionDecision'), h.get('additionalContext') or ''
+def quiet_log(age_s, wrote_s=None):
+    at = lambda s: iso(dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=s))
+    return tr([{'type': 'user', 'timestamp': at(wrote_s or age_s + 60), 'message': {'role': 'user', 'content':
+                '<wake reason="mention"><message trigger="true" from="human" trust="principal" id="r1">go</message></wake>'}}] +
+              ([{'type': 'assistant', 'timestamp': at(age_s), 'message': {'content': [{'type': 'tool_use', 'id': 'l1', 'name': P, 'input': {'text': 'x'}}]}}] if age_s else []))
+import uuid
+sid, p = 't' + uuid.uuid4().hex, quiet_log(240)
+early = runner({'tool_name': 'Read', 'hook_event_name': 'PostToolUse'}, p, sid)
+first, again = runner({'tool_name': 'Read', 'tool_input': {}}, p, sid), runner({'tool_name': 'Read', 'tool_input': {}}, p, sid)
+expect('4 min quiet: the call goes through with a reminder, also after the early one', 'yes' if (early[1] and first[0] is None and 'KEEP TALKING' in first[1]) else None, True)
+expect('the next call: no second reminder', again[1] or again[0] or None, False)
+other = runner({'tool_name': 'Agent', 'tool_input': {'prompt': 'x'}}, quiet_log(30), sid)
+expect('an agent 30 s after a line: never refused', other[0], False)
+p = quiet_log(60); long = runner({'tool_name': 'Bash', 'tool_input': {'command': 'x', 'timeout': 600000}}, p, sid)
+expect('a 600 s command 1 min after a line: goes through with its own reminder', 'yes' if (long[0] is None and 'LONG SILENT CALL' in long[1]) else None, True)
+q = tr(gate); t0 = now
+expect('still quiet 3 min later: another reminder', 'yes' if (g.reminder_key('KEEP TALKING', q, t0) != g.reminder_key('KEEP TALKING', q, t0 + dt.timedelta(seconds=180))) else None, True)
+expect('his unanswered message still refuses', 'yes' if (runner({'tool_name': 'Read', 'tool_input': {}}, quiet_log(0, 90), sid)[0] == 'deny') else None, True)
+
 # EARLY NUDGE (2026-12-07): the PostToolUse run warns before KEEP TALKING / REPLY FIRST would refuse a call
 p = tr(base)
 expect('nudge: 100 s quiet after a line -> no nudge yet', (g.nudge(p, T('05:50:12')) or [None, None])[1], False)

@@ -7,17 +7,20 @@ It only acts in thread sessions (a <wake> in the transcript) and never blocks th
 
 1. REPLY FIRST. Once Kilian's newest message is REPLY_S (60 s) old with no reply (post_message, request_decision,
    post_widget) since it, every other tool is refused until one goes out. A reaction or checklist update does not count.
-2. KEEP TALKING. While Kilian is around (his newest message is under ACTIVE_S, 30 min, old), a chat line must go out at
-   least every BEAT_S (3 min). Every other tool is refused once the last line (or his message, if later) is older than that.
-3. NO LONG SILENT CALLS (look ahead, 12-21). While Kilian is around, a call may start only if the quiet so far plus the
-   call's longest run (Bash: its timeout, default 120 s) stays within BEAT_S. An Agent/Task blocks for an unknown time and
-   the hook cannot see run_in_background on it here (12-21), so it may start only right after a line that reached him,
-   with only reads or its brief in between: its silence is announced, not bounded.
+REMINDERS ONLY (Kilian 2026-12-22, asked what should count as the status this check waited for: "lmfao your solution to slow
+work is to stop work are you kidding me"): parts 2 and 3 never refuse a call. run.py turns them into notes, and each kind
+comes once per BEAT_S of quiet (first_time), not on every call.
+2. KEEP TALKING. While Kilian is around (his newest message is under ACTIVE_S, 30 min, old), a chat line should go out at
+   least every BEAT_S (3 min). A reminder comes once the last line (or his message, if later) is older than that.
+3. NO LONG SILENT CALLS (look ahead, 12-21). While Kilian is around, a call brings a reminder when the quiet so far plus
+   the call's longest run (Bash: its timeout, default 120 s) goes past BEAT_S. An Agent/Task blocks for an unknown time and
+   the hook cannot see run_in_background on it here (12-21), so it brings one unless it starts right after a line that
+   reached him, with only reads or its brief in between.
 A chat line counts only when it reached him: a post a hook refused (held for the pre-send audit, say) is no line (12-21).
 LOCKOUT GUARD (2026-12-22, every post is audited now): once a post is held, the steps that review that post (its draft file,
-its brief, the auditor called on its own key) pass all three parts whatever the post holds, so the send check and this one
+its brief, the auditor called on its own key) pass all three parts whatever the post holds, so the send check and REPLY FIRST
 can never wait on each other and no filler line is needed before a review. Only the post that then reaches him counts.
-BINDING (12-21, Kilian "THIS WAS A GLOBAL (!!) RULE"): run.py keeps these three refusals as refusals (BINDING_MARKS).
+BINDING: run.py keeps REPLY FIRST a refusal (BINDING_MARKS).
 Whose messages count: Kilian's own (from="human", trust="principal", trigger="true") and his messages the COORDINATOR
 forwards (<cited author="user"> inside <relay from="coordinator">), since he is waiting on this thread for those. A cited
 message inside a relay from another thread does not count: that thread already answered him (2026-12-01: a relayed
@@ -33,7 +36,7 @@ on one card while others of the set are still open; RULES 5), none of the three 
 demand and refuse the same line.
 EARLY NUDGE (Kilian 2026-12-07, token log: every refused call is a full round trip at the session's context size): the same
 script runs as a PostToolUse hook and, once a reply is owed or the quiet time is within NUDGE_S (60 s) of BEAT_S, adds a
-one-line reminder to the tool result so the status line goes out in the next batch and no call is refused. Once per quiet
+one-line reminder to the tool result so the status line goes out in the next batch. Once per quiet
 spell (a marker file in the temp folder keyed by session and the last line's time).
 Fails open on any error (a broken check must not stop all work).
 Tests: python3 plugins/thread-guard/hooks/test_thread_guard.py
@@ -181,6 +184,9 @@ def cards_hold_lines(path):
         return False
 
 
+# agents called in one batch run at the same time, an agent followed by another tool does not (session records, 12-22)
+ALONGSIDE = ('A post waits for its review, so call its reviewer in the same batch as another agent the work needs, or after '
+             'starting a command in the background.')
 AGENT = -1   # an agent blocks for an unknown time and nothing can post while it runs
 
 
@@ -251,21 +257,19 @@ def check(tool, inp, path, now=None, sub=False):
     if quiet > BEAT_S:
         return (f'KEEP TALKING (Kilian 2026-12-01: "this is still taking too long and you\'re not telling me what you\'re '
                 f'doing"; 12-21: "THIS WAS A GLOBAL (!!) RULE"). Kilian wrote {int((now - (wrote or last_h)).total_seconds() // 60)} '
-                f'min ago and your last chat line that reached him was {int(quiet)} s ago. Post a one-line status with '
-                'mcp__hearthbot__post_message (what is running, what it found so far, what is next), then continue.')
+                f'min ago and your last chat line that reached him was {int(quiet)} s ago. Reminder, nothing is held: when '
+                'there is something to tell him, post one line (what is running, what it found, what is next). ' + ALONGSIDE)
     run = longest_run(tool, inp)
     if run == AGENT:
         if hold is None and announced(since_calls) and last_line is not None and last_line >= last_h: return None
         return ('LONG SILENT CALL (Kilian 2026-12-01; 12-21: "what happened to posting status updates"). An agent call blocks '
-                'until it is done and nothing can post while it runs, so Kilian must be told right before it starts. Post a '
-                'one-line status with mcp__hearthbot__post_message (what the agent does), then call the agent next; only reads '
-                '(Read, Grep, Glob) and building its audit or approach brief may come between. A held post does not count, '
-                'but the auditor for that held post may always run.')
+                'until it is done and nothing can post while it runs. Reminder, nothing is held: a line saying what it does, '
+                'sent before it starts, keeps him posted. ' + ALONGSIDE)
     if run and quiet + run > BEAT_S:
         return (f'LONG SILENT CALL (Kilian 2026-12-01; 12-21: "what happened to posting status updates"). This foreground '
                 f'{tool} call may run {int(run)} s, and your last chat line that reached Kilian was {int(quiet)} s ago, so he '
-                f'could wait over {BEAT_S // 60} min with no word. Run it with run_in_background: true and post status while '
-                'it runs, give it a shorter timeout, or post a one-line status first.')
+                f'could wait over {BEAT_S // 60} min with no word. Reminder, nothing is held: run long commands with '
+                'run_in_background: true, so the work and a status line both go on.')
     return None
 
 
@@ -283,19 +287,33 @@ def nudge(path, now=None, sub=False):
     since = max(x for x in (last_line, last_h) if x is not None)
     quiet = (now - since).total_seconds()
     if quiet >= BEAT_S - NUDGE_S:
-        return (f'beat-{since.isoformat()}', f'thread-guard: your last chat line was {int(quiet)} s ago. Put a one-line status '
-                f'post_message in your NEXT call batch; KEEP TALKING refuses other tools after {BEAT_S} s of quiet.')
+        return (f'beat-{since.isoformat()}', f'thread-guard: your last chat line was {int(quiet)} s ago. Reminder, nothing is '
+                'held: before a long command or an agent, post a line saying what it does, or run the command with '
+                'run_in_background: true. ' + ALONGSIDE)
     return None
+
+
+def first_time(d, key):
+    """True once per session and key (a marker file in the temp folder)."""
+    import tempfile, hashlib
+    mark = os.path.join(tempfile.gettempdir(), 'thread_guard_nudge_' +
+                        hashlib.sha1(f"{d.get('session_id')}|{key}".encode()).hexdigest()[:16])
+    try: os.close(os.open(mark, os.O_CREAT | os.O_EXCL))   # two calls at once: one of them gets it
+    except FileExistsError: return False
+    return True
+
+
+def reminder_key(kind, path, now=None):
+    """One reminder of a kind per BEAT_S of quiet: the last line (or his message, if later) and how many BEAT_S since."""
+    _, last_h, _, last_line, _ = state(path)
+    since = max(x for x in (last_line, last_h) if x is not None)
+    quiet = ((now or dt.datetime.now(dt.timezone.utc)) - since).total_seconds()
+    return f'{kind}-{since.isoformat()}-{int(quiet // BEAT_S)}'
 
 
 def post_main(d):
     r = nudge(d.get('transcript_path') or '', sub=is_subagent(d))
-    if not r: return
-    import tempfile, hashlib
-    mark = os.path.join(tempfile.gettempdir(), 'thread_guard_nudge_' +
-                        hashlib.sha1(f"{d.get('session_id')}|{r[0]}".encode()).hexdigest()[:16])
-    if os.path.exists(mark): return
-    open(mark, 'w').close()
+    if not r or not first_time(d, r[0]): return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': r[1]}}))
 
 
@@ -304,6 +322,8 @@ def main():
         d = json.load(sys.stdin)
         if d.get('hook_event_name') == 'PostToolUse': return post_main(d)
         r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=is_subagent(d))
+        kind = next((k for k in ('KEEP TALKING', 'LONG SILENT CALL') if r and r.startswith(k)), None)
+        if kind and not first_time(d, reminder_key(kind, d.get('transcript_path') or '')): r = None
     except Exception as e:  # fail open
         sys.stderr.write(f'thread_guard error: {e}\n'); return
     if r:
