@@ -123,6 +123,9 @@ h = S.answer(['position', 'NVDA']); b = json.load(open(VAL + '/data/fakebook.jso
 check('stored value changed' in gate(h), 'a fill after the lookup changes the answer')
 s = S.answer(['stats']); check(gate(s) is None, 'stats post unedited')
 put(VAL + '/data/daily_NVDA.csv', 'date,close\n2026-12-21,141.45\n'); check(gate(s) is not None, 'a corrected close sends stats to the audit')
+s = S.answer(['stats']); os.makedirs(VAL + '/analyst_weights/history'); put(VAL + '/analyst_weights/history/px_NVDA.csv', 'date,close\n')
+check(gate(s) is not None, 'a close that arrives in the third price file too')
+s = S.answer(['stats']); put(VAL + '/data/book.json', dict(starting_cash=1)); check(gate(s) is not None, 'and a changed book setting')
 s = S.answer(['stats']); clock[0] = dt.datetime(2026, 12, 22, 16, 30, tzinfo=NY); check(gate(s) is not None, 'so does a new close')
 clock[0] = NIGHT; put(VAL + '/data/daily_NVDA.csv', 'date,close\n2026-12-21,141.44\n')
 
@@ -136,6 +139,12 @@ if os.path.exists(LIVE + '/patch.py'):
 # no fixed sentence trips a wording rule, on any kind
 for a in (['target,12-month,price,stop,profit,position', 'NVDA', 'AVGO'], ['holdings'], ['stats'], ['stats', 'NVDA']):
     x = S.answer(a); check(not A.wording_notes(POST, x), f'{a} is free of wording matches: {A.wording_notes(POST, x)}')
+
+# a slow GitHub: every read of one page state shares one limit
+import time
+put(BIN + '/gh', '#!/bin/sh\nexec sleep 20\n'); put(BIN + '/git', '#!/bin/sh\nexec sleep 20\n'); os.chmod(BIN + '/git', 0o755)
+report(dict(BASE, generated='x')); S.FETCH_S = 0.5; t0 = time.monotonic(); check(stops(['target', 'NVDA'], 'could not be read') and time.monotonic() - t0 < 1.5, 'one limit for all reads')
+report(BASE)
 
 # the hook's own route: a child process, which falls to the audit when it fails or runs out of time
 import importlib, subprocess
