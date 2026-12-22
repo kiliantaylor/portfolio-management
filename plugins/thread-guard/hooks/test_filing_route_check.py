@@ -36,4 +36,10 @@ assert C('WebSearch', {'query': 'Vistra Q3 2026 earnings call transcript'}) is N
 assert C('WebSearch', {'query': 'NVDA 10-K 2026 data center revenue'}) is None
 assert C('Agent', {'prompt': 'Read the VST 10-Q MD&A and summarize capex', 'description': 'read'}) is None
 assert C('Agent', {'prompt': 'Run python3 /mnt/project-files/valuation/edgar_filings.py check VST --form 8-K --since 2026-11-01', 'description': 'run'}) is None
+# 2026-12-22: words a command only stores are no fetch; where a fetch tool runs, or a script is written, the whole text counts
+_u = 'https://data.sec.gov/submissions/CIK0001692819.json'; _h = lambda c: C('Bash', {'command': c})
+for c in ("cat > /tmp/zq/n.md <<'E'\ncurl " + _u + "\nE", 'git commit -m "why: curl ' + _u + '"', 'echo "curl ' + _u + '"'): assert _h(c) is None, c
+for c in ('curl ' + _u, "while read u; do curl \"$u\"; done <<'E'\n" + _u + "\nE", "cat > /tmp/zq/urls.txt <<'E'\n" + _u + "\nE\ncurl $(cat /tmp/zq/urls.txt)", "echo 'curl " + _u + "' > /tmp/zq/f.sh", "echo 'curl " + _u + "' > /tmp/zq/run; chmod +x /tmp/zq/run",
+          "cat > /tmp/zq/urls.txt <<'E'\n" + _u + "\nE\npython3 - <<'E'\nimport urllib.request\nfor u in open('/tmp/zq/urls.txt'): urllib.request.urlopen(u)\nE", "cat > /tmp/zq/f.py <<'E'\nimport requests\nrequests.get('" + _u + "')\nE"): assert _h(c), c
+for c in ('echo "curl ' + _u + '" > /tmp/zq/run; sh /tmp/zq/run', "watch 'curl " + _u + "'", "awk 'BEGIN{system(\"curl " + _u + "\")}'", "setsid sh -c 'curl " + _u + "'", 'node -e "require(\'playwright\').chromium.launch().then(b => b.goto(\'' + _u + '\'))"'): assert _h(c), c
 print('filing_route_check tests passed')

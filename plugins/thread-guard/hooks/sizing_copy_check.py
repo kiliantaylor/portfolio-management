@@ -15,6 +15,7 @@ Narrow copies (one file, one name's run folder) are not checked.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_sizing_copy_check.py
 """
 import json, os, re, shlex, sys
+import shell_writes
 
 ROOTS = ('/mnt/project-files', '/mnt/attach/project-files')
 SIZING = ('allocate', 'review', 'vol_target', 'swap_test', 'fill_intake', 'tax_harvest', 'optimize', 'build_report')
@@ -38,18 +39,6 @@ def rel(path, cwd):
         if p == r: return ''
         if p.startswith(r + '/'): return p[len(r) + 1:]
     return None
-
-
-def segments(cmd):
-    out, cwd = [], None
-    for part in re.split(r'\|\||&&|;|\||\n', cmd):
-        part = part.strip()
-        if not part: continue
-        try: toks = shlex.split(part)
-        except ValueError: toks = part.split()
-        if toks and toks[0] == 'cd' and len(toks) > 1: cwd = toks[1]; continue
-        out.append((part, toks, cwd))
-    return out
 
 
 def big(r): return r is not None and (r == '' or bool(BIG.match(r)))
@@ -77,8 +66,9 @@ def copy_sources(toks):
 def check(tool, inp, cwd=None):
     if tool != 'Bash': return None
     cmd = str(inp.get('command') or '')
-    for part, toks, seg_cwd in segments(cmd):
-        here = seg_cwd if seg_cwd and seg_cwd.startswith('/') else (os.path.join(cwd or '/', seg_cwd) if seg_cwd else cwd)
+    did, code, _, _ = shell_writes.executed(cmd, cwd)
+    for part in did:
+        toks, here = part.args, part.cwd
         if COPY_CMD.match(part):
             for s in copy_sources(toks):
                 if big(rel(s, here)):
@@ -89,7 +79,7 @@ def check(tool, inp, cwd=None):
             else: r = rel(p, here)
             if r is None and re.search(r'\bpython[\d.]*\b|^\./|\bexec\b', part):
                 return MSG.format(what=f'This command runs {p} from outside the project folder, i.e. on a copy.')
-    for m in PY_COPY.finditer(cmd):
+    for m in PY_COPY.finditer('\n'.join(code)):
         if big(rel(m.group(1), cwd)):
             return MSG.format(what=f'This command copies {m.group(1)} (a whole project folder) with Python.')
     return None

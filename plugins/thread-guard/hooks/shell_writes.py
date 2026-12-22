@@ -23,6 +23,7 @@ one pass before it is split, so text inside quotes never splits a command; loop 
 to a file and run in the same command is read as that program. data_delete_check.py builds on the same reader (what is deleted).
 Tests: python3 test_shell_writes.py
 """
+import functools
 import ast, contextlib, fnmatch, json, os, pickle, re, select, shlex, signal, sys, time
 
 INTERP_PY = re.compile(r'^(?:.*/)?python[0-9.]*$')
@@ -901,6 +902,161 @@ def code_writes_to(code, hit, needles=(), probes=()):
         return bool(each_folder(make, lambda x: x.shell(body))) or (s.named(body) and bool(PY_WRITE.search(body)))
     except Unreadable:
         return s.named(body)
+
+
+# Programs that take a quoted text as something to store, print, send or search, never to run. Any other program may run it.
+KEEPS_TEXT = re.compile(r'(?:echo|printf|git|vgit\.sh|gh|cat|tee|[ef]?grep|rg|sed|jq|curl|wget|ls|wc|head|tail|sort|uniq|cut|tr|diff|cp|mv|rm|mkdir|touch|test|\[\[?|read|logger|column|date|python[0-9.]*|\S+\.py)')
+
+
+def keeps_text(words):
+    w = [os.path.basename(x) for x in words[:2]]
+    return bool(w and (KEEPS_TEXT.fullmatch(w[0]) or INTERP_SH.match(w[0]) and w[1:] == ['vgit.sh']))
+
+
+class Ran(str):
+    """One command as it runs: its words joined, with args (the words), cwd (its folder, None when not known) and near (the paths it
+    is given: its folder, its words against that folder, its redirects, its PYTHONPATH, and what is piped into an interpreter that reads its program there)."""
+
+    @property
+    def plain(self):
+        """Without the words that hold a text of their own (a commit message, an echoed line), where the program only stores or prints them."""
+        keeps = keeps_text(self.args)
+        return ' '.join(a for a in self.args if not (keeps and re.search(r'\s', a)))
+
+
+class _Runs(_Scan):
+    """Collects every command a Bash call executes and every Python program it runs."""
+
+    def __init__(self, whole):
+        super().__init__(lambda p: False, (), (), whole)
+        self.did, self.code, self.unread, self.followed, self.raw, self.runs = [], [], False, set(), [], set()
+
+    def ran(self, args, env, cwd):
+        vals = [self.expand(a, env) or [a] for a in args]
+        for k in range(max(map(len, vals), default=0)):  # a loop variable has several values: each is a run of its own
+            words = [v[min(k, len(v) - 1)] for v in vals]
+            r = Ran(' '.join(words)); r.args, r.cwd = words, cwd
+            near = [x for w in self.raw for x in self.expand(w, env)] + words + [x for v in env.get('PYTHONPATH') or [] for x in str(v).split(':')]
+            fed = INTERP_PY.match(os.path.basename(words[0])) and not [w for w in words[1:] if w != '-']
+            if fed: near += [x for s in getattr(self, 'upstream', None) or [] for w in s for x in self.expand(w, env)]
+            r.near = [cwd or ''] + [os.path.normpath(os.path.join(cwd or '', x)) for x in near if x and not re.search(r'\s', x)]
+            if (r, cwd) not in [(x, x.cwd) for x in self.did]: self.did.append(r)
+            if not keeps_text(words):  # setsid, tmux, trap, awk and any other program may run what it is given
+                for x in words[1:]:
+                    if re.search(r'\s', x): self.did += whole(x)
+                k = next((i for i, x in enumerate(words[1:], 1) if INTERP_PY.match(os.path.basename(x)) or INTERP_SH.match(os.path.basename(x))), None)
+                if k and not INTERP_SH.match(os.path.basename(words[0])): self.ran(args[k:], env, cwd)
+
+    def command(self, name, rest, args, env, bodies, cwd_box):
+        cwd = cwd_box[0]
+        self.ran(args, env, cwd)
+        run = [] if rest and (rest[0] in ('-', '-m') or any(re.fullmatch(r'-[a-z]*c', a) for a in rest[:2])) and (INTERP_PY.match(name) or INTERP_SH.match(name)) \
+            else [a for a in rest if not a.startswith('-')][:1] if INTERP_PY.match(name) or INTERP_SH.match(name) or name in ('source', '.') \
+            else args[:1] if '/' in args[0] or self.lost(args[0]) else []
+        for w in run:  # a program this reader cannot follow: anything written here may be it
+            p, t = self.program(w, env, cwd)
+            if p and t.strip(): self.followed.add(p); continue  # a file written here whose text is not known is not followed
+            for x in self.expand(w, env):
+                p = os.path.join(cwd or '', x)
+                self.runs.add(os.path.normpath(p))
+                own = os.path.basename(x); wild = re.compile(r'[*?\[{]')
+                if self.lost(own) or wild.search(own) or own in {os.path.basename(q) for q in self.written} \
+                        or not (self.lost(x) or wild.search(x)) and not (p.startswith('/') and os.path.exists(p)): self.unread = True  # a plain name in a folder not known here, not written here, is a file that was there
+        if name in ('node', 'perl', 'ruby', 'php', 'deno', 'bun', 'osascript'): self.code.append(' '.join(x for a in rest for x in self.expand(a, env)))
+        if name in ('eval', 'xargs', 'parallel', 'ssh', 'watch', 'su', 'runuser', 'flock', 'script', 'chroot') or name == 'find' and re.search(r'-(?:exec|ok)', ' '.join(rest)):  # it runs what its words name
+            self.ran(rest, env, cwd); self.unread = True
+        return super().command(name, rest, args, env, bodies, cwd_box)
+
+    def segment(self, seg, env, bodies, cwd_box):
+        at = next((k for k, t in enumerate(seg) if type(t) is str and re.fullmatch(r'>>?\|?', t)), None)
+        if at and seg[0] in ('echo', 'printf') and at + 1 < len(seg):  # a file written by echo holds what it says
+            self.note_written(seg[at + 1], [' '.join(x for a in seg[1:at] if not a.startswith('-') for x in self.expand(a, env))], env, cwd_box[0])
+        self.raw = [t.split('=', 1)[-1] for t in seg]
+        return super().segment(seg, env, bodies, cwd_box)
+
+    def python(self, code, env, cwd):
+        if code not in self.code: self.code.append(code); self.started(code)
+        return super().python(code, env, cwd)
+
+    def started(self, code):
+        """The commands a Python program starts: each command given to subprocess, os.system or os.popen, line by line. One it builds or keeps in
+        a name may be any text of the program."""
+        try: N = list(ast.walk(ast.parse(code)))
+        except (SyntaxError, ValueError): return
+        for n in N:
+            if not isinstance(n, ast.Call) or not re.fullmatch(r'(?:subprocess\.)?(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)|(?:os\.)?(?:system|popen)', ast.unparse(n.func)): continue
+            a = n.args[0] if n.args else next((k.value for k in n.keywords if k.arg in ('args', 'cmd', 'command')), None)
+            if isinstance(a, (ast.List, ast.Tuple)): said = [' '.join('python3' if ast.unparse(e) == 'sys.executable' else str(e.value) if isinstance(e, ast.Constant) else '$x' for e in a.elts)]
+            elif isinstance(a, ast.Constant): said = [str(a.value)]
+            else: said = [m.value for m in N if isinstance(m, ast.Constant) and isinstance(m.value, str)]
+            for t in said: self.did += whole(t)
+
+
+def lines_of(cmd): return [p for p in re.split(r'\|\||&&|;|\||\n', cmd) if p.strip()]
+
+
+def whole(t):
+    """A text as commands, line by line, for what cannot be followed."""
+    out = []
+    for p in lines_of(t.replace('\\n', '\n')):  # printf writes a line break as \\n
+        r = Ran(p); r.cwd, r.near = None, []
+        try: r.args = shlex.split(p)
+        except ValueError: r.args = p.split()
+        out.append(r)
+    return out
+
+
+SCRIPT_NAME = re.compile(r'\.(?:py|sh|bash|js|mjs|ts)$')
+
+
+def is_script(path, text):
+    """Is this file made to be run? By its name, or by the line that says what runs it."""
+    return bool(SCRIPT_NAME.search(path)) or text.lstrip().startswith('#!')
+
+
+@functools.lru_cache(maxsize=16)
+def executed(cmd, cwd=None):
+    """(commands, Python and other inline programs, {path: text} it writes from a heredoc or an echo, unknown): what a Bash call executes, now or
+    through a script it writes for later. Text it only stores or prints is in neither of the first two (2026-12-22: a design note written to a
+    scratch file was refused as TT work, because a line of it read like a nightly command). unknown: something runs that could not be followed;
+    every line and text of the call then counts as run. What cannot be read at all is given whole, line by line, as text."""
+    cmd = str(cmd or '')
+
+    def read():
+        did, code, written, unknown, k, most, runs = [], [], {}, False, 0, 1, set()
+        while k < most:  # a folder with several possible values is read once for each
+            r = _Runs(cmd); r.pick = k; r.shell(r.whole, None, cwd or None)
+            unknown = unknown or r.unread; runs |= r.runs
+            for p, t in list(r.written.items()):
+                if t in r.code or p in r.followed: continue
+                if is_script(p, t): (r.python if p.endswith('.py') or re.match(r'\s*#!.*python', t) else r.shell)(t, {}, None)
+            if r.unread: r.did += whole(cmd); r.code.append(cmd)
+            for x in r.did:
+                if (x, x.cwd) not in [(y, y.cwd) for y in did]: did.append(x)
+            code += [c for c in r.code if c not in code]; written.update(r.written)
+            k, most = k + 1, max([most, *r.seen.values()])
+        return did, code, written, unknown, runs
+    try: did, code, written, unknown, runs = apart(read)
+    except Unreadable: return whole(cmd), [cmd], {}, True
+    own = {os.path.basename(p) for p in runs if cmd.count(os.path.basename(p)) > 1}
+    if not unknown and own and writes_to(cmd, lambda p: os.path.basename(str(p)) in own, needles=tuple(own), cwd=cwd):  # it runs a file it also writes, by whatever means
+        did, code, unknown = did + whole(cmd), code + [cmd], True
+    return did, code, written, unknown
+
+
+def acts(cmd, rx, cwd=None):
+    """Does a command or program this call runs match rx (a fetch tool), or may it: something runs that could not be followed, or the call writes a
+    script, by any means, for a later run? If not, the words are only stored or printed. The caller then judges the whole text: what a tool is
+    given may come from any part of it."""
+    did, code, _, unknown = executed(cmd, cwd)
+    return unknown or any(rx.search(t) for t in [d.plain for d in did] + code) or bool(re.search(r'\bchmod\b|^#!', str(cmd or ''), re.M)) \
+        or bool(writes_to(cmd, lambda p: bool(SCRIPT_NAME.search(str(p))), needles=('.py', '.sh', '.bash', '.js', '.mjs', '.ts'), cwd=cwd))
+
+
+def writes_or_will(cmd, hit, needles=(), cwd=None):
+    """writes_to, and the same asked of every script this call writes for a later run."""
+    got = writes_to(cmd, hit, needles=needles, cwd=cwd)
+    return got or any(code_writes_to(t, hit, needles) for p, t in executed(cmd, cwd)[2].items() if is_script(p, t))
 
 
 def writes_to(cmd, hit, needles=(), probes=(), cwd=None, by_name=False):

@@ -14,6 +14,7 @@ forward and make sure no future claudes can bypass this without telling me what 
 Prints nothing for any other call.
 """
 import json, os, re, sys
+import shell_writes
 
 VAL = os.environ.get('SPEED_CHECK_VAL_DIR', '/mnt/project-files/valuation')
 REG = os.path.join(VAL, 'data', 'sec_text_fetches.jsonl')
@@ -49,7 +50,7 @@ def deny(reason):
                                              'permissionDecisionReason': reason}}))
 
 
-def sec_check(tool, inp):
+def sec_check(tool, inp, cwd=None):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
         if not FETCHY.search(cmd) or re.search(r'secfacts\.py\s+(untagged|lookup)', cmd): return None
@@ -59,7 +60,7 @@ def sec_check(tool, inp):
     if not urls: return None
     reg = registered()
     bad = [u for u in urls if filing_key(u) not in reg]
-    if not bad: return None
+    if not bad or tool == 'Bash' and not shell_writes.acts(cmd, FETCHY, cwd): return None
     u = bad[0]
     return ('FILING FETCH REFUSED (RULES.md 18, Kilian 2026-11-20: XBRL first, no bypass without telling him). '
             f'{u[:160]} is a filing document. Take figures from the fact pack or '
@@ -87,7 +88,7 @@ def main():
     except ValueError: return
     tool, inp = ev.get('tool_name') or '', ev.get('tool_input') or {}
     if tool in DRIVE_WRITE or tool.startswith('mcp__Google_Sheets__'): r = sheet_check(tool, inp)
-    else: r = sec_check(tool, inp)
+    else: r = sec_check(tool, inp, ev.get('cwd'))
     if r: deny(r)
 
 

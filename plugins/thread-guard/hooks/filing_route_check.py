@@ -15,6 +15,7 @@ Prints nothing for any other call; fails open on any error.
 Tests: python3 plugins/thread-guard/hooks/test_filing_route_check.py
 """
 import json, re, sys
+import shell_writes
 
 LIST_URL = re.compile(
     r'(?:www\.)?sec\.gov/cgi-bin/(?:browse-edgar|srch-edgar)'
@@ -36,17 +37,17 @@ MSG = ('RULES 42: filing lookups go through the script first. Run: python3 /mnt/
        'check SYM --form FORM [--item N.NN] --since DATE, and state its YES/NO/FAILED.')
 
 
-def _bash_hit(cmd):
+def _bash_hit(cmd, cwd=None):
     """A Bash command that fetches a filing list, with edgar_filings.py's own run, test or edit taken out."""
     rest = [s for s in re.split(r'&&|\|\||;|\n', cmd) if not OWN.search(s)]
     rest = '\n'.join(rest)
-    return bool(LIST_URL.search(rest) and FETCHY.search(rest))
+    return bool(LIST_URL.search(rest) and FETCHY.search(rest)) and shell_writes.acts(cmd, FETCHY, cwd)
 
 
-def check(tool, ti):
+def check(tool, ti, cwd=None):
     if not isinstance(ti, dict): return None
     if tool == 'Bash':
-        return MSG if _bash_hit(str(ti.get('command') or '')) else None
+        return MSG if _bash_hit(str(ti.get('command') or ''), cwd) else None
     if tool in ('Write', 'Edit', 'MultiEdit'):
         p = str(ti.get('file_path') or '')
         if OWN.search(p) or not CODE.search(p): return None
@@ -67,7 +68,7 @@ def check(tool, ti):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {})
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('cwd'))
     if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                    'permissionDecisionReason': r}}))
 

@@ -25,4 +25,6 @@ for c in ['python3 routines/test_study_design.py', 'python3 audit/x/test_y.py', 
     assert s.check('Bash', B(c), silent) is None, c
 assert s.check('Bash', B(RUNS[0]), tr(post('x'))) is None   # no wake: not a thread
 assert s.check('Write', {'file_path': 'wrds/code/a.py'}, silent) is None
+assert s.check('Bash', B("cat > /tmp/zq/n.md <<'E'\n" + RUNS[0] + "\nE"), silent) is None and s.check('Bash', B('bash -c "' + RUNS[0] + '"'), silent)  # a note naming the run is no run (2026-12-22)
+assert s.check('Bash', B("cat > /tmp/zq/n.sh <<'E'\n" + RUNS[0] + "\nE"), silent)  # a script for a later run
 print('study_design_check tests passed')

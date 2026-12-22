@@ -11,17 +11,18 @@ Tests: python3 plugins/thread-guard/hooks/test_study_design_check.py
 """
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from model_work_check import RUN, segments, _entries, POST
+import shell_writes
+from model_work_check import RUN, _entries, POST
 
 TAIL = r'(?:[^\s|;&<>\'"]*/)?'
 STUDY = re.compile((RUN[:-len(TAIL)] if RUN.endswith(TAIL) else RUN) + r'((?:[^\s|;&<>\'"]*/)?([\w.-]+)\.py)(?![\w.])')
 DIR = re.compile(r'(?:^|/)(?:audit|adhoc|risk|wrds|[\w-]*backtest[\w-]*)/')
 
 
-def scripts(cmd):
+def scripts(cmd, cwd=None):
     """Study scripts a Bash command runs: [(path, stem)]."""
     out = []
-    for seg in segments(cmd or ''):
+    for seg in shell_writes.executed(cmd, cwd)[0]:
         m = STUDY.match(seg)
         if not m: continue
         path, stem = m.group(1), m.group(2)
@@ -45,9 +46,9 @@ def posts(transcript):
     return wake, out
 
 
-def check(tool, inp, transcript):
+def check(tool, inp, transcript, cwd=None):
     if tool != 'Bash': return None
-    S = scripts(inp.get('command'))
+    S = scripts(inp.get('command'), cwd)
     if not S: return None
     wake, lines = posts(transcript)
     if not wake: return None
@@ -64,7 +65,7 @@ def check(tool, inp, transcript):
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '')
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', d.get('cwd'))
     if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': r}}))
 
 

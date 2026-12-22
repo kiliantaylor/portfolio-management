@@ -22,7 +22,8 @@ it in chat").
    shard write). Part 1 (freeze) applies to subagents with no exception.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_model_work_check.py
 """
-import json, os, re, sys
+import ast, json, os, re, sys
+import shell_writes
 
 VAL = os.environ.get('MODEL_FREEZE_VAL_DIR', '/mnt/project-files/valuation')
 DEFAULT_FROZEN = ('BE', 'TT')  # fail closed when the file cannot be read
@@ -50,7 +51,7 @@ def sheet_urls(syms):
 def tok(s): return re.compile(r'(?<![A-Za-z0-9_])' + re.escape(s) + r'(?![A-Za-z0-9_])')
 
 
-def segments(cmd): return [p for p in re.split(r'\|\||&&|;|\||\n', cmd) if p.strip()]
+segments = shell_writes.lines_of  # pick_check_guard splits the one line it is given with it
 
 
 # ---- action classes: (key, words a chat line must carry, regex on a Bash segment, sym-taking) ----
@@ -88,9 +89,10 @@ BASH_ACTIONS = [
 DATA_PATH = re.compile(PF + r'.*(?:/data/|/runs/|/scoring/|trades\.json$|\.jsonl$|\.csv$)')
 
 
-def bash_actions(cmd):
+def bash_actions(cmd, cwd=None, did=None):
+    """The state-changing actions among the commands it runs (did: those commands, already read)."""
     out = []
-    for seg in segments(cmd):
+    for seg in shell_writes.executed(cmd, cwd)[0] if did is None else did:
         for key, words, rx in BASH_ACTIONS:
             m = rx.search(seg)
             if m:
@@ -102,9 +104,9 @@ def bash_actions(cmd):
     return out
 
 
-def actions(tool, inp):
+def actions(tool, inp, cwd=None):
     """[(label, words, syms, file)] for a state-changing call."""
-    if tool == 'Bash': return [(k, w, s, None) for k, w, s in bash_actions(str(inp.get('command') or ''))]
+    if tool == 'Bash': return [(k, w, s, None) for k, w, s in bash_actions(inp.get('command'), cwd)]
     if tool in ('Edit', 'Write', 'NotebookEdit'):
         p = str(inp.get('file_path') or inp.get('notebook_path') or '')
         if DATA_PATH.search(p):
@@ -128,24 +130,53 @@ MODEL_IMPORT = re.compile(r'\b(?:import|from)\s+(?:model_engine|model_sheet|name
                           r'(?:model_engine|model_sheet|name_update)\.(?:run|build|main|start|gate|finish|fix|sheet|link)\b')
 
 
-def freeze_hit(tool, inp, fz):
+MODEL_MODS = {'model_engine', 'model_sheet', 'name_update', 'model_drivers', 'scoped_finish'}
+
+
+def runs_model(code, s):
+    """Does this Python program load model code and name s? Read from the program, not from text inside its strings (a test of this check holds
+    such text). A program that runs or loads code from text, or that cannot be parsed, is judged by its words."""
+    folder = re.search(r'driver_models/' + re.escape(s) + r'/', code)
+    if not folder and not (MODEL_IMPORT.search(code) and re.search(r'["\']' + re.escape(s) + r'["\']', code)): return False
+    try: N = list(ast.walk(ast.parse(code)))
+    except (SyntaxError, ValueError): return True
+    if any(isinstance(n, ast.Name) and n.id in ('exec', 'eval', 'compile', '__import__', 'import_module', 'runpy', 'importlib', 'subprocess')
+           or isinstance(n, ast.Attribute) and n.attr in ('system', 'popen') or isinstance(n, (ast.Import, ast.ImportFrom)) and re.search(r'\b(?:subprocess|importlib|runpy)\b', ast.unparse(n))
+           or folder and isinstance(n, ast.Attribute) and ast.unparse(n) == 'sys.path' for n in N): return True
+    mods = {a.name.split('.')[-1] for n in N if isinstance(n, ast.Import) for a in n.names} | {str(n.module).split('.')[-1] for n in N if isinstance(n, ast.ImportFrom)} \
+        | {a.name for n in N if isinstance(n, ast.ImportFrom) for a in n.names}
+    return bool(mods & MODEL_MODS) and any(isinstance(n, ast.Constant) and n.value == s for n in N)
+
+
+def freeze_hit(tool, inp, fz, cwd=None):
     if not fz: return None
     if tool == 'Bash':
-        cmd = str(inp.get('command') or '')
-        for key, _w, syms in bash_actions(cmd):
+        did, code, _, _ = shell_writes.executed(inp.get('command'), cwd)
+        def given(names):
+            """The frozen names among these words. A name left to a substitution, a variable or xargs may be any that a command here gives as a word of its own."""
+            opened = not names or any(re.search('[$`\ue011]', w) for w in names)
+            texts = names + ([a for d in did for a in d.plain.split()] if opened else [])
+            return [s for s in fz if any(tok(s).search(t) for t in texts)]
+        for cmd, key, syms in [(c, k, s) for c in did for k, _w, s in bash_actions('', did=[c])]:
             if key.startswith(('git', 'GitHub')): continue
             if key == 'target publish (combine)':
                 if '--research' not in cmd: continue  # the nightly's plain re-mark keeps running
+                k = next((i for i, a in enumerate(cmd.args) if a.endswith('combine.py')), None)
+                syms = syms + given([a for a in cmd.args[k + 2:] if a != '--research'] if k is not None else [cmd])
             elif key == 'nightly / page build':
                 if '--after-targets' not in cmd: continue
-                syms = [s for s in fz if tok(s).search(cmd.split('--after-targets', 1)[1])]
+                syms = given(cmd.args[cmd.args.index('--after-targets') + 1:] if '--after-targets' in cmd.args else [cmd])
             elif key == 'driver sensitivity run':
-                syms = [s for s in fz if tok(s).search(cmd)]
+                syms = given(cmd.args[cmd.args.index('run') + 1:] if 'run' in cmd.args else [cmd])
             for s in syms:
                 if s in fz: return s, key
+        for s, d in [(s, d) for s in fz for d in did]:
+            if re.match(RUN + r'\S*\.py\b|.*\bpython', d.plain) and any(f'driver_models/{s}/' in x + '/' for x in d.near): return s, 'driver model script'
+        for s, cmd, py in [(s, c, py) for s in fz for L, py in (([d.plain for d in did], False), (code, True)) for c in L]:
+            if not py and re.search(r'driver_models/' + re.escape(s) + r'/', cmd) and re.search(r'\bpython', cmd): return s, 'driver model script'
+            if py and runs_model(cmd, s) or not py and MODEL_IMPORT.search(cmd) and re.search(r'["\']' + re.escape(s) + r'["\']', cmd): return s, 'model code run inline'
         for s in fz:
-            if re.search(r'driver_models/' + re.escape(s) + r'/', cmd) and re.search(r'\bpython', cmd): return s, 'driver model script'
-            if MODEL_IMPORT.search(cmd) and re.search(r'["\']' + re.escape(s) + r'["\']', cmd): return s, 'model code run inline'
+            if 'driver_models/' + s in str(inp.get('command')) and shell_writes.writes_or_will(inp['command'], lambda p: f'driver_models/{s}/' in str(p), needles=(f'driver_models/{s}/',), cwd=cwd): return s, 'model file edit'
         return None
     if tool in ('Edit', 'Write', 'NotebookEdit'):
         p = str(inp.get('file_path') or inp.get('notebook_path') or '')
@@ -207,16 +238,16 @@ def deny(reason):
 GATE_OUT = re.compile(PF + r'valuation/runs/' + DATE + r'/[A-Z][A-Z.\-]{0,9}/gate/shard_[A-Za-z0-9_\-]+\.json$')
 
 
-def check(tool, inp, transcript, fz=None, sub=False):
+def check(tool, inp, transcript, fz=None, sub=False, cwd=None):
     if tool.startswith('mcp__hearthbot__'): return None
     fz = frozen() if fz is None else fz
-    hit = freeze_hit(tool, inp, fz)
+    hit = freeze_hit(tool, inp, fz, cwd)
     if hit:
         s, what = hit
         return (f'MODEL FREEZE (Kilian 2026-11-30: "block tt and be model work"; "nothing until i say it gets a driver"). {s} is '
                 f'frozen in valuation/data/driver_model_wait.json, so this {what} is refused. No override. Do not touch {s}\'s '
                 f'model, Sheet or target; tell Kilian in chat what you wanted to do and why, and wait for him to say it gets a driver model.')
-    acts = actions(tool, inp)
+    acts = actions(tool, inp, cwd)
     if sub: acts = [a for a in acts if not (a[3] and GATE_OUT.search(a[3]))]
     if not acts: return None
     wake, last = thread_state(transcript)
@@ -236,7 +267,7 @@ def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
     sub = bool(d.get('agent_id')) or '/subagents/' in str(d.get('transcript_path') or '')
-    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=sub)
+    r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=sub, cwd=d.get('cwd'))
     if r: deny(r)
 
 

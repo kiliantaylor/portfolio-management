@@ -212,5 +212,9 @@ SHELL_FREE = {
 }
 for what, cmd in SHELL_FREE.items(): check(not w(cmd), f'false block: {what}')
 
+import shell_writes as _SW
+_d, _c, _f, _ = _SW.executed("cd /tmp/zq; for a in x y; do echo $a > $a.txt; done; cat > n.md <<'E'\nrm z\nE\npython3 -c 'print(1)'", '/')
+check([str(x) for x in _d] == ['echo x', 'echo y', 'done', 'cat', 'python3 -c print(1)'] and {x.cwd for x in _d} == {'/tmp/zq'}, f'executed: each command once per loop value, with its folder {_d}')
+check(_c == ['print(1)'] and _f['/tmp/zq/n.md'].strip() == 'rm z', f'executed: programs and written files {_c} {list(_f)}')
 if bad: sys.exit(f'{bad} failed, {ok} ok')
 print(f'ok {ok} checks')
