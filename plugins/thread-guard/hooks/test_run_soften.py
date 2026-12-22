@@ -128,6 +128,21 @@ def test_missing_status_never_stops_work():
         assert decision(run.soften(other, DENY('KEEP TALKING (x)')))[0] == 'note', other
 
 
+def test_times_are_written():
+    """Each check run leaves a start and an end line, refusals and failures too, and answers the same when they can't be written."""
+    import json, os, subprocess, sys, tempfile
+    here = os.path.dirname(os.path.abspath(__file__)); d = tempfile.mkdtemp(); f = os.path.join(d, 'file'); open(f, 'w').close()
+    ev = {'session_id': 's1', 'prompt_id': 'p1', 'hook_event_name': 'PreToolUse', 'tool_use_id': 'u1', 'tool_name': 'Bash', 'tool_input': {'command': 'rm -rf /mnt/project-files/valuation/runs/2026-12-11'}}
+    go = lambda check, log: subprocess.run([sys.executable, os.path.join(here, 'run.py'), check], input=json.dumps(ev), capture_output=True, text=True, env=dict(os.environ, THREAD_GUARD_LOG_DIR=log))
+    a, b = go('data_delete_check.py', os.path.join(d, 'log')), go('data_delete_check.py', os.path.join(f, 'log'))  # a file is no folder
+    assert 'deny' in a.stdout and a.stdout == b.stdout and a.returncode == b.returncode, (a, b)
+    L = [json.loads(l) for l in open(os.path.join(d, 'log', 's1.times'))]
+    assert [(l[1], *l[3:]) for l in L] == [(w, 'data_delete_check.py', 'PreToolUse', 'p1', False, 'u1') for w in ('start', 'end')], L
+    assert L[0][2] == L[1][2] and L[0][0] <= L[1][0], L
+    go('no_such_check.py', os.path.join(d, 'log'))  # it fails: over, not killed
+    assert [json.loads(l)[1] for l in open(os.path.join(d, 'log', 's1.times'))] == ['start', 'end'] * 2
+
+
 if __name__ == '__main__':
     fails = 0
     for n, f in list(globals().items()):

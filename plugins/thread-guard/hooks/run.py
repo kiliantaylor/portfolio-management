@@ -9,10 +9,13 @@ Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For e
   3. runs the check in this process (same stdin, argv, exit code) and copies its output;
   4. logs a PreToolUse deny into the session log as an is_error result, as the transcript would hold it, so checks that
      count refusals (open_cards_stop, wording allowances) and the token log (usage_log) still see them.
-A failure in steps 1, 2 or 4 never changes what the check decides.
+  5. writes when the check started and ended (session_log.clock), so a slow check shows in the nightly list of slow steps.
+A failure in steps 1, 2, 4 or 5 never changes what the check decides.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
-import contextlib, io, json, os, runpy, sys
+import contextlib, io, json, os, runpy, sys, time
+
+T0 = time.time()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -81,7 +84,7 @@ def main():
     script = sys.argv[1] if len(sys.argv) > 1 else ''
     path = os.path.join(HERE, os.path.basename(script))
     raw = sys.stdin.read()
-    ev, sl = None, None
+    ev, sl, began = None, None, None
     try:
         ev = json.loads(raw)
         sys.path.insert(0, HERE)
@@ -91,6 +94,7 @@ def main():
         if not sl.has_transcript(ev):
             ev['transcript_path'] = sl.transcript(ev)
             raw = json.dumps(ev)
+        began = sl.clock(ev, os.path.basename(path), t=T0)
     except Exception as e:
         sys.stderr.write(f'thread-guard run.py: {e}\n')
     out, code = io.StringIO(), 0
@@ -102,6 +106,9 @@ def main():
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         if not isinstance(e.code, (int, type(None))): sys.stderr.write(str(e.code) + '\n')
+    except BaseException:
+        if began: sl.clock(ev, os.path.basename(path), began)  # it failed, it wasn't killed
+        raise
     text = out.getvalue()
     try:
         soft = soften(path, text, (ev or {}).get('hook_event_name') or 'PreToolUse')
@@ -121,6 +128,7 @@ def main():
                     sl.record_refusal(ev, os.path.basename(path), str(h.get('permissionDecisionReason') or ''))
     except Exception as e:
         sys.stderr.write(f'thread-guard run.py log: {e}\n')
+    if began: sl.clock(ev, os.path.basename(path), began)
     return code
 
 

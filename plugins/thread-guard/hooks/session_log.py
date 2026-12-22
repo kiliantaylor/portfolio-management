@@ -31,6 +31,8 @@ Fails open: any error lets the call through.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
 import datetime as dt, json, os, re, sys, time, uuid
+
+T0 = time.time()
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass  # a copy of this one file alone (tests)
@@ -371,6 +373,24 @@ def wake_needed(ev):
             + WAKE_HELP + '\nAsked once per turn; the next call goes through either way.')
 
 
+def clock_path(log): return os.path.splitext(log)[0] + '.times'
+
+
+def clock(ev, check, began=None, t=None):
+    """One line when a check starts (returns its run number) and one when it ends (began: that number), beside the session's record:
+    what the thread waited for is not only its calls (Kilian 2026-12-22 "if something runs slow, figure it out and speed it up").
+    A call's recorded start leaves out the checks before it. usage_log.py reads this. A failure here changes nothing for the check."""
+    try:
+        t = time.time() if t is None else t
+        run = began or f'{os.getpid()}.{t:.3f}'
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(clock_path(main_log(ev)), 'a', encoding='utf-8') as f:
+            f.write(json.dumps([round(t, 3), 'end' if began else 'start', run, check, ev.get('hook_event_name') or '',
+                                ev.get('prompt_id') or '', bool(ev.get('agent_id')), ev.get('tool_use_id') or '']) + '\n')
+        return run
+    except Exception: return None
+
+
 def maybe_usage(ev):
     if ev.get('agent_id') or has_transcript(ev): return
     mark = os.path.join(LOG_DIR, _sid(ev) + '.usage')
@@ -472,6 +492,10 @@ if __name__ == '__main__':
     if len(sys.argv) > 1:
         cli(sys.argv[1:])
     else:
-        try: hook(json.load(sys.stdin))
+        ev, began = None, None
+        try:
+            ev = json.load(sys.stdin); began = clock(ev, 'session_log.py', t=T0)
+            hook(ev)
         except Exception as e:  # fail open
             sys.stderr.write(f'session_log error: {e}\n')
+        if began: clock(ev, 'session_log.py', began)
