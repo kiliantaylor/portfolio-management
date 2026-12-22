@@ -29,7 +29,7 @@ it (audit_gate.needs_audit). Tests for that split and the no-lockout guarantee: 
                    sets it: the file or data, a link, a filing, Kilian's card or words, or a RULES number (Kilian 2026-11-30).
   tolerance-match  "matches / ties / agrees within X", "to within", "within X of each other": two figures that should agree are
                    computed the same way and are identical, never a tolerance (RULES 54, Kilian 2026-12-14).
-  close-enough     "close enough", "good enough", "immaterial", "negligible", "rounding error" about a model gap: name the gap
+  close-enough     "close enough", "immaterial", "negligible", "rounding error" about a model gap: name the gap
                    with its size and fix it (Kilian 2026-11-30 "THERE IS NO 'CLOSE ENOUGH', THAT IS NOT ACCEPTABLE").
   upside-label     a % called upside/downside with no "vs last price" (last close, spot, current or live price) in the same
                    sentence: a % next to a target change is only that change; upside vs the last price is labelled as such
@@ -163,9 +163,11 @@ RULES.append(('obvious-question', re.compile(  # asks for Kilian to DO something
     'an ask for Kilian to do something (merge, approve, turn on, click, sign in, tell me when) goes on a decision card '
     '(request_decision: the action as the question, options such as Done / Not now); keep the message to context and results '
     '(RULES 30, Kilian 2026-12-16)'))
-RULES.append(('close-enough', re.compile(r"\b(?:close|good) enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
+RULES.append(('close-enough', re.compile(r"\bclose enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
               'never call a model gap "close enough" / "immaterial": name it with its size and fix it (Kilian 2026-11-30 "THERE IS '
               'NO \'CLOSE ENOUGH\', THAT IS NOT ACCEPTABLE")'))
+RULES.append(('good-enough', re.compile(r'\bgood enough\b', I),  # what it calls good enough decides, a test result or a model gap: the auditor reads it (2026-12-22)
+              'never call a model gap "good enough": name it with its size and fix it (Kilian 2026-11-30)'))
 RULES.append(('tolerance-match', re.compile(  # RULES 54 (Kilian 2026-12-14 T thread: "stop doing this like matches to within X stuff ever. Just compute them the same.")
     r"\b(?:match(?:es|ed|ing)?|agree(?:s|d|ing)?|ties?(?: out)?|tied(?: out)?|reconcil(?:es|ed|ing)|equals?|lines? up|same numbers?|the same)\b[^.\n]{0,40}?"
     r"\bwithin\s+(?!the\b|a\b|an\b|this\b|that\b|its\b|each\b|one\b|our\b|their\b|\d+\s*(?:days?|weeks?|months?|quarters?|years?|hours?|minutes?)\b)"

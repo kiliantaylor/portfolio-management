@@ -384,5 +384,58 @@ ok(g.targets('Bash', {'command': 'P=/mnt/project-files/valuation; sed -i s/a/b/ 
 ok(g.targets('Bash', {'command': 'D=/tmp/w; sed -i s/a/b/ $D/relative_dates.py'}, '/mnt/project-files/valuation') == [], 'scratch folder in a variable')
 ok(g.targets('Bash', {'command': 'cat > valuation/brand_new_rule.py <<E\nx\nE'}, '/mnt/project-files') == [V_ + '/brand_new_rule.py'], 'a new file')
 
+# 12-22: the folder is not known but the file's name is (AMAT and the EV/FCF landing: supervisor.json counted as the script it runs)
+_run = "cd /mnt/project-files/valuation; cat > /tmp/w/ap.py <<'E'\nimport os, subprocess, sys\n%s\nE\npython3 /tmp/w/ap.py %s"
+_t = lambda code, args='', cwd=V_: g.targets('Bash', {'command': _run % (code, args)}, cwd)
+for _c in ("U = sys.argv[1]; rd = f'/mnt/project-files/valuation/runs/{U}/AMAT'\nopen(f'{rd}/supervisor.json', 'wb').write(b'')\nsubprocess.run([sys.executable, 'relative_dates.py', 'x'])",
+           "RD = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); F = os.path.join(RD, 'supervisor.json')  # relative_dates.py\nopen(F, 'wb').write(b'')",
+           "RD = os.environ['X']; F = os.path.join(RD, 'a.json') if RD else RD + '/b.json'\nopen(F, 'w'); print('relative_dates.py')"):
+    ok(_t(_c, '$U') == [], 'another file name in a folder not known: ' + _c[-60:])
+for _c in ("RD = os.environ['X']; F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')", "RD = os.environ['X']; open(f'{RD}/relative_dates.py', 'w')",
+           "RD = os.environ['X']\nfor F in os.listdir(RD): open(os.path.join(RD, F), 'w')  # relative_dates.py", "RD = os.environ['X']; F = os.path.join(RD, 'a.json')\nif RD: F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')",
+           "RD = os.environ['X']; F = RD + 'es.py'; open(F, 'w')  # relative_dates.py"):
+    ok(F in _t(_c), 'the guarded name, or one not known: ' + _c[-60:])
+for _c in ("shutil.copy('/tmp/t/relative_dates.py', os.path.join(os.environ['R'], 'valuation'))  # relative_dates.py", "shutil.move('/tmp/t/relative_dates.py', os.environ['R'] + '/valuation')  # relative_dates.py",
+           "shutil.copy2('/tmp/t/relative_dates.py', Path(os.environ['R']) / 'valuation')  # relative_dates.py", "shutil.copy('/tmp/t/relative_dates.py', '/mnt/project-files/valuation')  # relative_dates.py", "shutil.copy(os.environ['S'], os.path.join(os.environ['R'], 'valuation'))  # relative_dates.py"):
+    ok(F in _t('import shutil\n' + _c), 'a folder it is copied into: the file keeps its own name: ' + _c)
+for _c in ("shutil.copytree('/tmp/stage/valuation', os.environ['R'] + '/valuation', dirs_exist_ok=True)", "shutil.rmtree(os.path.join(os.environ['R'], 'valuation'))"):
+    ok(F in _t('import shutil\n' + _c + '  # relative_dates.py'), 'a folder that may hold it: ' + _c)
+for _c in ("shutil.copy('/mnt/project-files/valuation/relative_dates.py', os.path.join(os.environ['T'], 'backup.py'))", "shutil.copy('/mnt/project-files/valuation/relative_dates.py', os.environ['T'] + '/relative_dates.py.bak')"):
+    ok(F not in _t('import shutil\n' + _c) and [] == g.targets('Bash', {'command': _run.split('; ', 1)[1] % ('import shutil\n' + _c, '')}, '/tmp'), 'a copy taken of it under another name: ' + _c)
+ok(_t("import shutil\nshutil.copy('/tmp/t/a.json', os.path.join(os.environ['R'], 'b.json'))  # relative_dates.py") == [], 'neither name is the guarded one')
+_w = "open(sys.argv[%s], 'wb').write(b''); print(sys.argv[2])"
+ok(_t(_w % 1, '/tmp/applied.json relative_dates.py') == [], 'the argument it writes is another file')
+ok(_t(_w % 2, '/tmp/applied.json relative_dates.py') == [F] and _t(_w % 'int(1)', '/tmp/applied.json relative_dates.py') == [F], 'the argument it writes is the guarded file, or not known')
+ok(_t(_w % 1, '$X relative_dates.py') == [F] and _t('sys.argv.reverse(); ' + _w % 1, '/tmp/a.json relative_dates.py') == [F], 'arguments not known, or changed')
+for _c in ("""python3 /tmp/zarg.py /tmp/x.json; python3 -c "import sys; open(sys.argv[1], 'w').write('')" relative_dates.py""",
+           "python3 /tmp/zarg.py /tmp/x.json; /tmp/zarg.py relative_dates.py", "python3 /tmp/zarg.py /tmp/x.json; python3 - relative_dates.py <<'E'\nimport sys\nopen(sys.argv[1], 'w')\nE",
+           "python3 /tmp/zarg.py /tmp/x.json; python3 /tmp/zarg.py relative_dates.py"):  # each program has its own words, never an earlier one's
+    ok(F in g.targets('Bash', {'command': "cat > /tmp/zarg.py <<'E'\n#!/usr/bin/env python3\nimport sys\nopen(sys.argv[1], 'w').write('')\nE\ncd /mnt/project-files/valuation; " + _c}), _c)
+import subprocess as _sp
+_g = os.path.join(T, 'repo', 'thread-guard', 'hooks'); os.makedirs(_g); _p, _q2 = _g + '/kept_check.py', _g + '/scratch_check.py'
+for _x in (_p, _q2): open(_x, 'w').write('x')
+ok(g.targets('Bash', {'command': f'rm {_q2}'}, '/tmp') == [_q2], 'no repository answers: it counts')
+_sp.run(f'cd {T}/repo && git init -q . && git add thread-guard/hooks/kept_check.py && git -c user.name=t -c user.email=t@t commit -qm x', shell=True, check=True)
+_rm = lambda c: g.targets('Bash', {'command': c}, '/tmp')
+ok(_rm(f'rm -f {_q2}') == [] and _rm(f'cd {_g} && rm scratch_check.py; ls') == [] and _rm(f'mv {_q2} /tmp/w/old.py') == [], 'taking away a file git never held (Credo scratch script)')
+_sp.run(f'cd {T}/repo && git rm -q --cached thread-guard/hooks/kept_check.py', shell=True, check=True); ok(_rm(f'rm {_p}') != [], 'committed, though the index was not refreshed')
+_sp.run(f'cd {T}/repo && git reset -q', shell=True, check=True)
+ok(_rm(f'rm {_p}') == [_p] and _rm(f'rm {_q2} {_p}') == [_p] and _rm(f'mv {_p} /tmp/w/') == [_p], 'a file git holds')
+ok(_rm(f'mv {_q2} {_p}') == [_p] and _rm(f'rm {_q2}; echo x > {_q2}') == [_q2] and _rm(f'mv {_q2} {_g}/new_check.py') == [_g + '/new_check.py'], 'moved onto a guarded name, or written again')
+# 12-22 Credo: both halves of what the save refuses are told before the review, and nothing is held for it
+import contextlib as _cx, io as _io
+_said = _io.StringIO(); _keep = _sp.run
+class _R: stdout = 'noise\x01' + json.dumps(['a number with no source', 'a tolerance comparison'])
+_seen = []; _sp.run = lambda a, **k: (_seen.append(a), _R)[1]
+with _cx.redirect_stderr(_said): g.save_says([F, '/tmp/x.py'])
+ok('a number with no source' in _said.getvalue() and 'a tolerance comparison' in _said.getvalue() and _seen[0][3:] == ['valuation/relative_dates.py'], 'the save says both')
+ok('own_choices_problems' in _seen[0][2] and 'dry=True' in _seen[0][2], 'asked of the save itself, saving nothing')
+compile(_seen[0][2], 'save', 'exec')
+_long = 'PRE-COMMIT: ' + '\n'.join(f'problem {i}: ' + 'x' * 900 for i in range(3)); _sp.run = lambda *a, **k: type('L', (), dict(stdout='\x01' + json.dumps([_long])))
+_said = _io.StringIO()
+with _cx.redirect_stderr(_said): g.save_says([F])
+ok('problem 2: ' in _said.getvalue(), 'the save lists all its problems as one text: none is cut off')
+_seen.clear(); _sp.run = lambda *a, **k: _seen.append(a); g.save_says(['/tmp/x.py']); ok(not _seen, 'no project file, no trial save'); _sp.run = _keep
+
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)

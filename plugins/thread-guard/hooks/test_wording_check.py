@@ -18,6 +18,9 @@ os.environ['ABSENCE_LOG'] = ABSENCE  # absence: absence_search.py rows go to a t
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wording_check as W
 HOOK = W.__file__
+for _t in ('The test result is good enough to merge.', 'The remaining 4% gap is good enough.'):  # 12-22: what it is about decides, so the auditor reads it
+    _refused, _held = W.split(W.problems(_t, 'mcp__hearthbot__post_message'))
+    assert not _refused and any(W.tag(x) == 'good-enough' for x in _held), (_t, _refused, _held)
 
 BAD = {
     # plain-english (RULES 52): Kilian 2026-12-10 AVGO thread, "don't say this stuff i have no context for what it is"
@@ -46,6 +49,7 @@ BAD = {
     'tolerance-match': ['The recomputed path matches the stored one within 0.01M.', 'It ties out to within a cent.',
                         'Sheet and engine agree within 1e-7.', 'the two builds are within 0.2% of each other',
                         'the shares match to within 0.01M of the schedule'],
+    'good-enough': ['The remaining 4% gap is good enough.'],
     'close-enough': ['The gap is close enough to leave.', 'An immaterial 0.2% difference.', 'that is a rounding error'],
     'upside-label': ['Target 120 (+12% upside).', 'upside of 15% on the new target', 'NVDA: 8% downside.'],
     'no-promise': ["Understood. From now on I'll just act when the answer is obvious.", 'Going forward I will check first.',
