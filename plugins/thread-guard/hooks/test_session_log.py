@@ -123,12 +123,23 @@ def main():
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's9.jsonl'))
     check('exact-word wording rule: refused, and the attempt is kept as refused',
           bool(r) and 'EXACT-WORD RULE' in r and not r.startswith('CONTEXT') and bool(files), (r, files))
-    call('Bash', {'command': wake_cmd(kilian('stop', cid='cmsg_01KILIANSTOPSHARED'))}, e3, sid='s7')
-    r = call('Bash', {'command': 'git commit -am x'}, e3, sid='s7', checks=('stop_check.py',))
+    # no halt (Kilian 2026-12-21 "THERE IS NO STOPPING WORK"): a logged stop makes no registered check refuse a call for it
+    hooks = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']
+    every = sorted({c['command'].split()[-1] for g in hooks['PreToolUse'] for c in g['hooks'] if 'run.py' in c['command']})
+    check('no halt: the registered checks are read, and none is a stop check', every and not [n for n in every if 'stop_check' in n], every)
+    for n, said in enumerate(('why did that happen stop it', 'stop')):
+        s = f'nohalt{n}'
+        call('Bash', {'command': wake_cmd(kilian(said, cid=f'cmsg_01KILIANNOHALT{n}'))}, e3, sid=s)
+        call('mcp__hearthbot__post_message', {'text': 'Checking the logs now.'}, e3, sid=s, checks=('thread_guard.py',))
+        for x in every:
+            r = call('Bash', {'command': 'ls'}, e3, sid=s, checks=(x,))
+            check(f'no halt: "{said}" stops no tool call ({x})', not r or r.startswith('CONTEXT'), r)
+    call('Bash', {'command': wake_cmd(kilian('go on', cid='cmsg_01KILIANSHARED'))}, e3, sid='s7')
+    r = call('Bash', {'command': 'rm -rf /mnt/project-files/valuation/runs/NVDA'}, e3, sid='s7', checks=('data_delete_check.py',))
     files = _g.glob(os.path.join(shared, 'refusals', '*', 's7.jsonl'))
     kept = rows(files[0]) if files else []
     check('shared refusals: a refused attempt is kept with its input and marked refused',
-          bool(r) and kept and kept[0]['message']['content'][0]['input'] == {'command': 'git commit -am x'} and kept[1]['message']['content'][0]['is_error'], (r, kept))
+          bool(r) and kept and kept[0]['message']['content'][0]['input'] == {'command': 'rm -rf /mnt/project-files/valuation/runs/NVDA'} and kept[1]['message']['content'][0]['is_error'], (r, kept))
     r = call('Bash', {'command': 'ls'}, env(log, projects=False), pid='p4')
     check('wake log: not asked outside a project session', r is None, r)
     tp = os.path.join(log, 'real.jsonl')
@@ -174,21 +185,6 @@ def main():
     check('thread_guard: after a logged reply the call goes through', r is None, r)
     r = call('Bash', {'command': 'ls'}, e2, sid='s2', pid='q1', checks=('answer_first.py',))
     check('answer_first: reads the log too (replied -> allowed)', r is None, r)
-
-    # --- stop_check: a logged stop refuses work, but never the wake-log call ---
-    e3 = env(log)
-    call('Bash', {'command': wake_cmd(kilian('stop', cid='cmsg_01KILIANCCCCCCCCCC'))}, e3, sid='s3', pid='r1')
-    r = call('Bash', {'command': 'git commit -am x'}, e3, sid='s3', pid='r1', checks=('stop_check.py',))
-    check('stop_check: a logged "stop" refuses the next commit', r and r.startswith('STOP'), r)
-    rr = [x for x in rows(os.path.join(log, 's3.jsonl')) if x['type'] == 'user' and isinstance(x['message']['content'], list)
-          and x['message']['content'][0].get('is_error')]
-    check('run.py logs the refusal as an is_error hook result',
-          rr and 'PreToolUse:Bash hook error: STOP' in rr[-1]['message']['content'][0]['content'], rr)
-    r = call('Bash', {'command': wake_cmd(kilian('go on', cid='cmsg_01KILIANDDDDDDDDDD'))}, e3, sid='s3', pid='r2',
-             checks=('stop_check.py', 'thread_guard.py'))
-    check('run.py: the wake-log call skips every check (even after a stop)', r is None, r)
-    r = call('Bash', {'command': 'git status'}, e3, sid='s3', pid='r2', checks=('stop_check.py',))
-    check('stop_check: a later non-stop message lifts it', r is None, r)
 
     # --- open_cards_stop: a card out earlier this turn holds the status line ---
     e4 = env(log)
