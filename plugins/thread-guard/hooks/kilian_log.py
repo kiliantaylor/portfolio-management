@@ -142,6 +142,32 @@ def _rows(path):
 PROJECT = ('/mnt/project-files', '/mnt/attach/project-files')
 
 
+def record_coverage(inp, resp, path=None, now=None):
+    """One read_thread page -> a coverage row {kind:'coverage', thread, oldest, newest, read_at, cursor, next_cursor} in
+    kilian_cards.jsonl. decision_proof.covered() unions the pages that count (a no-cursor newest-first page, or a page whose cursor
+    is the next cursor of a counted page), so a fix knows his later taps on a card are in the copy (approach review 2026-12-22 v5-v7).
+    An oldest-first page is recorded but never counts."""
+    import datetime as _dt
+    path = path or CARDS
+    ms = parse(resp)
+    if not ms: return None
+    t = _text(resp) if not isinstance(resp, str) else resp
+    nc = None
+    try:
+        o = json.loads(t[t.find('{'):]) if '{' in t else {}
+        if isinstance(o, dict) and o.get('has_more'): nc = o.get('cursor')
+    except ValueError:
+        m = re.search(r'"cursor"\s*:\s*"([^"]+)"', t); nc = m.group(1) if m and '"has_more":true' in t.replace(' ', '') else None
+    ats = sorted(str(m.get('created_at') or '') for m in ms if m.get('created_at'))
+    thread = str(inp.get('thread_id') or (ms[0].get('thread_id') if ms else '') or '')
+    row = dict(kind='coverage', thread=thread, oldest=ats[0] if ats else '', newest=ats[-1] if ats else '',
+               read_at=now or _dt.datetime.now(_dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), cursor=inp.get('cursor') or None,
+               next_cursor=nc, order=inp.get('order') or 'newest_first')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps(row) + '\n')
+    return row
+
+
 def record_post(inp, resp):
     """After request_decision: the card id the server assigned, and the build snapshot of the set card it renders
     (decision_proof.record_post, which reads the set as it is now). Nothing when the card renders no set card."""
@@ -341,6 +367,7 @@ def main():
     if d.get('hook_event_name') == 'PostToolUse':
         if tool in READS:
             record(d.get('tool_response')); record_cards(d.get('tool_response'))
+            if tool.endswith('read_thread'): record_coverage(inp, d.get('tool_response'))
         elif tool == POST_TOOL:
             record_post(inp, d.get('tool_response'))
         return
