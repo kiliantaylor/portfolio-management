@@ -91,13 +91,13 @@ def fw(cmd):
     return writes_to(cmd, fhit, needles=('timeliness.py',), probes=(F,))
 
 
-def py(body, cd=V):
-    return f"cd {cd} && python3 - <<'EOF'\n{body}\nEOF"
+def py(body, cd=V, args=''):
+    return f"cd {cd} && python3 - {args} <<'EOF'\n{body}\nEOF"
 
 
 FILE_WRITES = {
     'relative constant after cd': py("p='timeliness.py'; open(p,'w').write('x')"),
-    'f-string': py("HERE='/x'\nopen(f'{HERE}/timeliness.py','w')", '/tmp'),
+    'f-string': py(f"HERE='{V}'\n" + "open(f'{HERE}/timeliness.py','w')", '/tmp'),
     'os.path.join': py("import os\nd=input()\nopen(os.path.join(d,'timeliness.py'),'w')", '/tmp'),
     'percent format': py("d=input()\nopen('%s/timeliness.py' % d,'w')", '/tmp'),
     'str.format': py("d=input()\nopen('{}/timeliness.py'.format(d),'w')", '/tmp'),
@@ -112,15 +112,15 @@ FILE_WRITES = {
     'shutil.copy onto it': f"python3 -c \"import shutil; shutil.copy('/tmp/x', '{F}')\"",
     'glob loop': py("import glob\nfor p in glob.glob('*.py'):\n    open(p,'w')"),
     'read-modify-write': py("p='timeliness.py'; s=open(p).read(); open(p,'w').write(s.replace('a','b'))"),
-    'cd then unknown target': py("import sys\nopen(sys.argv[1],'w')"),
-    'mutated list after cd': py("import sys\nfiles=[]\nfiles.append(sys.argv[1])\nopen(files[0],'w')"),
+    'cd then unknown target': py("import sys\nopen(sys.argv[1],'w')", args='timeliness.py'),
+    'mutated list after cd': py("import sys\nfiles=[]\nfiles.append(sys.argv[1])\nopen(files[0],'w')", args='timeliness.py'),
     'normalised known path': py("from pathlib import Path\n(Path('/tmp')/'..'/'mnt/project-files/valuation/timeliness.py').write_text('x')", '/tmp'),
     'sed -i': f"sed -i 's/a/b/' {F}",
     'redirect': f"echo x > {F}",
     'cat heredoc': f"cat > {F} <<'EOF'\nx\nEOF",
-    'through a function parameter': py("def w(p):\n    open(p,'w')\nw('timeliness.py')", '/tmp'),
-    'parameter after cd, unknown argument': py("import sys\ndef save(path, s):\n    open(path,'w').write(s)\nsave(sys.argv[1], 'x')"),
-    '__file__ after cd': py("open(__file__,'w')"),
+    'through a function parameter': py("def w(p):\n    open(p,'w')\nw('timeliness.py')"),
+    'parameter after cd, unknown argument': py("import sys\ndef save(path, s):\n    open(path,'w').write(s)\nsave(sys.argv[1], 'x')", args='timeliness.py'),
+    '__file__ after cd': f"cat > {F} <<'EOF'\nopen(__file__,'w')\nEOF\ncd {V} && python3 timeliness.py",
     'path returned by a local function': py(f"def t():\n    return '{F}'\nopen(t(),'w')", '/tmp'),
     'Path.rename with target keyword': py(f"from pathlib import Path\nPath('/tmp/x').rename(target='{F}')", '/tmp'),
     'walk with tuple unpacking': py("import os\nfor r, d, fs in os.walk('/mnt/project-files/valuation'):\n    for f in fs:\n        open(os.path.join(r, f),'w')", '/tmp'),
@@ -146,6 +146,47 @@ FILE_FREE = {
 }
 for what, cmd in FILE_FREE.items():
     check(not fw(cmd), f'false block: {what}')
+
+# ---- 2026-12-22: a name is judged by the place it lands on (wrongful refusals: a scratch copy with the same name, the source of a link) ----
+import shutil, tempfile
+T = tempfile.mkdtemp(); os.symlink(F, T + '/toF.py'); os.symlink(V, T + '/toV')
+at = lambda cmd, cwd: writes_to(cmd, fhit, needles=('timeliness.py',), probes=(F,), cwd=cwd)
+LANDS = {
+    'relative name in the starting folder': ('echo x > timeliness.py', V),
+    'after cd up and back': ('cd ../routines; cd ../valuation; echo x > timeliness.py', V),
+    'through a link on disk': (f'cp a.py {T}/toF.py', T),
+    'through a linked folder': ('echo x > toV/timeliness.py', T),
+    'python through a linked folder': (f"python3 -c \"open('{T}/toV/timeliness.py','w')\"", T),
+    'through a link made here': (f'ln -s {F} l.py; cp a.py l.py', '/tmp'),
+    'through a folder link made here': (f'ln -s {V} v && echo x > v/timeliness.py', '/tmp'),
+    'link put in its place': (f'ln -sf /tmp/a.py {F}', '/tmp'),
+    'link made in its folder': (f'ln -s /tmp/w/timeliness.py {V}/', '/tmp'),
+    'link made in its folder by -t': (f'ln -s -t {V} /tmp/w/timeliness.py', '/tmp'),
+    'link made here, one argument': ('ln -s /tmp/w/timeliness.py', V),
+    'hard link to it': (f'ln {F} /tmp/same.py', '/tmp'),
+    'folder in a variable set elsewhere': ('cd "$REPO/valuation" && echo x > timeliness.py', '/tmp'),
+    'path in a variable set elsewhere': ('echo x > "$REPO/timeliness.py"', '/tmp'),
+    'folder printed by a command': ('cd "$(git rev-parse --show-toplevel)" && echo x > timeliness.py', '/tmp'),
+    'python that changes folder': ("python3 - <<'E'\nimport os\nos.chdir(os.environ['R'])\nopen('timeliness.py','w')\nE", '/tmp'),
+    'python that runs a shell elsewhere': ("python3 - <<'E'\nimport subprocess,os\nsubprocess.run('echo x > timeliness.py', shell=True, cwd=os.environ['R'])\nE", '/tmp'),
+    'two functions that call each other': (f"python3 - <<'E'\ndef f(n):\n    return g(n-1) if n else '{F}'\ndef g(n):\n    return f(n)\nopen(f(2),'w')\nE", '/tmp'),
+    'relative path with folders in a folder not known': ('cd "$REPO" && echo x > sub/timeliness.py', '/tmp'),
+    'python with a function that calls itself': (f"python3 - <<'E'\ndef f(n):\n    return f(n-1) if n else '{F}'\nopen(f(2),'w')\nE", '/tmp'),
+}
+for what, (cmd, cwd) in LANDS.items(): check(at(cmd, cwd), f'write missed: {what}')
+ELSEWHERE = {
+    'copy with the same name': (f'cp {F} . && echo x >> timeliness.py', '/tmp/w'),
+    'copy with the same name after cd': (f"cd /tmp/w && python3 - <<'E'\np='timeliness.py'; s=open(p).read(); open(p,'w').write(s)\nE", V),
+    'same name under another folder, f-string': (py("HERE='/x'\nopen(f'{HERE}/timeliness.py','w')", '/tmp'), V),
+    'same name in a new temp folder': (py("import os,tempfile\nd=tempfile.mkdtemp()\nopen(os.path.join(d,'timeliness.py'),'w')", '/tmp'), V),
+    'same name through a function parameter': (py("def w(p):\n    open(p,'w')\nw('timeliness.py')", '/tmp/w'), V),
+    'link that points to it': (f'ln -sfn {F} /tmp/w/t.py; ln -s {F} {V} /tmp/w/', '/tmp'),
+    'every file of its folder linked elsewhere': (f'mkdir -p /tmp/zv && cd /tmp/zv && for f in {V}/*; do ln -sfn "$f" .; done', '/tmp'),
+    'run beside an edit of another file': (f"cd {V} && python3 timeliness.py AVGO; python3 - runs/x.txt <<'E'\nimport sys\nopen(sys.argv[1],'w').write('x')\nE", '/tmp'),
+    'read by code with a function that calls itself': (f"cd /tmp && python3 - <<'E'\ndef f(n):\n    return f(n-1) if n else 0\ns=open('{F}').read(); open('o.txt','w').write(str(f(2)))\nE", V),
+}
+for what, (cmd, cwd) in ELSEWHERE.items(): check(not at(cmd, cwd), f'false block: {what}')
+shutil.rmtree(T)
 
 # ---- 2026-12-21: the command is read as the shell reads it (gaps found while the delete check moved onto this reader) ----
 SHELL_WRITES = {

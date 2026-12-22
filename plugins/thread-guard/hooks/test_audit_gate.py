@@ -198,6 +198,7 @@ check(A.check('Bash', {'command': f"cat > hooks/testenv.py <<'EOF'\nLIVE = ('/tm
 check(A.check('Bash', {'command': "python3 - <<'EOF'\ns = open('audit_gate.py').read().replace('a', 'b')\nopen('audit_gate.py', 'w').write(s + '/tmp/thread-guard-log')\nEOF"}, empty) is None,
       'a script editing a hook whose text names the record passes')
 check(A.check('Bash', {'command': 'echo x >> /tmp/thread-guard-log/s.jsonl'}, empty) is not None, 'a write to the live record folder is refused')
+check(A.check('Bash', {'command': 'cd thread-guard-log && echo x >> s.jsonl'}, empty, '/tmp') is not None, 'a relative cd into it is followed from the folder of the call')
 check(A.check('Bash', {'command': f'D={L}; cd $D && rm s.jsonl'}, empty) is not None, 'a write after cd into the record is refused')
 check(A.check('Bash', {'command': f"python3 - <<'EOF'\nimport os\np = os.path.join('{L}', 's.jsonl')\nopen(p, 'a').write('x')\nEOF"}, empty) is not None,
       'a Python write to the record through a variable is refused')

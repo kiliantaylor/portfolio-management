@@ -31,6 +31,10 @@ assert h.check('Edit', {'file_path': 'hooks/trace_check_guard.py', 'old_string':
                         'new_string': f"PROBES = ('{RES}',)\nRESULT_SEEN = 'checked'\n"}) is None
 assert h.check('Write', {'file_path': '/tmp/notes.md', 'content': f'Results live in {RES}; checked by an agent.\n'}) is None
 assert h.check('Write', {'file_path': '/tmp/x.py', 'content': 'print(1)'}) is None
+# 12-22: a link that points into the folder writes only where the link is; one made in the folder, or written through, is refused
+assert h.check('Bash', {'command': f'mkdir -p /tmp/v/data; ln -sfn {D} /tmp/v/data/source_trace_checks2; ln -s {RES} /tmp/r.json'}, cwd='/tmp') is None
+assert h.check('Bash', {'command': f'ln -s /tmp/r.json {RES}'}, cwd='/tmp')
+assert h.check('Bash', {'command': f'ln -s {D} /tmp/zz_t; echo x > /tmp/zz_t/2026-11-16_T_result_1.json'}, cwd='/tmp')
 # end to end: the hook prints a deny for the thread, nothing for a subagent
 import json, subprocess
 run = lambda d: subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'trace_check_guard.py')],

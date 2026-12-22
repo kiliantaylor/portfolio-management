@@ -12,7 +12,9 @@ writes_to(cmd, hit) is True when some write in cmd lands on a path for which hit
     directly or through a variable assigned from it;
   - shell code run by bash -c / sh -c / bash <<EOF, checked the same way.
 Text that is only data (a heredoc that feeds cat > file or a script, an echo argument, a grep pattern, a commit message) is
-never a write. Variables set in the command are expanded; after cd into a protected folder every relative write counts; a
+never a write. A name is judged by the place on disk it lands on: the folder the command is in (cwd: where it starts, then each
+cd), and through links, both those on disk and those the command makes. Only where that folder is not known here (cd "$X",
+os.chdir, no cwd given) does a bare file name count by its name. Variables set in the command are expanded; after cd into a protected folder every relative write counts; a
 target built by command substitution counts when the command names the target anywhere (it cannot be resolved here). Python
 code that does not parse falls back to the old rule (names the target and has a write call).
 
@@ -28,8 +30,9 @@ INTERP_SH = re.compile(r'^(?:.*/)?(?:ba|z|da|k)?sh$')
 WRAPPERS = {'sudo', 'env', 'command', 'nohup', 'time', 'nice', 'exec', 'builtin', 'timeout', 'stdbuf'}
 WRAP_VALUE = {'sudo': 'ughpCTUrtDR', 'env': 'uC', 'nice': 'n', 'timeout': 'sk', 'stdbuf': 'ioe', 'exec': 'a', 'time': 'fo'}  # their options that take the next word
 WRAP_FOLDER = {('sudo', '-D'), ('env', '-C')}  # the ones whose word is the folder to run in
-ALL_ARGS = {'tee', 'rm', 'mv', 'truncate', 'shred', 'touch', 'unlink', 'rmdir', 'ln', 'chmod', 'chown', 'chgrp'}
+ALL_ARGS = {'tee', 'rm', 'mv', 'truncate', 'shred', 'touch', 'unlink', 'rmdir', 'chmod', 'chown', 'chgrp'}
 LAST_ARG = {'cp', 'rsync', 'install', 'scp'}
+ON_NAME = {'rm', 'mv', 'unlink', 'rmdir', 'rsync', 'install'}  # they remove or replace the name itself; when it is a link, the file it points to stays as it is
 REDIR = {'>', '>>', '>|', '&>', '&>>', '<>'}
 ASSIGN = re.compile(r'[A-Za-z_]\w*=.*', re.S)
 SEPS = {';', '&&', '||', '|', '&', '|&', '(', ')', '\n'}
@@ -38,7 +41,7 @@ PY_WRITE = re.compile(r'open\([^)]*[\'"][^\'"]*[wax+][^\'"]*[\'"]|write_text|wri
 HEREDOC = re.compile(r'<<(-?)[ \t]*(?:([\'"])([^\'"\n]+)\2|\\?([^\s\'"\\;&|()<>]+))')
 ENDS = ('', ';', '\n', '&')  # what ends an && / || list
 LEAVES = ('exit', 'return', 'break', 'continue')
-NEW_LIST = {'kind': '', 'fail': [], 'went': None, 'pre': None, 'last': '', 'cwd': None}
+NEW_LIST = {'kind': '', 'fail': [], 'went': None, 'pre': None, 'last': '', 'cwd': None, 'env': {}}
 KEYWORDS = {'do', 'then', 'else', 'elif', 'if', 'while', 'until', '!', '{', 'time'}
 MASK = {c: chr(0xE000 + k) for k, c in enumerate(';&|()<>#')}  # an operator character that is quoted or escaped: plain text
 UNMASK = {ord(v): k for k, v in MASK.items()}
@@ -124,12 +127,17 @@ def read_shell(s, i=0, until=''):
     return lines, i
 
 
+ALIAS = re.compile(r'^/mnt/attach/project-files(?=/|$)')  # the project folder's other name (a link)
+
+
 class _Scan:
     def __init__(self, hit, needles, probes, whole):
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
         self.pick, self.choice, self.seen, self.found = 0, {}, {}, ''  # which value each folder takes in this reading, and how many it had (each_folder)
         self.branches, self.chains = [], []  # the if and case blocks, and the && / || lists, being read
         self.last, self.dirs = None, []  # the folder before the last cd, and pushd's stack
+        self.asking, self.given = set(), whole
+        self.links, self.moved = {}, False  # links this command makes: name -> what it points to; has it changed folder?
         self.written, self.running = {}, set()  # heredoc bodies written to files in this command; files being read as programs
 
     def named(self, text):
@@ -208,10 +216,11 @@ class _Scan:
             top['went'] = now()
             self.join(top['fail'] + [top['pre'] or now()], env, cwd_box)
             top['fail'] = []
-        elif sep == '(': self.chains.append(dict(NEW_LIST, fail=[], kind='(', cwd=cwd_box[0]))
+        elif sep == '(': self.chains.append(dict(NEW_LIST, fail=[], kind='(', cwd=cwd_box[0], env=dict(env)))
         elif sep == ')' and top['kind'] == '(':
             self.chains.pop()
-            cwd_box[0] = top['cwd']  # a subshell's cd ends with it, and so does its exit
+            cwd_box[0] = top['cwd']  # a subshell's cd and variables end with it, and so does its exit
+            env.clear(); env.update(top['env'])
             self.step_done(False, env, cwd_box)
         words = [t for t in seg if type(t) is str]
         while words and words[0] in KEYWORDS:
@@ -232,12 +241,65 @@ class _Scan:
         if left: cwd_box[0] = went[0]; env.clear(); env.update(went[1])
         elif went != (cwd_box[0], env): self.join([went, (cwd_box[0], dict(env))], env, cwd_box)
 
+    follow = True  # does the write open the path (then a link as its last part leads on), or act on the name itself?
+
+    def itself(self, word, env, cwd):
+        """target() for a command that acts on the name."""
+        self.follow = False
+        try: return self.target(word, env, cwd)
+        finally: self.follow = True
+
     def target1(self, w, cwd):
         if SUB.search(w) or '$(' in w or '`' in w: return self.named(self.whole)  # cannot resolve a command substitution here
-        if w.startswith('~'): w = os.path.expanduser(w)
-        if cwd and not w.startswith('/'): w = os.path.join(cwd, w)
-        w = os.path.normpath(w) if w else w
-        return bool(w) and (self.hit(w) or _glob_hit(w, self.probes))
+        return bool(w) and self.lands(w, cwd)
+
+    def lands(self, w, cwd):
+        """Is one of the places this path may be a protected one? Those that are, are kept in found (the last place asked about)."""
+        got = tuple(p for p in self.places(w, cwd) if self.hit(p))
+        self.found = got
+        return bool(got) or any(_glob_hit(p, self.probes) for p in self.places(w, cwd))
+
+    def places(self, w, cwd):
+        """The paths a written name may be: itself, and where the links on its way lead. A name in an unknown folder stays relative."""
+        w = os.path.expanduser(w)
+        if cwd and not w.startswith('/') and not VAR.search(w): w = os.path.join(cwd, w)
+        out = [os.path.normpath(w)]
+        for p in out:  # a link made by this command: what is written under its name is written where it points
+            for name, to in self.links.items():
+                if p == name and self.follow or p.startswith(name + '/'):
+                    q = os.path.normpath(to + p[len(name):])
+                    if q not in out and len(out) <= len(self.links): out.append(q)
+        out += [r for r in {os.path.realpath(p) if self.follow else os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p)) for p in out if p.startswith('/')} if r not in out]
+        return out + [x for x in {ALIAS.sub('/mnt/project-files', p) for p in out} if x not in out]
+
+    def link(self, rest, env, cwd):
+        """ln writes the new name, not the file it points to. A hard link is that file itself, so making one still counts as reaching it."""
+        folder, files, k = None, [], 0
+        while k < len(rest):
+            a = rest[k]
+            if a in ('-t', '--target-directory') and k + 1 < len(rest): folder = rest[k + 1]; k += 1
+            elif a.startswith('--target-directory='): folder = a.split('=', 1)[1]
+            elif not a.startswith('-'): files.append(a)
+            k += 1
+        flags = ''.join(a[1:] for a in rest if re.fullmatch(r'-[A-Za-z]+', a))
+        if folder is None and len(files) > 1: folder, files, last = None, files[:-1], files[-1]
+        else: folder, last = folder or '.', None
+        new = []
+        for src in files:
+            for s in self.expand(src, env):
+                for d in self.expand(last if last is not None else folder, env):
+                    at = os.path.join(cwd or '', os.path.expanduser(d))
+                    into = last is None or len(files) > 1 or os.path.basename(d) in ('', '.', '..') or \
+                        'T' not in flags and os.path.isdir(at) and not ('n' in flags and os.path.islink(at))
+                    new.append((os.path.join(d, os.path.basename(s.rstrip('/'))) if into else d, s))
+        self.follow = False
+        hit = any(self.target1(n, cwd) for n, _ in new)
+        self.follow = True
+        hit = hit or 's' not in flags and '--symbolic' not in rest and any(self.target1(s, cwd) for _, s in new)
+        for n, s in new:
+            n = self.places(n, cwd)[0]
+            self.links[n] = os.path.normpath(os.path.join(os.path.dirname(n), os.path.expanduser(s)))
+        return hit
 
     # ---------- shell ----------
     def shell(self, cmd, env=None, cwd=None):
@@ -338,9 +400,12 @@ class _Scan:
         if args and args[0] == 'for' and len(args) > 2:  # each listed word is a value of the loop variable
             env[args[1]] = self.words(args[3:], env, cwd) if args[2] == 'in' else []
             return False
+        self.prefix = {}
         while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0], re.S):  # assignments
             k, v = args.pop(0).split('=', 1)
             env[k] = self.words([v], env, cwd)
+            if args: self.prefix[k] = env[k]  # NAME=value COMMAND: the one form that surely reaches this command and no other
+        if args and args[0] == 'env': self.prefix = {}
         while args and args[0] in WRAPPERS:
             wrap = args.pop(0)
             while len(args) > 1 and re.fullmatch('-[' + WRAP_VALUE.get(wrap, '-') + ']', args[0]):
@@ -369,12 +434,17 @@ class _Scan:
             dirs = [a for a in rest if not re.fullmatch(r'-[A-Za-z@]+|--', a)]
             d = dirs[0] if dirs else '~'
             d = os.path.expanduser(self.one(self.expand(d, env)) or d)
-            cwd_box[0] = os.path.normpath(os.path.join(cwd or '/', d)) if not d.startswith('/') else os.path.normpath(d)
+            self.moved = True
+            if d.startswith('/'): cwd_box[0] = os.path.normpath(d)
+            elif self.lost(d): cwd_box[0] = None  # which folder is not known here
+            else: cwd_box[0] = os.path.normpath(os.path.join(cwd or self.ROOT, d)) if cwd or self.ROOT else None
             return False
         if name == 'tee':
             for a in rest: self.note_written(a, bodies, env, cwd)
         r = self.command(name, rest, args, env, bodies, cwd_box)
         if r is not None: return r
+        direct = '/' in args[0] and not INTERP_PY.match(name) and not INTERP_SH.match(name)  # ./fix.py NAME: every word after it is an argument
+        self.given = ' '.join(rest[0 if direct else 1:] + [str(v) for v in env.values()] + ([] if stdin is None and not getattr(self, 'upstream', None) else [self.whole]))
         if INTERP_PY.match(name):
             if '-c' in rest:
                 k = rest.index('-c')
@@ -395,8 +465,13 @@ class _Scan:
         if '/' in args[0] and self.program(args[0], env, cwd)[0]:
             return self.run_file(args[0], env, cwd, bool(re.match(r'#!.*python', self.program(args[0], env, cwd)[1])))
         if name in ('eval', 'source', '.'):
+            if name != 'eval' or re.search(r'\bcd\b', ' '.join(rest)): cwd_box[0] = None; self.moved = True  # it may change folder: where to is not known here
             return self.named(' '.join(rest)) or any(self.named(b) for b in bodies)
         return False
+
+    ROOT = ''  # the folder a relative cd starts from when none is known
+
+    def lost(self, d): return bool(VAR.search(d) or SUB.search(d) or '$(' in d or '`' in d)
 
     def words(self, ws, env, cwd):
         return [x for w in ws for x in self.expand(w, env)]
@@ -411,16 +486,19 @@ class _Scan:
         """Does this one command write to a target? None: not a command judged by its arguments here."""
         cwd = cwd_box[0]
         files = [a for a in rest if not a.startswith('-')]
+        if name == 'ln': return self.link(rest, env, cwd)
         if name in ALL_ARGS:
-            return any(self.target(a, env, cwd) for a in files)
+            how = self.itself if name in ON_NAME else self.target
+            return any((self.target if name == 'mv' and k and self.a_folder(a, env, cwd) else how)(a, env, cwd) for k, a in enumerate(files))
         if name in LAST_ARG:
-            return bool(files) and self.target(files[-1], env, cwd)
+            return bool(files) and (self.itself if name in ON_NAME and not self.a_folder(files[-1], env, cwd) else self.target)(files[-1], env, cwd)
         if name == 'dd':
             return any(a.startswith('of=') and self.target(a[3:], env, cwd) for a in rest)
         if name in ('sed', 'perl') and any(re.fullmatch(r'-[a-zA-Z]*i\S*|--in-place\S*', a) for a in rest):
             has_e = any(a in ('-e', '--expression', '-f') for a in rest)
             fs = files if has_e else files[1:]  # first bare word is the script
-            return any(self.target(a, env, cwd) for a in fs)
+            how = self.target if '--follow-symlinks' in rest else self.itself  # a new file takes the name's place
+            return any(how(a, env, cwd) for a in fs)
         if name == 'find' and any(a in ('-delete', '-exec', '-execdir', '-fprint', '-fls') for a in rest):
             starts = []
             for a in rest:
@@ -431,6 +509,9 @@ class _Scan:
             return self.segment(rest[next((k for k, a in enumerate(rest) if not a.startswith('-')), len(rest)):], env, bodies, cwd_box) \
                 if rest else False
         return None
+
+    def a_folder(self, word, env, cwd):
+        return any(os.path.isdir(p) for w in self.expand(word, env) for p in self.places(w, cwd))
 
     # ---------- python ----------
     # A value counts as the target only when it may evaluate to the target's path (2026-12-21 false blocks: a design note
@@ -447,19 +528,26 @@ class _Scan:
     def pathlike(self, v, cwd):
         """A string that is (or may expand to) the target's path, never prose that mentions it."""
         if not isinstance(v, str) or not v or any(ch.isspace() for ch in v): return False
-        p = os.path.expanduser(v)
-        if cwd and not p.startswith('/'): p = os.path.join(cwd, p)
-        p = os.path.normpath(p)
-        if self.hit(p) or _glob_hit(p, self.probes): return True
+        if self.lands(v, cwd): return True
         if not v.startswith('/') and self.hit(os.path.normpath(v)): return True
         return any(n and (v == n or v.endswith('/' + n) or v.startswith(n.rstrip('/') + '/') or '/' + n.strip('/') + '/' in v)
                    for n in self.needles)
+
+    def once(self, fn, defs, ask, how):
+        """ask() about what a function defined here returns; None when it returns nothing, or calls itself again (its other returns decide)."""
+        if (fn, how) in self.asking: return None if how is any else True
+        rets = [r.value for r in ast.walk(defs[fn]) if isinstance(r, ast.Return) and r.value is not None]
+        self.asking.add((fn, how))
+        try: return how(ask(r) for r in rets) if rets else None
+        finally: self.asking.discard((fn, how))
 
     def python(self, code, env, cwd):
         try:
             tree = ast.parse(code)
         except SyntaxError:
             return self.named(code) and bool(PY_WRITE.search(code))
+        began = cwd
+        if any(isinstance(n, ast.Attribute) and n.attr in ('chdir', 'fchdir') or isinstance(n, ast.Name) and n.id == 'chdir' for n in ast.walk(tree)): cwd = None  # it changes folder on its way
         tainted, unknown = set(), set()
         defs = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         modules = {'os', 'path', 'pathlib'} | {(a.asname or a.name).split('.')[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
@@ -479,8 +567,7 @@ class _Scan:
                     return any(holds(x) for x in ([f.value] if isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules) else [])
                                + list(node.args) + [k.value for k in node.keywords if k.arg in ('pathname', 'path', 'top', 'pattern')]) or (not node.args and fn in ('listdir', 'scandir', 'walk') and holds(None))
                 if isinstance(f, ast.Name) and fn in defs:  # a function defined here: what it returns
-                    rets = [r.value for r in ast.walk(defs[fn]) if isinstance(r, ast.Return) and r.value is not None]
-                    if any(bad(r) for r in rets): return True
+                    if self.once(fn, defs, bad, any): return True
                 if isinstance(f, ast.Attribute) and fn in self.CONTENT_ATTR: return False
                 if isinstance(f, ast.Name) and fn in self.CONTENT_NAME: return False
                 if isinstance(f, ast.Attribute) and fn in self.RECV_ONLY and not (fn == 'replace' and len(node.args) == 1):
@@ -516,8 +603,7 @@ class _Scan:
                 if fn in self.ENUM:  # entries of a known folder or pattern: judged by holds() through bad()
                     return all(known(x) for x in node.args) and not (isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules) and not known(f.value))
                 if isinstance(f, ast.Name) and fn in defs:
-                    rets = [r.value for r in ast.walk(defs[fn]) if isinstance(r, ast.Return) and r.value is not None]
-                    return bool(rets) and all(known(r) for r in rets)
+                    return bool(self.once(fn, defs, known, all))
                 if fn not in self.KNOWN_CALL: return False
                 parts = ([f.value] if isinstance(f, ast.Attribute) and not (isinstance(f.value, ast.Name) and f.value.id in modules) and
                          not (isinstance(f.value, ast.Attribute) and ast.get_source_segment(code, f.value) == 'os.path') else []) \
@@ -540,18 +626,21 @@ class _Scan:
         for d in defs.values():
             ps = [a.arg for a in d.args.posonlyargs + d.args.args]
             for a, v in zip(reversed(ps), reversed(d.args.defaults)): assigns.append(([ast.Name(id=a, ctx=ast.Store())], v, False))
+            for a, v in zip(d.args.kwonlyargs, d.args.kw_defaults):
+                if v is not None: assigns.append(([ast.Name(id=a.arg, ctx=ast.Store())], v, False))
         for n in ast.walk(tree):
             if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in defs:
                 d = defs[n.func.id]; ps = [a.arg for a in d.args.posonlyargs + d.args.args]
                 for a, v in zip(ps, n.args): assigns.append(([ast.Name(id=a, ctx=ast.Store())], v, False))
                 for k in n.keywords:
-                    if k.arg in ps: assigns.append(([ast.Name(id=k.arg, ctx=ast.Store())], k.value, False))
+                    if k.arg in ps + [a.arg for a in d.args.kwonlyargs]: assigns.append(([ast.Name(id=k.arg, ctx=ast.Store())], k.value, False))
 
         def names(t):
             if isinstance(t, ast.Subscript): t = t.value
             while isinstance(t, ast.Attribute): t = t.value
             return {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
         assigned = {x for ts, _, _ in assigns for t in ts for x in names(t)}
+        kept = self.found
         for _ in range(4):  # a few rounds for chains
             for ts, v, loop in assigns:
                 b = bad(v)
@@ -559,6 +648,7 @@ class _Scan:
                 for t in ts:
                     if b: tainted.update(names(t))
                     if not k: unknown.update(names(t))
+        self.found = kept  # a path only assigned or read is not a place written
 
         def mode_writes(call, pos):
             m = call.args[pos] if len(call.args) > pos else next((k.value for k in call.keywords if k.arg == 'mode'), None)
@@ -566,11 +656,82 @@ class _Scan:
             if isinstance(m, ast.Constant) and isinstance(m.value, str): return bool(re.search(r'[wax+]', m.value))
             return True  # mode we cannot read: count it
 
-        inside = bool(cwd and (self.hit(cwd) or any(os.path.dirname(x) == os.path.normpath(cwd) for x in self.probes)))
-        # after cd into the protected folder (or the guarded file's folder) a write whose target cannot be resolved counts
+        inside = bool(began and self.moved and (self.hit(began) or any(os.path.dirname(x) == os.path.normpath(began) for x in self.probes)))
+        # after cd into the protected folder (or the guarded file's folder) a write whose target cannot be resolved counts, when this
+        # program can know the name: from its own text, its arguments or a variable (not when only another part of the command says it)
+        told = self.hit(began or '') or self.named(code) or self.named(self.given)
+
+        called = {id(c.func) for c in ast.walk(tree) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+        used = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in defs]
+        loose = {k for k in defs if k not in {n.id for n in used} or any(n.id == k and id(n) not in called for n in used)}  # called from places not seen here
+        shut = {a.arg for k, d in defs.items() if k in loose for a in ast.walk(d.args) if isinstance(a, ast.arg)} \
+            | {a.arg for n in ast.walk(tree) if isinstance(n, ast.Lambda) for a in ast.walk(n.args) if isinstance(a, ast.arg)} | {d.args.vararg.arg for d in defs.values() if d.args.vararg} | {d.args.kwarg.arg for d in defs.values() if d.args.kwarg} \
+            | {x for n in ast.walk(tree) if isinstance(n, ast.AugAssign) for x in names(n.target)}  # p += name: built up in steps
+        memo, FRESH = {}, '/tmp/\ue022'
+
+        def vals(node, busy=()):
+            """Every string this expression can be, when all of it can be worked out here; else None."""
+            if isinstance(node, ast.Constant): return {node.value} if isinstance(node.value, str) else None
+            if isinstance(node, ast.Name):
+                if node.id in busy or node.id in shut: return None
+                if node.id not in memo:
+                    out = set()
+                    for ts, v, loop in assigns:
+                        if not any(node.id in names(t) for t in ts): continue
+                        if not all(isinstance(t, ast.Name) for t in ts if node.id in names(t)): out = None; break
+                        if loop and not isinstance(v, (ast.List, ast.Tuple, ast.Set)): out = None; break
+                        got = [vals(x, busy + (node.id,)) for x in (v.elts if loop else [v])]
+                        if None in got: out = None; break
+                        out = out.union(*got)
+                    if busy: return out or None
+                    memo[node.id] = out or None
+                return memo[node.id]
+            if isinstance(node, ast.IfExp):
+                a, b = vals(node.body, busy), vals(node.orelse, busy)
+                return None if a is None or b is None else a | b
+            glue, parts = None, []
+            if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Div)):
+                glue, parts = (lambda a, b: a + b) if isinstance(node.op, ast.Add) else os.path.join, [node.left, node.right]
+            elif isinstance(node, ast.JoinedStr):
+                if any(isinstance(x, ast.FormattedValue) and (x.format_spec or x.conversion != -1) for x in node.values): return None
+                glue, parts = lambda a, b: a + b, [x.value if isinstance(x, ast.FormattedValue) else x for x in node.values]
+            elif isinstance(node, ast.Call) and not node.keywords and not any(isinstance(a, ast.Starred) for a in node.args):
+                fn, f = fname_of(node)
+                if fn in ('mkdtemp', 'TemporaryDirectory') and not node.args: return {FRESH}
+                if fn in ('Path', 'PurePath') or fn == 'join' and ast.get_source_segment(code, f) in ('os.path.join', 'join', 'path.join'): glue, parts = os.path.join, node.args
+                elif fn == 'joinpath': glue, parts = os.path.join, [f.value] + node.args
+                elif isinstance(f, ast.Name) and fn == 'str' or ast.get_source_segment(code, f) in ('os.path.expanduser', 'os.path.normpath'): glue, parts = os.path.join, node.args
+            got = [vals(x, busy) for x in parts]
+            if not got or None in got: return None
+            out = got[0]
+            for g in got[1:]: out = {glue(a, b) for a in out for b in g}
+            return out
+
+        def itself(node):
+            self.follow = False
+            try: return target(node)
+            finally: self.follow = True
 
         def target(node):
-            return bad(node) or (inside and not known(node))
+            v = vals(node)  # worked out in full: only where it lands counts
+            if v is not None and (cwd or all(x.startswith(('/', '~')) for x in v)): return any([self.lands(x, cwd) for x in v])
+            maybe = bad(node) or (inside and told and not known(node))
+            self.found = ()  # not worked out: which file it is stays open
+            return maybe
+
+        for n in ast.walk(tree):  # links it makes: a later write under the new name lands where the link points
+            if not isinstance(n, ast.Call): continue
+            fname, f = fname_of(n)
+            args = n.args + [k.value for k in n.keywords if k.arg in ('src', 'dst', 'target')]
+            if fname in ('symlink', 'link') and len(args) > 1: to, new = args[:2]
+            elif fname in ('symlink_to', 'hardlink_to') and isinstance(f, ast.Attribute) and args: to, new = args[0], f.value
+            else: continue
+            if itself(new) or fname in ('link', 'hardlink_to') and target(to): return True  # the new name is written; a hard link is the file itself
+            for a in vals(new) or ():
+                for b in vals(to) or ():
+                    a_ = self.places(a, cwd)[0]
+                    if fname.startswith('symlink'): b = os.path.join(os.path.dirname(a_), os.path.expanduser(b))
+                    self.links[a_] = self.places(b, cwd)[0]
 
         for n in ast.walk(tree):
             if not isinstance(n, ast.Call): continue
@@ -586,15 +747,15 @@ class _Scan:
                 elif target(f.value) and mode_writes(n, 0): return True
             elif fname in ('rename', 'replace') and isinstance(f, ast.Attribute) and owner not in ('os', 'shutil'):
                 a1 = n.args + [k.value for k in n.keywords if k.arg == 'target']
-                if len(a1) == 1 and (target(f.value) or target(a1[0])): return True  # Path form; str.replace has two
-            elif fname in ('write_text', 'write_bytes', 'unlink', 'rmdir', 'touch', 'chmod', 'symlink_to', 'hardlink_to') \
+                if len(a1) == 1 and (itself(f.value) or itself(a1[0])): return True  # Path form; str.replace has two
+            elif fname in ('write_text', 'write_bytes', 'unlink', 'rmdir', 'touch', 'chmod') \
                     and isinstance(f, ast.Attribute) and owner not in ('os', 'shutil'):
-                if target(f.value): return True
+                if (itself if fname in ('unlink', 'rmdir') else target)(f.value): return True
             elif owner == 'os' and fname in ('remove', 'unlink', 'rmdir', 'removedirs', 'truncate', 'rename', 'replace', 'renames',
-                                             'symlink', 'link', 'chmod', 'utime', 'mkfifo'):
-                if any(target(a) for a in n.args): return True
+                                             'chmod', 'utime', 'mkfifo'):
+                if any((target if fname in ('truncate', 'chmod', 'utime') else itself)(a) for a in n.args): return True
             elif owner == 'shutil' and fname in ('move', 'rmtree'):
-                if any(target(a) for a in n.args): return True
+                if any((target if k else itself)(a) for k, a in enumerate(n.args)): return True  # move enters a folder it is given
             elif owner == 'shutil' and fname.startswith('copy'):
                 if len(n.args) > 1 and target(n.args[1]): return True
             elif owner == 'subprocess' or (isinstance(f, ast.Attribute) and owner == 'os' and fname in ('system', 'popen')):
@@ -602,7 +763,8 @@ class _Scan:
                     s = a.value if isinstance(a, ast.Constant) and isinstance(a.value, str) else \
                         ' '.join(shlex.quote(e.value) for e in a.elts if isinstance(e, ast.Constant) and isinstance(e.value, str)) \
                         if isinstance(a, (ast.List, ast.Tuple)) else None
-                    if s and self.shell(s, env, cwd): return True
+                    at = next((k.value for k in n.keywords if k.arg == 'cwd'), None)
+                    if s and self.shell(s, env, cwd if at is None else at.value if isinstance(at, ast.Constant) and str(at.value).startswith('/') else None): return True
                     if s is None and bad(a): return True
         return False
 
@@ -693,12 +855,12 @@ def code_writes_to(code, hit, needles=(), probes=()):
         return s.named(body)
 
 
-def writes_to(cmd, hit, needles=(), probes=()):
-    """True when cmd writes to a path p with hit(p). needles: strings that name the target (for code that cannot be resolved);
-    probes: sample protected paths used to test glob targets."""
+def writes_to(cmd, hit, needles=(), probes=(), cwd=None):
+    """True (or the protected paths it reaches, when they are known in full) when cmd writes to a path p with hit(p). needles: strings that name the target (for code that cannot be resolved);
+    probes: sample protected paths used to test glob targets; cwd: the folder the command starts in, when known."""
     make = lambda: _Scan(hit, tuple(needles), tuple(probes), str(cmd or ''))
     whole = make().whole
     try:
-        return bool(each_folder(make, lambda x: x.shell(whole)))
+        return each_folder(make, lambda x: x.shell(whole, None, cwd or None)) or False
     except Unreadable:
         return make().named(whole)

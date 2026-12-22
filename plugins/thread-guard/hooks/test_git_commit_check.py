@@ -84,6 +84,16 @@ ALLOWED += [
 def test():
     missed, wrong = [c for c in REFUSED if not B(c)], [c for c in ALLOWED if B(c)]
     assert not missed and not wrong, f'missed: {missed}; false blocks: {wrong}'
+    # 2026-12-22: an index of the caller's own leaves the shared one alone
+    own = lambda c, i='/tmp/idx2': f'cd /mnt/project-files && GIT_INDEX_FILE={i} git {c}'
+    for c in ('read-tree HEAD', 'add valuation/a.py', 'write-tree', 'read-tree -m HEAD'): assert not B(own(c)), c
+    for c in ('read-tree -um HEAD', 'read-tree -u -m HEAD', 'commit -m x', 'update-ref HEAD abc', 'reset --hard'): assert B(own(c)), c
+    for i in ('.git/index', '/mnt/attach/project-files/.git/index', '"$IDX"', '$(cat /tmp/which)'): assert B(own('add a.py', i)), i
+    for c in ('(export GIT_INDEX_FILE=/tmp/i; git read-tree HEAD); git add a.py', 'GIT_INDEX_FILE=/tmp/i; git add a.py', 'GIT_INDEX_FILE=/tmp/i git add a.py; git add a.py',
+              'export GIT_INDEX_FILE=/tmp/i; git read-tree HEAD; unset GIT_INDEX_FILE; git add a.py', 'export GIT_INDEX_FILE=/tmp/i; env -u GIT_INDEX_FILE git add a.py',
+              'cd /tmp && GIT_INDEX_FILE=.git/index git -C /mnt/project-files add -A', 'ln -s /mnt/project-files/.git/index /tmp/i && GIT_INDEX_FILE=/tmp/i git add a.py',
+              'ln -s /mnt/project-files/.git /tmp/g && GIT_INDEX_FILE=/tmp/g/index git add a.py', 'GIT_INDEX_FILE=/tmp/i env -u GIT_INDEX_FILE git add a.py', 'bash <<E\nexport GIT_INDEX_FILE=/tmp/i\nE\ngit add a.py'):
+        assert B('cd /mnt/project-files && ' + c), c
     assert B('git commit -m x', cwd='/mnt/project-files/valuation')  # shell already inside the folder
     assert not B('git commit -m x', cwd='/home/user/portfolio-management-settings')
     assert not check('Edit', {'command': 'git -C /mnt/project-files commit'})

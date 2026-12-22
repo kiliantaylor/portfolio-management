@@ -211,6 +211,14 @@ except SW.Unreadable: pass
 else: raise AssertionError('worked out a command that should be too large')
 assert L(big("print('valuation/runs/x')")) and L(big("print('x')").replace(V, '/tmp')) is None
 SW.hook_time = real
+TMP = "import os, shutil, tempfile\nimport json\nV = 'valuation/runs/'\nclass T:\n    def setUp(self): self.r = tempfile.mkdtemp(prefix='t_')\n"
+for w, c, bad in (('its own temp folder', "    def tearDown(self): shutil.rmtree(self.r)\n", False),
+                  ('also set to data', "    def go(self): self.r = V\n    def tearDown(self): shutil.rmtree(self.r)\n", True),
+                  ('set by a loop too', "    def go(self):\n        for self.r in os.listdir(V): pass\n    def tearDown(self): shutil.rmtree(self.r)\n", True),
+                  ('set by name', "    def go(self): setattr(self, 'r', V)\n    def tearDown(self): shutil.rmtree(self.r)\n", True),
+                  ('joined to data', "    def tearDown(self): shutil.rmtree(os.path.join(self.r, '/mnt/project-files/valuation/runs'))\n", True),
+                  ('left by ..', "    def tearDown(self): shutil.rmtree(self.r + '/../../mnt/project-files/valuation/runs')\n", True)):
+    assert bool(L(py(TMP + c, H), H)) == bad, 'attribute: ' + w
 assert SW.hook_time() is None  # no hook, no clock
 import json, subprocess, sys
 run = lambda c: subprocess.run([sys.executable, 'run.py', 'data_delete_check.py'], cwd=os.path.dirname(os.path.abspath(__file__)), input=json.dumps({'tool_name': 'Bash', 'tool_input': {'command': c}, 'cwd': '/tmp'}), capture_output=True, text=True).stdout
