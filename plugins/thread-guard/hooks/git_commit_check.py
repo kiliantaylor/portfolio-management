@@ -30,6 +30,15 @@ def spared(verb, args):
     return verb == 'stash' and args[:1] in (['list'], ['show'])
 
 
+INDEX_ONLY = {'add', 'stage', 'read-tree', 'write-tree'}  # they change the index and add objects, never HEAD or the files on disk
+
+
+def own_index(verb, args, index, places):
+    """Does it work on an index of the caller's own (GIT_INDEX_FILE=/place/outside/the/project right before this git)? read-tree -u also rewrites files."""
+    return verb in INDEX_ONLY and index.startswith('/') and not DD.UNK.search(index) and '$' not in index \
+        and not any(FOLDER.match(p) for p in places(index, None)) and not (verb == 'read-tree' and any(re.match(r'-\w*u|--reset', a) for a in args))
+
+
 def by_words(cmd, cwd):
     """The word test this check used before 2026-12-21; only for code the reader cannot parse."""
     here = bool(PROJECT.search(cwd or ''))
@@ -74,6 +83,7 @@ class GitRuns(DD.Deletes):
 
     def command(self, name, rest, args, env, bodies, cwd_box):
         if name == 'vgit.sh' and rest[:1] and rest[0] in VGIT_OWN: return False
+        if name == 'ln': self.link(rest, env, cwd_box[0]); return False  # remembered: an index named by the link is the one it points to
         return super().command(name, rest, args, env, bodies, cwd_box)
 
     def git(self, rest, env, cwd):
@@ -89,9 +99,11 @@ class GitRuns(DD.Deletes):
             k += 1
         said = {n: self.one(v if isinstance(v, (list, tuple)) else [v]) for n, v in env.items() if n in self.SETTINGS}
         said = {n: os.path.join(cwd or '', os.path.expanduser(v)) for n, v in said.items() if v}
+        typed = self.prefix.get('GIT_INDEX_FILE') or ''  # as written: git reads a relative one from the work tree, not from here
+        typed = self.one(typed if isinstance(typed, (list, tuple)) else [typed]) or ''
         places = [repo or said.get('GIT_DIR') or cwd, tree or said.get('GIT_WORK_TREE'), said.get('GIT_INDEX_FILE'), said.get('GIT_COMMON_DIR')]
         for verb in self.expand(rest[k], env) if k < len(rest) else ():
-            if verb in VERBS and not spared(verb, rest[k + 1:]) and any(self.inside(p, None) for p in places if p):
+            if verb in VERBS and not spared(verb, rest[k + 1:]) and not own_index(verb, rest[k + 1:], typed, self.places) and any(self.inside(p, None) for p in places if p):
                 self.found = verb
                 return True
         return False
@@ -113,7 +125,9 @@ def check(tool, inp, cwd=''):
     return (f'SHARED GIT INDEX: `git {verb}` in the project folder is refused. Other threads share its .git/index, so a plain '
             'commit or staging takes their stale or half-done entries with it (12-03: a commit dropped 7 files another '
             'thread had just added). Commit only your own paths: `python3 /mnt/project-files/valuation/safe_commit.py -m "MSG" '
-            'PATH ...` or `sh /mnt/project-files/valuation/vgit.sh commit -m "MSG" -- PATH ...`. No override.')
+            'PATH ...` or `sh /mnt/project-files/valuation/vgit.sh commit -m "MSG" -- PATH ...`. '
+            'To work on an index file of your own (add, read-tree, write-tree only), name it right before each git, not by export: '
+            '`GIT_INDEX_FILE=/tmp/my.index git ...`. No override.')
 
 
 def main():

@@ -155,8 +155,17 @@ def _abs(p, cwd=''):
     return re.sub(r'^/mnt/attach/project-files(?=/|$)', '/mnt/project-files', p)  # one folder, two names: a review under the other never counted (2026-12-22)
 
 
-def guarded(p, cwd=''):
+def real(p, cwd=''):
+    """The file a path reaches, through any link on the way."""
     p = _abs(p, cwd)
+    return p if not p.startswith('/') or PROJECT.match(p) else _abs(os.path.realpath(p))
+
+
+def guarded(p, cwd=''): return protected(real(p, cwd))
+
+
+def protected(p):
+    """Is the file at exactly this path study, method or check code?"""
     name = os.path.basename(p)
     if not name or name.startswith('test_') or name in ('testenv.py', 'conftest.py'): return False
     if p.endswith('/valuation/data/method_factors.json'): return True
@@ -174,7 +183,7 @@ def targets(tool, inp, cwd=''):
     """Guarded files this call writes."""
     if tool in WRITERS:
         p = inp.get('file_path') or inp.get('notebook_path') or ''
-        return [_abs(p, cwd)] if guarded(p, cwd) else []
+        return [real(p, cwd)] if guarded(p, cwd) else []
     if tool != 'Bash': return []
     cmd = str(inp.get('command') or '')
     out = []
@@ -182,16 +191,23 @@ def targets(tool, inp, cwd=''):
     for d in re.findall(r'(?:^|[;&|(\n]|\s)cd\s+([^\s;&|)]+)', cmd):
         d = os.path.expanduser(d.strip('\'"'))
         cur = os.path.normpath(d if d.startswith('/') else os.path.join(cur or '/', d)); bases.append(cur)
-    for cand in dict.fromkeys(re.findall(CAND, cmd)):
-        ok_b = [b for b in bases if guarded(cand, b)]
-        base = next((b for b in ok_b if os.path.exists(_abs(cand, b))), ok_b[0] if ok_b else None)  # the folder that holds it
-        if base is None: continue
-        a = _abs(cand, base)
-        same = lambda p, a=a: _abs(p, cwd) == a or os.path.basename(str(p)) == os.path.basename(a) and not str(p).startswith('/')
-        try:
-            if shell_writes.writes_to(cmd, same, needles=(os.path.basename(a),), probes=(a,)): out.append(a)
-        except Exception:
-            continue
+    links = [w for w in re.findall(r'[\w./~-]+', cmd) if any(real(w, b) != _abs(w, b) for b in bases)]  # a link may have any name
+    words = dict.fromkeys(re.findall(CAND, cmd) + links)
+    for name in dict.fromkeys(os.path.basename(real(w, b)) for w in words for b in bases):
+        may = list(dict.fromkeys(real(w, b) for w in words for b in bases if os.path.basename(real(w, b)) == name and guarded(w, b)))
+        # where the reader says the write lands decides, asked again until no further place is written; a name in a folder it does not
+        # know may be any of those typed here
+        at = []
+        while True:
+            same = lambda p: os.path.basename(_abs(p)) == name and protected(_abs(p)) and _abs(p) not in at if str(p).startswith('/') else os.path.basename(str(p)) == name and bool(may)
+            try: got = shell_writes.writes_to(cmd, same, needles=(name,), probes=tuple(p for p in may if p not in at), cwd=cwd)
+            except Exception: break
+            new = [p for p in dict.fromkeys(_abs(p) for p in got if p.startswith('/')) if p not in at] if got and got is not True else []
+            at += new
+            if new: continue
+            if got: at += [a for a in [a for a in may if os.path.exists(a)] or may if a not in at]
+            break
+        out += [a for a in at if a not in out]
     return out
 
 

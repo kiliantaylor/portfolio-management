@@ -333,5 +333,56 @@ import audit_gate as _ag2
 _keep = _ag2.his_messages; _ag2.his_messages = lambda *a, **k: []
 ok('fix the year reading' in g.kilian_said(Rec().path), 'approved: no saved copy, still a brief'); _ag2.his_messages = _keep
 
+# 12-22: judged by where the write lands, not by the name (each refused a scratch copy in the real records)
+V_ = '/mnt/project-files/valuation'
+ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/new/relative_dates.py; cd /tmp/w/new && sed -i s/a/b/ relative_dates.py'}, V_) == [], 'scratch copy with the same name')
+ok(g.targets('Bash', {'command': 'sed -i s/a/b/ relative_dates.py'}, V_) == [F], 'relative name in the session folder')
+ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/; cd {V_}; sed -i s/a/b/ relative_dates.py'}, '/tmp') == [F], 'after cd into the folder')
+ok(g.targets('Bash', {'command': 'sed -i s/a/b/ /mnt/attach/project-files/valuation/relative_dates.py'}, '/tmp') == [F], 'the folder by its other name')
+ok(g.targets('Bash', {'command': f"ln -s {F} /tmp/w/l.py; echo x > /tmp/w/l.py"}, '/tmp') == [F], 'written through a link')
+import tempfile as _tf
+_L = _tf.mkdtemp(); os.symlink(F, _L + '/j'); os.symlink(V_, _L + '/v')   # links an earlier command made
+for _c, _d in ((f'echo x > {_L}/j', '/tmp'), ('echo x > j', _L), (f'sed -i s/a/b/ {_L}/v/relative_dates.py', '/tmp'), (f'cd {_L}/v && sed -i s/a/b/ relative_dates.py', '/tmp'),
+               ('cd "$REPO" && sed -i s/a/b/ valuation/relative_dates.py', '/mnt/project-files')):
+    ok(g.targets('Bash', {'command': _c}, _d) == [F], 'link made earlier: ' + _c)
+ok(g.targets('Edit', dict(EDIT, file_path=_L + '/v/relative_dates.py')) == g.targets('Write', {'file_path': _L + '/j', 'content': 'x'}) == [F], 'edited through a link')
+ok(g.targets('Bash', {'command': f'cat {_L}/j; rm {_L}/k; ls {_L}/v'}, '/tmp') == [], 'reading through a link')
+_c = "cat > /tmp/zfix.py <<'E'\n#!/usr/bin/env python3\nimport sys\nopen(sys.argv[1], 'w').write('x')\nE\ncd /mnt/project-files/valuation && /tmp/zfix.py %s"
+ok(g.targets('Bash', {'command': _c % 'relative_dates.py'}, '/tmp') == [F], 'script run directly: its first argument')
+ok(g.targets('Bash', {'command': _c % 'notes.txt; cat relative_dates.py'}, '/tmp') == [], 'script run directly on another file')
+for _c in ("p='/mnt/project-files/valuation/'; p+='relative_dates.py'; open(p,'w').write('x')", "from pathlib import Path; p=Path('/mnt/project-files/valuation'); p/='relative_dates.py'; p.write_text('x')",
+           "def f(*, p='relative_dates.py'): open('/mnt/project-files/valuation/'+p,'w')\np='x'\nf()"):
+    ok(g.targets('Bash', {'command': "python3 - <<'E'\n" + _c + "\nE"}, '/mnt/project-files/valuation') == [F], 'path built up in steps: ' + _c)
+for _c in ("import os; os.symlink('/mnt/project-files/valuation','/tmp/zl'); open('/tmp/zl/relative_dates.py','w')", "from pathlib import Path; Path('/tmp/zl').symlink_to('/mnt/project-files/valuation'); Path('/tmp/zl/relative_dates.py').write_text('x')",
+           "from pathlib import Path; Path('/tmp/zh.py').hardlink_to('/mnt/project-files/valuation/relative_dates.py')", "import os; os.link('/mnt/project-files/valuation/relative_dates.py','/tmp/zh.py')", "import os; os.symlink('/tmp/x','/mnt/project-files/valuation/relative_dates.py')"):
+    ok(g.targets('Bash', {'command': 'python3 -c "' + _c + '"'}, '/tmp') == [F], 'link made in Python: ' + _c)
+for _c in ("import os,tempfile; d=tempfile.mkdtemp(); os.symlink('/mnt/project-files/valuation/relative_dates.py', d+'/relative_dates.py')", "from pathlib import Path; Path('/tmp/zl.py').symlink_to('/mnt/project-files/valuation/relative_dates.py')"):
+    ok(g.targets('Bash', {'command': 'python3 -c "' + _c + '"'}, '/tmp') == [], 'a link to a guarded file made in scratch: ' + _c)
+_v, _n = '/mnt/project-files/valuation/relative_dates.py', '/mnt/project-files/tools_new/relative_dates.py'
+ok(g.targets('Bash', {'command': f"python3 - <<'E'\nimport shutil\nsrc='{_v}'; dst='{_n}'\nshutil.copy(src, dst)\nE"}, '/tmp') == [_n], 'a copy writes the new file, not the one it reads')
+ok(g.targets('Bash', {'command': f'cp {_v} {_n}'}, '/tmp') == [_n], 'the same copy in the shell')
+ok(set(g.targets('Bash', {'command': f'echo x > {_v}; echo x > {_n}'}, '/tmp')) == {_v, _n}, 'two files of one name, both written')
+with tempfile.TemporaryDirectory() as _d:  # a scratch folder of links: what acts on the link's own name leaves the project's file alone
+    _l = _d + '/relative_dates.py'; os.symlink(F, _l)
+    for _c in (f'rm {_l}', f'sed -i s/a/b/ {_l}', f'perl -pi -e s/a/b/ {_l}', f'mv {_l} {_d}/old.py', f'ln -sf /tmp/x {_l}', f'cd {_d} && rm relative_dates.py', f'echo x > /tmp/y.py; mv /tmp/y.py {_l}',
+               f'python3 -c "import os; os.remove(\'{_l}\')"', f'python3 -c "import os; os.replace(\'/tmp/y.py\', \'{_l}\')"', f'python3 -c "from pathlib import Path; Path(\'{_l}\').unlink()"',
+               f'ln -s {F} /tmp/zq.py; rm /tmp/zq.py'):
+        ok(g.targets('Bash', {'command': _c}, '/tmp') == [], 'only the link itself: ' + _c)
+    for _c in (f'echo x > {_l}', f'echo x | tee {_l}', f'cp /tmp/y.py {_l}', f'sed -i --follow-symlinks s/a/b/ {_l}', f'python3 -c "open(\'{_l}\', \'w\')"', f'python3 -c "import shutil; shutil.copy(\'/tmp/y.py\', \'{_l}\')"',
+               f'ln -s /mnt/project-files/valuation {_d}/v; rm {_d}/v/relative_dates.py', f'ln -s /mnt/project-files/valuation {_d}/v; sed -i s/a/b/ {_d}/v/relative_dates.py'):
+        ok(g.targets('Bash', {'command': _c}, '/tmp') == [F], 'through the link to the file: ' + _c)
+ok(g.targets('Bash', {'command': 'eval "cd /mnt/project-files/valuation"; sed -i s/a/b/ relative_dates.py; cat /mnt/project-files/valuation/relative_dates.py'}, '/tmp') == [F], 'a folder changed inside eval')
+for _c in ('python3 edgar_filings.py check META --form 8-K --since 2026-12-01 > /tmp/w/f.txt', 'python3 edgar_filings.py check META | tee /tmp/w/f.txt; sed -i s/a/b/ /tmp/w/msg.md',  # Meta, 2026-12-22: only run
+           'sed -i s/a/b/ /tmp/w/card.md && python3 card_check.py draft /tmp/w/card.md A B > /tmp/w/out.txt', 'cat > /tmp/w/card.md <<E\nx\nE\npython3 valuation/card_check.py draft /tmp/w/card.md A B',
+           'cd /mnt/project-files/valuation; sed -i s/a/b/ cases/m.md; python3 edgar_filings.py check META; python3 $H/card_check.py draft cases/m.md A B 2>&1 | tail -3 > /tmp/w/o'):
+    for _w in ('/mnt/project-files/valuation', '/tmp'): ok(g.targets('Bash', {'command': _c}, _w) == [], 'only run: ' + _c)
+for _c in ('D=valuation; sed -i s/a/b/ $D/relative_dates.py', 'for f in relative_dates.py; do sed -i s/a/b/ valuation/$f; done', 'for f in valuation/relative_dates; do echo x > $f.py; done; cat relative_dates.py',
+           'python3 -c "import os; open(os.path.join(\'valuation\',\'relative_dates.py\'),\'w\')"', 'python3 -c "from pathlib import Path; (Path(\'valuation\')/\'relative_dates.py\').write_text(\'x\')"',
+           'python3 -c "d=\'valuation\'; open(f\'{d}/relative_dates.py\',\'w\')"'):
+    ok(g.targets('Bash', {'command': _c}, '/mnt/project-files') == [F], 'folder and name written apart: ' + _c)
+ok(g.targets('Bash', {'command': 'P=/mnt/project-files/valuation; sed -i s/a/b/ "$P/relative_dates.py"'}, '/tmp') == [F], 'folder in a variable, from another folder')
+ok(g.targets('Bash', {'command': 'D=/tmp/w; sed -i s/a/b/ $D/relative_dates.py'}, '/mnt/project-files/valuation') == [], 'scratch folder in a variable')
+ok(g.targets('Bash', {'command': 'cat > valuation/brand_new_rule.py <<E\nx\nE'}, '/mnt/project-files') == [V_ + '/brand_new_rule.py'], 'a new file')
+
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)

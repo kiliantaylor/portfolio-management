@@ -92,7 +92,9 @@ def judge(p, cwd, rec):
     """Does deleting the path this word stands for remove data?"""
     p = os.path.expanduser(p)
     if not p: return False
-    if '\ue022' in p: return False  # inside a fresh temp folder
+    if '\ue022' in p:  # inside a fresh temp folder, unless .. or a link leads out of it
+        if p.startswith(SAFE) and '..' in comps(p): p = os.path.normpath(p)
+        if '\ue022' in p: return False
     u = UNK.search(p)
     if not u:
         if p.startswith('/'): return reaches(p, rec)
@@ -115,6 +117,10 @@ def judge(p, cwd, rec):
 
 class Deletes(SW._Scan):
     """shell_writes' reader, asking what each command deletes instead of what it writes."""
+
+    ROOT = '/'
+
+    def lost(self, d): return False  # this reader marks what it does not know itself (YES, NO)
 
     SETTINGS = ()  # environment settings that say where a command works (git_commit_check)
 
@@ -612,12 +618,22 @@ class PyDeletes:
         if isinstance(n, ast.Attribute):
             b = self.ev(n.value)
             if any('\ue022' in x for x in b): return b  # a temp file's .name
+            if self.fresh(n.attr): return {SAFE}
             if n.attr in ('name', 'stem'): return {os.path.basename(x) for x in b} if not (isinstance(n.value, ast.Name) and self.is_open(n.value)) else b
             if n.attr == 'parent': return {parent(x) for x in b}
             if n.attr == 'path': return b
             return {self.unk}
         if isinstance(n, ast.Call): return self.call_values(n, how)
         return {self.unk}
+
+    def fresh(self, attr):
+        """Is this attribute (self.r) only ever set to a new temp folder in this program, and set nowhere out of its sight?"""
+        sets = [(t, n.value) for n in ast.walk(self.tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Attribute) and t.attr == attr]
+        stores = sum(isinstance(x, ast.Attribute) and x.attr == attr and not isinstance(x.ctx, ast.Load) for x in ast.walk(self.tree))
+        named = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('setattr', 'exec', 'eval') for n in ast.walk(self.tree)) \
+            or any(isinstance(n, ast.ClassDef) and attr in {x.id for b in n.body for x in ast.walk(b) if isinstance(b, (ast.Assign, ast.AnnAssign)) and isinstance(x, ast.Name)} for n in ast.walk(self.tree))
+        return bool(sets) and len(sets) == stores and not named and all(isinstance(v, ast.Call) and self.full(v.func) == 'tempfile.mkdtemp' and not v.args
+                                                                            and all(k.arg in ('prefix', 'suffix') and isinstance(k.value, ast.Constant) and '/' not in str(k.value.value) for k in v.keywords) for _, v in sets)
 
     def is_open(self, name): return any(isinstance(v, ast.Call) and self.full(v.func).endswith('open') for v, _ in self.vals.get(name.id, []))
 

@@ -1013,7 +1013,7 @@ HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget,
 RUNS_BUILD = re.compile(r'audit_gate\.py["\']?\s+["\']?ready-build\b')
 
 
-def log_tamper(tool, inp):
+def log_tamper(tool, inp, cwd=None):
     """A write to the session record (the auditor's ground truth)."""
     root = os.path.realpath(LOG_DIR)
 
@@ -1027,7 +1027,7 @@ def log_tamper(tool, inp):
     if tool == 'Bash' and RUNS_BUILD.search(str(inp.get('command') or '')): return True   # it writes the outage marker
     if tool == 'Bash':  # only a real write to the record counts, never a mention of its path (12-21 false blocks)
         return shell_writes.writes_to(str(inp.get('command') or ''), hit, needles=(LOG_DIR, 'thread-guard-log'),
-                                      probes=(root, os.path.join(root, 's.jsonl'), os.path.join(root, 's', 'subagents', 'a.jsonl')))
+                                      probes=(root, os.path.join(root, 's.jsonl'), os.path.join(root, 's', 'subagents', 'a.jsonl')), cwd=cwd or '/')
     return False
 
 
@@ -1079,10 +1079,10 @@ def down_label(path):
     return DOWN_OPEN if path and open_rejections(main_log(path)) else DOWN
 
 
-def check(tool, inp, path):
+def check(tool, inp, path, cwd=None):
     head = ('PRE-SEND AUDIT (Kilian 2026-12-20: "prevents any misinformation or anything i have complained about from reaching '
             'me"): ')
-    if log_tamper(tool, inp if isinstance(inp, dict) else {}):
+    if log_tamper(tool, inp if isinstance(inp, dict) else {}, cwd):
         return head + 'the session record is the auditor\'s ground truth, so nothing in this session may write to it.'
     if tool not in TOOLS + WORDING_ONLY: return None
     text = text_of(tool, inp)
@@ -1199,7 +1199,7 @@ def main(argv):
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
     if ev.get('hook_event_name') != 'PreToolUse': return 0
-    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path'))
+    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path'), ev.get('cwd'))
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))
