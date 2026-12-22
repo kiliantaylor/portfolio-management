@@ -1,0 +1,18 @@
+name: thread-guard replay
+# Every change to the plugin: the reviewer and the send gate were replayed on the posts Kilian complained about
+# (plugins/thread-guard/hooks/repeat_cases.py writes the stamp this checks; the posts themselves stay out of this repo).
+on:
+  pull_request:
+    paths: ['plugins/thread-guard/**', '.github/workflows/thread-guard.yml']
+  push:
+    branches: [main]
+    paths: ['plugins/thread-guard/**', '.github/workflows/thread-guard.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 plugins/thread-guard/hooks/test_repeat_cases.py
