@@ -43,9 +43,9 @@ PRIMER = '\n'.join([
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
-    "- Passing on his flag: ask the cause across all names.",
+    "- Quoting him: attach that message. His flag: ask the cause across all names.",
     "- An accuracy study with no trades or weights: name it analyze_*.py (36).",
-    "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output (head, or > file then grep); batch calls; "
+    "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output; batch calls; "
     "new work, new thread.",
 ])
 
