@@ -39,7 +39,10 @@ ok(R.reviewer(STOP) == 'not run' and len(R.problems([STOP])) == 1, 'a case nobod
 ok(R.reviewer(runs(STOP, True)) == 'not run', 'right once needs a second run')
 ok(R.reviewer(runs(STOP, True, True)) == 'right' and not R.problems([runs(STOP, True, True)]), 'right twice')
 ok(R.reviewer(runs(STOP, True, False, True)) == 'sometimes', 'a third run never improves the first two')
-ok(R.reviewer(runs(STOP, False)) == 'not run' and R.reviewer(runs(STOP, False, True)) == 'sometimes', 'wrong first, then right, is sometimes')
+ok(R.reviewer(runs(STOP, False)) == 'wrong once' and not R.problems([runs(STOP, False)]), 'an unprotected case wrong once cannot earn protection: settled')
+ok(R.reviewer(dict(runs(STOP, True), protected=True)) == 'right once' and not R.problems([dict(runs(STOP, True), protected=True)]), 'a protected case right once cannot be lost: settled')
+ok(R.reviewer(dict(runs(STOP, True), protected=True, released='m')) == 'not run', 'a released case right once can earn it back')
+ok(R.reviewer(runs(STOP, False, True)) == 'sometimes', 'wrong first, then right, is sometimes')
 ok(R.reviewer(runs(STOP, False, False)) == 'wrong' and not R.problems([runs(STOP, False, False)]), 'a case it never got right is reported, not blocking')
 import replay
 got = replay.as_call('{"kind": "activity", "tool": "ask_decision", "decision": {"question": "Q", "options": [], "recommended": 0, "reason": "why", "version": 1}}')
@@ -48,6 +51,11 @@ ok(R.reviewer(dict(runs(STOP, False), protected=True)) == 'not run', 'a protecte
 ok(R.problems([dict(runs(STOP, False, False), protected=True)]), 'a protected case wrong twice blocks')
 ok(not R.problems([dict(runs(STOP, True, False), protected=True)]) and not R.problems([dict(runs(STOP, False, True), protected=True)]), 'one right of two is no loss')
 ok(not R.problems([dict(runs(STOP, False, False), protected=True, released='cmsg_x')]), 'his card answer releases it')
+for kind in ({}, {'protected': True}, {'protected': True, 'released': 'm'}):   # stopping early gives what both runs would have given
+    for pair in ((True, True), (True, False), (False, True), (False, False)):
+        both, one = dict(runs(STOP, *pair), **kind), dict(runs(STOP, pair[0]), **kind)
+        if R.reviewer(one) == 'not run': continue
+        ok(R.problems([one]) == R.problems([both]) and (R.reviewer(both) != 'right' or bool(kind.get('protected') and not kind.get('released'))), f'{kind} {pair}: the second run changes nothing')
 a = runs(STOP, True, True)
 b = dict(a, record=[{'tool': 'Bash', 'input': {'command': 'x'}, 'result': 'y'}])
 ok(R.reviewer(b) == 'not run', 'a changed record makes a run stale')
@@ -105,6 +113,12 @@ cs = R.load()
 ok([R.reviewer(c) for c in cs] == ['right', 'sometimes'] and [bool(c.get('protected')) for c in cs] == [True, False],
    'two runs saved, the one right twice protected')
 
+R.save([TRUE, dict(STOP, protected=True)])
+import contextlib, io
+say = io.StringIO()
+with contextlib.redirect_stdout(say): R.briefs(os.path.join(D, 'first'), [])
+ok([os.path.basename(x)[:6] for x in say.getvalue().splitlines() if x.endswith('.txt')] == ['stop01', 'true01'], 'the cases that can refuse a change are run first')
+R.save(cs)
 ok(R.problems([dict(cs[0], gate_only='x'), cs[1]]) and R.problems(cs[1:]), 'a protected case cannot be deleted or marked untestable')
 
 # two replies of his to one post: two cases, one brief, one report, judged apart

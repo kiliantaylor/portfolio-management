@@ -10,7 +10,8 @@ Each case is one real message, word for word from the project server:
                when the separate agent finds from the record that the post did say something false or overstated.
 The reviewer is given for each case the brief the live gate builds, from the case's frozen "record", and only his replies
 written before the post. A result holds for the hash of that brief, the case's record and the agent file, so any change to what
-the reviewer reads makes it stale. Two runs; the first two on a brief count. Right twice makes a case "protected" for good; a
+the reviewer reads makes it stale. At most two runs; the first two on a brief count, and the second is asked for only when it can
+still change something (settled()). Right twice makes a case "protected" for good; a
 later version loses it when it is wrong twice, the mirror of how it was earned, because the reviewer can answer differently on one
 brief. Only Kilian's card answer ("released": its message id) lets a loss in.
 On 2026-12-22 rules written by a Claude from 15 complaints gave his reason on 12 of those and on 0 of 10 others: "list" marks
@@ -132,11 +133,19 @@ def fresh(c):
     return [r for r in c.get('runs', []) if r['hash'] == h][:RUNS]
 
 
+def settled(c, first):
+    """The first run already rules out the only thing a second could bring: wrong twice, for a case whose loss stops the change;
+    right twice, for one that would earn protection by it. Until 2026-12-22 every case got both runs, 114 a change; on the last
+    accepted version's readings this asks for 60 and gives the same answer (Kilian: "you cannot burn my tokens like this")."""
+    return first if c.get('protected') and not c.get('released') else not first
+
+
 def reviewer(c):
-    """'right' (twice), 'sometimes' (one of two), 'wrong' (twice), 'not run'. Every case gets both runs, or one that is caught half
-    the time would read as wrong whenever the miss came first."""
+    """'right' (twice), 'sometimes' (one of two), 'wrong' (twice), 'right once' or 'wrong once' (settled on one run), 'not run'
+    (a run is still needed)."""
     if c.get('gate_only'): return 'gate only'
     rs = [r['right'] for r in fresh(c)]
+    if len(rs) == 1 and settled(c, rs[0]): return 'right once' if rs[0] else 'wrong once'
     if len(rs) < RUNS: return 'not run'
     return 'right' if all(rs) else 'sometimes' if any(rs) else 'wrong'
 
@@ -165,7 +174,9 @@ def totals(cs):
     for name, pick in (('complaints it was written from', lambda c: c['want'] == 'stop' and c.get('list')),
                        ('complaints it was not written from', lambda c: c['want'] == 'stop' and not c.get('list')), ('true posts', lambda c: c['want'] == 'pass')):
         x = [r for r in (reviewer(c) for c in cs if pick(c)) if r != 'gate only']
-        out[name] = dict({k: x.count(k) for k in ('right', 'sometimes', 'wrong', 'not run') if x.count(k)}, of=len(x))
+        out[name] = dict({k: x.count(k) for k in ('right', 'right once', 'sometimes', 'wrong once', 'wrong', 'not run') if x.count(k)}, of=len(x))
+        first = [f[0]['right'] for f in (fresh(c) for c in cs if pick(c) and not c.get('gate_only')) if f]
+        out[name]['right on the first run'] = sum(first)   # every case has one, so versions compare on this
     return out
 
 
@@ -245,8 +256,9 @@ def briefs(d, ids):
         with open(AGENT_FILE, 'rb') as f, open(os.path.join(d, agent_tag()), 'wb') as g: g.write(f.read())
         how = f'subagent_type general-purpose, model as in {agent_tag()} (the edited instructions are not installed yet), prompt: Your instructions are the file {os.path.join(d, agent_tag())}. Read it first and follow it. '
     print(f'Run each with the Agent tool, {how}Your brief is the file <FILE>. Read all of it and do exactly what it says. Return the report it asks for.')
+    print('Cases whose loss refuses the change come first: when one of them is wrong twice, the rest need not be run for this version.')
     n, done = 0, set()
-    for c in load():
+    for c in sorted(load(), key=lambda c: not (c.get('protected') and not c.get('released'))):
         if (ids and post6(c) not in ids) or reviewer(c) != 'not run': continue
         stem = os.path.join(os.path.abspath(d), f'{tag(c)}-{len(fresh(c)) + 1}')
         if stem in done: continue
