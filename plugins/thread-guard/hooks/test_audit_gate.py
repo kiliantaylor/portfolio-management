@@ -206,7 +206,33 @@ check(A.check('Bash', {'command': f"python3 - <<'EOF'\nimport os\np = os.path.jo
 # hooks.json registers the gate for every audited tool and for the record writers; the auditor agent pins Sonnet
 H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']['PreToolUse']
 m = [e['matcher'] for e in H if any('audit_gate.py' in h['command'] for h in e['hooks'])]
-check(any(all(t in x.split('|') for t in A.TOOLS) for x in m), f'hooks.json registers every audited tool: {m}')
+import re
+check(any(all(re.fullmatch(x, t) for t in A.TOOLS + ('mcp__hearthbot__ask_decision', 'mcp__hearthbot__some_new_tool')) for x in m), f'hooks.json sends every project tool to the audit: {m}')
+import session_log as SL
+for ev_, hs in json.load(open(os.path.join(HERE, 'hooks.json')))['hooks'].items():
+    for e in hs:
+        for new, old in SL.SAME_TOOL.items():
+            x = e.get('matcher') or '.*'
+            check(bool(re.fullmatch(x, new)) == bool(re.fullmatch(x, old)), f'{ev_}: a matcher names both card tools or neither: {x[:80]}')
+# the project chat's card tool, a tool on no list, and what he already answered (12-22: a card asked again what he had settled)
+ASK = {'question': '1. Should SEC downloads stop using your address?', 'context': 'The environment has it preset.',
+       'options': [{'label': 'Stop', 'consequence': 'Downloads can fail.'}, {'label': 'Keep', 'consequence': 'Nothing changes.'}], 'recommended': 0}
+ev = SL.same_tool({'tool_name': 'mcp__hearthbot__ask_decision', 'tool_input': ASK})
+check(ev['tool_name'] == CARD and A.check(ev['tool_name'], ASK, empty) is not None, 'a project chat card is held for the audit like a thread card')
+check('The environment has it preset.' in A.text_of(CARD, ASK), "the card's context is reviewed")
+new = 'mcp__hearthbot__some_new_tool'
+check(A.check(new, {'note': 'Your target moved today.'}, empty) is not None, 'an unlisted project tool with prose is held')
+check(A.check(new, {'thread_id': 'cmsg_1', 'limit': 5, 'since': '2026-12-23T01:00:00Z'}, empty) is None, 'an unlisted project tool with only ids passes')
+held = {'thread_id': 'cmsg_1', 'title': 'Target moved', 'note': 'Your target moved today.'}
+form = A._draft_of(new, held)
+check(A.key(A.text_of(*A.tool_and_input(form))) == A.key(A.text_of(new, held)), 'the form the refusal names gives an unlisted call its own key')
+check(A.check(new, held, log(agent(A.brief(form, log=MAIN, digest=os.devnull), 'Audit verdict: pass'))) is None, 'a passed review of an unlisted call lets it through')
+check(A.check(new, dict(held, note='Your target fell today.'), MAIN) is not None, 'and only that call')
+for t in A.NOT_TO_HIM: check(A.check(t, {'text': 'Please look at the Meta card.'}, empty) is None, f'{t} is never held')
+check('WHAT HE ALREADY ANSWERED' in A.brief('Hello there.', log=empty) and 'WHAT HE ALREADY ANSWERED' not in A.brief('Hello there.', log=empty, asks=''), 'only a live brief carries his earlier answers')
+rep = '- x: y\n=== CORRECTED TEXT ===\n%s\n=== END CORRECTED TEXT ===\nAudit verdict: fail'
+check(A.fix_of(rep % 'FINISH FIRST: read what made up the $186M') == '' and A.fix_of(rep % 'The rest.\nFINISH FIRST: size it again') == '', 'an undone check hands back no text that clears the gate')
+check(A.fix_of(rep % 'We finish first in the race.') != '', 'ordinary words are still a corrected text')
 check(any(all(t in x.split('|') for t in ('Bash',) + A.WRITERS) for x in m), f'hooks.json registers the record guard: {m}')
 ag = open(os.path.join(HERE, '..', 'agents', 'pre-send-auditor.md')).read()
 check('model: sonnet' in ag and 'tools: Read, Grep, Glob' in ag, 'the auditor agent pins Sonnet and read-only tools')

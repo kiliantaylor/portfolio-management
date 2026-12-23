@@ -435,7 +435,7 @@ def _card(d):
     ops = [f"- {o.get('label') or ''}: {o.get('consequence') or ''}" for o in d.get('options') or [] if isinstance(o, dict)]
     rec = d.get('recommended')
     if isinstance(rec, int) and 0 <= rec < len(ops): ops.append(f"Recommended: {d['options'][rec].get('label') or ''}. {d.get('reason') or ''}")
-    return 'CARD: ' + str(d.get('question') or '') + '\n' + '\n'.join(ops)
+    return 'CARD: ' + str(d.get('question') or '') + '\n' + (f"{d['context']}\n" if d.get('context') else '') + '\n'.join(ops)
 
 
 def _post(body):
@@ -562,19 +562,68 @@ def quotes(body):
 def answered(log):
     """(the text of the file: every message and tap of his the server delivered here, each with what it can be answering;
     the lines of his taps)."""
+    rows = pairs(log)[0]
+    return '\n\n'.join(r['text'] for r in rows), [r['text'] for r in rows if r['tap']]
+
+
+# What he answered, with the question it answered, for every later session (12-22: a card asked what he had settled twice; his own
+# words alone, "yes" or "ehh idc", are found by no search for the subject). One file per message, tap or card, named by its id and
+# written only from the server's answers and this session's own posts. A place to look, never proof of a pick (decision_proof.py).
+ANSWERS = os.environ.get('HIS_ANSWERS') or (os.path.join(LOG_DIR, 'his_answers') if 'THREAD_GUARD_LOG_DIR' in os.environ
+                                            else '/mnt/project-files/thread-guard/his_answers')
+
+
+def _saved(name):
+    try:
+        with open(os.path.join(ANSWERS, name), encoding='utf-8') as f: return f.read()
+    except OSError: return ''
+
+
+def _keep(name, text):
+    """Swapped in whole, and only when it says more than what is saved: a later read can have less of what stood before."""
+    if len(text) <= len(_saved(name)): return
+    os.makedirs(ANSWERS, exist_ok=True)
+    p = os.path.join(ANSWERS, f'.{name}.{os.getpid()}')
+    with open(p, 'w', encoding='utf-8') as f: f.write(text)
+    os.replace(p, os.path.join(ANSWERS, name))
+
+
+def save_answered(log):
+    rows, cards = pairs(log)
+    for c in cards:
+        if c['id']: _keep(f"card-{c['id']}.txt", f"[{c['at'][:16]}] {c['text'].strip()}\n" + (f"OPTIONS IN ORDER: {json.dumps(c['labels'], ensure_ascii=False)}\n" if c.get('labels') else ''))
+    for r in rows:
+        if r['id'] and not r['copied']: _keep(r['id'] + '.txt', r['text'] + '\n')
+
+
+def unpaired(log, since):
+    """[(thread, why)] this session read that hold an answer of his, given since the run's start mark, whose question is not known
+    yet: read the next older page. An older message met on the way never asks for more: the oldest one on a page is always open."""
+    return sorted({(r['thread'], r['open']) for r in pairs(log)[0] if r['open'] and r['at'][:19] >= since[:19] and r['thread'].startswith(('cmsg_', 'the project'))})
+
+
+def pairs(log):
+    """([{id, at, text, tap, copied, thread, open}] of his messages and taps, oldest first; the cards read or posted here). open: why
+    what he answered is not known yet, '' when it is: the post with the line he quoted, or everything since his previous message."""
     runs = chat_rows(log)
     posts = [(x['thread'], r) for x in runs for r in x['rows'] if r['who'] == 'claude' and r['text']]
     cards = {r['id']: r for _, r in sorted(posts, key=lambda v: 'labels' in v[1])}   # the server's copy of a card over this session's own
     show = lambda r: f"  [{r['at'][:16]}] CLAUDE: {r['text'].strip()}"
     best, taps = {}, {}
+    row = lambda r, x, text, why, tap=False: dict(id=r['id'], at=r['at'], text=text, tap=tap, copied=bool(r.get('copied')), thread=x['thread'], open=why)
     for x in runs:
         for i, r in enumerate(x['rows']):
             if r['who'] == 'tap':
                 c = cards.get(r['card'])
                 ls, k = (c or {}).get('labels') or [], r['pick']
                 got = f'"{ls[k]}"' if isinstance(k, int) and 0 <= k < len(ls) else f'option {k + 1}' if isinstance(k, int) else 'an option'
-                line = f"[{r['at'][:16]}] HE CHOSE {got} on " + (c['text'].strip() if c else 'a card this session has not read')
-                taps[r['id']] = (r['at'], line); continue
+                kept = '' if c or not re.fullmatch(r'cmsg_\w+', r['card']) else _saved(f"card-{r['card']}.txt").strip()
+                if kept and isinstance(k, int):
+                    names = re.findall(r'^OPTIONS IN ORDER: (\[.*\])$', kept, re.M)
+                    names = json.loads(names[-1]) if names else []
+                    if 0 <= k < len(names): got = f'"{names[k]}"'
+                line = f"[{r['at'][:16]}] HE CHOSE {got} on " + (c['text'].strip() if c else kept or 'a card this session has not read')
+                taps[r['id']] = row(r, x, line, '' if c or kept else 'the card he picked on', True); continue
             if r['who'] != 'him': continue
             j = i
             while j and (x['rows'][j - 1]['who'] == 'him' or not x['rows'][j - 1]['text'] and x['rows'][j - 1]['who'] != 'tap'): j -= 1   # several in a row
@@ -583,18 +632,20 @@ def answered(log):
             since = [p for p in x['rows'][k:j] if p['who'] == 'claude' and p['text']]
             whole = (k > 0 or x['start']) and x['thread'] != HERE_   # there only this session's own posts are known
             t = [f"[{r['at'][:16]}] HE WROTE ({x['thread']}): {re.sub(r'<!--.*?-->', '', r['text']).strip()}" + ('\n  (NOT PROOF: the session\'s own copy; the server\'s text has not been read)' if r.get('copied') else '')]
+            found = False
             for q in quotes(r['text']):
                 hit = sorted(((th == x['thread'], p['at'], p['id'], p) for th, p in posts if q in _plain(p['text']) and p['at'] <= r['at']), key=lambda v: v[:3])[-1:]   # this thread first, then the latest
+                found = found or bool(hit)
                 t += ['  The post that holds the line he quoted:', show(hit[0][3])] if hit else ['  The post that holds a line he quoted has not been read.']
             if since: t += ['  Posts there since his previous message, oldest first:'] + [show(p) for p in since]
             if not whole: t.append('  (what came before that has not been read)')
             # a chat read and a wake can both hold the message, with other posts before it: neither may push the other out
             k2 = (r['id'] or t[0], x['thread'] in (HERE_, 'another chat'))
             old, had = best.get(k2), {p['text'] for p in since}
-            if not old or len(had) > len(old[2]): best[k2] = (r['at'], '\n'.join(t), had)
-    rows = [v[:2] for (i, wake), v in best.items() if not (wake and (i, False) in best and v[2] <= best[(i, False)][2])]
-    rows = sorted(rows + list(taps.values()))
-    return '\n\n'.join(v[1] for v in rows), [v[1] for v in sorted(taps.values())]
+            if not old or len(had) > len(old[2]): best[k2] = (r['at'], row(r, x, '\n'.join(t), '' if whole or found else 'what he was answering'), had)
+    rows = [v[1] for (i, wake), v in best.items() if not (wake and (i, False) in best and v[2] <= best[(i, False)][2])]
+    return (sorted(rows + list(taps.values()), key=lambda v: (v['at'], v['text'])),
+            [c for c in cards.values() if 'labels' in c or c['text'].startswith('CARD: ')])
 
 
 def kilian_said(log):
@@ -865,6 +916,11 @@ def main(argv):
         full = '--full' in a; a = [x for x in a if x != '--full']
         b = build_brief(a, log); print(b if full else save_brief(b), flush=True)
         save_says([_abs(f, os.getcwd()) for f in a]); return 0  # after the brief: a slow trial save never costs it
+    if argv[:1] == ['unpaired']:
+        if not re.match(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d', ''.join(argv[1:2])):
+            print('usage: approach_gate.py unpaired SINCE, the UTC time this run reads from, as 2026-12-23T01:00:00'); return 2
+        rows = unpaired(newest_log(), argv[1])
+        print('\n'.join(f'{th}: read the next older page, {why} is not in what was read' for th, why in rows) or 'every answer read has its question'); return 0
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
     if ev.get('hook_event_name') not in (None, 'PreToolUse'): return 0

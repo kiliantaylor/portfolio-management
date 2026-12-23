@@ -27,7 +27,7 @@ READS = ('mcp__hearthbot__read_messages_by_id', 'mcp__hearthbot__read_thread', '
 NAME = 'kilian_messages.jsonl'
 CARDS = os.path.join(os.path.dirname(LOG), 'kilian_cards.jsonl')  # the server's decision cards and his taps (2026-12-21, decision_proof.py)
 POST_TOOL = 'mcp__hearthbot__request_decision'  # after a card is posted: its build snapshot (decision_proof.record_post)
-NAMES = (NAME, 'kilian_cards.jsonl', 'card_posts.jsonl')
+NAMES = (NAME, 'kilian_cards.jsonl', 'card_posts.jsonl', 'thread-guard/his_answers/')
 # Commands that name the record, its folder, or a glob that can reach it; and ones that run this hook by hand with made-up input.
 TOUCH = re.compile(r'kilian_(?:messages|asks|cards|[\w.]*[*?\[])|card_posts|card_post[\w.]*[*?\[]')  # the record files only, never a folder around them
 BY_HAND = re.compile(r'(?:^|[;&|(]\s*|\bthen\s+|\bdo\s+)(?:\w+=\S+\s+)*(?:python3?\s+(?:-\w+\s+)*)?[\w./-]*\brun\.py\s+[\w./-]*(?<![\w-])kilian_log\b|(?:^|[;&|(]\s*|\bthen\s+|\bdo\s+)(?:\w+=\S+\s+)*(?:python3?|-m)\s+(?:-\w+\s+)*[\w./-]*(?<![\w-])kilian_log(?:\.py)?(?:\s|$)', re.M)  # running this hook itself; code that merely names it (an edit, a test) is not refused
@@ -213,7 +213,7 @@ def plant_guard(tool, inp):
     return None
 
 
-REC = r'(?:kilian_(?:messages|asks|cards)\.jsonl|kilian_[\w.]*[*?\[][^\s\'"]*|card_posts\.jsonl|card_post[\w.]*[*?\[][^\s\'"]*)'  # the record files only: a copy into another folder is not a write to them
+REC = r'(?:kilian_(?:messages|asks|cards)\.jsonl|kilian_[\w.]*[*?\[][^\s\'"]*|card_posts\.jsonl|card_post[\w.]*[*?\[][^\s\'"]*|thread-guard/his_answers(?:/[^\s\'"]*)?)'  # the record files only: a copy into another folder is not a write to them
 
 
 def writes_record(cmd):

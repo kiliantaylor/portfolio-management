@@ -240,6 +240,24 @@ def _cap(x):
     return x
 
 
+# The project chat posts the same decision card under its own tool name. Every check, and this record, knows it as the thread's,
+# so no rule for cards has to name both (12-22: a card asking what Kilian had settled twice met no check, only its name differed).
+SAME_TOOL = {'mcp__hearthbot__ask_decision': 'mcp__hearthbot__request_decision'}
+
+
+def same_tool(ev):
+    t = SAME_TOOL.get(str(ev.get('tool_name') or ''))
+    return dict(ev, tool_name=t) if t else ev
+
+
+def save_answers(ev):
+    """What he answered, with the question, kept for every later session (approach_gate.save_answered). Never stops a call."""
+    try:
+        import approach_gate
+        approach_gate.save_answered(main_log(ev))
+    except Exception as e: sys.stderr.write(f'session_log save_answers: {e}\n')
+
+
 def _append(path, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'a', encoding='utf-8') as f:
@@ -407,6 +425,7 @@ def maybe_usage(ev):
 
 def hook(ev):
     name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
+    ev = same_tool(ev)
     kind = ev.get('hook_event_name')
     if kind == 'PreToolUse':
         sync_all_quiet()
@@ -421,6 +440,7 @@ def hook(ev):
         lead = wake_lead(name, inp)
         if lead is not None: ev = dict(ev, tool_input={'command': ('session_log.py wake\n' + lead[1]).strip()})
         record_call(ev)
+        if ev.get('tool_name') in SERVER_READS + ('mcp__hearthbot__read_messages_by_id',) + tuple(SAME_TOOL.values()): save_answers(ev)
         maybe_usage(ev)
 
 

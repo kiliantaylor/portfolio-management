@@ -91,6 +91,9 @@ def main():
         import session_log as sl
         if sl.wake_body(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}) is not None:
             return 0
+        if sl.same_tool(ev) is not ev:   # the project chat's card tool: every check reads it as the thread's
+            ev = sl.same_tool(ev)
+            raw = json.dumps(ev)
         if not sl.has_transcript(ev):
             ev['transcript_path'] = sl.transcript(ev)
             raw = json.dumps(ev)
