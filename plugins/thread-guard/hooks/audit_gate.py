@@ -1143,7 +1143,44 @@ def outage(text, path):
                 if c.startswith('refused by ') or 'hook error' in c or not SERVICE.search(c): continue
                 inp = calls[b['tool_use_id']]
                 if f'Audit key: {key(text)}' in prompt_of(inp) and not qualified(inp, text, main): return 'the agent service failed'
-    return ''
+    return 'no auditor gave a verdict' if silent(text, main) == {AUDITOR, STANDIN} else ''
+
+
+STANDIN = 'general-purpose'
+NOT_TRIED = re.compile(r'\[Request interrupted|InputValidationError')   # cut short by a new message, or called with a bad argument
+LAUNCHED = re.compile(r'async_launched|Async agent launched')   # in the background: tried once its own log shows its hand-back
+STOPPED = re.compile(r'refused by |PreToolUse:\w+ hook error')   # by a check of ours: a try only once the post itself was held and handed over its audit
+
+
+def handed_back(result, main):
+    """Has the background agent this launch result names ended? Its own log holds its hand-back then."""
+    m = re.search(r'agentId\W+(\w+)', result)
+    return bool(m) and any(isinstance(c, dict) and c.get('name') == 'SubagentHandback' for s in _lines(os.path.join(main[:-len('.jsonl')], 'subagents', f'agent-{m[1]}.jsonl'))
+                           for c in (s.get('message') or {}).get('content') or [])
+
+
+def silent(text, main):
+    """Which of the two auditors the refusal names were tried on this exact text, with the gate's unchanged brief, and ended with
+    no verdict: it could not be started, a check stopped it, or it handed back without one (2026-12-23: the plugin's auditor could
+    not be loaded while the plugin was being updated, a check stopped its stand-in, and every reply to Kilian was held). Both are
+    needed, so the stand-in is always tried before a reply goes out unreviewed."""
+    calls, posts, held, out = {}, {}, False, set()
+    for d in _lines(main):
+        for b in (d.get('message') or {}).get('content') or []:
+            if not isinstance(b, dict): continue
+            if b.get('type') == 'tool_use' and b.get('name') in AGENTS: calls[b.get('id')] = b.get('input') or {}
+            elif b.get('type') == 'tool_use' and b.get('name') in TOOLS: posts[b.get('id')] = text_of(b['name'], b.get('input'))
+            elif b.get('type') == 'tool_result' and b.get('tool_use_id') in posts: held = held or bool(b.get('is_error')) and key(posts[b['tool_use_id']]) == key(text)
+            elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls:
+                inp, raw = calls[b['tool_use_id']], _flat(b.get('content')); got = _unjson(raw)
+                kind = str(inp.get('subagent_type') or STANDIN)
+                kind = AUDITOR if kind.endswith(AUDITOR) else kind
+                if kind not in (AUDITOR, STANDIN) or f'Audit key: {key(text)}' not in prompt_of(inp) or VERDICT_LINE.search(got): continue
+                if NOT_TRIED.search(got[:400]) or STOPPED.match(got) and not held or LAUNCHED.search(raw[:400]) and not handed_back(raw, main): continue
+                if any(i is not None and key(text) in prompt_of(i) and i.get('subagent_type') == inp.get('subagent_type') for _, i, _ in events(main)): continue   # its verdict is in its own log
+                if qualified(inp, text, main): continue
+                out.add(kind)
+    return out
 
 
 def down_label(path):
@@ -1177,8 +1214,8 @@ def check(tool, inp, path, cwd=None):
                        'the lines between the markers unchanged as the prompt of an Agent call with subagent_type '
                        '"thread-guard:pre-send-auditor" (if that agent cannot be loaded: general-purpose with model "sonnet"), then send the text once its report ends "Audit verdict: pass", or on '
                        '"Audit verdict: fail" send its corrected text word for word.\n=== AGENT PROMPT ===\n'
-                       f'{ready}\n=== END AGENT PROMPT ===\nIf that audit ends with no verdict (its brief could not be built) or the agent service '
-                       f'fails, the exact text may go out only as "{down}<the text>". To build a brief by hand: ' + how)
+                       f'{ready}\n=== END AGENT PROMPT ===\nIf that audit ends with no verdict, run it once with the other agent named above. If neither gives a verdict, or the agent service '
+                       f'fails, the exact text goes out as "{down}<the text>". To build a brief by hand: ' + how)
     return head + f'no auditor has passed this exact text (key {k}). ' + how
 
 
