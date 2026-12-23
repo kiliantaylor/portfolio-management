@@ -195,7 +195,7 @@ ok(g.targets('Bash', {'command': "cd \"/mnt/project-files/valuation\" && python3
 
 # 2026-12-21: a merge commit counts only the session's own changes, not files the merge brought in (PR 218 shipping block)
 import subprocess as _sp
-def _git(d, *a): return _sp.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-C', d] + list(a), capture_output=True, text=True)
+def _git(d, *a): return _sp.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', '-C', d] + list(a), capture_output=True, text=True)
 _R = tempfile.mkdtemp(prefix='tg_merge_'); os.makedirs(_R + '/hooks')
 _git(_R, 'init', '-q', '-b', 'main')
 for _f in ('a.py', 'b.py', 'gone.py'): open(f'{_R}/hooks/{_f}', 'w').write('x = 1\n')
@@ -445,7 +445,7 @@ import subprocess as _sp
 _g = os.path.join(T, 'repo', 'thread-guard', 'hooks'); os.makedirs(_g); _p, _q2 = _g + '/kept_check.py', _g + '/scratch_check.py'
 for _x in (_p, _q2): open(_x, 'w').write('x')
 ok(g.targets('Bash', {'command': f'rm {_q2}'}, '/tmp') == [_q2], 'no repository answers: it counts')
-_sp.run(f'cd {T}/repo && git init -q . && git add thread-guard/hooks/kept_check.py && git -c user.name=t -c user.email=t@t commit -qm x', shell=True, check=True)
+_sp.run(f'cd {T}/repo && git init -q . && git add thread-guard/hooks/kept_check.py && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm x', shell=True, check=True)
 _rm = lambda c: g.targets('Bash', {'command': c}, '/tmp')
 ok(_rm(f'rm -f {_q2}') == [] and _rm(f'cd {_g} && rm scratch_check.py; ls') == [] and _rm(f'mv {_q2} /tmp/w/old.py') == [], 'taking away a file git never held (Credo scratch script)')
 _sp.run(f'cd {T}/repo && git rm -q --cached thread-guard/hooks/kept_check.py', shell=True, check=True); ok(_rm(f'rm {_p}') != [], 'committed, though the index was not refreshed')
@@ -514,6 +514,287 @@ _r = _long(); g.check('Bash', {'command': f'echo x >> {F}'}, _r.path, '/tmp', 'u
 _o = os.path.splitext(_r.path)[0] + '.writes'; open(_o, 'a').write(json.dumps(dict(id='u5', code='old', files=[F])) + '\n'); g._SEEN.clear(); ok(g.check('Bash', _CM, _r.path) is None, 'long: answers of another version do not count')
 import audit_gate as _ag
 ok(_ag.log_tamper('Bash', {'command': f'echo x >> {_o}'}, '/tmp'), 'long: no session may write what was kept')
+
+# ---- 2026-12-23: a review is paid for once ("that has to be hard blocked") ----
+import re, time
+from datetime import datetime, timezone
+g.LATE = os.path.join(T, 'late.jsonl')
+def cli(*a):
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o):
+        try: rc = g.main(list(a))
+        except SystemExit as e: print(e.code); rc = 1
+    return rc, o.getvalue()
+_now = lambda: datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+
+
+class Work(Rec):
+    """A record with a study in a repository of its own, whose agents start through the gate as live ones do."""
+    def __init__(self):
+        super().__init__(); self.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['m1', 'm2']}, 'Data.\n{"messages": []}')
+        self.dir = os.path.join(tempfile.mkdtemp(prefix='tg_once_'), 'adhoc', 'st'); os.makedirs(self.dir)
+        self.a, self.d = os.path.join(self.dir, 'analyze_flow.py'), os.path.join(self.dir, 'DESIGN.md')
+        for n in ('analyze_flow.py', 'helper.py'): self.put(n, 'x = 1\n')
+        self.git('init', '-q'); self.git('add', '-A'); _sp.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', '-C', self.dir, 'commit', '-qm', 'base'], env=dict(os.environ, GIT_COMMITTER_DATE='2026-12-01T00:00:00Z'), capture_output=True)
+        self.put('DESIGN.md', '# Flow\nAsk: rests on no approval.\nMethod: sum it.\n## Files\nanalyze_flow.py, new_part.py\n')
+
+    def git(self, *a): return _git(self.dir, *a)
+    def put(self, n, s): open(os.path.join(self.dir, n), 'w').write(s)
+    def _w(self, d): super()._w(dict(d, timestamp=_now()))
+    def ask(self, tool, inp, uid=None): return g.check(tool, inp, self.path, self.dir, uid)
+    def write(self, s, n='analyze_flow.py'):
+        """An edit as the live session makes it: asked first, then made and recorded."""
+        i = {'file_path': os.path.join(self.dir, n), 'content': s}; no = self.ask('Write', i)
+        if not no: self.put(n, s); self.edit(i, 'Write')
+        return no
+    def ran(self, n='analyze_flow.py', rc=0, crash=False, text=None):
+        h = g._sha(text if text is not None else g.disk(os.path.join(self.dir, n))); os.makedirs(g.TEXTS, exist_ok=True); open(os.path.join(g.TEXTS, 'trial-o1'), 'w').write('TRIAL SAYS 42')
+        g._put(g.TRIALS, dict(t=time.time(), cmd='python3 ' + n, rc=rc, ran={os.path.join(self.dir, n): h}, crash={os.path.join(self.dir, n): h} if crash else {}, out='o1'))
+    def begin(self, out, st='thread-guard:approach-reviewer'):
+        """Start the reviewer whose prompt a command printed: (id, why refused)."""
+        self.n += 1; uid = f'u{self.n}'; inp = dict(subagent_type=st, prompt=out[out.index('Approach key:'):].split('\nOn "')[0].split('\n"Approach')[0].strip() if 'Approach key:' in out else out)
+        self.inp = inp; return uid, self.ask('Agent', inp, uid)
+    def done(self, uid, text, err=False):
+        self._w({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': uid, 'name': 'Agent', 'input': self.inp}]}})
+        self._w({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': uid, 'content': text, 'is_error': err}]}})
+    def agent(self, aid, *rows):
+        p = g._agent_log(self.path, aid); os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'a') as f: f.write(''.join(json.dumps(r) + '\n' for r in rows))
+    def reviewed(self, *a, verdict='sound', report='- it is wrong\n'):
+        rc, out = cli(*a, '--log', self.path); assert rc == 0, out
+        u, no = self.begin(out); assert no is None, no
+        self.done(u, report + f'Approach verdict: {verdict}'); return out
+    def built(self, s='x = 2\n', verdict='sound', **k):
+        """Design passed, code written and tried, code reviewed."""
+        self.reviewed('brief', self.d); assert self.write(s) is None; self.ran(); return self.reviewed('build', self.a, verdict=verdict, **k)
+
+
+_tu = lambda n, **i: {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'z', 'name': n, 'input': i}]}}
+# finished before its review
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n')
+rc, out = cli('build', w.a, '--log', w.path); ok(rc == 1 and 'no trial has executed' in out, 'once: code nobody ran is not reviewed')
+w.ran(text='x = 1\n'); ok(cli('build', w.a, '--log', w.path)[0] == 1, 'once: a trial of an older text does not count')
+w.ran(rc=1); ok(cli('build', w.a, '--log', w.path)[0] == 1, 'once: a trial that failed does not count')
+w.ran(); w.write('y = 1\n', 'new_part.py'); rc, out = cli('build', w.a, '--log', w.path)
+ok(rc == 1 and 'new_part.py: the design lists it' in out, 'once: a listed file that changed belongs in the review')
+w.ran('new_part.py'); rc, out = cli('build', w.a, w.dir + '/new_part.py', '--log', w.path); _b = open(g.BRIEF_LINE.search(out)[1]).read()
+ok(rc == 0 and g.FIRST_READING in _b and g.CODE_AGAIN not in _b and _b.rstrip().endswith(g.END), 'once: the first code review is told to read all of it')
+w = Work(); w.put('note.md', 'a\n'); w.put('DESIGN.md', open(w.d).read().strip() + ', note.md\n'); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran()
+rc, out = cli('build', w.a, w.dir + '/note.md', '--log', w.path); ok(rc == 0 and 'NOT CHANGED ===\nnew_part.py' in open(g.BRIEF_LINE.search(out)[1]).read(), 'once: a text file needs no run, a listed file that did not change is named')
+w = Work(); w.reviewed('brief', w.d); _big = 'x = 2\n' + '# line\n' * 9000 + 'last = 1\n'; w.write(_big); w.ran(); out = w.reviewed('build', w.a)
+ok('last = 1' in open(g.BRIEF_LINE.search(out)[1]).read(), 'once: the change is shown whole')
+
+# while it runs
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
+ok(no is None and 'UNDER REVIEW' in (w.write('x = 3\n') or ''), 'once: an edit in the same moment as the review is refused')
+for c in ('echo x > analyze_flow.py', f'sed -i s/2/3/ {w.a}', f"python3 -c \"open('{w.a}','w').write('x')\"", 'git checkout -- analyze_flow.py', 'f=flow; echo x > analyze_$f.py'):
+    ok('UNDER REVIEW' in (w.ask('Bash', {'command': c}) or ''), 'once: refused while it is reviewed: ' + c[:40])
+ok(w.ask('Bash', {'command': 'cat analyze_flow.py; grep -n x analyze_flow.py > /tmp/o.txt'}) is None and w.write('z = 1\n', 'notes.md') is None, 'once: reading it, and other files, pass')
+w.done(u, 'Approach verdict: sound'); ok('REVIEWED AND NOT SAVED' in (w.write('x = 3\n') or ''), 'once: after a sound review it is closed')
+# a background reviewer: the notice at its start ends nothing
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
+w.done(u, 'Async agent launched successfully. agentId: bg1 (running in the background)'); w.agent('bg1', _tu('Read', file_path='x')); w.user(WAKE)
+ok('UNDER REVIEW' in (w.write('x = 3\n') or ''), 'once: a background review still running holds the file, also over a new message')
+w.agent('bg1', _tu('SubagentHandback', message='- a fault\nApproach verdict: rework')); ok('REVIEWED AND NOT SAVED' in (w.write('x = 3\n') or ''), 'once: its hand-back ends it')
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
+w.done(u, 'Async agent launched. agentId: bg2'); w.agent('bg2', _tu('Read', file_path='x')); w.call('TaskStop', {'task_id': 'bg2'}, 'stopped'); ok(w.write('x = 3\n') is None, 'once: a stopped one ends, and read nothing')
+# killed at its start, handed back with no verdict, or refused by another check
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
+w.agent('k1', _tu('Read', file_path=g.BRIEF_LINE.search(out)[1])); ok(w.write('x = 3\n') is not None, 'once: a running one with no result yet holds the file'); w.user(WAKE); ok(w.write('x = 3\n') is None, 'once: a killed agent does not hold it for good')
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
+w.done(u, 'Handed back early: he is waiting for an answer.'); ok(w.write('x = 3\n') is None, 'once: a hand-back with no verdict is no review')
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
+time.sleep(0.01); w.call('Bash', {'command': 'ls'}, 'a'); ok(w.write('x = 3\n') is None, 'once: a start another check refused never ran')
+u, no = w.begin(out); ok(no and 'changed after this brief was built' in no, 'once: a brief older than the code is not started')
+
+# after it: only what a reason opens
+w = Work(); w.built(verdict='rework', report='What decides it: x.\n- first fault: a\n  more of it\n- second fault: b\n\nNotes (not blocking):\n- a nicety\n')
+ok('REVIEWED AND NOT SAVED' in (w.write('x = 3\n') or ''), 'once: closed after a rework until its problems are named')
+rc, out = cli('change', w.a, '--log', w.path); ok('1. - first fault: a\n  more of it' in out and '2. - second fault' in out and 'nicety' not in out, 'once: the problems are listed, the notes are not')
+ok(cli('change', w.a, '--raised', '3', '--log', w.path)[0] == 1, 'once: a note is no problem raised')
+ok(cli('change', w.a, '--raised', '1', '--raised', '2', '--log', w.path)[0] == 0 and w.write('x = 3\n') is None and w.write('x = 4\n') is None, 'once: a raised problem opens it, for all its fixes')
+w.ran(); out = w.reviewed('build', w.a); _b = open(g.BRIEF_LINE.search(out)[1]).read()
+ok(g.CODE_AGAIN in _b and g.FIRST_READING not in _b and 'second fault: b' in _b.split('=== EARLIER REPORTS')[-1] and '-x = 2\n+x = 4' in _b and 'raised by the last report: - first fault' in _b.split('WHY IT WAS CHANGED ===\n')[-1], 'once: the next reviewer has the earlier report, what changed and why')
+ok(w.write('x = 5\n') is not None and cli('change', w.a, '--raised', '1', '--log', w.path)[0] == 1, 'once: a sound report opens nothing')
+ok(w.write('p = 1\n', 'analyze_extra.py') is not None, 'once: a new file beside it is the same addition')
+w.put('MORE.md', '# More\nAsk: none.\n## Files\nanalyze_more.py\n'); rc, out = cli('brief', w.dir + '/MORE.md', '--log', w.path); ok(rc == 1 and 'NOT BUILT' in out, 'once: nor a new design in its folder')
+ok(w.write('# Flow, more\n', 'DESIGN.md') is not None and cli('brief', w.d, '--log', w.path)[0] == 1, 'once: the passed design is not reopened')
+_o = os.path.join(tempfile.mkdtemp(), 'OTHER.md'); open(_o, 'w').write('# Other\nAsk: none.\n## Files\nother_tool.py\n'); ok(cli('brief', _o, '--log', w.path)[0] == 0, 'once: unrelated work has its design reviewed')
+w.git('add', '-A'); w.git('commit', '-qm', 'saved'); ok(w.write('x = 6\n') is None, 'once: saved, it is open again')
+# his words, a crash, the independent reader
+w = Work(); w.built(); _his1 = lambda b, at: json.dumps(dict(messages=[dict(id='cmsg_h', author='user', body=b, created_at=at, thread_id='cmsg_T')]))
+w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h']}, _his1('use the seasonal split please', '2026-12-01T00:00:00Z')); ok(cli('change', w.a, '--kilian', 'seasonal split', '--log', w.path)[0] == 1, 'once: an older message of his does not open it')
+w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h2']}, _his1('use the seasonal split please', '2099-01-01T00:00:00Z').replace('cmsg_h', 'cmsg_h2'))
+ok(cli('change', w.a, '--kilian', 'seasonal spLit', '--log', w.path)[0] == 0 and w.write('x = 3\n') is None, 'once: his words after it began open it')
+w = Work(); w.built(); ok(cli('change', w.a, '--crash', '--log', w.path)[0] == 1, 'once: no crash, no opening'); w.ran(rc=1, crash=True); ok(cli('change', w.a, '--crash', '--log', w.path)[0] == 0 and w.write('x = 3\n') is None, 'once: a crash of this text opens it')
+w = Work(); w.reviewed('brief', w.d); w.write('x = 22\n'); ok(cli('change', w.d, '--crash', '--log', w.path)[0] == 1, 'once: a passed design and no crash'); w.ran(rc=1, crash=True); ok(cli('change', w.d, '--crash', '--log', w.path)[0] == 0 and cli('brief', w.d, '--log', w.path)[0] == 0, 'once: a crash of its code opens the design')
+w = Work(); w.built(); rc, out = cli('change', w.a, '--error', 'the tax owed back is counted twice', '--log', w.path); _b = open(g.BRIEF_LINE.search(out)[1]).read()
+ok(rc == 0 and g.ERROR_ASK in _b and 'counted twice' in _b and 'x = 2' in _b and w.write('x = 3\n') is not None, 'once: an error named opens nothing by itself')
+u, no = w.begin(out); w.done(u, 'NO.\nApproach verdict: rework'); ok(w.write('x = 3\n') is not None, "once: the reader's no keeps it closed")
+rc, out = cli('change', w.a, '--error', 'the tax owed back is counted twice, see line 1', '--log', w.path); u, no = w.begin(out); w.done(u, 'YES.\nApproach verdict: sound'); ok(w.write('x = 3\n') is None, "once: the reader's yes opens it")
+ok(g.state(w.path, w.a)[0] == '' and g.state(w.path, w.a)[3] > g.state(w.path, w.a)[2] and len(open(g.LATE).readlines()) == 2, "once: the reader's yes is no review of the code, and both askings are logged")
+w = Work(); w.built(); ok(w.ask('Bash', {'command': 'git checkout -- analyze_flow.py'}) is None and w.ask('Bash', {'command': 'git checkout -- analyze_flow.py; echo x > analyze_flow.py'}) is not None, 'once: going back to the saved text is free')
+
+# trial runs
+_t = f'python3 {g.HERE}/approach_gate.py try python3 '
+ok(g.trial_call(_t + 'analyze_x.py --a "b;c"') and g.trial_call('cd /tmp/x && ' + _t + 'a.py'), 'trial: a whole command')
+for c in (_t + 'a.py > o.txt', _t + 'a.py | tee o', _t + 'a.py; cp x y', _t + 'a.py $(cat x)', _t + 'a.py\nrm x', 'echo 1 && ' + _t + 'a.py', _t + 'a.py &'): ok(not g.trial_call(c) and 'TRIAL RUN' in (g.check('Bash', {'command': c}, Rec().path) or ''), 'trial: refused with more beside it: ' + c[-14:])
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); ok(w.ask('Bash', {'command': f'python3 {w.a}'}) is not None and w.ask('Bash', {'command': _t + w.a}) is None, 'trial: an unreviewed study runs only as a trial')
+_d = tempfile.mkdtemp(prefix='tg_try_'); open(_d + '/part.py', 'w').write('Y = 1\n'); open(_d + '/named.py', 'w').write('Z = 1\n')
+open(_d + '/s.py', 'w').write(f"import sys, part\nopen('{_d}/left', 'w').write('x'); compile(open('{_d}/named.py').read(), 'named.py', 'exec')\nprint('ran', open('{_d}/left').read())\nif len(sys.argv) > 1: raise ValueError('boom')\n"); open(_d + '/r.sh', 'w').write(f'python3 {_d}/s.py\n')
+rc, out = cli('try', 'python3', _d + '/s.py')
+if 'NOT RUN: the throwaway layer' in out: print('note: no throwaway layer can be made here, so the live trial tests were left out')
+else:
+    _x = list(g._lines(g.TRIALS))[-1]; ok(rc == 0 and 'ran x' in out and out.count('UNREVIEWED TRIAL RUN') == 2 and not os.path.exists(_d + '/left'), 'trial: runs, says what it is, keeps nothing')
+    ok({os.path.basename(p) for p in _x['ran']} == {'s.py', 'part.py'} and not _x['crash'], f'trial: what it executed, not what it read or named {_x["ran"]}')
+    rc, out = cli('try', 'python3', _d + '/s.py', 'x'); _x = list(g._lines(g.TRIALS))[-1]; ok(rc == 1 and any(p.endswith('/s.py') for p in _x['crash']), 'trial: a crash is recorded')
+    cli('try', 'bash', _d + '/r.sh'); ok({'r.sh', 's.py'} <= {os.path.basename(p) for p in list(g._lines(g.TRIALS))[-1]['ran']}, 'trial: a shell script and what it starts')
+
+# option readings and source checks
+class Round(Work):
+    def __init__(self, items, code=False):
+        super().__init__(); self.f = os.path.join(os.path.dirname(self.dir), 'runs', '2026-12-11', 'ZZZ'); os.makedirs(self.f + '/gate'); self.items, self.k = items, 0; self.save()
+    def save(self): json.dump(dict(judgment_alternatives=[dict(item=i, alternatives=[dict(aid=a, build=b, patch=[dict(path='p', value=v)]) for a, b, v in L]) for i, L in self.items.items()]), open(self.f + '/supervisor.json', 'w'))
+    def read(self, asks, answer=None, which='brief_options.md'):
+        self.k += 1; open(f'{self.f}/gate/{which}', 'w').write(''.join(f'\n## Option {o}\nx\n' for o in asks) + f'{{"brief": "b{self.k}", ...}}')
+        u, no = self.begin(f'Read {self.f}/gate/{which} in full and carry it out exactly; it is your whole task.', 'general-purpose')
+        if not no and answer: json.dump(dict(answer, brief=f'b{self.k}'), open(self.f + '/gate/option_read.json', 'w'))
+        if not no and answer is not False: self.done(u, 'done')
+        return no
+_good = lambda *o, **k: dict(options=[dict(option=x, verdict='holds', view='good') for x in o], **k)
+# answers as the tool records them (AVGO 2026-12-11, T 2026-11-16): gap or next is filled on every item
+_open, _none = {'rev': dict(cause='c', open=True, why='w')}, {'rev': dict(build='', none='nothing further', reopens='x')}
+w = Round({'rev': [('a1', 'one', 1), ('a2', 'two', 2)]}); ok(w.read(['rev / a1', 'rev / a2'], _good('rev / a1', 'rev / a2', gap=_open, next={'rev': None}, missing={'rev': []}, model_wrong={'rev': []})) is None, 'round: a first reading starts')
+w.items['rev'].append(('a3', 'three', 3)); w.save(); no = w.read(['rev / a3']); ok(no and 'NOT ASKED FOR' in no and 'rev / a3' in no, 'round: an option added to a finished item is refused')
+rc, out = cli('change', w.f, '--error', 'the round is refused without it', '--log', w.path); u, no = w.begin(out); w.done(u, 'Approach verdict: sound'); ok(w.read(['rev / a3']) is None, "round: the reader's yes lets it through")
+w = Round({'rev': [('a1', 'one', 1), ('a2', 'two', 2)]}); w.read(['rev / a1', 'rev / a2'], _good('rev / a1', 'rev / a2', gap=_open)); ok(w.read(['rev / a1']) is None, 'round: an unchanged option asked again (an input moved) is not touched')
+w.items['rev'][0] = ('a1', 'one', 9); w.save(); ok('rewritten' in (w.read(['rev / a1']) or ''), 'round: a good option rewritten is refused')
+w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], dict(options=[dict(option='rev / a1', verdict='holds', view='weak')], next=_none)); w.items['rev'][0] = ('a1', 'one', 9); w.save(); ok(w.read(['rev / a1']) is None, 'round: a weak one rewritten is free')
+for k, v in (('missing', {'rev': [dict(build='b')]}), ('next', {'rev': dict(build='by customer', none='')})):
+    w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], _good('rev / a1', **{k: v})); w.items['rev'] += [('a2', 'b', 2)]; w.save(); ok(w.read(['rev / a2'], False) is None, f'round: what the reader asked for is free ({k})')
+    w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], _good('rev / a1', **{k: v})); w.items['rev'] += [('a2', 'b', 2), ('a3', 'c', 3)]; w.save(); ok('a3' in (w.read(['rev / a2', 'rev / a3']) or ''), f'round: one finding frees one option ({k})')
+w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], _good('rev / a1', next=_none)); w.items['rev'] += [('a2', 'b', 2)]; w.save(); ok(w.read(['rev / a2']) is not None, 'round: nothing further to build frees nothing')
+w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1']); w.items['rev'] += [('a2', 'b', 2)]; w.save(); ok(w.read(['rev / a1', 'rev / a2']) is None, 'round: a reading that recorded no answer closes nothing')
+w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], False); _p = {'file_path': w.f + '/supervisor.json', 'content': '{}'}
+ok('UNDER REVIEW' in (w.ask('Write', _p) or '') and w.ask('Write', dict(_p, file_path=w.f + '/gate/option_read.json')) is None and 'UNDER REVIEW' in (w.ask('Bash', {'command': f'echo x > {w.f}/supervisor.json'}) or ''), 'round: held while it is read, but for the answer')
+w.user(WAKE); ok(w.ask('Write', _p) is None, 'round: a card or a pick is written after the reading')
+w = Round({}); ok(w.read(['row'], which='brief_pick_check.md') is None and w.read(['row'], which='brief_pick_check_dates.md') is None and w.read(['row'], which='brief_pick_check.md') is None, 'round: source checks, and the same rows again, start')
+w = Round({}); w.reviewed('brief', w.d); w.write("N = 'ZZZ'\n"); no = w.read(['row'], which='brief_pick_check.md'); ok(no and 'NOT YET' in no and 'analyze_flow.py' in no, 'round: no reading on figures whose code is not reviewed')
+w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out); ok('being reviewed right now' in (w.read(['row'], which='brief_pick_check.md') or ''), 'round: nor beside its review'); w.inp = dict(subagent_type='thread-guard:approach-reviewer', prompt=out.strip()); w.done(u, 'Approach verdict: sound'); ok(w.read(['row'], which='brief_pick_check.md') is None, 'round: then it starts')
+w = Round({}); w.reviewed('brief', w.d); w.write("N = 'QQQ'\n"); ok(w.read(['row'], which='brief_pick_check.md') is None, "round: another name's code holds nothing up")
+
+# one review for a small fix
+w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); open(_c, 'w').write('x = 7\n'); _args = ('fix', w.d, f'{w.a}={_c}')
+ok('no trial has executed' in cli(*_args, '--log', w.path)[1], 'fix: tried first'); w.ran(text='x = 7\n'); out = w.reviewed(*_args, verdict='rework'); _k = g.KEY_LINE.search(out)[1]; _b = open(g.BRIEF_LINE.search(out)[1]).read()
+ok(g.SMALL_FIX in _b and '-x = 1\n+x = 7' in _b and 'TRIAL SAYS 42' in _b and 'sum it' in _b and g.INSTR in _b, 'fix: design, whole change and trial in one brief')
+ok(cli('apply', _k, '--log', w.path)[0] == 1 and w.write('x = 7\n') is not None and open(w.a).read() == 'x = 1\n', 'fix: sent back, nothing goes live')
+open(_c, 'w').write('x = 8\n'); w.ran(text='x = 8\n'); out = w.reviewed(*_args); _k = g.KEY_LINE.search(out)[1]; ok('EARLIER REPORTS ON THIS FIX' in open(g.BRIEF_LINE.search(out)[1]).read(), 'fix: the next look has the earlier report')
+open(_c, 'w').write('x = 9\n'); ok(w.write('x = 9\n') is not None, 'fix: another text by hand is refused'); ok(cli('apply', _k, '--log', w.path)[0] == 0 and open(w.a).read() == 'x = 8\n', 'fix: exactly the reviewed text goes in')
+_cm = {'command': 'git commit -am x'}; ok(w.ask('Bash', _cm) is None and w.write('x = 9\n') is not None, 'fix: it is saved with no other review, and closed till then'); w.git('commit', '-qam', 'x'); ok(g.closed(w.path, w.a) is None, 'fix: saved, it is open')
+rc, out = cli('fix', w.d, f'{w.dir}/new_part.py={_c}', '--log', w.path); ok(rc == 1 and 'not in the last commit' in out, 'fix: a new file is no small fix')
+
+# 2026-12-23 wrong refusals: what a command writes decides, not the names in it
+_W = lambda c, d='/mnt/project-files': g.targets('Bash', {'command': c}, d)
+_sh = ('cat > /tmp/w/tests.sh <<\'E\'\nO=$1; cd /mnt/project-files/\nrun(){ f=$1; o=$2; n=$(echo $f | tr / _); python3 -B $f > $o/$n.txt 2>&1; echo "$? $f" >> $o/RESULT; }\nexport -f run\nls valuation/test_*.py | xargs -I{} bash -c "run {} $O"\n'
+       'echo DONE >> $O/RESULT\nE\nchmod +x /tmp/w/tests.sh; /tmp/w/tests.sh /tmp/w/base')
+ok(_W(_sh) == [], 'wrong: a script that only runs tests')
+ok(_W("cd /tmp/rp && python3 - <<'E'\nimport recon as r\nV={}\nfor i in range(18,34):\n    V[i]=r.recon(i,'analyze_cash_audit.py')[0]; open(f'v{i}.py','w').write(V[i])\nE", '/home/user') == [], 'wrong: numbered scratch copies beside a guarded name')
+_A = lambda c: g.acts(c, '/mnt/project-files')
+ok(_A('V=/mnt/project-files/valuation; R=valuation/runs/2026-11-16/T; sh $V/vgit.sh commit -m "$(cat /tmp/msg.txt)" -- valuation/adhoc/x/DESIGN.md $R/fixes/home_1.py $(sh $V/vgit.sh status --short -- $R | grep M)') == [], 'wrong: the save script inside $( )')
+ok(_A('grep -n "x" valuation/safe_commit.py valuation/vgit.sh | head') == [] == _A('grep -n "commit" valuation/vgit.sh commit valuation/a.py'), 'wrong: a search of the save script')
+for c in ('sh valuation/vgit.sh commit -m x -- $(echo valuation/relative_dates.py)', 'F=valuation/relative_dates.py; python3 valuation/safe_commit.py -m x -- $F', 'cat m | python3 valuation/safe_commit.py -m x -- valuation/relative_dates.py'): ok(_A(c) == [F], 'still a save: ' + c[:60])
+for c in ('D=valuation; n=relative_dates; echo x > $D/$n.py', 'n=$(echo relative_dates); echo x > valuation/$n.py; cat valuation/relative_dates.py', 'n=relative; echo x > valuation/${n}_dates.py', 'echo x > $D/relative_dates.py; ls valuation/relative_dates.py',
+          "cd valuation && python3 - <<'E'\ni='relative_dates'\nfor j in range(3): open(f'{i}.py','w').write('x')\nE", "cd valuation && python3 - <<'E'\nimport sys\nfor i in sys.argv: open(f'{i}.py','w').write('relative_dates.py')\nE"):
+    ok(_W(c) == [F], 'still a write: ' + c[:70])
+ok(_W("cd valuation && python3 - <<'E'\nfor i in range(3): open(f'ml_{i}.py','w').write('ml_2.py')\nE") != [], 'still a write: a counter that makes a guarded name')
+# a study run inside $( ) is still a study run
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n')
+for c in ('python3 analyze_flow.py', 'R=$(python3 analyze_flow.py); echo "$R"', 'echo "$(python3 analyze_flow.py)"', 'S=analyze_flow.py; R=$(python3 $S)'):
+    ok('code against the' in (w.ask('Bash', {'command': c}) or ''), 'once: a changed study needs its review before ' + c)
+# saved after a sound review, then worked on again: open, and read as new work
+w = Work(); w.built(); w.git('add', '-A'); w.git('commit', '-qm', 'flow')
+ok(w.write('x = 2\ny = 1\n') is None and w.write('x = 2\ny = 3\n') is None, 'once: a saved file can be edited again, more than once')
+_brief = lambda out: open(re.search(r'Approach brief: (\S+)', out)[1]).read()
+w.ran(); b = _brief(w.reviewed('build', w.a, verdict='rework'))
+ok('=== NEW WORK SINCE THE LAST SAVE ===' in b and g.FIRST_READING in b and g.CODE_AGAIN not in b and '=== WHY IT WAS CHANGED ===\n' not in b and '=== EARLIER REPORTS ON THIS CODE ===\n' in b, 'once: it is read as new work, with the earlier reports')
+ok(w.write('x = 9\n') is not None, 'once: after that review it is closed again')
+ok(cli('change', w.a, '--raised', '1', '--log', w.path)[0] == 0 and w.write('x = 2\ny = 4\n') is None, 'once: and opens on what it raised')
+w.ran(); b = _brief(w.reviewed('build', w.a))
+ok(g.CODE_AGAIN in b and '=== NEW WORK' not in b and 'raised by the last report' in b, 'once: the fix of it is a re-review with its reason')
+w = Work(); w.built(); ok(w.write('x = 5\n') is not None and not g.was_saved(w.path, g.last_review(w.path, w.a), w.a), 'once: reviewed and not saved stays closed')
+w.git('add', '-A'); w.git('commit', '-qm', 'flow'); w.put('analyze_flow.py', 'x = 7\n'); w.git('commit', '-qam', 'by another'); ok(g.was_saved(w.path, g.last_review(w.path, w.a), w.a) and w.write('x = 8\n') is None, 'once: saved, then changed by a later save, is open')
+ok(g.about('/p/build_avgo.py', 'AVGO') and g.about('/p/AVGO/x.py', 'AVGO') and not g.about('/p/save.py', 'AV') and not g.about('/p/start.py', 'T'), 'once: whose figures a file makes')
+ok(g.problems('Step 1: in main\nStep 2: in fix\n- wrong sign\nNotes (not blocking):\n- small\nApproach verdict: rework') == ['- wrong sign'], 'once: the list of steps is no list of problems')
+# what an earlier reading asked for on another item stands; a claim test and a source check count
+_m = {'X': [dict(build='b')]}
+_two = lambda: Round({'X': [('x1', 'one', 1)], 'Y': [('y1', 'two', 2)]})
+def _step1(w):
+    w.read(['X / x1', 'Y / y1'], dict(options=[dict(option='X / x1', verdict='holds', view='good'), dict(option='Y / y1', verdict='fails')], missing=_m))
+    w.items['Y'][0] = ('y1', 'two', 5); w.save(); return w.read(['Y / y1'], _good('Y / y1'))
+w = _two(); ok(_step1(w) is None, 'round: a failed option is rewritten and read alone')
+w.items['X'].append(('x2', 'b', 7)); w.save(); ok(w.read(['X / x2'], _good('X / x2')) is None, 'round: a view asked for on another item in an earlier reading is still free')
+w.items['X'].append(('x3', 'c', 8)); w.save(); ok('X / x3' in (w.read(['X / x3']) or ''), 'round: and it frees one option, once')
+w = _two(); _step1(w); w.items['Y'].append(('y2', 'c', 8)); w.save(); ok('Y / y2' in (w.read(['Y / y2']) or ''), 'round: the item read good is closed')
+w = Round({'X': [('x1', 'one', 1), ('x2', 'two', 2)]}); w.read(['X / x1', 'X / x2'], dict(options=[dict(option='x1', verdict='fails'), dict(option='x2', verdict='fails')]))
+w.items['X'][0] = ('x1', 'one', 5); w.save(); w.read(['X / x1'], _good('X / x1')); w.items['X'][1] = ('x2', 'two', 6); w.save(); ok(w.read(['X / x2']) is None, 'round: a second failed option of the item, named by its short id, is still free')
+def _settle(rules_out):
+    w = Round({'X': [('x1', 'one', 1)]}); w.read(['X / x1'], _good('X / x1')); w.read([], False, 'brief_settle.md')
+    json.dump({f'b{w.k}': dict(claims={'c1': dict(item='X', aid='x1')})}, open(w.f + '/gate/brief_options.json', 'w')); json.dump(dict(brief=f'b{w.k}', claims=[dict(id='c1', rules_out=rules_out)]), open(w.f + '/gate/option_settle.json', 'w'))
+    w.items['X'][0] = ('x1', 'one', 5); w.save(); return w.read(['X / x1'])
+ok(_settle(True) is None and 'rewritten' in (_settle(False) or ''), 'round: an option a claim test ruled out may be rewritten, one it upheld may not')
+def _source(v, path='drivers[id=gm].quarters[6:16]'):
+    w = Round({'X': [('x1', 'one', 1)]}); w.read(['X / x1'], _good('X / x1')); w.items['X'][0] = ('x1', 'one', 5); w.save()
+    d = json.load(open(w.f + '/supervisor.json')); d['judgment_alternatives'][0]['alternatives'][0]['patch'][0]['path'] = path; json.dump(d, open(w.f + '/supervisor.json', 'w'))
+    json.dump(dict(rows={'driver gm': dict(verdict=v)}), open(w.f + '/gate/pick_check.json', 'w')); return w.read(['X / x1'])
+ok(_source('contradicts') is None and _source('supported') is not None and _source('contradicts', 'drivers[id=gm_x].quarters[6:16]') is not None, 'round: an option on a row its source check did not support may be rewritten')
+# a trial is started, not mentioned
+_G = 'python3 /r/thread-guard/hooks/approach_gate.py try '
+for c in ('git commit -m "run it with approach_gate.py try first"', f"git commit -F - <<'E'\nUse {_G}x.py\nE", f'grep -rn "approach_gate.py try " .', f"cat > /tmp/n.md <<'E'\n{_G}python3 x.py\nE", f"echo '{_G}x'"): ok(not g.tries(c), 'trial: only mentioned: ' + c[:50])
+for c in (_G + 'python3 x.py', f'cd /r && {_G}python3 x.py | tail -3', f'X=$({_G}python3 x.py); echo $X', f"bash -c '{_G}python3 x.py; python3 y.py'"): ok(g.tries(c), 'trial: started: ' + c[:50])
+# a small fix starts from saved code; every result since the design is within the reviewer's reach
+w = Work(); w.put('analyze_flow.py', 'x = 1\nsmuggled = 1\n'); w.put('copy.py', 'x = 1\nsmuggled = 1\ny = 2\n'); w.ran('copy.py'); rc, out = cli('fix', w.d, w.a + '=' + w.dir + '/copy.py', '--log', w.path); ok(rc == 1 and 'not saved' in out, 'fix: unsaved code under the fix is not waved through')
+w = Work(); w.put('copy.py', 'x = 1\n'); w.ran('copy.py'); rc, out = cli('fix', w.d, w.a + '=' + w.dir + '/copy.py', '--log', w.path); ok(rc == 1 and 'same as the live' in out, 'fix: no change is no fix')
+_long = 'FIRST 12.3%\n' + 'row\n' * 900 + 'LAST'; _s = g.shown(_long); ok(_s.endswith('LAST') and open(re.search(r'are in (\S+):', _s)[1]).read() == _long and g.shown('short') == 'short', 'once: a long result is cut in the brief and kept whole beside it')
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n')
+for _i in range(12): w.call('Bash', {'command': 'python3 analyze_flow.py'}, f'result number {_i}.')
+w.ran(); b = _brief(w.reviewed('build', w.a)); ok(all(f'result number {_i}.' in b for _i in range(12)), 'once: every result since the design is in the brief')
+# saved work stays saved: its next change, and the design of it, are free
+w = Work(); w.built(); w.git('add', '-A'); w.git('commit', '-qm', 'flow'); time.sleep(1.1); ok(w.write('x = 3\n') is None, 'saved: the file is open')
+w.put('NEXT.md', '# Next\nAsk: rests on no approval.\nMethod: another.\n## Files\nanalyze_flow.py\n'); rc, out = cli('brief', w.dir + '/NEXT.md', '--log', w.path); ok(rc == 0, 'saved: the design of the next work is free ' + out[:200])
+ok(w.write('# Flow 2\n', 'DESIGN.md') is None, 'saved: and so is the old design')
+ok(w.write('z = 1\n', 'new_part.py') is None and g.design_done(w.path, g.last_review(w.path, w.d)), 'saved: a listed file first written after the save does not undo it')
+w = Work(); w.built(); w.put('NEXT.md', '# Next\nAsk: rests on no approval.\n## Files\nanalyze_flow.py\n'); ok(cli('brief', w.dir + '/NEXT.md', '--log', w.path)[0] == 1, 'saved: not before it is')
+ok(g.same_file('/mnt/project-files/valuation/adhoc/a/refresh.py', 'refresh.py') and g.same_file('/mnt/attach/project-files/valuation/x.py', 'valuation/x.py') and g.same_file('/mnt/project-files/valuation/x.py', '/mnt/project-files/valuation/x.py')
+   and not g.same_file('/mnt/project-files/valuation/adhoc/a/refresh.py', 'adhoc/b/refresh.py'), 'saved: two files of one name in two folders are two')
+if os.path.exists(g.TRIALS):
+    _d = tempfile.mkdtemp(prefix='tg_sh_'); open(_d + '/p.sh', 'w').write('echo hi\n'); open(_d + '/q.py', 'w').write('import subprocess\nsubprocess.run(["sh", "%s/p.sh"])\n' % _d)
+    for c in (('sh', _d + '/p.sh'), ('python3', _d + '/q.py')): cli('try', *c); _x = list(g._lines(g.TRIALS))[-1]; ok(_d + '/p.sh' in _x['ran'], f'trial: a script run by plain sh is seen {c[0]} {_x["ran"]}')
+    ok(open(os.path.join(g.TEXTS, 'trial-' + _x['out'])).read().startswith('UNREVIEWED TRIAL RUN'), 'trial: its kept output says what it is')
+ok(g.asked_for(dict(options=[dict(option='X / a', verdict='fails')], missing={'X': [dict(build='b')]}, next={'X': dict(build='b', none='')}))['X']['new'] == 1, 'round: a build named twice frees one option')
+_f = os.path.join(tempfile.mkdtemp(), 'shared.py'); open(_f, 'w').write("a = s.split('T')\n"); ok(not g.about(_f, 'T'), 'once: a split on the letter T is not AT&T'); open(_f, 'w').write("a = D['T']\n"); ok(g.about(_f, 'T'), 'once: a T that is a name is')
+# an option saved without an id has the one its brief shows; a heading the set does not show is new
+w = Round({'X': [('a1', 'one', 1)]}); w.read(['X / a1'], _good('X / a1')); w.items['X'].append((None, 'two', 2)); w.save(); ok('put in' in (w.read(['X / a2']) or ''), 'round: an option without an id on disk is not let past')
+ok('put in' in (w.read(['X / a9']) or ''), 'round: nor one the set does not show')
+w = Round({'X': [(None, 'one', 1)]}); w.read(['X / a1'], _good('X / a1')); ok(w.read(['X / a1']) is None, 'round: read before without an id, unchanged, is not new')
+w = Round({'X': [('a1', 'one', 1)]}); w.read(['X / a1'], False); w.done('u' + str(w.n), 'The rocket was launched in May. My answer is in the file.'); ok(not any(g.running(w.path, m) for m in g.marks(w.path)), 'round: a report that speaks of a launch is over')
+# a failing option is rewritten or replaced, not both; one that needs an input moved is only rewritten
+def _weak(add, rewrite, **o):
+    w = Round({'X': [('a1', 'one', 1), ('a2', 'two', 2)]}); w.read(['X / a1', 'X / a2'], dict(options=[dict(option='X / a1', **o), dict(option='X / a2', verdict='holds', view='good')]))
+    if rewrite: w.items['X'][0] = ('a1', 'one', 9)
+    w.items['X'] += [(f'a{3 + i}', 'new', 5 + i) for i in range(add)]; w.save(); return w.read([f'X / a{i}' for i in ([1] if rewrite else []) + [3 + i for i in range(add)]])
+_W, _T = dict(verdict='holds', view='weak'), dict(verdict='holds', view='good', tied_wrong=[dict(input='x')])
+ok(_weak(0, True, **_W) is None and _weak(1, False, **_W) is None and _weak(1, True, **_W) is not None and _weak(2, False, **_W) is not None, 'round: a weak option is rewritten or replaced, once')
+ok(_weak(0, True, **_T) is None and _weak(1, False, **_T) is not None, 'round: an option left with a wrong tied input is rewritten, and frees no other')
+# a background reviewer is over on its hand-back or its verdict, not on words in between
+_p = os.path.join(tempfile.mkdtemp(), 'agent-x.jsonl'); _say_ = lambda s: {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': s}]}}
+for rows, want in (([_say_('Now I read the tests.')], False), ([_say_('Approach verdict: sound')], True), ([_tu('SubagentHandback', message='x')], True), ([_say_('Approach verdict: sound'), _tu('Read', file_path='x')], False)):
+    open(_p, 'w').write(''.join(json.dumps(x) + '\n' for x in rows)); os.utime(_p, (1, 1)); ok(g.agent_over(_p) == want, f'once: over or not {rows}')
+# a trial writes nothing under either name of the project folder
+if os.path.exists(g.TRIALS) and os.path.isdir('/mnt/attach/project-files') and os.path.isdir('/mnt/project-files/valuation'):
+    _n = f'tg_probe_{os.getpid()}.txt'; _q = os.path.join(tempfile.mkdtemp(prefix='tg_two_'), 'w.py')
+    open(_q, 'w').write("for r in ('/mnt/project-files', '/mnt/attach/project-files'):\n    try: open(r + '/valuation/%s', 'w').write('x'); print('wrote')\n    except OSError as e: print('closed', e.errno)\n" % _n)
+    rc, out = cli('try', 'python3', _q); _left = [r for r in ('/mnt/project-files', '/mnt/attach/project-files') if os.path.exists(f'{r}/valuation/{_n}')]
+    ok(rc == 0 and not _left, f'trial: neither name of the project folder is written {out[-200:]} {_left}')
 
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)

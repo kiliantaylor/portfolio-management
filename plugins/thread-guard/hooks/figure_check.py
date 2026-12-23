@@ -236,6 +236,17 @@ def message_numbers(out):
     return res
 
 
+TRIAL = re.compile(r'^(?:\s*\d+\t)?UNREVIEWED TRIAL RUN \(approach_gate\.py try\)', re.M)
+
+
+def trial(cmd, out):
+    """Is this output a trial's of unreviewed code: by the line the trial prints, or, where the output was cut, by the command?"""
+    if TRIAL.search(out) or '/approach_briefs/texts/trial-' in cmd: return True
+    if 'approach_gate' not in cmd: return False
+    import approach_gate
+    return approach_gate.tries(cmd)
+
+
 def session(path, sid=None):
     """(Sources, reconciled runs [(after_last_wake, output)])."""
     S, uses, runs, wake_i, k = Sources(), {}, [], -1, 0
@@ -260,6 +271,7 @@ def session(path, sid=None):
             out = _text(b.get('content'))
             name, inp = uses.get(b.get('tool_use_id'), ('', {}))
             cmd = str(inp.get('command') or '') if name == 'Bash' else ''
+            if trial(cmd or str(inp.get('file_path') or inp.get('path') or ''), out): k += 1; continue  # a trial of unreviewed code is no source (approach_gate.py try, 2026-12-23)
             lits = [x for x in LITERAL.findall(TOTALS.sub(' ', cmd)) if sig(x) >= 3]
             if lits:
                 S.done()

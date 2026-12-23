@@ -147,4 +147,12 @@ assert [x[0] for x in m.figures('If a tool had printed 8.39%, then writing 8.4% 
 assert m.figures("I'm running on Opus 5.6 now, and GPT-5.1 or Gemini 3.5 were not used.") == []
 for _t, _n in (('Brier: Opus 0.21, GPT 0.24, Gemini 0.19.', 3), ('Opus 5.6% error', 1), ('Opus cut the error 5.6%', 1), ('Opus 5.6 points behind', 1), ('Opus 5.62', 1), ('GPT 2.1 pp', 1), ('Median error: Opus 8.4, GPT 7.9.', 2), ('Error in %: Opus 8.4, GPT 7.9.', 2), ('Opus 5.6x', 1), ('Magnum 5.6', 1)):
     assert len(m.figures(_t)) == _n, (_t, m.figures(_t))
+# 2026-12-23: what a trial of unreviewed code printed is no source; the same figure from a real run is
+_p = tempfile.mktemp(suffix='.jsonl')
+def _ran(cmd, out):
+    with open(_p, 'a') as f:
+        for r in ({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': cmd, 'name': 'Bash', 'input': {'command': cmd}}]}},
+                  {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': cmd, 'content': out}]}}): f.write(json.dumps(r) + '\n')
+_ran('python3 /x/thread-guard/hooks/approach_gate.py try python3 a.py', 'margin 37.41%'); assert not m.session(_p)[0].has(37.41, 2, '%')
+_ran('python3 a.py', 'margin 37.41%'); assert m.session(_p)[0].has(37.41, 2, '%')
 print('ok')

@@ -29,6 +29,13 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
    design says, number by number, and whether anything was bent to a failing case or a result (the incident: the window moved
    from 180 to 90 days right after a test failed). A study re-run after a disappointing result and an edit needs a new build
    review, which sees that result.
+3. A REVIEW IS PAID FOR ONCE (Kilian 2026-12-23, on work changed after its reviews had started: "that has to be hard blocked"):
+   - work under review cannot be written while the review runs, and after it only what the review raised, his own words, a crash, or an error
+     an independent reader confirms opens it (`approach_gate.py change`), until it is saved; an addition waits;
+   - `build` takes only code that a trial (`approach_gate.py try`) has run to its end; the first code review reads all of it and reports
+     everything, a later one gets the earlier reports and what changed since;
+   - an option put into a round, or rewritten, after a reading needs a cause; no reading starts on figures whose code is not reviewed;
+   - `approach_gate.py fix` gives a small fix of existing code one review of design, code and trial together; `apply` puts it in place.
 Both briefs carry what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
    gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
    (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
@@ -47,6 +54,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 BRIEF_DIR = os.path.join(LOG_DIR, 'approach_briefs')
 RULES_MD = os.environ.get('APPROACH_RULES', '/mnt/project-files/valuation/RULES.md')
+TEXTS = os.path.join(BRIEF_DIR, 'texts')   # each file's text as a review read it, by its hash
+TRIALS = os.path.join(LOG_DIR, 'approach_trials.jsonl')
+LATE = os.environ.get('APPROACH_LATE', '/mnt/project-files/thread-guard/late_changes.jsonl')
 FINDINGS = os.environ.get('APPROACH_FINDINGS', '/mnt/project-files/valuation/data/study_findings.json')
 RULE_NOS = (6, 7, 9, 14, 29, 44, 46, 50, 54, 64)   # the RULES entries about how forecasts, studies and checks are built
 AGENT = 'approach-reviewer'
@@ -126,6 +136,53 @@ BUILD = (
     'a way that bends the method to that case (a moved number, an added exception, a widened or narrowed pattern, a '
     'special-cased input) instead of following what decides the outcome? A real bug fixed in carrying out the design, or a '
     'change Kilian\'s message sets, is sound. If the failures show the approach itself is wrong, that is rework: a new design.')
+FIRST_READING = (
+    'FIRST FULL READING. This is meant to be the one full reading of this code, and every problem you leave out costs the session another whole '
+    'review. So be complete, not brief:\n'
+    '1. List every step of the design, and for each say in a few words where the code does it, or that it does not. '
+    'Write each as a line "Step N: ..."; bullets and plain numbers are for problems only, because the session answers those by number.\n'
+    '2. Go through every function of the code and every hand-written input it reads, in order, and ask what it does on each kind of case the '
+    'project has (a missing or partial tag, a sign change, a None, a company whose accounts are laid out another way, a label the reader will '
+    'take as a finding).\n'
+    '3. Then report every problem that meets the bar for rework, all of them in this one report, most harmful first. Do not stop at three or '
+    'four, and do not hold any back for a later round. The bar itself is unchanged: no refinements, no wording.')
+NEW_WORK = (
+    'The last review of these files was sound and that text has been saved, so what changed in them since is new work: it needs no recorded '
+    'reason, and being an addition is no problem in itself. Read it in full as new code, against the design and what came after it. What the '
+    'earlier reports asked for and the saved code does is settled, unless a fact in the code, data or filings that you quote shows it wrong.')
+CODE_AGAIN = (
+    'CODE RE-REVIEW. Earlier reviewers read this same code against this same design. Their reports are under === EARLIER REPORTS ON THIS CODE '
+    '===, oldest first; what was changed after the last of them is under === CHANGED SINCE THE LAST REVIEW ===, and why under === WHY IT WAS '
+    'CHANGED ===.\n'
+    '1. Go through each problem of the last report that said rework: solved or not, with the line that shows it, each written as '
+    'a line "Earlier N: ..."; bullets are for the problems that stand now. One not solved is rework.\n'
+    '2. Read what changed, and everything it touches, for new problems. A change that none of the reasons covers (an addition, a finer split, '
+    'another method) is rework: say to take it out; it is new work for after this is saved. For his words, check the change is what he asked.\n'
+    '3. What an earlier report asked for and the code now does is settled. Do not ask for the opposite. If you find that an earlier report was '
+    'wrong, name it and quote the fact in the code, data or filings that shows it; without such a fact the earlier ruling stands. Where two '
+    'earlier reports asked for opposite things, say which one holds and why, so that it is settled for good.\n'
+    '4. A problem in code the earlier reviewers read and passed over is still rework when it gives a wrong figure or a false statement on a case '
+    'that occurs. Then look through the rest of the code for others like it and report them all at once, in this report.')
+SMALL_FIX = (
+    'ONE REVIEW FOR A SMALL FIX. The design, the finished code (a scratch copy, not live yet) and its trial are all below, and this one review '
+    'stands for both the design review and the code review. On a sound verdict exactly this text goes live; on rework nothing does.\n'
+    '1. First decide whether this is a small fix: one fault corrected in code that already exists, with no new check, study or forecast method '
+    'and no new input. If it is more than that, say "not a small fix", say why, and end with rework: it then takes the full way, design first.\n'
+    '2. Judge the design as the questions above ask, from the outcome down.\n'
+    '3. Read the code as printed, every line of the change and what it touches, against the design, and the trial\'s own output against what the '
+    'design says it showed. Read the lines the fix leaves alone too: does the part being fixed do what it is there for, and what Kilian '
+    'approved where he did?\n'
+    '4. Report every problem that meets the bar for rework in this one report. The bar is unchanged.')
+ERROR_ASK = (
+    'ONE QUESTION. The work named below was reviewed, and the session now wants to change it for a reason no review raised. Kilian '
+    '(2026-12-23), on work changed after its reviews had started: "uhh don\'t ever do that wtf", "that has to be hard blocked". Decide only '
+    'this: would the reviewed work be WRONG, or refused by the project\'s own checks, if it were saved exactly as it is, without this change?\n'
+    'YES needs a fact that you found or checked yourself and quote (a line of the code, a filing, the output of a check) and that makes a '
+    'figure, a statement or an outcome of the work wrong as it stands.\n'
+    'NO: an addition, a finer split, one more option, another method, a better source for a figure that is right, more detail, a risk that may '
+    'never occur. Those are new work, for after this is saved. A thing the reviewed design named as its limit is NO.\n'
+    'You may Read and Grep the work, the record and the data. Where several reasons are listed, every one must be a YES. Answer in a few lines, '
+    'then exactly one line: "Approach verdict: sound" for YES (the change is needed), "Approach verdict: rework" for NO (it waits).')
 REREVIEW = (
     'RE-REVIEW. The earlier design and your earlier report are below. Check that each earlier problem is solved by a change of '
     'approach, not by rewording the design around it. Raise a new problem only in what changed.')
@@ -193,6 +250,7 @@ def held(p):
 
 def targets(tool, inp, cwd=''):
     """Guarded files this call writes. Taking away a file git never held builds nothing (2026-12-22: a scratch script could not be removed)."""
+    if tool == 'Bash' and trial_call(str(inp.get('command') or '')): return []  # what a trial writes goes to a throwaway layer
     out = written(tool, inp, cwd)
     cmd = str(inp.get('command') or '')
     if not out or tool != 'Bash' or not re.search(r'\b(?:rm|mv)\s', cmd): return out
@@ -295,7 +353,7 @@ def qualified(inp):
     b = brief_of(inp)
     own = built_by.genuine(b, BRIEF_DIR, '')
     if not b: return 'its prompt does not name a brief built by approach_gate.py'
-    if not own and norm(INSTR) not in norm(b): return 'its brief is not the standard brief'
+    if not own and norm(INSTR) not in norm(b) and norm(ERROR_ASK) not in norm(b): return 'its brief is not the standard brief'
     m = KEY_LINE.search(str(inp.get('prompt') or ''))
     if not m or f'Approach key: {m.group(1)}' not in b: return 'its key does not match its brief'
     return ''
@@ -387,6 +445,7 @@ def _events(log):
                 content = _unjson(content)
                 aid = aid or re.search(r'agentId\W+(\w+)', content)
                 rep = content if VERDICT_LINE.search(content) else ''
+                rep_parts = []
                 if aid:  # the reviewer's own log holds its final text whole
                     parts = []
                     for s in _lines(os.path.join(sub, f'agent-{aid.group(1)}.jsonl')):
@@ -395,11 +454,12 @@ def _events(log):
                             if isinstance(x, dict) and x.get('type') == 'text': parts.append(x.get('text') or '')
                             elif isinstance(x, dict) and x.get('type') == 'tool_use':
                                 parts += [v for v in (x.get('input') or {}).values() if isinstance(v, str)]
+                    rep_parts = parts
                     own = '\n'.join(p for p in parts if VERDICT_LINE.search(p))
                     if own: rep = own
                 if not VERDICT_LINE.search(rep) or qualified(inp): continue
                 k = KEY_LINE.search(str(inp.get('prompt') or '')).group(1)
-                yield ('review', n, k, VERDICT_LINE.findall(rep)[-1].lower(), brief_of(inp))
+                yield ('review', n, k, VERDICT_LINE.findall(rep)[-1].lower(), brief_of(inp), next((x for x in reversed(rep_parts) if VERDICT_LINE.search(x)), rep))
 
 
 def _design_names(brief, f):
@@ -407,6 +467,16 @@ def _design_names(brief, f):
     m = re.search(r'=== DESIGN ===\n(.*?)\n=== END DESIGN ===', brief, re.S)
     text = m.group(1) if m else ''
     return bool(re.search(r'(?<![\w.])' + re.escape(os.path.basename(f)) + r'(?![\w])', text, re.I))
+
+
+def kind(brief):
+    m = re.search(r'^Kind: (\w+)', brief, re.M)
+    return m[1] if m else ''
+
+
+def fix_files(brief):
+    """{file: (hash of the reviewed text, hash of the live text it was compared with)} of a small-fix brief."""
+    return {os.path.normpath(p): (a, b) for a, b, p in re.findall(r'^Fix file: (\w+) (\w+) (.+)$', brief.split('\n\n')[0], re.M)}
 
 
 def _build_for(brief, f):
@@ -421,7 +491,10 @@ def state(log, f):
     for e in evs:
         if e[0] == 'edit' and os.path.normpath(e[2]) == os.path.normpath(f): edit = e[1]
         if e[0] != 'review': continue
-        is_design = 'Kind: design' in e[4] and _design_names(e[4], f)
+        if kind(e[4]) == 'fix':  # one review of design and code together; a rework of it touched nothing
+            if e[3] == 'sound' and os.path.normpath(f) in fix_files(e[4]): design, dline, rline, reworked = e[4], e[1], e[1], False
+            continue
+        is_design = kind(e[4]) == 'design' and _design_names(e[4], f)
         if not (is_design or _build_for(e[4], f)): continue
         if e[3] == 'rework':
             reworked = reworked or is_design
@@ -743,9 +816,9 @@ def _tail(rules=True):
     return out
 
 
-def brief(design, log, prior=None):
+def brief(design, log, prior=None, path=''):
     k = key(design)
-    p = f'Approach key: {k}\nKind: design\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+    p = f'Approach key: {k}\nKind: design\n' + (f'Design file: {path}\n' if path else '') + f'\n{INSTR}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
     p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if prior:
         p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
@@ -753,7 +826,7 @@ def brief(design, log, prior=None):
     return p
 
 
-def _changes(f, cap=15000):
+def _changes(f):
     """What was written to f: its diff against the last commit, or the whole file when git has none."""
     import subprocess
     d = os.path.dirname(f) or '.'
@@ -765,30 +838,53 @@ def _changes(f, cap=15000):
     if not out.strip():
         try: out = '(new or untracked file, whole text)\n' + open(f, encoding='utf-8').read()
         except OSError: out = '(file not found)'
-    return out if len(out) <= cap else out[:cap] + f'\n... ({len(out) - cap} more characters cut)'
+    return out
+
+
+def shown(out):
+    """A result for the build brief: whole, or its end with the file that holds all of it."""
+    if len(out) <= 2500: return out
+    os.makedirs(TEXTS, exist_ok=True); p = os.path.join(TEXTS, 'result-' + _sha(out)[:16])
+    with open(p, 'w', encoding='utf-8') as f: f.write(out)
+    return f'(its last 2,500 characters; all {len(out):,} are in {p}: read them when this result can have moved the code)\n{out[-2500:]}'
 
 
 def build_brief(files, log):
     files = [os.path.normpath(_abs(f, os.getcwd())) for f in files]
-    designs, ev, seen = [], [], set()
+    designs, ev, seen, dline = [], [], set(), 0
     for f in files:
         why, design, _, _, since = state(log, f)
         if why: raise SystemExit(f'NOT BUILT: {os.path.basename(f)} has no passed design review ({why}); run approach_gate.py brief first.')
+        dline = max([dline] + [e[1] for e in events(log) if e[0] == 'review' and e[4] == design])
         d = re.search(r'=== DESIGN ===\n(.*?)\n=== END DESIGN ===', design, re.S)
         if d and d.group(1) not in designs: designs.append(d.group(1))
         for e in since:
             if e[1] in seen: continue
             seen.add(e[1])
             ev.append(f'Kilian wrote (record line {e[1]}):\n{norm(e[2])[:1500]}' if e[0] == 'kilian' else
-                      f'A run {"failed" if e[0] == "fail" else "returned its result"} (record line {e[1]}): {norm(e[2])[:300]}\n{e[3][-2500:]}')
-    body = '\n'.join(f'Build file: {f}' for f in files)
-    k = key(body + '\n'.join(_changes(f) for f in files))
-    p = f'Approach key: {k}\nKind: build\n{body}\n\n{INSTR}\n\n{BUILD}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+                      f'A run {"failed" if e[0] == "fail" else "returned its result"} (record line {e[1]}): {norm(e[2])[:300]}\n' + shown(e[3]))
+    lack, still = unready(files, designs, log)
+    if lack: raise SystemExit('NOT BUILT: finish the work before its review starts (Kilian 2026-12-23, on work changed after its reviews had started: "that has to be hard blocked").\n- ' + '\n- '.join(lack))
+    body = '\n'.join(f'Build file: {f}' for f in files) + '\n' + '\n'.join(f'Build text: {keep_text(f)} {f}' for f in files)
+    changes = '\n\n'.join(f'--- {f}\n{_changes(f)}' for f in files)
+    k = key(body + changes)
+    past = [e for e in events(log) if e[0] == 'review' and kind(e[4]) == 'build' and e[1] > dline and any(_build_for(e[4], f) for f in files)]
+    before = [f for f in files if any(_build_for(e[4], f) for e in past)]
+    new = [f for f in before for e in [last_review(log, f)] if e and e[3] == 'sound' and was_saved(log, e, f)]  # reviewed, saved, then worked on again
+    again = len(new) < len(before)
+    p = f'Approach key: {k}\nKind: build\n{body}\n\n{INSTR}\n\n{BUILD}\n\n{CODE_AGAIN if again else FIRST_READING}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
     p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     p += '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n'
-    p += '=== SINCE THE DESIGN REVIEW ===\n' + ('\n\n'.join(ev[-8:]) or '(nothing)') + '\n\n'
+    if still: p += '=== LISTED IN THE DESIGN, NOT CHANGED ===\n' + ', '.join(still) + '\n\n'
+    p += '=== SINCE THE DESIGN REVIEW ===\n' + ('\n\n'.join(ev) or '(nothing)') + '\n\n'
     p += suite_text(files)
-    p += '=== THE CHANGES ===\n' + '\n\n'.join(f'--- {f}\n{_changes(f)}' for f in files) + '\n\n' + _tail(rules=False)
+    if new: p += f'=== NEW WORK SINCE THE LAST SAVE ===\n{", ".join(new)}\n{NEW_WORK}\n\n'
+    if past:
+        p += '=== EARLIER REPORTS ON THIS CODE ===\n' + '\n\n'.join(f'--- report {n}\n{e[5]}' for n, e in enumerate(past, 1)) + '\n\n'
+    if again:
+        p += '=== CHANGED SINCE THE LAST REVIEW ===\n' + since_last(files, past) + '\n\n'
+        p += '=== WHY IT WAS CHANGED ===\n' + (reasons_text(log, files, past[-1][1]) or '(no reason was recorded)') + '\n\n'
+    p += '=== THE CHANGES ===\n' + changes + '\n\n' + _tail(rules=False)
     return p
 
 
@@ -827,14 +923,702 @@ def save_says(files):
     if no: sys.stderr.write('THE SAVE WOULD REFUSE THIS (fix it before the review, or settle it in the message or with the files it misses):\n- ' + '\n- '.join(map(str, no)) + '\n')
 
 
+END = '=== END OF BRIEF ==='
+
+
 def save_brief(p):
     os.makedirs(BRIEF_DIR, exist_ok=True)
     k = KEY_LINE.search(p).group(1)
     path = os.path.join(BRIEF_DIR, f'{k}-{hashlib.sha256(p.encode()).hexdigest()[:8]}.txt')
+    p = p.rstrip('\n') + f'\n{END}\n'
     with open(path, 'w', encoding='utf-8') as fh: fh.write(p)
     built_by.record(__file__, p, BRIEF_DIR)
-    return (f'Approach key: {k}\nApproach brief: {path}\nRead the brief file in full (one Read call) and carry it out exactly; '
-            'it is your whole task.')
+    return (f'Approach key: {k}\nApproach brief: {path}\nRead the brief file in full (one Read call; if that did not reach the line {END}, read '
+            'on with offset until it does) and carry it out exactly; it is your whole task.')
+
+
+# ---- a review is paid for once (Kilian 2026-12-23) ----
+# "I changed the fix after reviews had started ... so reviews had to be repeated" / "that has to be hard blocked". Design, the two measured
+# days and the cases: thread-guard/review_cost_1223/DESIGN.md in the project folder.
+ORDER = 'Kilian 2026-12-23, on work changed after its reviews had started: "uhh don\'t ever do that wtf", "that has to be hard blocked"'
+NO_METHOD = ('plugin.json', 'repeat_stamp.json')  # a version number and a stamp code writes: a merge of main moves them after a review
+ROUND = re.compile(r'([\w./~-]*\bruns/(\d{4}-\d\d-\d\d)/([\w.-]+))/gate/(brief_(?:options|settle|pick_check\w*)\.md)')
+TRY = re.compile(r'\s*(?:\w+=\S*\s+)*(?:\S*/)?python[\d.]*\s+(?:-\S+\s+)*\S*approach_gate\.py\s+try(?:\s|$)')
+TRIAL = re.compile(r'\s*(?:cd\s+\S+\s*&&\s*)?(?:\w+=\S*\s+)*python3?\s+\S*thread-guard[^\s/]*/hooks/approach_gate\.py\s+try\s+(.+)', re.S)
+
+
+def tries(cmd):
+    """Does this command start a trial run anywhere? A message, a search or a stored text that only names one starts none."""
+    if 'approach_gate' not in cmd or not re.search(r'\btry\b', cmd): return False
+    return any(TRY.match(x.plain) for x in shell_writes.executed(cmd)[0])
+
+
+def trial_call(cmd):
+    """Is this whole command one trial run (approach_gate.py try ...), with nothing beside it that would run outside the throwaway layer?"""
+    import shlex
+    m = TRIAL.fullmatch(cmd.strip())
+    if not m or '$(' in cmd or '`' in cmd or '\n' in cmd: return False
+    try:
+        x = shlex.shlex(m[1], posix=False, punctuation_chars=True); x.whitespace_split = True
+        return not any(set(w) <= set('();<>|&') for w in x)
+    except ValueError: return False
+
+
+def _sha(b): return hashlib.sha256(b if isinstance(b, bytes) else b.encode()).hexdigest()
+
+
+def disk(f):
+    try:
+        with open(f, 'rb') as fh: return fh.read()
+    except OSError: return None
+
+
+def saved_text(f):
+    """The text of f in its repository's last commit; None when it holds none."""
+    import subprocess
+    try: o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), 'show', f'HEAD:./{os.path.basename(f)}'], capture_output=True, timeout=10)
+    except Exception: return None
+    return o.stdout if o.returncode == 0 else None
+
+
+def unsaved(f):
+    now = disk(f)
+    return now is not None and now != saved_text(f)
+
+
+_AT = {}
+
+
+def at_time(log, line):
+    """When a line of the record was written, in seconds (0 when it does not say)."""
+    from datetime import datetime
+    k = (log, os.path.getmtime(log) if os.path.exists(log) else 0)
+    if k not in _AT: _AT.clear(); _AT[k] = [str(d.get('timestamp') or '') for d in _lines(log)]
+    try: return datetime.fromisoformat(_AT[k][line - 1].replace('Z', '+00:00')).timestamp()
+    except (ValueError, IndexError): return 0
+
+
+def committed(f, since, h=''):
+    """The time of the last commit after `since` that touched f; with h, one that put in or replaced the text with that hash, kept when it was reviewed. 0: none."""
+    import subprocess
+    find = []
+    if h:
+        b = disk(os.path.join(TEXTS, h))
+        if b is None: return 0
+        find = ['--find-object=' + hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()]
+    try: o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), 'log', '-1', f'--since=@{int(since)}', '--format=%ct', *find, '--', './' + os.path.basename(f)], capture_output=True, text=True, timeout=10)
+    except Exception: return 0
+    return int(o.stdout.strip() or 0) if o.returncode == 0 else 0
+
+
+def was_saved(log, e, f):
+    """Has the text of f that review e read been saved? Once it was, it stays so, whatever is written after it."""
+    h = read_text(e[4], f)
+    return bool(h) and (_sha(saved_text(f) or b'') == h or bool(committed(f, at_time(log, e[1]), h)))
+
+
+def read_text(brief, f):
+    """The hash of f's text that a code or small-fix review read."""
+    if kind(brief) == 'fix': return fix_files(brief).get(f, (None,))[0]
+    m = re.search(r'^Build text: (\w+) ' + re.escape(f) + '$', brief.split('\n\n')[0], re.M)
+    return m and m[1]
+
+
+def keep_text(f):
+    """The hash of f's text, which is kept in the guarded folder for the next reviewer's comparison."""
+    b = disk(f) or b''
+    os.makedirs(TEXTS, exist_ok=True)
+    with open(os.path.join(TEXTS, _sha(b)), 'wb') as fh: fh.write(b)
+    return _sha(b)
+
+
+def since_last(files, past):
+    import difflib
+    out, dec = [], lambda b: (b or b'').decode('utf-8', 'replace').split('\n')
+    for f in files:
+        was = next((m for e in reversed(past) for m in re.findall(r'^Build text: (\w+) ' + re.escape(f) + '$', e[4].split('\n\n')[0], re.M)), None)
+        if was is None: out.append(f'--- {f}\n(not in an earlier review: read it whole below)'); continue
+        d = '\n'.join(difflib.unified_diff(dec(disk(os.path.join(TEXTS, was))), dec(disk(f)), 'last review', 'now', lineterm='', n=3))
+        out.append(f'--- {f}\n' + (d or '(unchanged)'))
+    return '\n\n'.join(out)
+
+
+# the trial run
+WATCH = '''import os, sys
+def _w(kind, name, _o=open, _h=__import__('hashlib').sha256, _p=os.environ.get('APPROACH_TRIAL'), _r=os.path.realpath):
+    try:
+        with _o(name, 'rb') as f: h = _h(f.read()).hexdigest()
+        with _o(_p, 'a') as f: f.write(kind + ' ' + h + ' ' + _r(name) + chr(10))
+    except Exception: pass
+_seen = set()
+def _hook(ev, args):
+    if ev != 'exec': return
+    n = getattr(args[0], 'co_filename', '')
+    if not n or n[:1] == '<' or n in _seen or not n.endswith('.py') or n.startswith((sys.base_prefix + '/lib/python', '/usr/lib/python')): return
+    _seen.add(n); _w('ran', n)
+sys.addaudithook(_hook)
+def _crash(t, v, tb, _was=sys.excepthook):
+    w = tb
+    while w is not None: _w('crash', w.tb_frame.f_code.co_filename); w = w.tb_next
+    m = sys.modules.get('__main__')
+    if getattr(m, '__file__', None): _w('crash', m.__file__)
+    _was(t, v, tb)
+sys.excepthook = _crash
+'''
+WATCH_SH = 'case "$0" in *.sh) printf "ran %s %s\\n" "$(sha256sum < "$0" | cut -d" " -f1)" "$(readlink -f "$0")" >> "$APPROACH_TRIAL";; esac\n'
+WATCH_PLAIN = '''#!/bin/sh
+for a in "$@"; do case "$a" in -c) break;; -*) continue;; esac
+[ -f "$a" ] && printf 'ran %s %s\\n' "$(sha256sum < "$a" | cut -d' ' -f1)" "$(readlink -f "$a")" >> "$APPROACH_TRIAL"; break; done
+exec /bin/sh "$@"
+'''
+LAYER = '''set -e
+L="$TRIAL_DIR/l"; mkdir -p "$L"; mount -t tmpfs t "$L"; i=0
+if [ -n "$TRIAL_PROJECT" ]; then
+P="$TRIAL_PROJECT"; O="$L/project"; mkdir "$O"; mount --bind "$P" "$O"; mount -o remount,bind,ro "$O"
+if [ -s "$TRIAL_DIR/may" ]; then
+mount -t tmpfs t "$P"
+open_up() { [ -e "$L/up$1" ] && return; mkdir -p "$L/up$1"; find "$O$1" -mindepth 1 -maxdepth 1 -exec ln -s -t "$P$1" {} +; }
+while read -r f; do r=""; rest="${f#$P/}"
+while [ -n "$rest" ]; do open_up "$r"; c="${rest%%/*}"; [ "$c" = "$rest" ] && rest="" || rest="${rest#*/}"; r="$r/$c"
+[ -L "$P$r" ] && rm "$P$r"; if [ -n "$rest" ]; then mkdir -p "$P$r"; else cp -a "$O$r" "$P$r"; fi; done; done < "$TRIAL_DIR/may"
+else mount --bind "$O" "$P"; fi
+fi
+for d in $TRIAL_LOCAL; do i=$((i+1)); mkdir -p "$L/$i/u" "$L/$i/w"; mount -t overlay o -o "lowerdir=$d,upperdir=$L/$i/u,workdir=$L/$i/w" "$d"; done
+cd "$TRIAL_CWD"; touch "$TRIAL_DIR/up"; export BASH_ENV="$TRIAL_DIR/watch.sh" PATH="$TRIAL_DIR/bin:$PATH"; exec "$@"
+'''
+
+
+def trial(cmd):
+    """Run cmd where nothing it writes is kept, and record which files it executed. Home and /tmp get a layer that is thrown away. The project folder is
+    read-only, but for a throwaway copy of the study folders the command names and of each --writes folder, which stand among links to the read-only
+    rest. A layer or a mount inside the network folder does not hold: it gives a file a new number once it was left alone for some seconds ("Stale file
+    handle", tried 2026-12-23)."""
+    import shutil, subprocess, tempfile, time
+    may, cmd = [], list(cmd)
+    while cmd[:1] == ['--writes'] and len(cmd) > 1: may.append(_abs(cmd[1], os.getcwd())); cmd = cmd[2:]
+    if not cmd: print('usage: approach_gate.py try [--writes FOLDER]... COMMAND'); return 2
+    may += [os.path.dirname(_abs(w, os.getcwd())) for w in cmd if w.endswith(('.py', '.sh')) and STUDY_DIR.search(_abs(w, os.getcwd())) and os.path.isfile(_abs(w, os.getcwd()))]
+    root = os.path.realpath('/mnt/project-files') if os.path.isdir('/mnt/project-files') else ''
+    may = [os.path.realpath(d) for d in dict.fromkeys(may) if root and _under(os.path.realpath(d), root) and os.path.realpath(d) != root and os.path.isdir(d)]
+    may = [d for d in may if not any(d != o and _under(d, o) for o in may)]
+    d = tempfile.mkdtemp(prefix='approach-try-', dir='/run' if os.access('/run', os.W_OK) else None)
+    try:
+        for n, s in (('sitecustomize.py', WATCH), ('watch.sh', WATCH_SH), ('layer.sh', LAYER), ('may', ''.join(x + '\n' for x in may))):
+            with open(os.path.join(d, n), 'w') as f: f.write(s)
+        os.mkdir(os.path.join(d, 'bin'))
+        for n in ('sh', 'dash'):
+            with open(os.path.join(d, 'bin', n), 'w') as f: f.write(WATCH_PLAIN)
+            os.chmod(os.path.join(d, 'bin', n), 0o755)
+        seen = os.path.join(d, 'seen'); open(seen, 'w').close()
+        env = dict(os.environ, APPROACH_TRIAL=seen, TRIAL_DIR=d, TRIAL_CWD=os.getcwd(), TRIAL_PROJECT=root,
+                   TRIAL_LOCAL=' '.join(dict.fromkeys(os.path.realpath(x) for x in ('/tmp', '/home', '/root', '/var/tmp') if os.path.isdir(x))),
+                   PYTHONPATH=os.pathsep.join([d] + [x for x in [os.environ.get('PYTHONPATH')] if x]))
+        env.pop('BASH_ENV', None)  # one trial inside another
+        note = 'UNREVIEWED TRIAL RUN (approach_gate.py try): it shows that the code runs and what it prints. No figure of it is a source, and nothing it wrote was kept.'
+        print(note, flush=True)
+        r = subprocess.run(['unshare', '-m', 'bash', '--norc', os.path.join(d, 'layer.sh')] + cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out = r.stdout.decode('utf-8', 'replace')
+        if not os.path.exists(os.path.join(d, 'up')): print(f'NOT RUN: the throwaway layer could not be set up here.\n{out[-1500:]}'); return 1
+        ran, crash = {}, {}
+        for l in open(seen, encoding='utf-8'):
+            k, h, p = l.rstrip('\n').split(' ', 2)
+            if '/' in p: (ran if k == 'ran' else crash)[_abs(p.replace(os.path.join(d, 'l', 'project') + '/', '/mnt/project-files/', 1))] = h
+        oid = _sha(out + str(time.time()))[:16]; os.makedirs(TEXTS, exist_ok=True)
+        with open(os.path.join(TEXTS, 'trial-' + oid), 'w', encoding='utf-8') as f: f.write(note + '\n' + out)
+        with open(TRIALS, 'a', encoding='utf-8') as f: f.write(json.dumps(dict(t=time.time(), cmd=' '.join(cmd), rc=r.returncode, ran=ran, crash=crash, out=oid)) + '\n')
+        print(out, end='' if out.endswith('\n') else '\n')
+        print(f'{note} Exit status {r.returncode}. Files it executed: ' + (', '.join(sorted(os.path.basename(p) for p in ran)) or 'none seen') + '.')
+        if r.returncode and 'Read-only file system' in out: print(f'It writes to a project folder that is closed to a trial. Name it: python3 {HERE}/approach_gate.py try --writes FOLDER COMMAND (a copy of it is used and thrown away).')
+        return r.returncode
+    finally: shutil.rmtree(d, ignore_errors=True)
+
+
+def trials(h): return [x for x in _lines(TRIALS) if h in (x.get('ran') or {}).values()]
+
+
+def listed(design, paths=False):
+    """The file names a design gives under Files; with paths, each as it is written there."""
+    m = re.search(r'^[#*\s]*Files\b[^\n:]*:?(.*?)(?=^#|\Z)', design, re.S | re.M | re.I)
+    return list(dict.fromkeys(x if paths else os.path.basename(x) for x in re.findall(r'[\w./~-]*\w\.(?:py|json|sh|md)\b', m[1]))) if m else []
+
+
+def unready(files, designs, log):
+    """(what is missing before a code review may start, listed files that did not change)."""
+    lack, still = [], []
+    for f in files:
+        if f.endswith(('.py', '.sh')) and unsaved(f) and not any(x['rc'] == 0 for x in trials(_sha(disk(f)))):
+            lack.append(f'{os.path.basename(f)}: no trial has executed this exact text and ended with exit status 0. Run it, or a test that loads it, with python3 {HERE}/approach_gate.py '
+                        'try COMMAND (a check that rightly exits 1 on live data needs its passing test).')
+    here = {os.path.dirname(f) for f in files} | {os.path.dirname(e[2]) for e in events(log) if e[0] == 'edit'}
+    for d in [d for d in here if re.search(r'/thread-guard[^/]*/hooks$', d)]: here |= {os.path.join(os.path.dirname(d), x) for x in ('agents', '.claude-plugin', '')}
+    for n in dict.fromkeys(n for d in designs for n in listed(d)):
+        if n in map(os.path.basename, files): continue
+        at = [p for p in (os.path.normpath(os.path.join(d, n)) for d in sorted(here)) if unsaved(p)]
+        if at and n not in NO_METHOD: lack.append(f'{n}: the design lists it and it has changed, so it belongs in this review: add {at[0]}')
+        elif not at: still.append(n)
+    return lack, still
+
+
+# who is reviewing what
+def _side(log, end): return os.path.splitext(log)[0] + end
+
+
+def marks(log): return list(_lines(_side(log, '.reviews')))
+def changes(log): return list(_lines(_side(log, '.changes')))
+
+
+def _put(path, row):
+    with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps(row, ensure_ascii=False) + '\n')
+
+
+_CALLS = {}
+
+
+def calls(log):
+    """What the record says of its calls: {id: (result, failed)}, agents stopped, lines with a wake, start of each call by line, number of lines."""
+    try: st = (log, os.path.getsize(log))
+    except OSError: return {}, set(), [], [], 0
+    if st in _CALLS: return _CALLS[st]
+    res, stopped, wakes, begun, n = {}, set(), [], [], 0
+    for n, d in enumerate(_lines(log), 1):
+        c = (d.get('message') or {}).get('content')
+        if d.get('type') == 'user' and isinstance(c, str) and '<wake' in c: wakes.append(n)
+        for b in c if isinstance(c, list) else []:
+            if not isinstance(b, dict): continue
+            if b.get('type') == 'tool_use':
+                begun.append((n, str(d.get('timestamp') or '')))
+                if b.get('name') == 'TaskStop': stopped |= {str(v) for v in (b.get('input') or {}).values()}
+            elif b.get('type') == 'tool_result': res[b.get('tool_use_id')] = (_flat(b.get('content')), bool(b.get('is_error')))
+    _CALLS.clear(); _CALLS[st] = (res, stopped, wakes, begun, n)
+    return _CALLS[st]
+
+
+def _agent_log(log, aid): return os.path.join(log[:-len('.jsonl')], 'subagents', f'agent-{aid}.jsonl')
+
+
+def agent_over(path):
+    """Has the agent handed back, or ended on a text with its verdict? Other words can still be followed by more work; one that stopped without either is ended with TaskStop."""
+    last = ''
+    for d in _lines(path):
+        c = (d.get('message') or {}).get('content')
+        c = c if isinstance(c, list) else [dict(type='text', text=c)] if isinstance(c, str) else []
+        if any(isinstance(b, dict) and b.get('type') == 'tool_use' and b.get('name') == 'SubagentHandback' for b in c): return True
+        last = ''.join(str(b.get('text') or '') + '\n' for b in c if isinstance(b, dict)) if d.get('type') == 'assistant' and not any(isinstance(b, dict) and b.get('type') == 'tool_use' for b in c) else ''
+    return bool(VERDICT_LINE.search(last))
+
+
+def running(log, m):
+    """Is the review of this start mark still going? The notice a background agent returns at its start ends nothing."""
+    res, stopped, wakes, begun, _ = calls(log)
+    if any(x['t'] > m['t'] and x['key'] == m['key'] for x in marks(log)): return False  # it was started again: that one counts
+    later = any(n > m['n'] for n in wakes)
+    if m['id'] in res:
+        text, bad = res[m['id']]
+        if VERDICT_LINE.search(text) or re.search(r'"status":\s*"completed"', text): return False
+        if bad or re.match(r'\s*(?:PreToolUse:|refused by )', text) or not re.search(r'async_launched|"isAsync":\s*true|\blaunched\b|running in (?:the )?background', text): return False
+        aid = re.search(r'agentId\W+(\w+)', text)
+        if not aid: return bool(re.search(r'async_launched|"isAsync":\s*true', text)) and not later  # a report that only speaks of a launch is a report
+        return aid[1] not in stopped and not agent_over(_agent_log(log, aid[1]))
+    if later: return False  # a call in the foreground ends inside its turn
+    for p in glob.glob(glob.escape(log[:-len('.jsonl')]) + '/subagents/*.jsonl'):
+        if os.path.getmtime(p) >= m['t'] and any(m['brief'] in json.dumps(d) for _, d in zip(range(4), _lines(p))): return not agent_over(p)
+    # no trace of the agent: a call the checks refused never started, and the session went on
+    from datetime import datetime, timezone
+    at = datetime.fromtimestamp(m['t'], timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')
+    return not any(n > m['n'] and s[:23] > at[:23] for n, s in begun)
+
+
+def _under(p, folder): return p == folder or p.startswith(folder.rstrip('/') + '/')
+
+
+def last_review(log, p):
+    """The last design, code or small-fix review of exactly this file."""
+    for e in reversed(events(log)):
+        if e[0] != 'review': continue
+        k = kind(e[4])
+        if k == 'build' and _build_for(e[4], p) or k == 'fix' and p in fix_files(e[4]) or k in ('design', 'fix') and f'\nDesign file: {p}\n' in e[4][:4000]: return e
+    return None
+
+
+def valid(log, c):
+    """A recorded reason opens the work at once, or once the independent reader said yes."""
+    return not c.get('needs') or any(e[0] == 'review' and kind(e[4]) == 'error' and e[2] == c['needs'] and e[3] == 'sound' for e in events(log))
+
+
+def opened(log, works, line):
+    return any(c['n'] >= line and set(c['work']) & set(works) and valid(log, c) for c in changes(log))
+
+
+def design_text(brief):
+    m = re.search(r'=== DESIGN ===\n(.*?)\n=== END DESIGN ===', brief, re.S)
+    return m[1] if m else ''
+
+
+def same_file(p, name):
+    """Is p the file a design means by name: the same ending, folder by folder, as far as both say it?"""
+    a, b = (x.replace('/mnt/attach/', '/mnt/').split('/mnt/project-files/')[-1].lstrip('~./').split('/')[::-1] for x in (p, name))
+    return all(x == y for x, y in zip(a, b))
+
+
+def written_for(log, e):
+    """{file: the time of its first edit} of what was written for the design that review e passed."""
+    names, out = listed(design_text(e[4]), True), {}
+    for x in events(log):
+        if x[0] == 'edit' and x[1] > e[1] and any(same_file(x[2], n) for n in names): out.setdefault(x[2], at_time(log, x[1]))
+    return out
+
+
+def design_done(log, e):
+    """Everything written for this passed design was saved after its review. An edit begun after that save is new work and does not undo it."""
+    W = written_for(log, e); since = at_time(log, e[1]); saved = {f: committed(f, since) for f in W}; last = max(saved.values(), default=0)
+    return bool(W) and all(saved[f] or not unsaved(f) or last and W[f] > last for f in W)
+
+
+def closed(log, p):
+    """The review that closed this file, while nothing has opened it and it is not saved."""
+    if os.path.basename(p) in NO_METHOD: return None
+    e = last_review(log, p)
+    if not e: return None
+    k = kind(e[4])
+    if k == 'fix':
+        F = fix_files(e[4])
+        if e[3] == 'rework' or all(was_saved(log, e, f) for f in F): return None
+    elif k == 'build':
+        if not unsaved(p) or e[3] == 'sound' and was_saved(log, e, p): return None
+    elif e[3] == 'sound' and design_done(log, e): return None
+    return None if opened(log, [p], e[1]) else e
+
+
+def closed_design(log, text, where, prior=None):
+    """Why this design cannot be sent for review now ('' = it can): it is, or adds to, reviewed work that is not saved."""
+    if any(running(log, m) and where in m['work'] for m in marks(log)): return f'NOT BUILT: a review of {where} is running. Wait for it, or stop it.'
+    mine, folder = listed(text, True), os.path.dirname(where)
+    study = lambda p: os.path.dirname(p) == folder and STUDY_DIR.search(p)
+    designs = {}
+    for e in events(log):
+        if e[0] == 'review' and kind(e[4]) == 'design':
+            m = re.search(r'^Design file: (.+)$', e[4].split('\n\n')[0], re.M)
+            if m: designs[m[1]] = e  # a brief from before 0.3.71 does not say where its design is, so nothing could open it
+    for p, e in designs.items():
+        names = [n for n in listed(design_text(e[4]), True) if n.endswith(('.py', '.sh')) and not os.path.basename(n).startswith('test_')]
+        if e[3] != 'sound' or not (p == where or any(same_file(m, n) for m in mine for n in names) or study(p)) or design_done(log, e): continue
+        code = [x[2] for x in events(log) if x[0] == 'edit' and any(same_file(x[2], n) for n in names)]
+        if not opened(log, [p, *code], e[1]):
+            return f'NOT BUILT: the design {p} passed its review and what it names is not saved yet, and this one is that work again or adds to it. ' + how_to_open(p)
+    for f in {os.path.normpath(x.strip()) for e in events(log) if e[0] == 'review' and kind(e[4]) == 'build' for x in re.findall(r'^Build file: (.+)$', e[4], re.M)}:
+        if (any(same_file(f, m) for m in mine) or study(f)) and closed(log, f): return f'NOT BUILT: {os.path.basename(f)} was reviewed and is not saved yet, and this design adds to it. ' + how_to_open(f)
+    return ''
+
+
+def how_to_open(p):
+    return (f'{ORDER}. Save it first; an addition, another method or a finer split is new work for after that. To fix what is wrong with it: python3 {HERE}/approach_gate.py change {p} '
+            'with every reason in one command: --raised N (a problem of its last report, when that said rework; the command without a reason lists them), --kilian "words of his '
+            'message after the review began", --crash (its last trial crashed) or --error "what is wrong with it" (an independent reader then decides whether it would be wrong saved as it '
+            'is). Then make all the fixes, run them, and have it reviewed once.')
+
+
+def writes(tool, inp, cwd, p, folder=False):
+    """Does this call write the file p, or anything in the folder p but its gate/ folder?"""
+    hit = (lambda x: _under(_abs(x), p) and not _under(_abs(x), p + '/gate')) if folder else (lambda x: _abs(x) == p)
+    if tool in WRITERS: return hit(real(inp.get('file_path') or inp.get('notebook_path') or '', cwd))
+    cmd, need = str(inp.get('command') or ''), '/'.join(p.split('/')[-2:]) if folder else os.path.basename(p)
+    if need not in cmd and os.path.basename(p) not in cmd: return False
+    try: return bool(shell_writes.writes_to(cmd, hit, needles=(need,), probes=() if folder else (p,), cwd=cwd, by_name=not folder))
+    except Exception: return False
+
+
+UNDO = re.compile(r'\s*(?:cd\s+\S+\s*&&\s*)?(?:git(?:\s+-[Cc]\s+\S+)*|(?:sh|bash)\s+\S*vgit\.sh)\s+(?:checkout\s+(?:HEAD\s+)?--|restore)(?:\s+[^\s;&|<>$`-][^\s;&|<>$`]*)+\s*')
+
+
+def locked(tool, inp, W, log, cwd):
+    """Why this write is refused: it changes work under review, or reviewed work nothing has opened."""
+    M, cmd = [m for m in marks(log) if running(log, m)], str(inp.get('command') or '')
+    for m in M:
+        for p in m['work']:
+            if p in W or UNDO.fullmatch(cmd) and os.path.basename(p) in cmd or writes(tool, inp, cwd, p, m['kind'] == 'round'):
+                return (f'UNDER REVIEW: {p} is being {"read" if m["kind"] == "round" else "reviewed"} right now, so it cannot be changed. {ORDER}. Wait for the report (an agent that ended without one: TaskStop); then '
+                        'fix what it raised, all in one edit. If the review itself has to end, stop that agent first.')
+    if UNDO.fullmatch(cmd): return None  # back to the saved text
+    known = {os.path.normpath(x.strip()) for e in events(log) if e[0] == 'review' and kind(e[4]) in ('build', 'fix', 'design')
+             for x in re.findall(r'^(?:Build file: |Design file: |Fix file: \w+ \w+ )(.+)$', e[4].split('\n\n')[0], re.M)}
+    for p in sorted(known):
+        if (p in W if protected(p) else p in W or writes(tool, inp, cwd, p)) and closed(log, p): return f'REVIEWED AND NOT SAVED: {p}. ' + how_to_open(p)
+    for f in W:  # a new file beside the reviewed ones is the same addition by another door
+        if f in known or os.path.exists(f) or not STUDY_DIR.search(f): continue
+        for p in sorted(known):
+            if os.path.dirname(p) == os.path.dirname(f) and protected(p) and closed(log, p): return f'REVIEWED AND NOT SAVED: {p}, and {os.path.basename(f)} would add to it. ' + how_to_open(p)
+    return None
+
+
+# option readings and source checks
+def round_items(folder):
+    """The items of a round's set. An option saved without an id gets the one its brief gives it (judgment_check._aids: the next free number)."""
+    try: d = json.loads(disk(os.path.join(folder, 'supervisor.json')))
+    except (TypeError, ValueError): return []
+    L = [it for it in (d.get('judgment_alternatives') if isinstance(d, dict) else None) or [] if isinstance(it, dict)]
+    for it in L:
+        al = [a for a in it.get('alternatives') or [] if isinstance(a, dict)]
+        used = [str(a.get('aid')) for a in al + [a for a in it.get('rejected_alternatives') or [] if isinstance(a, dict)] if a.get('aid')]
+        n = max([int(x[1:]) for x in used if re.fullmatch(r'a\d+', x)] + [0])
+        for a in al:
+            if not a.get('aid'): n += 1; a['aid'] = f'a{n}'
+    return L
+
+
+def options_of(folder):
+    """{item / id: the option as its writer typed it (option_read._as_typed)} of a round's set."""
+    out = {}
+    for it in round_items(folder):
+        for a in [a for k in ('alternatives', 'rejected_alternatives') for a in it.get(k) or [] if isinstance(a, dict)]:
+            build = re.sub(r'\s*\[re-?based.*$', '', str(a.get('build') or ''), flags=re.I | re.S)
+            typed = [[p.get('path'), (p.get('growth') or {}).get('pre', p.get('struck_value', p.get('value'))), p.get('scale'), p.get('add')]
+                     for p in a.get('patch') or [] if isinstance(p, dict) and not re.search(r'\.(?:quarter_)?derivation$', str(p.get('path')))]
+            out[f"{it.get('item')} / {a.get('aid')}"] = _sha(json.dumps([norm(build), typed], sort_keys=True))
+    return out
+
+
+def asked_for(A):
+    """What a reader's answer asks to be built or fixed, per item: {item: {new: how many new options it asks for, redo: every option of it may be
+    rewritten, bad: the options that fail or are weak, each of which may be rewritten or replaced by one other, tied: those that need an input moved too, which
+    may be rewritten}}. `gap` and `next` are filled in every answer, so only what they say counts."""
+    out = {}
+    at = lambda n: out.setdefault(n, dict(new=0, redo=False, bad=[], tied=[]))
+    for o in A.get('options') or []:
+        if not isinstance(o, dict): continue
+        n = str(o.get('option')); k = 'bad' if o.get('verdict') == 'fails' or o.get('view') == 'weak' else 'tied' if o.get('tied_wrong') else ''
+        if k: at(n.rpartition(' / ')[0])[k].append(n)
+    for k in ('missing', 'next', 'gap', 'model_wrong'):
+        for n, v in (A.get(k) if isinstance(A.get(k), dict) else {}).items():
+            if k == 'missing' and v: at(n)['new'] = len(v) if isinstance(v, list) else 1
+            if k == 'next' and isinstance(v, dict) and str(v.get('build') or '').strip() and not str(v.get('none') or '').strip(): at(n)['new'] = max(1, at(n)['new'])  # the reader names the build it misses under both
+            if k == 'gap' and isinstance(v, dict) and v.get('open') is False or k == 'model_wrong' and v: at(n)['redo'] = True
+    return out
+
+
+def standing(x):
+    """What the readings of a round still ask for, once the one started at mark x has answered: {options: the set as it was read, asks, n}. A reading
+    covers only the options that needed one, so what an earlier one asked for on another item stands; a claim test that rules an option out counts too."""
+    if not x: return None
+    B, gate = x.get('base'), os.path.join(x['work'][0], 'gate')
+    def answer(f):
+        try: A = json.loads(disk(os.path.join(gate, f)))
+        except (TypeError, ValueError): return {}
+        return A if isinstance(A, dict) and str(A.get('brief')) == x.get('bid') else {}
+    if 'options' in x:
+        A, S = answer('option_read.json'), x['options']
+        if not A.get('options'): return B  # no answer: the one before stands
+        for o in A['options']:  # an option named by its short id alone
+            same = [k for k in S if isinstance(o, dict) and o.get('option') not in S and k.endswith(f" / {o.get('option')}")]
+            if len(same) == 1: o['option'] = same[0]
+        asks, was = asked_for(A), {str(o.get('option')) for o in A['options'] if isinstance(o, dict)}
+        for item, a in (B['asks'] if B else {}).items():
+            if item not in {o.rpartition(' / ')[0] for o in was}: asks.setdefault(item, a); continue
+            still = lambda k: [o for o in a[k] if o not in was and o in S and S[o] == B['options'].get(o)]  # named before, still there, not read this time
+            left = still('bad')
+            added = sum(o.rpartition(' / ')[0] == item and o not in B['options'] for o in S)
+            gone = max(0, added - a['new'])  # so many of them were replaced already: another replacement is no longer free
+            y = asks.setdefault(item, dict(new=0, redo=False, bad=[], tied=[])); y['bad'] += left[gone:]; y['tied'] += left[:gone] + still('tied')
+        return dict(options=S, asks=asks, n=x['n'])
+    A = answer('option_settle.json')
+    if not B or not A: return B
+    try: K = json.loads(disk(os.path.join(gate, 'brief_options.json')))[x['bid']]['claims']
+    except (TypeError, ValueError, KeyError): return B
+    asks = json.loads(json.dumps(B['asks']))
+    for c in A.get('claims') or []:
+        k = K.get(str(c.get('id'))) if isinstance(c, dict) and c.get('rules_out') is True else None
+        if not k: continue
+        o = f"{k.get('item')} / {k.get('aid')}"; y = asks.setdefault(str(k.get('item')), dict(new=0, redo=False, bad=[], tied=[]))
+        if o not in y['bad']: y['bad'].append(o)
+    return dict(B, asks=asks)
+
+
+def unsourced(folder):
+    """The options that move a row whose source check did not hold: they may be rewritten."""
+    try: R = json.loads(disk(os.path.join(folder, 'gate', 'pick_check.json')))
+    except (TypeError, ValueError): return set()
+    ids = {k.split(' ', 1)[1] for k, v in (R.get('rows') or {}).items() if k.startswith(('driver ', 'constant ')) and isinstance(v, dict) and v.get('verdict') in ('contradicts', 'unsupported')}
+    return {f"{it.get('item')} / {a.get('aid')}" for it in round_items(folder) for a in it.get('alternatives') or [] if isinstance(a, dict)
+            for q in a.get('patch') or [] if isinstance(q, dict) and ids & set(re.findall(r'(?:\[id=|constants\.)([\w-]+)', str(q.get('path'))))}
+
+
+def about(f, name):
+    """Does this code file belong to that name's figures: by its path, or by the name it holds as a value?"""
+    if re.search(r'(?<![a-z0-9])' + re.escape(name.lower()) + r'(?![a-z0-9])', f.lower()): return True
+    return bool(re.search(r'(?<!split\()(?<!partition\()(?<!replace\()(?<!join\()[\'"]' + re.escape(name) + r'[\'"]', (disk(f) or b'').decode('utf-8', 'replace')))
+
+
+def start(inp, log, cwd, uid, meant):
+    """A review or reading is about to start: refuse one that would be repeated, else note what it holds still."""
+    import time
+    if not log or not thread_session(log): return None
+    q, row = str(inp.get('prompt') or ''), dict(id=uid or '', t=time.time(), n=calls(log)[4])
+    if meant:
+        b = brief_of(inp); head = b.split('\n\n')[0]; k = kind(b)
+        work = [os.path.normpath(x.strip()) for x in re.findall(r'^(?:Build file: |Design file: |Fix file: \w+ \w+ |Work: )(.+)$', head, re.M)]
+        if k == 'build':
+            old = [os.path.basename(p) for h, p in re.findall(r'^Build text: (\w+) (.+)$', head, re.M) if _sha(disk(p) or b'') != h]
+            if old: return HEAD + f'{", ".join(old)} changed after this brief was built, so the reviewer would read another text. Run approach_gate.py build again and start that one.'
+        _put(_side(log, '.reviews'), dict(row, kind=k, key=KEY_LINE.search(q)[1], brief=BRIEF_LINE.search(q)[1], work=[p for p in work if os.path.basename(p) not in NO_METHOD])); return None
+    m = ROUND.search(q)
+    if not m: return None
+    folder, day, name, which = _abs(m[1], cwd or '/mnt/project-files/valuation'), m[2], m[3], m[4]
+    M = [x for x in marks(log) if running(log, x)]
+    for f in dict.fromkeys(e[2] for e in events(log) if e[0] == 'edit'):
+        if not about(f, name) or not unsaved(f): continue
+        why, _, rline, edit, _ = state(log, f); e = last_review(log, f)
+        say = ('is being reviewed right now' if any(f in x['work'] for x in M) else 'was sent back by its last code review' if e and kind(e[4]) == 'build' and e[3] == 'rework' else
+               'has no sound review of its code as it stands' if why or edit > rline else '')
+        if say: return (f'NOT YET: {os.path.basename(f)}, code behind {name}\'s figures, {say}, and a reading started now is thrown away when it changes them. {ORDER}. Finish and review the code first, then '
+                        'start every reading of the round.')
+    text = (disk(os.path.join(folder, 'gate', which)) or b'').decode('utf-8', 'replace')
+    bid = re.search(r'"brief":\s*"(\w+)"', text)
+    row.update(kind='round', key=f'{day}/{name}/{which}/{bid[1] if bid else ""}', brief=f'{day}/{name}/gate/{which}', work=[folder], round=f'{day}/{name}', bid=bid[1] if bid else '')
+    if which in ('brief_options.md', 'brief_settle.md'):
+        row['base'] = B = standing(next((x for x in reversed(marks(log)) if x.get('round') == row['round'] and 'base' in x), None))
+    if which == 'brief_options.md':
+        row['options'] = options_of(folder)
+        if B and not opened(log, [folder] + [e[2] for e in events(log) if e[0] == 'edit' and about(e[2], name)], B['n']):
+            used = {}
+            for o in re.findall(r'^## Option (.+)$', text, re.M):
+                if o in row['options'] and B['options'].get(o) == row['options'][o]: continue  # one the set does not show counts as new
+                item = o.rpartition(' / ')[0]; a = B['asks'].get(item) or dict(new=0, redo=False, bad=[], tied=[])
+                if o in B['options']: free = a['redo'] or o in a['bad'] + a['tied'] or o in unsourced(folder)
+                else: used[item] = used.get(item, 0) + 1; free = used[item] <= a['new'] + sum(row['options'].get(x, B['options'].get(x)) == B['options'].get(x) for x in a['bad'])  # one rewritten needs no replacement
+                if not free:
+                    return (f'NOT ASKED FOR: the option "{o}" was {"rewritten" if o in B["options"] else "put in"} after this round was read, and the reader\'s answer asked for no such thing. {ORDER}. Take it out '
+                            f'and save the round; the option is new work after that. If the round would be wrong or refused without it, or Kilian asked for it: python3 {HERE}/approach_gate.py change {folder} '
+                            '--error "what is wrong without it", or --kilian "his words".')
+    _put(_side(log, '.reviews'), row)
+    return None
+
+
+# opening reviewed work
+def problems(report):
+    """The problems of a report, as it lists them: each bullet at the left margin before the notes."""
+    body = re.split(r'^\W*(?:Notes?\b.*not blocking|Approach verdict)', report or '', maxsplit=1, flags=re.I | re.M)[0]
+    L = [x.strip() for x in re.split(r'^(?=[-*] |\d+[.)] )', body, flags=re.M) if re.match(r'[-*] |\d+[.)] ', x)]
+    return L or [x for x in [body.strip()] if x]
+
+
+def reasons_text(log, files, line):
+    return '\n'.join('- ' + w for c in changes(log) if c['n'] >= line and set(c['work']) & set(files) and valid(log, c) for w in c['why'])
+
+
+def change(argv, log):
+    import time
+    works, why, i, crash, errors, raised, his = [], [], 0, False, [], [], []
+    while i < len(argv):
+        a = argv[i]
+        if a == '--crash': crash = True; i += 1; continue
+        if a in ('--raised', '--error', '--kilian'):
+            if i + 1 >= len(argv): print(f'{a} needs its words'); return 2
+            (raised if a == '--raised' else errors if a == '--error' else his).append(argv[i + 1]); i += 2; continue
+        works.append(_abs(a, os.getcwd())); i += 1
+    if not works: print('usage: approach_gate.py change WORK... [--raised N] [--kilian "words"] [--crash] [--error "what is wrong"]'); return 2
+    rounds = {x['work'][0]: x for x in marks(log) if x['kind'] == 'round'}
+    M = [m for m in marks(log) if running(log, m)]
+    revs, lines = [], []
+    for w in works:
+        if any(w in m['work'] for m in M): print(f'NOT OPENED: {w} is under review right now. Wait for the report.'); return 1
+        e = last_review(log, w)
+        if not e and w not in rounds: print(f'NOTHING TO OPEN: no review in this session has read {w}.'); return 1
+        if e and e not in revs: revs.append(e)
+        lines.append(e[1] if e else rounds[w]['n'])
+    found = [x for e in revs if e[3] == 'rework' for x in problems(e[5])]
+    if not (raised or crash or errors or his):
+        print('The problems its last report raised:\n' + '\n'.join(f'{n}. {x}' for n, x in enumerate(found, 1)) if found else 'Its last report raised no problem, so --raised opens nothing.'); return 1
+    for n in raised:
+        if not n.isdigit() or not 0 < int(n) <= len(found): print(f'NOT OPENED: the last report has no problem {n} ({len(found)} raised; a sound report and its notes open nothing).'); return 1
+        why.append(f'raised by the last report: {found[int(n) - 1]}')
+    if his:
+        # only messages he sent after the review began; the start mark has the time
+        began = min([m['t'] for m in marks(log) if set(m['work']) & set(works)][-1:] or [0])
+        from datetime import datetime, timezone
+        at = datetime.fromtimestamp(began, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+        got = [m for m in his_ids(log)[1].values() if str(m.get('created_at') or '')[:19] >= at]
+        for w in his:
+            m = next((m for m in got if norm(w) and norm(w).lower() in norm(m['body']).lower()), None)
+            if not m: print('NOT OPENED: no message of his after the review began, as the server returned it to this session, holds those words. Read it first with mcp__hearthbot__read_messages_by_id.'); return 1
+            why.append(f'Kilian wrote after the review began ({m.get("created_at")}): {m["body"]}')
+    if crash:
+        bad = []
+        names = {n for e in revs if kind(e[4]) == 'design' for n in listed(design_text(e[4]))}  # a design is opened by a crash of the code written for it
+        for w in dict.fromkeys(works + [e[2] for e in events(log) if e[0] == 'edit' and os.path.basename(e[2]) in names]):
+            T = trials(_sha(disk(w) or b''))
+            if T and _sha(disk(w) or b'') in (T[-1].get('crash') or {}).values(): bad.append(f'the last trial of {os.path.basename(w)} crashed: {T[-1]["cmd"]}\n' + (disk(os.path.join(TEXTS, 'trial-' + T[-1]['out'])) or b'').decode()[-1500:])
+        if not bad: print(f'NOT OPENED: the last trial of this exact text (approach_gate.py try) did not end in an error inside it.'); return 1
+        why += bad
+    row = dict(t=time.time(), n=max([calls(log)[4]] + lines), work=works)
+    if why: _put(_side(log, '.changes'), dict(row, why=why)); print('OPEN until its next review starts: ' + ', '.join(works) + '. Make every fix now, in one go, run it, then one review.')
+    if errors:
+        d = next((design_text(s[1]) for s in (state(log, w) for w in works) if s[1]), '') or next((design_text(e[4]) for e in revs), '')
+        k = key('\n'.join(works + errors + [str(row['t'])]))
+        p = f'Approach key: {k}\nKind: error\n' + '\n'.join(f'Work: {w}' for w in works) + f'\n\n{ERROR_ASK}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+        p += '=== WHAT THE SESSION SAYS IS WRONG ===\n' + '\n'.join(f'{n}. {x}' for n, x in enumerate(errors, 1)) + '\n\n'
+        p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
+        if d: p += f'=== THE REVIEWED DESIGN ===\n{d}\n\n'
+        p += ''.join(f'=== ITS LAST REVIEW ({e[3]}) ===\n{e[5]}\n\n' for e in revs)
+        for w in works:
+            if w in rounds: p += f'=== THE ROUND ===\n{w} (supervisor.json is the set; gate/option_read.json the last reader\'s answer)\n\n'
+            elif last_review(log, w) and kind(last_review(log, w)[4]) != 'design': p += f'=== THE WORK AS IT STANDS: {w} ===\n{(disk(w) or b"").decode("utf-8", "replace")}\n\n'
+        _put(_side(log, '.changes'), dict(row, why=[f'an error found outside the review, confirmed by an independent reader: {x}' for x in errors], needs=k))
+        try: _put(LATE, dict(utc=time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), session=os.path.basename(log)[:8], work=works, error=errors, key=k))
+        except OSError: pass
+        print(('For the errors named: ' if why else '') + 'NOT OPEN YET: an independent reader decides. ' + HOW.split('. Build once')[0] + ':\n' + save_brief(p) +
+              '\n"Approach verdict: sound" means yes, and opens it; "rework" means no: leave it and save the work.')
+    return 0
+
+
+# one review for a small fix
+def fix(argv, log):
+    a, extra = list(argv), ''
+    if '--trial' in a:
+        i = a.index('--trial'); extra = (disk(a[i + 1]) or b'').decode('utf-8', 'replace') if i + 1 < len(a) else ''; a = a[:i] + a[i + 2:]
+    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--trial OUTPUT]'); return 2
+    where = _abs(a[0], os.getcwd()); design = (disk(where) or b'').decode('utf-8', 'replace')
+    if not norm(design): print('NOT BUILT: the design is empty.'); return 1
+    no = closed_design(log, design, where)
+    if no: print(no); return 1
+    import difflib
+    rows, diffs, outs, dec = [], [], {}, lambda b: b.decode('utf-8', 'replace').split('\n')
+    for x in a[1:]:
+        f, c = (_abs(y, os.getcwd()) for y in x.split('=', 1))
+        old, new = disk(f), disk(c)
+        if old is None or saved_text(f) is None: print(f'NOT BUILT: {f} is not in the last commit. A new file is no small fix: design first (approach_gate.py brief).'); return 1
+        if new is None: print(f'NOT BUILT: no finished copy at {c}.'); return 1
+        if saved_text(f) != old: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first, or take the full way (approach_gate.py brief, then build).'); return 1
+        if new == old: print(f'NOT BUILT: {c} is the same as the live file.'); return 1
+        if closed(log, f): print(f'NOT BUILT: {f} was reviewed and is not saved yet. ' + how_to_open(f)); return 1
+        if f.endswith(('.py', '.sh')) and new != old:
+            T = [t for t in trials(_sha(new)) if t['rc'] == 0]
+            if not T: print(f'NOT BUILT: no trial has executed {c} as it stands and ended with exit status 0. Run it, or a test that loads it, with python3 {HERE}/approach_gate.py try COMMAND.'); return 1
+            outs.update({t['out']: t['cmd'] for t in T})
+        keep_text(c); rows.append(f'Fix file: {_sha(new)} {_sha(old)} {f}')
+        diffs.append(f'--- {f}\n' + ('\n'.join(difflib.unified_diff(dec(old), dec(new), 'live', 'finished copy', lineterm='', n=5)) or '(unchanged)'))
+    head = '\n'.join(rows); k = key(design + head)
+    F = set(fix_files(head))
+    past = [e for e in events(log) if e[0] == 'review' and kind(e[4]) == 'fix' and F & set(fix_files(e[4]))]
+    past = past[max([n + 1 for n, e in enumerate(past) if e[3] == 'sound'] or [0]):]
+    p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\n\n{INSTR}\n\n{SMALL_FIX}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
+    if past: p += '=== EARLIER REPORTS ON THIS FIX ===\nCheck each problem is solved; what they settled stands unless a quoted fact shows it wrong.\n' + '\n\n'.join(e[5] for e in past) + '\n\n'
+    p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n=== THE FINISHED CODE (every change against the live file) ===\n' + '\n\n'.join(diffs)
+    p += '\n\n=== WHAT ITS TRIALS PRINTED (recorded by the gate) ===\n' + '\n\n'.join(f'$ {c}\n' + (disk(os.path.join(TEXTS, 'trial-' + o)) or b'').decode('utf-8', 'replace') for o, c in outs.items())
+    if extra: p += '\n\n=== TRIAL OUTPUT THE SESSION GAVE ===\n' + extra
+    print(save_brief(p + '\n\n' + _tail()) + f'\nOn "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}')
+    return 0
+
+
+def apply_fix(argv, log):
+    e = next((e for e in reversed(events(log)) if e[0] == 'review' and kind(e[4]) == 'fix' and argv[:1] == [e[2]]), None)
+    if not e or e[3] != 'sound': print('NOT APPLIED: no sound review of that fix is in this session\'s record.'); return 1
+    F = fix_files(e[4])
+    for f, (new, old) in F.items():
+        if _sha(disk(f) or b'') not in (new, old): print(f'NOT APPLIED: {f} changed since the fix was compared with it. Make the copy again from the live file and have it reviewed.'); return 1
+        if _sha(disk(os.path.join(TEXTS, new)) or b'') != new: print(f'NOT APPLIED: the reviewed text of {f} is no longer kept.'); return 1
+    for f, (new, _) in F.items():
+        with open(f, 'wb') as fh: fh.write(disk(os.path.join(TEXTS, new)))
+    print('In place, exactly as reviewed: ' + ', '.join(F) + '. Save it now.')
+    return 0
 
 
 # ---- the hook ----
@@ -896,18 +1680,21 @@ def _staged(d, all_):
 def acts(cmd, cwd=''):
     """Guarded files a command commits, or study scripts it runs."""
     out = []
-    for seg in re.split(r'\|\||&&|;|\||\n', cmd):
+    if trial_call(cmd): return out
+    for n, v in re.findall(r'(?:^|[;&\n]\s*)(\w+)=([^\s;&|"\'$`]+)(?=\s*(?:[;&\n]|$))', cmd): cmd = re.sub(r'\$(?:\{' + n + r'\}|' + n + r'\b)', lambda m: v, cmd)
+    # inside $( ) the script being run is no file of the commit (2026-12-23: `-- $(sh vgit.sh status ...)` counted vgit.sh)
+    saves = re.sub(r'(\$\(\s*)(?:sh|bash|python[\d.]*)\s+(?:-\S+\s+)*[^\s)]+', r'\1', cmd)
+    for seg in re.split(r'\|\||&&|;|\||\n', saves):
         m = COMMIT.search(seg)
         if m:
             d = _abs(m.group(1), cwd) if m.group(1) else (cwd or os.getcwd())
             out += _staged(d, bool(re.search(r'\s(?:-a|--all|-\w*a\w*)\b', m.group(2) or '')))
         m = SAFE.search(seg)
-        if m:
+        if m and not re.match(r'\s*\(?\s*(?:grep|rg|sed|cat|head|tail|wc|ls|echo|printf|diff|git|cp)\b', seg):  # a command that reads the save's script commits nothing
             args = (m.group(1) or '').split(' -- ', 1)[-1]
             root = '/mnt/project-files'
             out += [_abs(x, root) if not x.startswith('/') else x for x in re.findall(CAND, args)]
-        m = STUDY_RUN.search(seg)
-        if m: out.append(_abs(m.group(0).split()[-1], cwd))
+    out += [_abs(m.group(0).split()[-1], cwd) for m in STUDY_RUN.finditer(cmd)]
     return [f for f in dict.fromkeys(out) if guarded(f, cwd)]
 
 
@@ -918,14 +1705,21 @@ def check(tool, inp, path, cwd='', uid=None):
         q = str(inp.get('prompt') or '')
         meant = str(inp.get('subagent_type') or '').endswith(AGENT) or BRIEF_LINE.search(q) and KEY_LINE.search(q)
         why = qualified(inp) if meant else ''
-        return (HEAD + f'this review would not count: {why}. Build the brief with python3 {HERE}/approach_gate.py brief DESIGN.md '
-                '(or build FILES). ' + HOW) if why else None
+        if why: return (HEAD + f'this review would not count: {why}. Build the brief with python3 {HERE}/approach_gate.py brief DESIGN.md '
+                '(or build FILES). ' + HOW)
+        return start(inp, main_log(path), cwd, uid, meant)
+    cmd_ = str(inp.get('command') or '') if tool == 'Bash' else ''
+    if tries(cmd_) and not trial_call(cmd_):
+        return ('TRIAL RUN: approach_gate.py try has to be the whole command (a cd before it is fine): no pipe, redirect, second command or $( ), '
+                'since only what it starts itself runs in the throwaway layer. Its output is printed whole.')
     before = shell_writes.OUT_OF_TIME[0]
     W = targets(tool, inp, cwd)
     if uid and tool in WRITERS + ('Bash',) and shell_writes.OUT_OF_TIME[0] == before and main_log(path): Wrote(main_log(path)).save(uid, W)
     A = acts(str(inp.get('command') or ''), cwd) if tool == 'Bash' else []
-    if not W and not A: return None
     log = main_log(path)
+    no = locked(tool, inp, W, log, cwd) if tool in WRITERS + ('Bash',) and log and not trial_call(cmd_) else None
+    if no: return no
+    if not W and not A: return None
     if not log or not thread_session(log): return None
     for f in W + [a for a in A if a not in W]:
         why, design, rline, edit, since = state(log, f)
@@ -947,12 +1741,13 @@ def check(tool, inp, path, cwd='', uid=None):
             files = ' '.join(x for x in A if state(log, x)[3] > state(log, x)[2]) or f
             return (HEAD + f'{name} changed after its last review, so before this {act} the reviewer checks the code against the '
                     'design and against what failed, returned or what Kilian wrote since. Run python3 '
-                    f'{HERE}/approach_gate.py build {files}, then ' + HOW[0].lower() + HOW[1:] + ' Then run the same command again.')
+                    f'{HERE}/approach_gate.py build {files}, then ' + HOW[0].lower() + HOW[1:] + ' Then run the same command again.' + (
+                    f' To see before the review that it runs and what it prints: python3 {HERE}/approach_gate.py try COMMAND (nothing it writes is kept).' if act == 'run' else ''))
     return None
 
 
 def main(argv):
-    if argv[:1] in (['brief'], ['build']) and len(argv) >= 2:
+    if argv[:1] in (['brief'], ['build'], ['fix']) and len(argv) >= 2:
         l_ = argv[argv.index('--log') + 1] if '--log' in argv else newest_log()
         ids = unread(l_)
         if ids:
@@ -968,7 +1763,10 @@ def main(argv):
         full = '--full' in a; a = [x for x in a if x != '--full']
         design = open(a[0], encoding='utf-8').read()
         if not norm(design): print('NOT BUILT: the design is empty.'); return 1
-        b = brief(design, log or newest_log(), prior)
+        log = log or newest_log(); where = _abs(a[0], os.getcwd())
+        no = closed_design(log, design, where, prior)
+        if no: print(no); return 1
+        b = brief(design, log, prior, where)
         print(b if full else save_brief(b)); return 0
     if argv[:1] == ['build'] and len(argv) >= 2:
         a = argv[1:]
@@ -978,6 +1776,12 @@ def main(argv):
         full = '--full' in a; a = [x for x in a if x != '--full']
         b = build_brief(a, log); print(b if full else save_brief(b), flush=True)
         save_says([_abs(f, os.getcwd()) for f in a]); return 0  # after the brief: a slow trial save never costs it
+    if argv[:1] == ['try'] and len(argv) >= 2: return trial(argv[1:])
+    if argv[:1] in (['change'], ['fix'], ['apply']):
+        log = argv[argv.index('--log') + 1] if '--log' in argv else newest_log()
+        a = argv[1:]
+        if '--log' in a: i = a.index('--log'); a = a[:i] + a[i + 2:]
+        return dict(change=change, fix=fix, apply=apply_fix)[argv[0]](a, log)
     if argv[:1] == ['unpaired']:
         if not re.match(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d', ''.join(argv[1:2])):
             print('usage: approach_gate.py unpaired SINCE, the UTC time this run reads from, as 2026-12-23T01:00:00'); return 2
