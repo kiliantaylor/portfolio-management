@@ -41,6 +41,28 @@ CHECKLIST = 'mcp__hearthbot__update_progress_checklist'   # audited only when a 
 # Also audited only when a wording rule holds them (12-21): doc edits and thread renames. Their draft for the brief is
 # {"tool": NAME, "input": {...the call's input...}}.
 WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__batch', 'mcp__Claude_Docs__update')
+# Project tools that show Kilian nothing a session wrote. Any other mcp__hearthbot__ tool whose input holds prose is reviewed, so a
+# posting tool nobody has listed yet is held too (12-22: the project chat's card tool was in no list and met no check).
+# start_thread's acknowledgement must reach him at once; the helpline card is never held.
+NOT_TO_HIM = {'mcp__hearthbot__' + t for t in (
+    'start_thread message_thread message_coordinator start_remote_control stop_remote_control remote_control_status read_thread '
+    'read_project_chat read_messages_by_id read_original_project_chat list_threads list_devices list_prs list_project_artifacts '
+    'list_original_project react unreact no_reply_needed set_thread_resolved set_thread_reminder set_effort_level switch_model '
+    'close_decision mark_draft_sent connect_device suggest_connectors show_helpline_card '
+    'update_project_settings').split()}
+
+
+def _strings(x):
+    if isinstance(x, str): return [x]
+    return [s for v in (x.values() if isinstance(x, dict) else x if isinstance(x, list) else []) for s in _strings(v)]
+
+
+def unlisted(tool, inp):
+    """A project tool on no list whose input holds text with a space in it: ids and flags have none, anything he reads does."""
+    return (tool.startswith('mcp__hearthbot__') and tool not in TOOLS + WORDING_ONLY and tool not in NOT_TO_HIM
+            and any(re.search(r'\S\s+\S', s) for s in _strings(inp)))
+
+
 WRITERS = ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 DIGEST = os.environ.get('AUDIT_DIGEST', '/mnt/project-files/valuation/complaints_digest.md')
@@ -83,10 +105,10 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'problem when it leaves his question or request unanswered, or misleads him about the state of things, and not otherwise. '
          'Change nothing. This brief ends in the line === END OF BRIEF ===: give no verdict before you have read up to it, because '
          'the never-send list and his past replies stand last.\n'
-         'Write down these quotes before the verdict, whatever you found so far. For a card\'s recommended option, and for a post '
-         'that recommends a figure, method, peer or trade for a valuation: the words of the draft that give its evidence, the strongest point against it, and what would '
+         'Write down these quotes before the verdict, whatever you found so far. For a card\'s recommended option, for a post '
+         'that recommends a holding or puts a figure, method, peer or trade for a valuation to him, and for a changed model input that moves a research target (12m) by more than 5%: the words of the draft that give its evidence, the strongest point against it, and what would '
          'change it. For every effect that comes from changing one figure: the words that say which connected figures moved with '
-         'it, or why none would. For every statement of what Kilian said, chose or wants: his own message and the post it answered. '
+         'it, or why none would. For an input already booked that moves it by less, none of these is owed and you never add them to the text. For every statement of what Kilian said, chose or wants: his own message and the post it answered. '
          'A quote you cannot give is a problem under never-send item 2, unless a full case for that choice already passed. An '
          'earlier message that is not such a case does not stand in for it.\n'
          'OPEN REJECTIONS holds each earlier draft of this session that a reviewer failed and that is not settled, with that '
@@ -98,7 +120,10 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'Report each problem as "- <quote from the draft>: <why>, <what would fix it>". If there are problems, then give the '
          'whole draft with only those problems fixed, everything else word for word (for a card, the same lines in the same '
          'order), between a line "=== CORRECTED TEXT ===" and a line "=== END CORRECTED TEXT ===". Fix only with what the record '
-         'shows; where a claim cannot be backed, cut it or say it is unchecked. '
+         'shows, and cut a claim that cannot be backed. '
+         'Where he needs that claim and the session could check it, or the draft itself reports a check the session could do as not done, or sizes an effect with the connected figures held fixed (never-send items 2(b) and 14), '
+         'name the check in the problem line and write only "FINISH FIRST: <the check to do>" between those two lines, with no text; when his newest message still waits for an answer, the text item 14 asks for instead. A corrected text says that something is unchecked only '
+         'where item 14 allows it; this holds wherever this brief says to mark something unchecked. '
          'A message he cannot follow or has no use for (item 8) is the exception to "everything else word for word" and to never cutting a '
          'true status: rewrite it in plain words, keep only the part he can use, or write "SEND NOTHING: <why>" with no corrected text as item 8 allows; a '
          'failure, risk or inability still open in something he relies on always stays. Before you hand a corrected text back, read it once more by item '
@@ -124,7 +149,7 @@ PREDICT = ('Assume every fact is true. Go through the message sentence by senten
 FIX_READING = ('This is the SECOND READING of the draft, done after the facts and the never-send list and apart from them. Report each '
                'objection as a problem in the same form, with the past replies\' numbers. In the corrected text, answer the objection '
                'in the sentence itself when the record shows the answer. When it does not, keep the sentence and say plainly that the '
-               'point is not known yet, and below the text tell the session what to look up, fix or decide before it posts. Never '
+               'point is not known yet (a check the session could do itself is item 14: FINISH FIRST), and below the text tell the session what to look up, fix or decide before it posts. Never '
                'invent the answer, and never cut a true failure, inability, status or risk because he may dislike it.')
 LATELY_HEAD = ('Kilian\'s newest messages in every chat, oldest first, times in UTC. They are here to tell whether he asked for what the '
                'draft tells him, or already settled what it asks him (never-send items 5 and 8). They prove nothing the draft claims, and an ask can be older than these: the file named below them has every one that is saved.')
@@ -194,6 +219,31 @@ def lately(files=None, before=None, path=None):
     return out
 
 
+VAL = os.path.join(os.environ.get('AUDIT_PROJECT_REPO', '/mnt/project-files'), 'valuation')
+ANSWERS = os.environ.get('HIS_ANSWERS', '/mnt/project-files/thread-guard/his_answers')
+SETTLED_HOW = ('For a draft that asks him something, offers him options, or tells him something as a mistake or a problem, find out '
+               'before the verdict whether he has already settled it. Read the list below, then search for the subject, in the words he '
+               'or a note would use (several words, any case), all in ONE turn with output_mode "content" and a head_limit: {places}. '
+               'If an answer of his covers the same thing, the question fails item 5: cut only it, or only the "mistake" he had '
+               'allowed, and hand back everything else as the corrected text (an answer to him, a result, a failure still open always stays). Name his '
+               'answer, its date and where it is in the problem line. Only when nothing else is left, as on a card that just asks it, write "SEND NOTHING: already '
+               'answered: <the same>". A later answer of his replaces an '
+               'earlier one. An answer covers only what it says: when the draft asks about another site, another name, another figure, '
+               'new evidence since then, or a part he did not speak to, it settles nothing, and the question goes out. A note that '
+               'says he agreed counts here only if it gives his words or his card with a date.')
+
+
+def settled():
+    """What he already answered, for the reviewer: the short list and every place his answers are kept (Kilian 2026-12-22: "i've
+    told you several times you can send my email to the sec why is there not some list of facts on hand you can consult")."""
+    try: known = open(os.path.join(VAL, 'already_answered.md'), encoding='utf-8').read().replace('===', '==')
+    except OSError: known = '(the list could not be read: the search is then the only look-up)'
+    places = [os.path.join(VAL, 'rules_detail'), os.path.join(VAL, 'RULES.md'), os.path.join(VAL, 'data', 'decisions.json'),
+              os.path.join(VAL, 'data', 'card_answers.json'), ANSWERS + ' (his messages and card picks, each with the post it answered)']
+    return ('=== WHAT HE ALREADY ANSWERED ===\n' + SETTLED_HOW.format(places='; '.join(places) + '; and the file of his saved messages named above')
+            + f'\n\n{known}\n\n')
+
+
 def his_replies(files=None, skip=(), before=None):
     """[(quoted line, his reply)], oldest first: every message of his that quotes a line. before: only replies he wrote before
     that time."""
@@ -219,7 +269,7 @@ def text_of(tool, inp):
     """The text Kilian reads for this call."""
     inp = inp if isinstance(inp, dict) else {}
     if tool.endswith('request_decision'):
-        parts = [str(inp.get('question') or '')]
+        parts = [str(inp.get('question') or '')] + ([str(inp['context'])] if inp.get('context') else [])
         for o in inp.get('options') or []:
             if isinstance(o, dict): parts += [str(o.get('label') or ''), str(o.get('consequence') or '')]
         r, ops = inp.get('recommended'), inp.get('options') or []
@@ -232,14 +282,14 @@ def text_of(tool, inp):
             import wording_check
             return '\n'.join(wording_check.strings(inp))
         except Exception: return json.dumps(inp, sort_keys=True, ensure_ascii=False)
-    return str(inp.get('text') or '')
+    return str(inp.get('text') or '') if tool in TOOLS + WORDING_ONLY else '\n'.join(_strings(inp))
 
 
 def fix_of(rep):
-    """The corrected text a report hands back, '' without one. A line "SEND NOTHING: why" between the markers is for the session,
-    so a text that holds one is not a text to post."""
+    """The corrected text a report hands back, '' without one. A line "SEND NOTHING: why" or "FINISH FIRST: what" between the
+    markers is for the session, so a text that holds one is not a text to post: a check he would only be told is undone gets done (12-22)."""
     fix = CORRECTED.findall(rep)
-    return norm(fix[-1]) if fix and not re.search(r'^\W*(?:SEND NOTHING\b|(?i:send nothing)\s*:)', fix[-1], re.M) else ''
+    return norm(fix[-1]) if fix and not re.search(r'^\W*(?:SEND NOTHING\b|FINISH FIRST\b|(?i:send nothing|finish first)\s*:)', fix[-1], re.M) else ''
 
 
 def key(text): return hashlib.sha256(norm(text).encode()).hexdigest()[:12]
@@ -1000,6 +1050,7 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
     asked = lately(before=until, path=os.path.join(HIS_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt')) if asks is None else asks
     if asked: p += f'=== WHAT HE WROTE LATELY ===\n{LATELY_HEAD}\n{asked}\n\n'
+    if asks is None: p += settled()   # a live brief; a replayed case is given his messages of its day and no later answer
     p += f'=== NEVER SEND ===\n{rules}\n'
     rs = his_replies(before=until) if replies is None else replies
     if rs: p += f'\n=== HIS PAST REPLIES ===\n{FIX_READING}\n{READING}\n{PREDICT}\n\n{replies_text(rs)}\n'
@@ -1089,9 +1140,9 @@ def check(tool, inp, path, cwd=None):
             'me"): ')
     if log_tamper(tool, inp if isinstance(inp, dict) else {}, cwd):
         return head + 'the session record is the auditor\'s ground truth, so nothing in this session may write to it.'
-    if tool not in TOOLS + WORDING_ONLY: return None
+    if tool not in TOOLS + WORDING_ONLY and not unlisted(tool, inp): return None
     text = text_of(tool, inp)
-    if not text.strip() or not needs_audit(tool, text, path): return None
+    if not text.strip() or not (needs_audit(tool, text, path) or unlisted(tool, inp)): return None
     if tool.endswith('post_message'):  # an unedited stored_answer.py answer that still prints the same: no session wrote a word of it
         got, new = stored_current(text)
         if got == 'pass': return None

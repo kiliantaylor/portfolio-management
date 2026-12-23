@@ -94,6 +94,8 @@ assert k.plant_guard('mcp__hearthbot__post_message', {'text': 'He picked the cap
 assert k.plant_guard('Bash', {'command': 'echo chosen_by'}) is None
 # the card and snapshot records are guarded like the message record, including indirect writes
 TD = tempfile.mkdtemp()
+_ans = '/mnt/project-files/thread-guard/his_answers/cmsg_1.txt'   # his answers with their questions: written by the hook only
+assert k.guard('Bash', {'command': f'echo x >> {_ans}'}) and k.guard('Write', {'file_path': _ans, 'content': 'x'}) and not k.guard('Bash', {'command': f'grep -ril sec {_ans}'}), _ans
 for name in ('kilian_cards.jsonl', 'card_posts.jsonl'):
     f = os.path.join(TD, name)
     for cmd in (f'echo x >> {f}', f'cp /tmp/x {f}', f'mv /tmp/x {f}', f'rm {f}', f'rm -f {f}', f'unlink {f}', f'tee -a {f} < /tmp/x',
