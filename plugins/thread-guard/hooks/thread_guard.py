@@ -7,6 +7,8 @@ It only acts in thread sessions (a <wake> in the transcript) and never blocks th
 
 1. REPLY FIRST. Once Kilian's newest message is REPLY_S (60 s) old with no reply (post_message, request_decision,
    post_widget) since it, every other tool is refused until one goes out. A reaction or checklist update does not count.
+   An Agent call is refused at once: it blocks the thread for minutes (2026-12-23). A message he sends while a helper runs is
+   found by the helper (helper_watch.py), which also writes it into the record read here.
 REMINDERS ONLY (Kilian 2026-12-22, asked what should count as the status this check waited for: "lmfao your solution to slow
 work is to stop work are you kidding me"): parts 2 and 3 never refuse a call. run.py turns them into notes, and each kind
 comes once per BEAT_S of quiet (first_time), not on every call.
@@ -27,7 +29,8 @@ message inside a relay from another thread does not count: that thread already a
 thread message restarted the reply clock and kept KEEP TALKING on for 30 min). For "around", a forwarded message is aged
 from when he wrote it (its at="..."), not from when it arrived; so is his own message (its sent-at="...", 2026-12-14: a
 thread spawned on a 3 h old message was made to post status every 3 min).
-SUBAGENTS: none of the three parts applies to a subagent's own tool calls (hook input carries agent_id). A subagent cannot
+SUBAGENTS: helper_watch.py is their part (it finds his messages while they run). None of the three parts applies to a subagent's
+own tool calls (hook input carries agent_id). A subagent cannot
 post in the thread, so only the parent's lines count, and the parent may have ended its turn while background agents run;
 2026-12-02 the CRDO citation-gate checkers were refused every read, fetch and their shard write after 3 min. The parent
 thread stays bound: its own calls are still checked against its own lines.
@@ -246,11 +249,13 @@ def check(tool, inp, path, now=None, sub=False):
     if hold is not None and releases_line(tool, inp, hold): return None   # LOCKOUT GUARD
     now = now or dt.datetime.now(dt.timezone.utc)
     h_age = (now - last_h).total_seconds()
-    if not replied and h_age > REPLY_S:
+    # an agent blocks for minutes, so with an answer owed none starts, not even in the first minute (12-23, Broadcom)
+    if not replied and (h_age > REPLY_S or tool in ('Agent', 'Task')):
         return (f'REPLY FIRST (Kilian 2026-12-01: "you\'re not telling me what you\'re doing"). His newest message is '
                 f'{int(h_age)} s old and has no reply that reached him. Post one now with mcp__hearthbot__post_message: what you '
-                'already know, and what you are doing next. It is held for its audit, and the audit steps on it are allowed. Every other '
-                'tool is refused until then.')
+                'already know, and what you are doing next, in one or two sentences: a short answer passes its audit fastest (17 to 51 s against 35 to '
+                '148 s for longer ones, 12-23); the full account is the next post. It is held for its audit, and the audit steps on it are '
+                'allowed. Every other tool is refused until then.')
     if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
     since = max(x for x in (last_line, last_h) if x is not None)
     quiet = (now - since).total_seconds()
@@ -320,6 +325,10 @@ def post_main(d):
 def main():
     try:
         d = json.load(sys.stdin)
+        if is_subagent(d) or d.get('hook_event_name') != 'PreToolUse':
+            import helper_watch
+            h = helper_watch.answer(d)
+            if h: return print(json.dumps(h))
         if d.get('hook_event_name') == 'PostToolUse': return post_main(d)
         r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=is_subagent(d))
         kind = next((k for k in ('KEEP TALKING', 'LONG SILENT CALL') if r and r.startswith(k)), None)

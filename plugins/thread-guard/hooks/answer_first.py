@@ -12,8 +12,11 @@ I know I've already asked you to fix this and it hasn't worked").
 3. KEEP HIM POSTED (Kilian 2026-12-15, INTC card audit silent 6+ min after one line: "This is taking too long without you
    updating me on what you are doing this is also a code failure"). Within a turn, once REPLY_SECONDS have passed since
    the turn began or since the last status (post_message, request_decision, post_widget, or an update_progress_checklist
-   whose text changed), a reminder comes, once per REPLY_SECONDS of quiet; no call is refused for it (Kilian 2026-12-22:
-   "lmfao your solution to slow work is to stop work are you kidding me"). The status is
+   whose text changed, by the thread or a helper), the next call is refused until one goes out, when he has written in this
+   session; else one reminder. From 12-22 to 12-23 it only reminded, since it had taken an audited post to go on (Kilian
+   2026-12-22: "lmfao your solution to slow work is to stop work are you kidding me"); then a thread went 20 minutes without an
+   update ("you shouldn't be able to not update me, what happened to the enforcement of that rule?", 2026-12-23). One changed
+   checklist line is enough, sent beside the next call, so the work never waits. The status is
    one plain-English line on what is being done now and what comes next. Same 5-minute bound as part 1: it is Kilian's
    own reply standard (11-30) and sits under the 6 minutes he called a failure; no new threshold is introduced.
    A single tool call that runs longer cannot be interrupted by a PreToolUse hook: post a line before starting one.
@@ -83,6 +86,13 @@ def reply_owed(path, now=None):
     return age if age > REPLY_SECONDS else None
 
 
+def results(line):
+    """The refused or failed results on a record line."""
+    try: c = (json.loads(line).get('message') or {}).get('content')
+    except (ValueError, AttributeError): return []
+    return [x for x in c if isinstance(x, dict) and x.get('is_error')] if isinstance(c, list) else []
+
+
 def silent_for(path, prompt_id=None, now=None):
     """Seconds since the current turn began or its last status, when over REPLY_SECONDS, else None.
     A turn begins at a wake line (user text, not a tool result) or where promptId changes. A checklist update counts only
@@ -90,6 +100,7 @@ def silent_for(path, prompt_id=None, now=None):
     try: lines = open(path).read().splitlines()
     except OSError: return None
     start, last, pid, checklist = None, None, None, None
+    held = {x.get('tool_use_id') for l in lines if '"is_error": true' in l or '"is_error":true' in l for x in results(l)}   # reached nobody
     for l in lines:
         try: e = json.loads(l)
         except ValueError: continue
@@ -103,6 +114,7 @@ def silent_for(path, prompt_id=None, now=None):
         if e.get('type') != 'assistant': continue
         for c in content or []:
             if not (isinstance(c, dict) and c.get('type') == 'tool_use' and c.get('name') in STATUS_TOOLS): continue
+            if c.get('id') and c['id'] in held: continue
             if c['name'] == 'mcp__hearthbot__update_progress_checklist':
                 text = str((c.get('input') or {}).get('text') or '')
                 if text == checklist: continue
@@ -121,6 +133,40 @@ def first_time(d, quiet, now=None):
         began = (now or dt.datetime.now(dt.timezone.utc)).timestamp() - quiet
         return T.first_time(d, f'POST A STATUS-{began:.0f}-{int(quiet // REPLY_SECONDS)}')
     except Exception: return True
+
+
+BATCH_S = 5   # calls sent in one batch start within seconds of each other
+
+
+def beside(d, start=False):
+    """A status call of this batch: noted when it starts (start=True), so the calls sent beside it go on."""
+    import tempfile, hashlib, time
+    p = os.path.join(tempfile.gettempdir(), 'answer_first_' + hashlib.sha1(str(d.get('session_id')).encode()).hexdigest()[:16])
+    if start:
+        open(p, 'w').close(); return True
+    try: return time.time() - os.path.getmtime(p) < BATCH_S
+    except OSError: return False
+
+
+def helper_status(d, quiet):
+    """(seconds since the last status, counting what a helper put on the checklist; whether Kilian has written in this session)."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import helper_watch as H, session_log as SL, time
+        if d.get('transcript_path') != SL.main_log(d): return quiet, True
+        last = H.last_status(d)[0]
+        return min(quiet, time.time() - last) if last else quiet, H.wrote(d)
+    except Exception: return quiet, True
+
+
+def releases(d, tool, inp):
+    """A step that reviews a held post: never held for a status, or the two would wait on each other. Same for open cards."""
+    try:
+        import thread_guard as T
+        path = d.get('transcript_path') or ''
+        hold = T.state(path, held=True)[5]
+        return bool(hold is not None and T.releases_line(tool, inp, hold)) or T.cards_hold_lines(path)
+    except Exception: return False
 
 
 def mount_search(tool, inp):
@@ -143,7 +189,9 @@ def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
     tool, inp = d.get('tool_name') or '', d.get('tool_input') or {}
-    if tool.startswith('mcp__hearthbot__'): return
+    if tool.startswith('mcp__hearthbot__'):
+        if tool in STATUS_TOOLS: beside(d, start=True)
+        return
     sub = bool(d.get('agent_id')) or '/subagents/' in str(d.get('transcript_path') or '')
     age = None if sub else reply_owed(d.get('transcript_path') or '')
     if age is not None:
@@ -152,11 +200,14 @@ def main():
                     'mcp__hearthbot__post_message (the main finding or driver so far, in one or two lines, and what you are '
                     'checking next), then continue. Every other tool is refused until then.')
     quiet = None if sub else silent_for(d.get('transcript_path') or '', d.get('prompt_id'))
-    if quiet is not None and first_time(d, quiet):
-        return deny(f'POST A STATUS (Kilian 2026-12-15: "taking too long without you updating me on what you are doing"). '
-                    f'Nothing has gone to him for {int(quiet // 60)} min. Reminder, nothing is held: post one plain-English '
-                    'line with mcp__hearthbot__post_message (what you are doing right now and what comes next, no ids), or '
-                    'update the checklist with the current step. Before a step that will run for minutes, post a line first.')
+    if quiet is not None:
+        quiet, his = helper_status(d, quiet)
+        if quiet > REPLY_SECONDS and not beside(d) and not releases(d, tool, inp) and (his or first_time(d, quiet)):
+            how = ('Change the checklist (mcp__hearthbot__update_progress_checklist): the step in progress says in plain words what you are doing '
+                   'right now. Send it first, in one batch with this call, so the work goes on; a post is only for news.')
+            if his: return deny(f'POST A STATUS (RULES 57; Kilian 2026-12-23: "you shouldn\'t be able to not update me"). Nothing has '
+                                f'changed for him in {int(quiet // 60)} min. ' + how)
+            return deny(f'STATUS REMINDER (RULES 57): nothing has changed on this thread in {int(quiet // 60)} min. ' + how)
     hit = mount_search(tool, inp)
     if hit:
         return deny('WHOLE-MOUNT SEARCH REFUSED (Kilian 2026-11-30): a recursive search rooted at the project files folder '

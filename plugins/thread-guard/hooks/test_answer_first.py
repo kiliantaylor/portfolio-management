@@ -45,7 +45,7 @@ import subprocess
 def hook(inp, entries):
     f = tempfile.NamedTemporaryFile('w', suffix='.jsonl', delete=False); f.write('\n'.join(json.dumps(e) for e in entries)); f.close()
     out = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'answer_first.py')],
-                         input=json.dumps(dict(inp, transcript_path=f.name)), capture_output=True, text=True).stdout
+                         input=json.dumps(dict(dict(session_id=f'h{os.getpid()}'), **inp, transcript_path=f.name)), capture_output=True, text=True).stdout
     os.unlink(f.name); return out.strip()
 old = dict(type='user', timestamp=(dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).isoformat().replace('+00:00', 'Z'),
            message=dict(role='user', content='<wake><message from="human" trust="principal" author="K">why</message></wake>'))
@@ -76,4 +76,30 @@ turn = [dict(old, timestamp=recent(9)), dict(type='assistant', timestamp=recent(
 assert 'POST A STATUS' in hook(dict(tool_name='Bash', tool_input={'command': 'ls'}), turn)
 assert hook(dict(tool_name='mcp__hearthbot__post_message', tool_input={}), turn) == ''  # the thread tools pass
 assert hook(dict(tool_name='Bash', tool_input={'command': 'ls'}, agent_id='a1'), turn) == ''  # subagents can't post
+# held again since 2026-12-23 ("you shouldn't be able to not update me"): one changed checklist line, sent beside the call, clears it
+import session_log as SL
+PID = os.getpid()   # a status call's mark is kept by session name: one left by a run just before must not count
+H_ = os.path.dirname(os.path.abspath(__file__)); U = [0]
+def add(sid, mins, name, inp=None, error=False, agent=None):
+    U[0] += 1; ev = {'session_id': f'{sid}-{PID}', **({'agent_id': agent} if agent else {})}
+    SL._append(SL.log_path(ev), [dict(type='assistant', timestamp=recent(mins), message=dict(role='assistant', content=[dict(type='tool_use', id=f'u{U[0]}', name=name, input=inp or {})])),
+                                 dict(type='user', timestamp=recent(mins), message=dict(role='user', content=[dict(type='tool_result', tool_use_id=f'u{U[0]}', content='x', is_error=error)]))])
+def live(sid, tool='Bash', inp=None):
+    o = subprocess.run([sys.executable, os.path.join(H_, 'run.py'), 'answer_first.py'], capture_output=True, text=True,
+                       input=json.dumps(dict(session_id=f'{sid}-{PID}', tool_name=tool, tool_input=inp or {'command': 'ls'}, hook_event_name='PreToolUse'))).stdout
+    h = json.loads(o)['hookSpecificOutput'] if o.strip() else {}
+    return h.get('permissionDecision') or ('note' if h.get('additionalContext') else None)
+def begin(sid, his=True):
+    w = dict(old, timestamp=recent(20)) if his else dict(old, timestamp=recent(20), message=dict(role='user', content='<wake reason="scheduled">nightly</wake>'))
+    if his: w['message'] = dict(role='user', content='<wake><message trigger="true" from="human" trust="principal" id="k1">why</message></wake>')
+    SL._append(SL.main_log({'session_id': f'{sid}-{PID}'}), [w]); add(sid, 9, P, {'text': 'Started.'}); add(sid, 8, 'Bash')
+LIST = 'mcp__hearthbot__update_progress_checklist'
+begin('q1'); assert live('q1') == 'deny' and live('q1') == 'deny'                      # 9 quiet minutes: until he is updated
+assert live('q1', LIST, {'text': 'b'}) is None and live('q1') is None                 # the call sent beside the change goes on
+begin('q2'); add('q2', 1, LIST, {'text': 'b'}); assert live('q2') is None              # changed a minute ago
+begin('q3'); add('q3', 1, LIST, {'text': 'b'}, error=True); assert live('q3') == 'deny'   # a held one reached nobody
+begin('q4'); add('q4', 1, LIST, {'text': 'b'}, agent='h1'); assert live('q4') is None  # a helper's change counts
+begin('q5', his=False); assert live('q5') == 'note' and live('q5') is None             # a nightly job: one reminder
+begin('q6'); add('q6', 1, P, {'text': 'Found it.'}, error=True)                         # its post is in review: the review is never held
+assert live('q6', 'Write', {'file_path': '/tmp/d.md', 'content': 'Found it.'}) is None and live('q6') == 'deny'
 print('test_answer_first ok')
