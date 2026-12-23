@@ -15,6 +15,10 @@ the Price Targets page (fills/ on main) into data/trades.json (reused for 60 sec
    book counts as current only when that stamp is younger than STAMP_MAX_AGE, its trades_sha256 equals trades.json now,
    and every page fill it lists is in trades.json; otherwise rule 2 applies with the stamp's age in the reason. Only the
    GitHub-unreachable failure falls back: a fill that fill_intake rejects or a fill still missing after the fold refuses.
+4. TYPED HOLDINGS. A command or script that types what he holds instead of reading the book is refused, right or wrong
+   (Kilian 2026-12-23: "how many times have i told you that references to the live book absolutely must be correct", after a
+   trim was worked out from a share count typed off a sizing print, which was not what he held). live_section() below puts the whole live
+   book into every pre-send brief for the same reason.
 Sessions without the project folder are not checked.
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_book_check.py
 """
@@ -102,7 +106,86 @@ def _plain(inp):
     walk(inp); return '\n'.join(out)
 
 
+# a name for what he holds now: the word alone or with a plain qualifier (my_positions, held_now), never a compound that names another thing (trim_shares, book_value)
+MINE = r'(?:(?:my|his|now|live|current|actual|real)_)*(?:held|holdings?|positions?|owned|shares|book|pos)(?:_(?:now|sh|shares|qty|counts?|today|held|current))*'
+NAMED = re.compile(r"""(?<!\w)""" + MINE + r"""\\?['"]?\s*[:=]\s*(?:\{([^{}]{0,1500})|dict\(([^()]{0,1500}))""", re.I)
+COUNT = re.compile(r"""\b([A-Z]{1,5})\b\\?['"]?\s*[:=]\s*\d+(?![\d.])""")
+FIELD = re.compile(r"""(?<!\w)""" + MINE + r"""\\?['"]?\s*[:=]\s*(?:\{|dict\()[^=]{0,1500}?\b([A-Z]{1,5})\b\\?['"]?\s*[:=]\s*(?:\{|dict\()[^{}()]{0,200}?\bshares\\?['"]?\s*[:=]\s*\d+(?![\d.])""", re.I)
+AS_OF = re.compile(r'\bbook as of (\d{4}-\d\d-\d\d)\b', re.I)
+
+
+def typed_holdings(text, names, today=None):
+    """The first place this command or script types a holding of a held name ('' for none)."""
+    if any(d < (today or time.strftime('%Y-%m-%d')) for d in AS_OF.findall(text)): return ''
+    for m in NAMED.finditer(text):
+        if any(a in names for a in COUNT.findall(m[1] or m[2] or '')): return m[0]
+    for m in FIELD.finditer(text):
+        if m[1] in names: return m[0]
+    if names:
+        t = '|'.join(map(re.escape, sorted(names)))
+        m = re.search(rf'(?<!\w)(?:{MINE}_(?:{t})|(?:{t})_{MINE})\s*=\s*\d+(?![\d.])', text, re.I)
+        if m: return m[0]
+    return ''
+
+
+def is_test(p): return bool(re.fullmatch(r'test_\w*\.py', os.path.basename(str(p))))
+
+
+def typed_reason(tool, inp, T):
+    path = str(inp.get('file_path') or ''); text = str(inp.get('command') or inp.get('content') or inp.get('new_string') or '')
+    if tool != 'Bash' and (not path.endswith(('.py', '.sh')) or is_test(path)): return None
+    hit = typed_holdings(text, held(T))
+    if hit and tool == 'Bash' and 'test_' in text:   # a made-up book going into a test file
+        import shell_writes
+        if shell_writes.writes_to(text, is_test, needles=('test_',), probes=('/x/test_x.py',), cwd=inp.get('cwd') or '/'): return None
+    if hit and tool == 'Edit':   # a script on a past book carries its date elsewhere in the file
+        try: hit = typed_holdings(open(path, encoding='utf-8').read() + '\n' + text, held(T)) and hit
+        except OSError: pass
+    return hit and (f'TYPED HOLDINGS (RULES 32): "{" ".join(hit.split())[:160]}" types what he holds. A typed copy is wrong at the next fill, and a count off a sizing '
+                    'print is a size, not a holding. Read it: sys.path.insert(0, "/mnt/project-files/valuation"); import book; {p["symbol"]: p["shares"] for p in book.load()["positions"]}. '
+                    'If these are not his holdings now, name them for what they are (target_shares, trim_shares, diluted_shares); for a past book put "book as of YYYY-MM-DD" with its date in a comment.') or None
+
+
+READ_BOOK = ('import json, book, book_sync\nb = book.load(); b["trades"] = book_sync.trades(); print(json.dumps(b, default=str))')
+SYNCED = 'import book_sync; book_sync._DONE = True\n'   # another session checked the fills on GitHub a moment ago
+LIVE_HEAD = """=== LIVE BOOK (read just now by book.load() and book_sync.trades(); the only truth about what he holds) ===
+Decide yourself which figures in the draft are about his own holdings, money or trades, and rework each one from here. Counts, lots, cost, cash and past trades must equal these at the decimals the draft prints. A sale's gain is worked lot by lot, oldest first, never from the average cost. A value, gain or share of the book depends on a price: rework it with these counts at the price and date the draft states or the record shows; a different stored close below never fails it by itself. A figure worked out from another count fails, also when a script printed it: a sizing run's size is what it wants, not what he holds. A figure the draft says belongs to a test's own made-up book, or to a past date, is judged on the record. Fail each contradiction and put the right figure in the corrected text."""
+
+
+def live_section():
+    """The whole live book for the pre-send auditor; '' where there is no project folder."""
+    if not os.path.exists(os.path.join(VAL, 'book.py')): return ''
+    try:
+        run = lambda first='': subprocess.run([sys.executable, '-c', first + READ_BOOK], cwd=VAL, capture_output=True, text=True, timeout=30)
+        r = run()
+        if r.returncode and any(u in r.stderr for u in UNREACHABLE) and stamp_fallback(r.stderr) is None: r = run(SYNCED)   # no GitHub here (the project chat): the same proof check() accepts
+        if r.returncode: raise RuntimeError((r.stderr.strip().splitlines() or ['no output'])[-1][:300])
+        return LIVE_HEAD + '\n' + book_rows(json.loads(r.stdout)) + '\n\n'
+    except Exception as e:
+        return f'=== LIVE BOOK ===\n(could not be read: {e}). Every figure in the draft about what he holds, his money or his trades is unchecked: do not pass it as a fact.\n\n'
+
+
+def book_rows(b):
+    runs = os.path.join(VAL, 'runs'); day = max((d for d in (os.listdir(runs) if os.path.isdir(runs) else []) if re.fullmatch(r'\d{4}-\d\d-\d\d', d)), default='')
+    out = []
+    for p in b['positions']:
+        try: size = f"; the {day} sizing run's size (not a holding): {json.load(open(os.path.join(runs, day, p['symbol'], 'decider.json')))['base_shares']} shares"
+        except (OSError, ValueError, KeyError): size = ''
+        close = f"stored close ${p['price']} on {p['price_date']}, value ${p['market_value']:,.2f}" if p.get('price') else 'no stored close'
+        out.append(f"{p['symbol']}: holds {p['shares']} shares, total cost ${p['cost_basis']:,.2f}, {close}{size}\n  lots, sold in this order (the price paid is under Trades): "
+                   + '; '.join(f"{l['shares']} bought {l['date']}, cost ${l['price']:.2f} a share" + (f" (more than was paid: it carries a wash-sale loss; held since {l['hold_from']} for tax)" if l.get('wash_from') else '') for l in p['lots']))
+    out.append('Any name not listed above: he holds none.')
+    s, c = b['totals']['equities_market_value'], b['cash_in_account']; x, t = b.get('external_cash_gross', b['cash_to_deploy_external']), b.get('tax_set_aside', 0.0)
+    whole = s + c + x; pc = lambda w: f'{100 * s / w:.1f}% in stocks' if w > 0 else 'nothing in it'
+    out.append(f'Money: stocks ${s:,.2f} at the stored closes; cash in the account ${c:,.2f}; cash outside it ${x:,.2f} before tax; tax set aside ${t:,.2f}.')
+    out.append(f'Whole book: ${whole:,.2f} ({pc(whole)}); without the tax set aside ${whole - t:,.2f} ({pc(whole - t)}). The account alone, stocks and its cash without the outside cash: ${s + c:,.2f}.')
+    out.append('Trades: ' + '; '.join(f"{t['date']} {t['side']} {t['shares']} {t['symbol']} at ${t['price']}" for t in b['trades']))
+    out.append('Realized gains (after wash sales): ' + '; '.join(f"{r['date']} {r['symbol']} {r['shares']} sh {r['gain']:+,.2f} {'long' if r['long_term'] else 'short'}-term" for r in b.get('realized') or []))
+    return '\n'.join(out)
+
+
 def check(tool, inp, session, sync_fn=sync):
+    if tool in ('Write', 'Edit'): return typed_reason(tool, inp, trades())
     if tool != 'Bash' and tool not in MESSAGES: return None
     if not os.path.exists(os.path.join(VAL, 'book_sync.py')): return None
     stale = sync_fn()
@@ -121,6 +204,7 @@ def check(tool, inp, session, sync_fn=sync):
         return (f'BOOK CHANGED (RULES 32): trades.json changed since this session last read it. New trades: {rows}'
                 + (f'; removed fill ids: {gone}' if gone else '') + '. Re-read the book (book.load() / trades.json) and redo '
                 'anything sized, counted or written on the old book before you run or say it.')
+    if tool == 'Bash' and typed_reason(tool, inp, T): return typed_reason(tool, inp, T)
     if stale and tool in MESSAGES:
         txt = CANT_CHECK.sub(' ', _plain(inp))
         names = [s for s in held(T) if re.search(r'(?<![A-Za-z0-9])' + re.escape(s) + r'(?![A-Za-z0-9])', txt)]

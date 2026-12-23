@@ -2,6 +2,7 @@
 """Pre-send audit (Kilian 2026-12-20). Run: python3 plugins/thread-guard/hooks/test_audit_gate.py"""
 import testenv  # first: a test never touches the live thread-guard record
 import json, os, re, sys, tempfile
+os.environ['BOOK_CHECK_VAL_DIR'] = tempfile.mkdtemp()  # no live book in these briefs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -598,4 +599,10 @@ _b = A.brief('x', log='/dev/null', digest='/dev/null', later='', until='2026-12-
 check('no quote here' in _b and 'It is not checked.' not in _b, 'a replayed post is judged with nothing he wrote after it')
 check('It is not checked.' in A.brief('x', log='/dev/null', digest='/dev/null', later=''), 'a live post is judged with his newest messages')
 A.REPLY_FILES = _rf
+# 2026-12-23 own choices carry a reason that holds; the live book is in every brief that has one
+_q = dict(log='/dev/null', digest='/dev/null', later='', replies=[], asks='')
+check(A.OWN_HEAD in A.brief('Done.\n\nOn my own: I used the guide.', **_q) and A.OWN_HEAD not in A.brief('Done.', **_q), 'own-choice lines get their section')
+check('=== LIVE BOOK' not in A.brief('x', **_q), 'no project folder, no book')
+check('=== LIVE BOOK X' in A.brief('Plain words.', book='=== LIVE BOOK X', **_q), 'the book is there whatever the draft says')
+
 print(f'ok {ok} checks')

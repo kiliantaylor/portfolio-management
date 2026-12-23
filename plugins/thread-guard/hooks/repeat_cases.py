@@ -111,7 +111,7 @@ def brief(c, path):
         for r in record_rows(c): f.write(json.dumps(r, ensure_ascii=False) + '\n')
     with open(COMMITS, encoding='utf-8') as f: rows = [r for r in json.load(f) if A._utc(r[0]) <= A._utc(c['at'])]
     return A.brief(draft(c), log=path, digest=A.DIGEST, later=A.later_section(rows, path + '.later.txt'), replies=A.his_replies(files=(REPLIES,), before=c['at']),
-                   asks=A.lately((REPLIES,), before=c['at'], path=path + '.his.txt'), case=case_part(c))
+                   asks=A.lately((REPLIES,), before=c['at'], path=path + '.his.txt'), case=case_part(c), book='', own='')
 
 
 def digest_of(c):

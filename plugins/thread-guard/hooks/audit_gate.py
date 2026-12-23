@@ -1031,9 +1031,17 @@ def case_section(inp, log):
     return f'=== FULL CASE (passed its own audit; the card is judged together with it) ===\n{text}\n\n'
 
 
-def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None, asks=None, case=None):
+OWN = re.compile(r'\bon my own\b', re.I)
+OWN_HEAD = ('=== HIS OWN-CHOICE LINES ("On my own") ===\nHe asked that every one of these be justified, with the reason on hand. For each line find what its reason rests on in the record and open it. Fail a line '
+            'that gives no reason, one whose reason the record does not bear out, and one whose reason does not lead to that choice. Carrying a level, a ratio or a past figure forward because it was there before is no reason, nor '
+            'is preferring our own figure to an outside forecast without evidence for it. Where the record holds a sound reason, write it into that line of the corrected text, short, with its figure or source. Where it '
+            'holds none, write only "FINISH FIRST: <the line, and what to look up or change>" in place of the corrected text.\n\n')
+
+
+def brief(draft, notes='', log=None, digest=None, until=None, later=None, replies=None, asks=None, case=None, book=None, own=None):
     """The auditor's prompt for this draft. later: a fixed LATER WORK
-    section (tests, whose briefs must come out the same on every machine). replies, asks, case: his past replies, his newest messages and the card's full case section, else read from the saved ones."""
+    section (tests, whose briefs must come out the same on every machine). replies, asks, case: his past replies, his newest messages and the card's full case section, else read from the saved ones.
+    book, own: the live book section and the one on his own-choice lines, else made now."""
     try: rules = open(digest or (LIVE if os.path.exists(LIVE) else DIGEST), encoding='utf-8').read()
     except OSError: rules = '(list missing: judge facts and options against the record only)'
     try: card = json.loads(draft)
@@ -1048,6 +1056,11 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     try: p += later if later is not None else later_work(text, until=until, log=log)
     except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
     if isinstance(card, dict) and str(tool).endswith('request_decision'): p += case_section(inp_, log) if case is None else case
+    if book is None:
+        import book_check
+        book = book_check.live_section()
+    p += book
+    p += (OWN_HEAD if OWN.search(text) else '') if own is None else own
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'

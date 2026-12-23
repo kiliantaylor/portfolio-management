@@ -62,4 +62,37 @@ r = m.check(POST, MSG, 's1', lambda: "BOOK-STALE: page fills still missing from 
 # other tools and sessions without the project folder are not checked
 assert m.check('Read', {'file_path': '/x'}, 's1', STALE) is None
 os.remove(os.path.join(V, 'book_sync.py')); assert m.check(POST, {'text': 'Sell T'}, 's9', STALE) is None
+# TYPED HOLDINGS (2026-12-23): a list like the one that caused it (made-up counts), right or wrong, is refused; other lists are not
+NM = {'T', 'KO', 'DIS', 'PEP', 'NVDA', 'CAT', 'XOM'}; H = lambda t: m.typed_holdings(t, NM, '2026-12-23')
+for bad in ("held={'T':50,'KO':7,'DIS':12,'PEP':5,'NVDA':20,'CAT':40,'XOM':4}", "held={'T':50,'KO':7,'DIS':12,'PEP':5,'NVDA':30,'CAT':40,'XOM':8}",
+            "holdings = {'NVDA': 20}", 'NVDA_shares = 20', 'shares_nvda = 20', 'held = dict(T=50, NVDA=30)', "pos = {'NVDA': {'cost': 4100.0, 'shares': 30}}", "my_positions = {\n  'T': 50,\n  'NVDA': 30,\n}",
+            "# book as of 2026-12-23\nheld = {'NVDA': 30}", "current_shares = {'NVDA': 30}", "held_now = {'NVDA': 20}", "live_positions = {'NVDA': 20}", "book = {'AMZN': {'px': 1}, 'NVDA': {'cost': 1.5, 'shares': 30}}", 'python3 -c "held={\\"NVDA\\": 20}"'):
+    assert H(bad), bad
+for good in ("target_shares = {'NVDA': 20}", "sizes = {'NVDA': 20, 'T': 50}", "prices = {'NVDA': 120.0, 'T': 25.5}", "held_weight = {'NVDA': 0.045}", "diluted_shares = {'NVDA': 24300}", "held = {p['symbol']: p['shares'] for p in book.load()['positions']}",
+             "# book as of 2026-12-01\nheld = {'NVDA': 30}", "held = {'AMZN': 4}", "print('NVDA shares: 30')", "weeks = {'NVDA': 3}", "trim_shares = {'NVDA': 5}", "buy_shares = {'T': 10}", "trade_shares = dict(T=17)", "book_value = {'T': 17}", "sold_shares = {'NVDA': 5}", "orders = {'NVDA': {'shares': 5}}", "target_shares = {'NVDA': {'shares': 14}}", 'NVDA_trim_shares = 5'):
+    assert not H(good), good
+open(os.path.join(V, 'book_sync.py'), 'w').write(''); book(('a', '2026-08-03', 'NVDA', 'buy', 30, 150.0))
+W_ = lambda f, t: m.check('Write', {'file_path': f, 'content': t}, 's9', OK)
+assert 'TYPED HOLDINGS' in W_('/x/size.py', 'NVDA_shares = 20') and W_('/x/test_size.py', 'NVDA_shares = 20') is None and W_('/x/notes.md', 'NVDA_shares = 20') is None
+assert 'TYPED HOLDINGS' in m.check('Edit', {'file_path': '/x/size.py', 'new_string': 'NVDA_shares = 20'}, 's9', OK)
+r = m.check('Bash', {'command': "python3 -c 'held={\"NVDA\": 20}'"}, 's9', OK); assert r and 'book.load()' in r, r
+for c in ("cat > /x/test_size.py <<'E'\nheld={'NVDA': 30}\nE", "python3 - <<'E'\np='test_size.py'; s=open(p).read(); s+=\"held={'NVDA': 30}\"; open(p,'w').write(s)\nE"): assert m.check('Bash', {'command': c}, 's9', OK) is None, c
+for c in ("cat > /x/size.py <<'E'\nheld={'NVDA': 30}\nE\npython3 test_size.py", "python3 - <<'E'\nheld={'NVDA': 30}\nprint(held)\nE"): assert 'TYPED' in (m.check('Bash', {'command': c}, 's9', OK) or ''), c
+_p = os.path.join(V, 'past.py'); open(_p, 'w').write('# book as of 2026-12-01\n'); assert m.check('Edit', {'file_path': _p, 'new_string': "held = {'NVDA': 20}"}, 's9', OK) is None
+# LIVE BOOK: whatever book.load() returns is what the auditor gets; unreadable is said, no project folder means no section
+assert m.live_section() == ''
+P_ = dict(symbol='NVDA', shares=30, cost_basis=4100.0, price=120.0, price_date='2026-12-22', market_value=3600.0, lots=[dict(shares=1, date='2026-08-03', price=210.4, hold_from='2026-07-01', wash_from='2026-08-20'), dict(shares=29, date='2026-08-10', price=134.12, hold_from='2026-08-10')])
+B_ = dict(positions=[P_], cash_in_account=3000.0, cash_to_deploy_external=7000.0, external_cash_gross=7500.0, tax_set_aside=500.0, totals=dict(equities_market_value=10000.0), realized=[dict(date='2026-05-05', symbol='MMM', shares=4, gain=1000.5, long_term=True)])
+open(os.path.join(V, 'book.py'), 'w').write(f'def load(): return {B_!r}\n'); open(os.path.join(V, 'book_sync.py'), 'w').write("def trades(): return [dict(date='2026-08-10', side='buy', shares=29, symbol='NVDA', price=134.12)]\n")
+os.makedirs(os.path.join(V, 'runs', '2026-12-22', 'NVDA')); json.dump({'base_shares': 20}, open(os.path.join(V, 'runs', '2026-12-22', 'NVDA', 'decider.json'), 'w'))
+s_ = m.live_section()
+for x in ('NVDA: holds 30 shares', "sizing run's size (not a holding): 20 shares", '1 bought 2026-08-03, cost $210.40 a share (more than was paid', 'Whole book: $20,500.00 (48.8% in stocks); without the tax set aside $20,000.00 (50.0% in stocks)', 'The account alone, stocks and its cash without the outside cash: $13,000.00',
+          '2026-08-10 buy 29 NVDA at $134.12', '2026-05-05 MMM 4 sh +1,000.50 long-term'): assert x in s_, (x, s_)
+# no GitHub here (the project chat): the stamp check() accepts for 10 minutes also serves the auditor; an older one does not
+json.dump({'trades': [dict(fill_id='a', symbol='NVDA', side='buy', shares=30, date='2026-08-03', price=150.0)]}, open(os.path.join(V, 'data', 'trades.json'), 'w'))
+open(os.path.join(V, 'book_sync.py'), 'w').write("_DONE = False\ndef trades():\n    if not _DONE: raise RuntimeError('BOOK-STALE: cannot read the page fills on GitHub (x): gh:\\nno login')\n    return []\n")
+stamp(300); assert 'NVDA: holds 30 shares' in m.live_section(), m.live_section()
+stamp(m.STAMP_MAX_AGE + 5); assert 'could not be read' in m.live_section()
+open(os.path.join(V, 'book.py'), 'w').write("def load(): raise SystemExit('BOOK-STALE: offline')\n"); s_ = m.live_section(); assert 'could not be read: BOOK-STALE: offline' in s_ and 'unchecked' in s_, s_
+
 print('book_check tests passed')

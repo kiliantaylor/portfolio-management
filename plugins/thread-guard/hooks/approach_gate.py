@@ -1597,6 +1597,9 @@ def start(inp, log, cwd, uid, meant):
         if k == 'build':
             old = [os.path.basename(p) for h, p in re.findall(r'^Build text: (\w+) (.+)$', head, re.M) if _sha(disk(p) or b'') != h]
             if old: return HEAD + f'{", ".join(old)} changed after this brief was built, so the reviewer would read another text. Run approach_gate.py build again and start that one.'
+        if k == 'fix':
+            old = [os.path.basename(p) for p, (_, live) in fix_files(b).items() if _sha(disk(p) or b'') != live]
+            if old: return HEAD + f'{", ".join(old)} changed after this brief was built, so the reviewer would compare with a text that is no longer there. Run approach_gate.py fix again and start that one.'
         _put(_side(log, '.reviews'), dict(row, kind=k, key=KEY_LINE.search(q)[1], brief=BRIEF_LINE.search(q)[1], work=[p for p in work if os.path.basename(p) not in NO_METHOD])); return None
     m = ROUND.search(q)
     if not m: return None
