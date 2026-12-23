@@ -214,5 +214,11 @@ expect('wake logged without its opening line: refused', first([call('17:00:04', 
 expect('the only reply was refused: refused', first([callid('17:00:04', P, 'o4r', {'text': 'x'}), res('17:00:04', 'o4r', True), owake('17:00:00', 'o4')]), True)
 expect('first message answered, a later one not: refused', first([owake('16:59:00', 'o5'), call('16:59:05', P), owake('17:00:00', 'o6')]), True)
 
+# 2026-12-23 (Broadcom): an agent started in the first minute after his message kept it unanswered for 20 minutes
+p = tr([owake('16:59:00', 'o7'), call('16:59:05', P), owake('17:00:00', 'o8')])
+expect('his message 10 s old, unanswered: no agent starts', g.check('Agent', {'subagent_type': 'general-purpose', 'prompt': 'x'}, p, T('17:00:10')), True)
+expect('... other calls have their first minute', g.check('Read', {}, p, T('17:00:10')), False)
+expect('... answered: the agent starts', g.check('Agent', {'prompt': 'x'}, tr([owake('17:00:00', 'o9'), call('17:00:05', P)]), T('17:00:10')), False)
+
 print('FAILED', fails) if fails else print('all passed')
 sys.exit(1 if fails else 0)
