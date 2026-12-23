@@ -45,7 +45,7 @@ WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__b
 # posting tool nobody has listed yet is held too (12-22: the project chat's card tool was in no list and met no check).
 # start_thread's acknowledgement must reach him at once; the helpline card is never held.
 NOT_TO_HIM = {'mcp__hearthbot__' + t for t in (
-    'start_thread message_thread message_coordinator start_remote_control stop_remote_control remote_control_status read_thread '
+    'start_thread create_thread new_thread spawn_thread message_thread message_coordinator start_remote_control stop_remote_control remote_control_status read_thread '
     'read_project_chat read_messages_by_id read_original_project_chat list_threads list_devices list_prs list_project_artifacts '
     'list_original_project react unreact no_reply_needed set_thread_resolved set_thread_reminder set_effort_level switch_model '
     'close_decision mark_draft_sent connect_device suggest_connectors show_helpline_card '
@@ -103,11 +103,14 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'session\'s previous post said a step was starting and the record shows it never ran, or failed, the draft must say so. '
          'wording you would merely prefer is not a problem. A word he used himself is not jargon. Something the draft leaves out is a '
          'problem when it leaves his question or request unanswered, or misleads him about the state of things, and not otherwise. '
+         'A request for work is answered in steps: a true line on where that work stands does not leave it unanswered because the rest is still to come (item 14). '
          'Change nothing. This brief ends in the line === END OF BRIEF ===: give no verdict before you have read up to it, because '
          'the never-send list and his past replies stand last.\n'
          'Write down these quotes before the verdict, whatever you found so far. For a card\'s recommended option, for a post '
          'that recommends a holding or puts a figure, method, peer or trade for a valuation to him, and for a changed model input that moves a research target (12m) by more than 5%: the words of the draft that give its evidence, the strongest point against it, and what would '
-         'change it. For every effect that comes from changing one figure: the words that say which connected figures moved with '
+         'change it. For EVERY option on a valuation, recommended or not, one line each: '
+         '"OPTION <label>: holds" or "OPTION <label>: fails", then its cause, build, support, plausible, critic and linked answers by the OPTIONS test in never-send item 2, '
+         'with the words that answer each. A full case that already passed does not settle this line. For every effect that comes from changing one figure: the words that say which connected figures moved with '
          'it, or why none would. For an input already booked that moves it by less, none of these is owed and you never add them to the text. For every statement of what Kilian said, chose or wants: his own message and the post it answered. '
          'A quote you cannot give is a problem under never-send item 2, unless a full case for that choice already passed. An '
          'earlier message that is not such a case does not stand in for it.\n'
@@ -121,8 +124,8 @@ INSTR = ('You are an independent auditor of a message about to be sent to Kilian
          'whole draft with only those problems fixed, everything else word for word (for a card, the same lines in the same '
          'order), between a line "=== CORRECTED TEXT ===" and a line "=== END CORRECTED TEXT ===". Fix only with what the record '
          'shows, and cut a claim that cannot be backed. '
-         'Where he needs that claim and the session could check it, or the draft itself reports a check the session could do as not done, or sizes an effect with the connected figures held fixed (never-send items 2(b) and 14), '
-         'name the check in the problem line and write only "FINISH FIRST: <the check to do>" between those two lines, with no text; when his newest message still waits for an answer, the text item 14 asks for instead. A corrected text says that something is unchecked only '
+         'Where he needs that claim and the session could check it, or the draft itself reports a check the session could do as not done, or sizes an effect with the connected figures held fixed, or offers an option that fails the OPTIONS test (never-send items 2 and 14), '
+         'name the check, or the option and what to build or drop, in the problem line and write only "FINISH FIRST: <what to do>" between those two lines, with no text; when his newest message still waits for an answer, the text item 14 asks for instead. A corrected text says that something is unchecked only '
          'where item 14 allows it; this holds wherever this brief says to mark something unchecked. '
          'A message he cannot follow or has no use for (item 8) is the exception to "everything else word for word" and to never cutting a '
          'true status: rewrite it in plain words, keep only the part he can use, or write "SEND NOTHING: <why>" with no corrected text as item 8 allows; a '
@@ -811,7 +814,7 @@ def tool_and_input(draft):
     try: card = json.loads(draft)
     except ValueError: card = None
     if isinstance(card, dict):
-        if set(card) == {'tool', 'input'} and card['tool'] in WORDING_ONLY and isinstance(card['input'], dict):
+        if set(card) == {'tool', 'input'} and isinstance(card['input'], dict) and (card['tool'] in WORDING_ONLY or unlisted(str(card['tool']), card['input'])):
             return card['tool'], card['input']
         return ('mcp__hearthbot__request_decision' if 'options' in card else 'mcp__hearthbot__post_widget'), card
     return 'mcp__hearthbot__post_message', {'text': draft}
@@ -1059,7 +1062,7 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
 
 FULL_CASE_HOW = ('This is a full case (RULES 53): on "Audit verdict: fail" do the missing work and have the new text '
                  'audited; its corrected text does not clear a full case, whatever is said below. ')
-HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON; for a doc edit, thread rename or checklist held by a wording rule, {{"tool": "<tool name>", "input": <its input>}} as JSON), run python3 {here}/audit_gate.py '
+HOW = ('Have it audited: write the exact text to DRAFT.md (for a card or widget, its input as JSON; for a doc edit, thread rename or checklist held by a wording rule, or a project tool on no list, {{"tool": "<tool name>", "input": <its input>}} as JSON), run python3 {here}/audit_gate.py '
        'brief DRAFT.md [NOTES.md] (it runs the other send checks first), '
        'and pass its short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:pre-send-auditor". Use "general-purpose" with model "sonnet" only if '
        'that agent is not in your agent list (a session started before thread-guard 0.3.4): on the same brief it cost 44,199 tokens '

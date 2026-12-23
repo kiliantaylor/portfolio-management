@@ -223,6 +223,11 @@ check('The environment has it preset.' in A.text_of(CARD, ASK), "the card's cont
 new = 'mcp__hearthbot__some_new_tool'
 check(A.check(new, {'note': 'Your target moved today.'}, empty) is not None, 'an unlisted project tool with prose is held')
 check(A.check(new, {'thread_id': 'cmsg_1', 'limit': 5, 'since': '2026-12-23T01:00:00Z'}, empty) is None, 'an unlisted project tool with only ids passes')
+held = {'thread_id': 'cmsg_1', 'title': 'Target moved', 'note': 'Your target moved today.'}
+form = A._draft_of(new, held)
+check(A.key(A.text_of(*A.tool_and_input(form))) == A.key(A.text_of(new, held)), 'the form the refusal names gives an unlisted call its own key')
+check(A.check(new, held, log(agent(A.brief(form, log=MAIN, digest=os.devnull), 'Audit verdict: pass'))) is None, 'a passed review of an unlisted call lets it through')
+check(A.check(new, dict(held, note='Your target fell today.'), MAIN) is not None, 'and only that call')
 for t in A.NOT_TO_HIM: check(A.check(t, {'text': 'Please look at the Meta card.'}, empty) is None, f'{t} is never held')
 check('WHAT HE ALREADY ANSWERED' in A.brief('Hello there.', log=empty) and 'WHAT HE ALREADY ANSWERED' not in A.brief('Hello there.', log=empty, asks=''), 'only a live brief carries his earlier answers')
 rep = '- x: y\n=== CORRECTED TEXT ===\n%s\n=== END CORRECTED TEXT ===\nAudit verdict: fail'
