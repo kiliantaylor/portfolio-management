@@ -448,6 +448,10 @@ check(got(old_, 'Audit verdict: pass') == (None, 'pass'), 'the older text\'s own
 # each refusal builds its own brief file, so an old review is never read against a brief made after it
 r1, r2 = (re.search(r'Audit brief: (\S+)', A.check(POST, {'text': 'Twice refused: 3 of 4 done.'}, log(rows, R))).group(1) for _ in '12')
 check(r1 != r2, 'two refusals of one text name two brief files')
+# the build id reaches the prompt as printed: nothing in it reads as a card number (2026-12-23: 19 digits were masked, and a passed audit did not count)
+check(all(re.fullmatch(r'b[0-9a-f]{8}', os.path.basename(r).split('-')[1]) for r in (r1, r2)), f'a short build id with a letter: {r1}')
+mask_ = new_.replace(re.search(r'Audit brief: (\S+)', new_).group(1), A.BRIEF_DIR + '/' + A.key(NEW) + '-[masked]-ready.txt')
+check(mask_ != new_ and got(mask_, 'Audit verdict: pass') == (None, None), 'a prompt whose path names no brief is still no audit')
 # a stale marker from an earlier build is removed before a new build starts
 open(A.ready_paths(A.key(D9))[1], 'w').write('old')
 log(rows, R); A.check(POST, {'text': D9}, R)

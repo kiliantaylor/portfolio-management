@@ -27,7 +27,7 @@ Build the brief:  python3 audit_gate.py brief DRAFT.md [NOTES.md] [--log PATH]
 an Agent call with subagent_type "thread-guard:pre-send-auditor", or "general-purpose" with model "sonnet".
 Tests: python3 test_audit_gate.py
 """
-import datetime, glob, hashlib, json, os, re, sys, time
+import datetime, glob, hashlib, json, os, re, secrets, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass  # a copy of this one file alone (tests)
@@ -1212,7 +1212,7 @@ def ready_prompt(tool, inp, text, path):
     d = _draft_of(tool, inp)
     t_, i_ = tool_and_input(d)
     if norm(d if t_ == 'mcp__hearthbot__post_message' else text_of(t_, i_)) != norm(text): return ''
-    k, n = key(text), time.time_ns()
+    k, n = key(text), 'b' + secrets.token_hex(4)  # letters in it: 19 bare digits were masked as a card number in the prompt, and the audit did not count (2026-12-23)
     brief_p, failed = ready_paths(k, n)
     try:
         os.makedirs(BRIEF_DIR, exist_ok=True)
