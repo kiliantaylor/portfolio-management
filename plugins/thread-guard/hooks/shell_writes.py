@@ -561,7 +561,15 @@ class _Scan:
         return env
 
     def redirect(self, word, op, before, bodies, env, cwd):
-        return self.target(word, env, cwd)
+        return any(self.target1(w, cwd) for w in self.expand(word, env) if not self.other_name(w))
+
+    def other_name(self, w):
+        """A redirect writes the file it names, never a folder: where the end of the name is typed, only a file with that end can be meant
+        (2026-12-23: `> $o/$n.txt` and `>> $O/RESULT` were read as writes to the script that holds them)."""
+        if not self.by_name or self.links or '$' not in w or SUB.search(w) or '$(' in w or '`' in w: return False
+        last = re.split(r'\$\{[^}]*\}|\$\w+|\$\S*', w)[-1]
+        if '/' in last: return os.path.basename(last) not in self.needles if os.path.basename(last) and not re.search(r'[*?\[]', last) else False
+        return bool(last) and not re.search(r'[*?\[]', last) and not any(n.endswith(last) for n in self.needles)
 
     def command(self, name, rest, args, env, bodies, cwd_box):
         """Does this one command write to a target? None: not a command judged by its arguments here."""
@@ -1008,6 +1016,12 @@ class _Scan:
                 out = nxt
             return out
 
+        def counter(x):
+            """{i} in an f-string, where i is only ever the counter of a loop over range()."""
+            if not (isinstance(x, ast.FormattedValue) and isinstance(x.value, ast.Name) and x.conversion == -1 and x.format_spec is None) or x.value.id in shut: return False
+            of = [(ts, v, loop) for ts, v, loop in assigns if any(x.value.id in names(t) for t in ts)]
+            return bool(of) and all(loop and all(isinstance(t, ast.Name) for t in ts) and isinstance(v, ast.Call) and isinstance(v.func, ast.Name) and v.func.id == 'range' for ts, v, loop in of)
+
         def last_names(node, busy=()):
             """Every last name (file name) this path can end in, when that much is certain; else None."""
             v = vals(node)
@@ -1027,6 +1041,11 @@ class _Scan:
                 return None if a is None or b is None else a | b
             end = None
             if isinstance(node, ast.JoinedStr) and node.values: end = node.values[-1]
+            if isinstance(node, ast.JoinedStr) and all(isinstance(x, ast.Constant) or counter(x) for x in node.values):  # f'v{i}.py' over range(): digits, never another name
+                parts = [x.value if isinstance(x, ast.Constant) else None for x in node.values]; k = max([n for n, x in enumerate(parts) if x and '/' in x] or [-1])
+                parts = [parts[k].rsplit('/', 1)[1]] + parts[k + 1:] if k >= 0 else parts
+                like = re.compile(''.join(r'-?\d+' if x is None else re.escape(x) for x in parts))
+                return {n for n in self.needles if like.fullmatch(n)} or {''.join('0' if x is None else x for x in parts)}
             elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add): end = node.right
             if end is not None:  # text after the last slash
                 v = vals(end)
