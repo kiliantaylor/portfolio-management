@@ -161,7 +161,7 @@ ok(g.check('Edit', EDIT, r3.path) is not None, 'hand-made prompt not counted')
 b = g.brief(DESIGN, r.path)
 ok(g.INSTR in b and DESIGN in b and '7. Base case' in b and '50. No picked' in b and '8. Not about' not in b, 'brief parts')
 ok('fix the year reading' in b, 'brief carries what Kilian wrote')
-b2 = g.brief(DESIGN + '\nmore', r.path, prior=(DESIGN, '- x\nApproach verdict: rework'))
+b2 = g.brief(DESIGN + '\nmore', Rec().path, prior=(DESIGN, '- x\nApproach verdict: rework'))
 ok(g.REREVIEW in b2 and 'EARLIER REPORT' in b2, 're-review brief')
 
 # hook output through stdin
@@ -688,7 +688,7 @@ w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); open(_c, 'w').writ
 ok('no trial has executed' in cli(*_args, '--log', w.path)[1], 'fix: tried first'); w.ran(text='x = 7\n'); out = w.reviewed(*_args, verdict='rework'); _k = g.KEY_LINE.search(out)[1]; _b = open(g.BRIEF_LINE.search(out)[1]).read()
 ok(g.SMALL_FIX in _b and '-x = 1\n+x = 7' in _b and 'TRIAL SAYS 42' in _b and 'sum it' in _b and g.INSTR in _b, 'fix: design, whole change and trial in one brief')
 ok(cli('apply', _k, '--log', w.path)[0] == 1 and w.write('x = 7\n') is not None and open(w.a).read() == 'x = 1\n', 'fix: sent back, nothing goes live')
-open(_c, 'w').write('x = 8\n'); w.ran(text='x = 8\n'); out = w.reviewed(*_args); _k = g.KEY_LINE.search(out)[1]; ok('EARLIER REPORTS ON THIS FIX' in open(g.BRIEF_LINE.search(out)[1]).read(), 'fix: the next look has the earlier report')
+open(_c, 'w').write('x = 8\n'); w.ran(text='x = 8\n'); _r = os.path.join(tempfile.mkdtemp(), 'r.md'); open(_r, 'w').write('- it is wrong\nApproach verdict: rework'); out = w.reviewed(*_args, '--prior', w.d, _r); _k = g.KEY_LINE.search(out)[1]; ok('=== EARLIER REPORT ===\n- it is wrong' in open(g.BRIEF_LINE.search(out)[1]).read(), 'fix: the next look has the earlier report')
 open(_c, 'w').write('x = 9\n'); ok(w.write('x = 9\n') is not None, 'fix: another text by hand is refused'); ok(cli('apply', _k, '--log', w.path)[0] == 0 and open(w.a).read() == 'x = 8\n', 'fix: exactly the reviewed text goes in')
 _cm = {'command': 'git commit -am x'}; ok(w.ask('Bash', _cm) is None and w.write('x = 9\n') is not None, 'fix: it is saved with no other review, and closed till then'); w.git('commit', '-qam', 'x'); ok(g.closed(w.path, w.a) is None, 'fix: saved, it is open')
 rc, out = cli('fix', w.d, f'{w.dir}/new_part.py={_c}', '--log', w.path); ok(rc == 1 and 'not in the last commit' in out, 'fix: a new file is no small fix')
@@ -789,6 +789,81 @@ ok(_weak(0, True, **_T) is None and _weak(1, False, **_T) is not None, 'round: a
 _p = os.path.join(tempfile.mkdtemp(), 'agent-x.jsonl'); _say_ = lambda s: {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': s}]}}
 for rows, want in (([_say_('Now I read the tests.')], False), ([_say_('Approach verdict: sound')], True), ([_tu('SubagentHandback', message='x')], True), ([_say_('Approach verdict: sound'), _tu('Read', file_path='x')], False)):
     open(_p, 'w').write(''.join(json.dumps(x) + '\n' for x in rows)); os.utime(_p, (1, 1)); ok(g.agent_over(_p) == want, f'once: over or not {rows}')
+# two full looks at one piece of work, then a short check of its list ("dude why are you doing seven rounds of code review")
+_txt = lambda out: open(g.BRIEF_LINE.search(out)[1]).read()
+_full = lambda b: g.INSTR in b and g.LIVE in b and g.LAST_CHECK not in b
+_short = lambda b: g.LAST_CHECK in b and g.INSTR not in b and g.FIRST_READING not in b and g.CODE_AGAIN not in b
+def _next(w, text, report='- still wrong\n', verdict='rework', why=('--raised', '1')):
+    """The code changed for a reason, run, and read once more."""
+    if why: assert cli('change', w.a, *why, '--log', w.path)[0] == 0
+    assert w.write(text) is None; w.ran(); return _txt(w.reviewed('build', w.a, verdict=verdict, report=report))
+_list = lambda b: b.split('=== THE LIST ===\n')[-1].split('=== WHAT WAS CHANGED')[0]
+w = Work(); _b1 = _txt(w.built(verdict='rework', report='- first fault: a\n- second fault: b\n\nNotes (not blocking):\n- a nicety\n')); _b2 = _next(w, 'x = 3\n', '- third fault: c\n- fourth fault: d\n')
+ok(_full(_b1) and _full(_b2) and '\nLook: 1\n' in _b1 and '\nLook: 2\n' in _b2, 'cap: the first two looks at the code are full')
+assert cli('change', w.a, '--raised', '2', '--log', w.path)[0] == 0; w.write('x = 4\n'); w.ran(rc=1, crash=True); assert cli('change', w.a, '--crash', '--log', w.path)[0] == 0
+w.ran(); _b3 = _txt(w.reviewed('build', w.a, verdict='rework', report='Item 1: solved\nItem 2: not solved\nProblems:\n- fourth fault is still there\nLeft open (not blocking):\n- a wish\n')); _l = _list(_b3)
+ok(_short(_b3) and '1. - third fault: c' in _l and '2. - fourth fault: d' in _l and '3. the last trial of analyze_flow.py crashed' in _l and 'first fault' not in _l and 'nicety' not in _l, 'cap: the third is the list, with a crash since on it')
+ok('-x = 3\n+x = 4' in _b3 and '=== PASSED DESIGN ===' in _b3 and '+x = 4' in _b3.split('=== THE WORK')[1] and 'raised by the last report: - fourth fault' in _b3.split('=== WHY ===')[1], 'cap: with the changed lines, the reasons and the work')
+ok(g.problems('- Item 1: solved\n- Item 2: not solved\nProblems (both in x.py):\n\n- one\n- two\nApproach verdict: rework') == ['- one', '- two'], 'cap: an item solved is no problem, however it is listed')
+ok(g.problems('Item 1: solved\nProblems:\n- one\nLeft open (not blocking):\n- a wish\nApproach verdict: rework') == ['- one'], 'cap: what is left open is no problem')
+_b4 = _next(w, 'x = 5\n', '', 'sound'); _l = _list(_b4)
+ok(_short(_b4) and '1. - fourth fault is still there' in _l and 'third fault' not in _l and '2.' not in _l, 'cap: the next check has only what was not solved')
+ok(w.write('x = 6\n') is not None and w.ask('Bash', {'command': 'git commit -am x'}) is None, 'cap: a sound short check lets it be saved, and closes it')
+w.git('commit', '-qam', 'x'); ok(_full(_next(w, 'x = 7\n', why=())), 'cap: work begun after the save is read in full')
+# his own new ask starts again; a look with no answer does not count
+w = Work(); w.built(verdict='rework'); _next(w, 'x = 3\n')
+w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h2']}, json.dumps(dict(messages=[dict(id='cmsg_h2', author='user', body='use the other split', created_at='2099-12-01T00:00:00Z', thread_id='cmsg_T')])))
+ok(_full(_next(w, 'x = 4\n', why=('--kilian', 'the other split'))) and _full(_next(w, 'x = 5\n')) and _short(_next(w, 'x = 6\n')), 'cap: his new ask starts the count again')
+w = Work(); w.built(verdict='rework'); cli('change', w.a, '--raised', '1', '--log', w.path); w.write('x = 3\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, _ = w.begin(out); w.done(u, 'Handed back early.')
+ok(_full(_txt(w.reviewed('build', w.a, verdict='rework'))), 'cap: a look with no verdict is not counted')
+# a file read less than twice comes in beside one on its third look: it is read in full, the other by its list
+w = Work(); w.built(verdict='rework'); _next(w, 'x = 3\n', '- the tax is missing\n'); cli('change', w.a, '--raised', '1', '--log', w.path); w.write('x = 4\n'); w.write('new = 1\n', 'new_part.py'); w.ran(); w.ran('new_part.py')
+_np = w.dir + '/new_part.py'; _b = _txt(w.reviewed('build', w.a, _np, verdict='rework', report='Item 1: not solved, line 1\nProblems:\n- the tax is still missing\n- the new part is wrong\n'))
+ok(_full(_b) and f'read in full twice already: {w.a}.' in _b and f'which are read in full: {_np}.' in _b and '1. - the tax is missing' in _list(_b) and 'not in an earlier review: read it whole' in _b and 'new = 1' in _b, 'cap: a file not read before is read in full, the old one by its list')
+def _both(n, **k): assert cli('change', w.a, _np, '--raised', '1', '--log', w.path)[0] == 0; w.write(f'x = {n}\n'); w.write(f'new = {n}\n', 'new_part.py'); w.ran(); w.ran('new_part.py'); return _txt(w.reviewed('build', w.a, _np, verdict='rework', report='- wrong yet\n'))
+_b5 = _both(5); ok(_full(_b5) and '1. - the tax is still missing\n2. - the new part is wrong' in _list(_b5) and 'an item not solved is one of them' in ' '.join(_b5.split()), 'cap: an old item not solved stays on the list beside a new one'); ok(_short(_both(6)), 'cap: once each has been read twice, the list alone')
+# designs: the chain of --prior
+def _pr(w, text, *flags, verdict='rework', report='- wrong way\n', prior=True):
+    _o = os.path.join(tempfile.mkdtemp(), 'o.md'); open(_o, 'w').write(open(w.d).read()); _r = _o[:-4] + 'r.md'; open(_r, 'w').write(w.rep if prior else '-'); w.put('DESIGN.md', text); w.rep = report + f'Approach verdict: {verdict}'
+    return _txt(w.reviewed('brief', w.d, *(('--prior', _o, _r) if prior else ()), *flags, verdict=verdict, report=report))
+_D3 = '# Flow\nAsk: rests on no approval.\nMethod: way {}.\n## Files\nanalyze_flow.py\n'
+w = Work(); _q = [_pr(w, _D3.format(1), prior=False), _pr(w, _D3.format(2), report='- second way wrong\n'), _pr(w, _D3.format(3), report='- third way wrong\n')]
+ok(_full(_q[0]) and _full(_q[1]) and g.REREVIEW in _q[1] and _short(_q[2]), 'cap: a design is read in full twice, then its list is checked')
+ok('1. - second way wrong' in _q[2] and '-Method: way 2.\n+Method: way 3.' in _q[2] and '=== DESIGN ===\n# Flow' in _q[2], 'cap: with its problem, its changed lines and itself')
+_b = _pr(w, _D3.format(4), '--new-approach'); ok(_full(_b) and g.AGREED_NEW in _b and '- third way wrong' in _b, 'cap: a new approach gets its own full reading, and the reviewer is told who says so')
+_pr(w, _D3.format(5)); _b = _pr(w, _D3.format(6), verdict='sound', report=''); ok(_short(_b) and w.write('x = 2\n') is None, 'cap: a design that passes the short check has passed')
+_o = os.path.join(tempfile.mkdtemp(), 'OTHER.md'); open(_o, 'w').write('# Other\nAsk: none.\n## Files\nother_tool.py\n'); ok(_full(_txt(w.reviewed('brief', _o))), 'cap: another design is not in the chain')
+# work that begins after the earlier one passed and was saved is new; an older report of the chain stands for all of it
+w = Work(); _pr(w, _D3.format(1), prior=False); _pr(w, _D3.format(2), verdict='sound', report=''); w.write('x = 2\n'); w.ran(); w.reviewed('build', w.a); w.git('add', '-A'); w.git('commit', '-qm', 'one')
+_b = _pr(w, _D3.format(3)); ok(_full(_b) and g.SAVED_SINCE in _b and '\nLook: 1\n' in _b, 'cap: a design changed after its work was saved is read in full')
+w = Work(); _pr(w, _D3.format(1), prior=False, report='- the first way is wrong because of the tax\n'); _first = w.rep; _pr(w, _D3.format(2)); w.rep = _first; _b = _pr(w, _D3.format(3)); ok(_short(_b) and '\nLook: 3\n' in _b, 'cap: the first report given again does not start the count again')
+# a design is counted from the record, whether or not the session names the earlier report
+w = Work(); _pr(w, _D3.format(1), prior=False); _b = _pr(w, _D3.format(2), prior=False, report='- the tax is missing\n'); ok(_full(_b) and g.REREVIEW in _b and '- wrong way' in _b and '\nLook: 2\n' in _b, 'cap: a design sent back carries its report, named or not')
+_b = _pr(w, _D3.format(3), prior=False, verdict='sound', report=''); ok(_short(_b) and '1. - the tax is missing' in _b and w.write('x = 2\n') is None, 'cap: and its third look is the list, and counts')
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(rc=1, crash=True); assert cli('change', w.d, '--crash', '--log', w.path)[0] == 0
+_b = _pr(w, _D3.format(4), prior=False, verdict='sound', report=''); ok(_full(_b) and '\nLook: 2\n' in _b and 'the last trial of analyze_flow.py crashed' in _b.split('WHY IT WAS OPENED AGAIN')[-1], 'cap: a passed design opened by a crash is on its second look, and says why')
+# small fixes: the report is named, whatever the files are called
+w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); _rp = os.path.join(tempfile.mkdtemp(), 'r.md')
+def _fx(n, *flags, report='- fix fault {n}\n', verdict='rework'):
+    open(_c, 'w').write(f'x = {n}\n'); w.ran(text=f'x = {n}\n'); b = _txt(w.reviewed('fix', w.d, f'{w.a}={_c}', *flags, verdict=verdict, report=report.format(n=n))); open(_rp, 'w').write(report.format(n=n) + f'Approach verdict: {verdict}'); return b
+_b1 = _fx(11); open(_c, 'w').write('x = 12\n'); w.ran(text='x = 12\n'); rc, out = cli('fix', w.d, f'{w.a}={_c}', '--log', w.path)
+ok(_full(_b1) and rc == 1 and '--prior OLD_DESIGN OLD_REPORT' in out, 'cap: a fix that was sent back names its report')
+_pf = ('--prior', w.d, _rp); _b2 = _fx(12, *_pf); _b3 = _fx(13, *_pf, verdict='sound', report='')
+ok(_full(_b2) and g.SMALL_FIX in _b2 and _short(_b3) and '1. - fix fault 12' in _b3 and '-x = 12\n+x = 13' in _b3 and 'TRIAL SAYS 42' in _b3, 'cap: a small fix is read in full twice, then its list is checked')
+ok(cli('apply', g.KEY_LINE.search(_b3)[1], '--log', w.path)[0] == 0 and open(w.a).read() == 'x = 13\n', 'cap: and goes live on a sound short check')
+w.git('commit', '-qam', 'fixed'); _b = _fx(14, *_pf); ok(_full(_b) and g.SAVED_SINCE in _b, 'cap: a fix begun after the earlier one was saved is read in full')
+# one count of the code's readings, whichever way they came: a design line corrected, or a change of route, starts nothing again
+w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); w.reviewed('build', w.a, verdict='rework', report='- fault one\n'); _next(w, 'x = 3\n', '- fault two\n')
+assert cli('change', w.a, w.d, '--raised', '1', '--log', w.path)[0] == 0; _pr(w, open(w.d).read() + '\nOne line corrected.\n', prior=False, verdict='sound', report='')
+assert w.write('x = 4\n') is None; w.ran(); _b = _txt(w.reviewed('build', w.a)); ok(_short(_b) and '1. - fault two' in _list(_b), 'cap: a design looked at again does not start the count of its code again')
+w = Work(); w.put('DESIGN.md', _D3.format(1)); _fx(41); _fx(42, '--prior', w.d, _rp); _pr(w, _D3.format(2), prior=False, verdict='sound', report=''); assert w.write('x = 43\n') is None; w.ran()
+_b = _txt(w.reviewed('build', w.a)); ok(_short(_b) and '1. - fix fault 42' in _list(_b) and '-x = 42\n+x = 43' in _b, 'cap: readings as a small fix count when the work goes the long way, and their problems stay')
+# a design's looks are no looks at the code; a file that joins late is read in full
+w = Work(); _pr(w, _D3.format(1), prior=False); _pr(w, _D3.format(2)); open(_rp, 'w').write(w.rep); _q = [_fx(31, '--prior', w.d, _rp), _fx(32, '--prior', w.d, _rp), _fx(33, '--prior', w.d, _rp)]
+ok([_full(x) for x in _q] == [True, True, False] and '- wrong way' in _q[0] and _short(_q[2]), 'cap: a fix after two looks at its design has its code read in full twice')
+_h, _hc = os.path.join(w.dir, 'helper.py'), os.path.join(tempfile.mkdtemp(), 'h.py'); open(_hc, 'w').write('x = 5\n'); w.ran(text='x = 5\n'); ok(_full(_fx(34, f'{_h}={_hc}', '--prior', w.d, _rp)), 'cap: a second file nobody read makes the fix one to read in full')
+w = Work(); _fx(21); _fx(22, '--prior', w.d, _rp); _b = _fx(23, '--new-approach'); ok(_full(_b) and '=== EARLIER DESIGN ===\n# Flow' in _b and '- fix fault 22' in _b, 'cap: a fix by a new approach is read in full, with the earlier design and reports')
+w = Work(); _pr(w, _D3.format(1), prior=False, report='- the first way is wrong because of the tax\n'); _pr(w, _D3.format(1) + '\n', report='- the first way is still wrong because of the tax\n'); _b = _pr(w, _D3.format(2)); ok(_short(_b), 'cap: an unchanged design sent again does not start the count again')
 # a trial writes nothing under either name of the project folder
 if os.path.exists(g.TRIALS) and os.path.isdir('/mnt/attach/project-files') and os.path.isdir('/mnt/project-files/valuation'):
     _n = f'tg_probe_{os.getpid()}.txt'; _q = os.path.join(tempfile.mkdtemp(prefix='tg_two_'), 'w.py')

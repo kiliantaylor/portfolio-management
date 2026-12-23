@@ -163,6 +163,49 @@ CODE_AGAIN = (
     'earlier reports asked for opposite things, say which one holds and why, so that it is settled for good.\n'
     '4. A problem in code the earlier reviewers read and passed over is still rework when it gives a wrong figure or a false statement on a case '
     'that occurs. Then look through the rest of the code for others like it and report them all at once, in this report.')
+LIVE = '''DOES IT TEST WHAT IS LIVE? When this work tests or measures something in order to choose or support something live (a size, a rule, a limit, a target method, a score), the thing it tests must act in the test as it acts live. Read the live code, find what decides the outcome of the tested choice there, and ask:
+- Does the tested thing have its live strength against what it acts on, and does it act as often as live does, as far as daily data allow?
+- Is every live rule that enters the same decision in the test too (the same formula, the same buy or sell test, the tax or limit applied to the same trade)?
+- Do its inputs come from where live takes them?
+Then sort each "no":
+- It can be put right (the live rule, strength, timing or input could be used in the test): rework when you show from the live code that it enters the tested decision or the figure to be reported, and nothing measured shows that it is small. The fix is to put it in, best by running the live code itself.
+- It cannot be put right (no past data for it): rework only when you show, from a line of code or a figure, that it would decide the answer. Then the study cannot answer, and the choice has to be argued from what the rule is for.
+Saying so openly in the design, the code or a report does not cure a rework: such a result must not back a choice or be shown to Kilian as evidence.
+What is not rework: testing on past dates; a live rule that acts on other decisions and not on the reported figure; a "no" whose entry into the decision you suppose but do not show; a difference the study measures and shows to be small beside its result, or that makes it report no answer; a detail of the build that the design leaves open (its code gets its own review). List such things as notes, or not at all. A study need not be a copy of live to be sound.
+One stand-in is allowed: analyst and market forecasts in place of our own past research forecasts, whose history is too short to test on (Kilian, 2026-12-23: "we don't have enough data yet which is why i allowed you to use the analyst + market forecast"). Using it is no problem. It is rework only when it is built wrongly, when the study does not check its skill, or when it takes the tested thing outside its live strength. Any other stand-in that would decide the answer needs Kilian's own choice of it, as question 0 shows it.
+A repair that makes live code do what it should, a timing of code, and a check are not meant, and most designs have nothing to say here. A design that passed earlier does not settle this for its code.'''
+LAST_CHECK = (
+    'SHORT CHECK OF A LIST. This work has been read in full twice. Kilian (2026-12-23), after seven full readings of one piece of code: "dude why are you '
+    'doing seven rounds of code review". So this is not another full reading: do not read the work again for more.\n'
+    '1. For each numbered item under === THE LIST ===, one line: "Item N: solved" or "Item N: not solved", with the line of the work or the figure that shows '
+    'it, looked up by yourself. Solved means that its cause is gone for every case of its kind, in whatever correct way. A change that fits only the case '
+    'reported (a window moved, one more name on a list, a number picked so that it passes) is not solved: say what other case still goes wrong or what the number '
+    'rests on. Judge that on the lines changed for the item. An item about a file that is not in this review: say so, it '
+    'waits for that file\'s own check.\n'
+    '2. Read the lines under === WHAT WAS CHANGED === and what they touch: does a change break something? A change that serves no item (an addition, a finer '
+    'split, another method) is a problem: say to take it out.\n'
+    '3. If you come across another fault, it is a problem only when you show, with a quoted fact, that it makes a figure, a statement or an outcome of the '
+    'work wrong. Look-ahead is one. A difference from live is one only where the question DOES IT TEST WHAT IS LIVE, printed below, calls it rework.\n'
+    'Then list under "Problems:", each as a bullet at the left margin, only the items not solved, each with its fault told again in full (the next check sees '
+    'nothing else of it), and the problems from 2 and 3; never a solved one; if there are none, write '
+    '"Problems: none". Everything else you noticed goes under a line "Left open (not blocking):", in a few words each, so that the session can tell Kilian.\n'
+    'You may Read and Grep the work, the record and the data. End with exactly one line: "Approach verdict: sound" when there is no problem, "Approach '
+    'verdict: rework" when there is one.')
+AGREED_NEW = (
+    'A NEW APPROACH, SAYS THE SESSION. The earlier design and its last report are below. If the design is a new approach, read it in full as a first review '
+    'and leave the old report aside. If it is the earlier approach repaired, say so and judge only whether the problems of that report are solved.')
+HE_ASKED = (
+    'KILIAN ASKED FOR SOMETHING ELSE since the last review; his words are in what he wrote, below. Read this in full as a first review. The earlier design and '
+    'report are there to look things up in.')
+SAVED_SINCE = (
+    'NEW WORK. The earlier design passed and its work was saved; this is what the session wants to do next. Read it in full as a first review. The earlier '
+    'design and report are there to look things up in.')
+MIXED = (
+    'TWO KINDS OF FILES. These have been read in full twice already: {old}. For them do only this: say for each item under === THE LIST === whether it is '
+    'solved (its cause gone for every case of its kind, not only the case reported), with the line that shows it, and whether the lines changed since the last '
+    'review break something; another fault in them counts only when a quoted fact shows that it makes a figure, a statement or an outcome wrong. Everything '
+    'above is for the others, which are read in full: {young}. Put every problem of both kinds under one line "Problems:", each as a bullet at the left margin; an '
+    'item not solved is one of them, with its fault told again in full, and a solved one never is.')
 SMALL_FIX = (
     'ONE REVIEW FOR A SMALL FIX. The design, the finished code (a scratch copy, not live yet) and its trial are all below, and this one review '
     'stands for both the design review and the code review. On a sound verdict exactly this text goes live; on rework nothing does.\n'
@@ -353,7 +396,7 @@ def qualified(inp):
     b = brief_of(inp)
     own = built_by.genuine(b, BRIEF_DIR, '')
     if not b: return 'its prompt does not name a brief built by approach_gate.py'
-    if not own and norm(INSTR) not in norm(b) and norm(ERROR_ASK) not in norm(b): return 'its brief is not the standard brief'
+    if not own and not any(norm(x) in norm(b) for x in (INSTR, ERROR_ASK, LAST_CHECK)): return 'its brief is not the standard brief'
     m = KEY_LINE.search(str(inp.get('prompt') or ''))
     if not m or f'Approach key: {m.group(1)}' not in b: return 'its key does not match its brief'
     return ''
@@ -499,7 +542,7 @@ def state(log, f):
         if e[3] == 'rework':
             reworked = reworked or is_design
             continue
-        if is_design and reworked and '=== EARLIER REPORT ===' not in e[4]: continue
+        if is_design and reworked and '=== EARLIER REPORT ===' not in e[4] and looks_of(e) < 3: continue
         if is_design: design, dline, reworked = e[4], e[1], False
         rline = e[1]
     if reworked: return 'rework', design, rline, edit, []
@@ -816,12 +859,79 @@ def _tail(rules=True):
     return out
 
 
-def brief(design, log, prior=None, path=''):
-    k = key(design)
-    p = f'Approach key: {k}\nKind: design\n' + (f'Design file: {path}\n' if path else '') + f'\n{INSTR}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+# two full looks at one piece of work, then a short check of what is still on the list (2026-12-23)
+def looks_of(e):
+    """Which look at its piece of work this review was."""
+    m = re.search(r'^Look: (\d+)$', e[4].split('\n\n')[0], re.M)
+    return int(m[1]) if m else 2 if '=== EARLIER REPORT ===' in e[4] else 1
+
+
+def he_asked(log, works, line):
+    return any(c['n'] >= line and set(c['work']) & set(works) and valid(log, c) and any(w.startswith('Kilian wrote') for w in c['why']) for c in changes(log))
+
+
+def earlier(log, prior, where):
+    """The review of this session that --prior names: by the report's text, by the design's, else the last one of this design file."""
+    R = [e for e in events(log) if e[0] == 'review' and kind(e[4]) in ('design', 'fix')][::-1]
+    said = (VERDICT_LINE.findall(prior[1]) or [''])[-1].lower()
+    def newest(e):
+        while e:  # an older report of the chain stands for the whole chain
+            n = next((x for x in R if x[1] > e[1] and f'\nAfter: {e[2]}\n' in x[4][:4000]), None)
+            if not n: break
+            e = n
+        return e
+    return newest(next((e for e in R if len(norm(prior[1])) > 40 and norm(prior[1]) in norm(e[5])), None) or next((e for e in R if norm(prior[0]) and norm(design_text(e[4])) == norm(prior[0]) and said in ('', e[3])), None) or \
+        next((e for e in R if where and f'\nDesign file: {where}\n' in e[4][:4000]), None))
+
+
+def finished(log, e):
+    """Did this review pass, and is its work saved? What comes after is new work."""
+    if e[3] != 'sound': return False
+    return all(was_saved(log, e, f) for f in fix_files(e[4])) if kind(e[4]) == 'fix' else design_done(log, e)
+
+
+def works_of(log, design, where):
+    names = listed(design, True)
+    return [where] + [x[2] for x in events(log) if x[0] == 'edit' and any(same_file(x[2], n) for n in names)]
+
+
+def the_list(log, E, works):
+    """What is still open: the problems of the last reports, and every other reason the work was opened for since."""
+    L = [x for e in E if e[3] == 'rework' for x in problems(e[5])]
+    for c in changes(log):
+        if E and c['n'] >= min(e[1] for e in E) and set(c['work']) & set(works) and valid(log, c): L += [w for w in c['why'] if not w.startswith('raised by the last report') and w not in L]
+    return '\n'.join(f'{n}. {x}' for n, x in enumerate(L, 1)) or '(nothing: judge only what was changed)'
+
+
+def text_diff(old, new, a='last review', b='now', n=3):
+    import difflib
+    return '\n'.join(difflib.unified_diff(old.split('\n'), new.split('\n'), a, b, lineterm='', n=n)) or '(unchanged)'
+
+
+def last_check(head, look, log, items, changed, why, work):
+    return (f'{head}\nLook: {look}\n\n{LAST_CHECK}\n\n{LIVE}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== THE LIST ===\n{items}\n\n=== WHAT WAS CHANGED ===\n{changed}\n\n'
+            + (f'=== WHY ===\n{why}\n\n' if why else '') + f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n{work}\n')
+
+
+def brief(design, log, prior=None, path='', new=False):
+    k = key(design); look = 1; mode = REREVIEW; after = why = ''
+    if not prior and path:   # not named: the last review of this design file counts, until its work is saved
+        e = earlier(log, ('', ''), path)
+        if e and not finished(log, e): prior = (design_text(e[4]), e[5])
+    if prior:
+        e = earlier(log, prior, path); look = looks_of(e) + 1 if e else 2
+        if e: prior = (design_text(e[4]), e[5]); after = f'\nAfter: {e[2]}'
+        W = works_of(log, design, path); why = reasons_text(log, W, e[1]) if e else ''
+        if new: look, mode = 1, AGREED_NEW
+        elif e and finished(log, e): look, mode = 1, SAVED_SINCE
+        elif e and he_asked(log, W, e[1]): look, mode = 1, HE_ASKED
+        if look > 2 and e:
+            return last_check(f'Approach key: {k}\nKind: design' + (f'\nDesign file: {path}' if path else '') + after, look, log, the_list(log, [e], W), text_diff(prior[0], design), why,
+                              f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n')
+    p = f'Approach key: {k}\nKind: design\n' + (f'Design file: {path}\n' if path else '') + f'Look: {look}{after}\n\n{INSTR}\n\n{LIVE}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
     p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if prior:
-        p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
+        p += f'{mode}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n' + (f'=== WHY IT WAS OPENED AGAIN (check these too) ===\n{why}\n\n' if why else '')
     p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n' + _tail()
     return p
 
@@ -851,11 +961,10 @@ def shown(out):
 
 def build_brief(files, log):
     files = [os.path.normpath(_abs(f, os.getcwd())) for f in files]
-    designs, ev, seen, dline = [], [], set(), 0
+    designs, ev, seen = [], [], set()
     for f in files:
         why, design, _, _, since = state(log, f)
         if why: raise SystemExit(f'NOT BUILT: {os.path.basename(f)} has no passed design review ({why}); run approach_gate.py brief first.')
-        dline = max([dline] + [e[1] for e in events(log) if e[0] == 'review' and e[4] == design])
         d = re.search(r'=== DESIGN ===\n(.*?)\n=== END DESIGN ===', design, re.S)
         if d and d.group(1) not in designs: designs.append(d.group(1))
         for e in since:
@@ -868,11 +977,23 @@ def build_brief(files, log):
     body = '\n'.join(f'Build file: {f}' for f in files) + '\n' + '\n'.join(f'Build text: {keep_text(f)} {f}' for f in files)
     changes = '\n\n'.join(f'--- {f}\n{_changes(f)}' for f in files)
     k = key(body + changes)
-    past = [e for e in events(log) if e[0] == 'review' and kind(e[4]) == 'build' and e[1] > dline and any(_build_for(e[4], f) for f in files)]
-    before = [f for f in files if any(_build_for(e[4], f) for e in past)]
+    reads = {f: code_reads(log, f) for f in files}
+    past = sorted({e[1]: e for x in reads.values() for e in x}.values(), key=lambda e: e[1])
+    before = [f for f in files if reads[f]]
     new = [f for f in before for e in [last_review(log, f)] if e and e[3] == 'sound' and was_saved(log, e, f)]  # reviewed, saved, then worked on again
     again = len(new) < len(before)
-    p = f'Approach key: {k}\nKind: build\n{body}\n\n{INSTR}\n\n{BUILD}\n\n{CODE_AGAIN if again else FIRST_READING}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+    seen = {f: code_looks(log, f) for f in files}
+    look = max(n for n, _ in seen.values()) + 1
+    old, young, E = [f for f in files if seen[f][0] > 1], [f for f in files if seen[f][0] < 2], []
+    for f in old:
+        if seen[f][1] not in E: E.append(seen[f][1])
+    E.sort(key=lambda e: e[1])
+    items = the_list(log, E, old) if old else ''
+    if old and not young:
+        return last_check(f'Approach key: {k}\nKind: build\n{body}', look, log, items, since_last(files, E), reasons_text(log, files, min(e[1] for e in E)),
+                          '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n' + suite_text(files) + '=== THE WORK (every change against the last save) ===\n' + changes)
+    mixed = MIXED.format(old=', '.join(old), young=', '.join(young)) + f'\n\n=== THE LIST ===\n{items}\n\n' if old else ''
+    p = f'Approach key: {k}\nKind: build\n{body}\nLook: {look}\n\n{INSTR}\n\n{LIVE}\n\n{BUILD}\n\n{CODE_AGAIN if again else FIRST_READING}\n\n{mixed}SESSION RECORD (one JSON object per line): {log}\n\n'
     p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     p += '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n'
     if still: p += '=== LISTED IN THE DESIGN, NOT CHANGED ===\n' + ', '.join(still) + '\n\n'
@@ -1032,11 +1153,29 @@ def keep_text(f):
     return _sha(b)
 
 
+def code_reads(log, f):
+    """The reviews that read the code of f since this piece of work began, by whichever way they came (build or small fix). It began with the last
+    first look at a design for f, not with a later look at that design."""
+    R = [e for e in events(log) if e[0] == 'review']
+    began = max([e[1] - (kind(e[4]) == 'fix') for e in R if kind(e[4]) in ('design', 'fix') and looks_of(e) == 1
+                 and (f in fix_files(e[4]) or any(same_file(f, n) for n in listed(design_text(e[4]), True)))] or [0])
+    return [e for e in R if e[1] > began and (kind(e[4]) == 'build' and _build_for(e[4], f) or kind(e[4]) == 'fix' and f in fix_files(e[4]))]
+
+
+def code_looks(log, f):
+    """(how many reviews have read this file since its work began, its last save and his last new ask; the last of them)."""
+    n, last = 0, None
+    for e in code_reads(log, f):
+        n, last = n + 1, e
+        if e[3] == 'sound' and was_saved(log, e, f) or he_asked(log, [f], e[1]): n = 0
+    return n, last
+
+
 def since_last(files, past):
     import difflib
     out, dec = [], lambda b: (b or b'').decode('utf-8', 'replace').split('\n')
     for f in files:
-        was = next((m for e in reversed(past) for m in re.findall(r'^Build text: (\w+) ' + re.escape(f) + '$', e[4].split('\n\n')[0], re.M)), None)
+        was = next((h for e in reversed(past) for h in [read_text(e[4], f)] if h), None)
         if was is None: out.append(f'--- {f}\n(not in an earlier review: read it whole below)'); continue
         d = '\n'.join(difflib.unified_diff(dec(disk(os.path.join(TEXTS, was))), dec(disk(f)), 'last review', 'now', lineterm='', n=3))
         out.append(f'--- {f}\n' + (d or '(unchanged)'))
@@ -1495,7 +1634,8 @@ def start(inp, log, cwd, uid, meant):
 # opening reviewed work
 def problems(report):
     """The problems of a report, as it lists them: each bullet at the left margin before the notes."""
-    body = re.split(r'^\W*(?:Notes?\b.*not blocking|Approach verdict)', report or '', maxsplit=1, flags=re.I | re.M)[0]
+    body = re.split(r'^\W*(?:(?:Notes?|Left open)\b.*not blocking|Approach verdict)', report or '', maxsplit=1, flags=re.I | re.M)[0]
+    body = re.split(r'^\W*Problems\b[^\n]*:\W*$', body, maxsplit=1, flags=re.I | re.M)[-1]   # not the bullets of what was checked before them
     L = [x.strip() for x in re.split(r'^(?=[-*] |\d+[.)] )', body, flags=re.M) if re.match(r'[-*] |\d+[.)] ', x)]
     return L or [x for x in [body.strip()] if x]
 
@@ -1571,10 +1711,15 @@ def change(argv, log):
 
 # one review for a small fix
 def fix(argv, log):
-    a, extra = list(argv), ''
+    a, extra, prior, fresh = list(argv), '', None, '--new-approach' in argv
+    a = [x for x in a if x != '--new-approach']
+    if '--prior' in a:
+        i = a.index('--prior')
+        if i + 2 >= len(a): print('--prior needs OLD_DESIGN OLD_REPORT'); return 2
+        prior = tuple((disk(x) or b'').decode('utf-8', 'replace') for x in a[i + 1:i + 3]); a = a[:i] + a[i + 3:]
     if '--trial' in a:
         i = a.index('--trial'); extra = (disk(a[i + 1]) or b'').decode('utf-8', 'replace') if i + 1 < len(a) else ''; a = a[:i] + a[i + 2:]
-    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--trial OUTPUT]'); return 2
+    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--prior OLD_DESIGN OLD_REPORT] [--new-approach] [--trial OUTPUT]'); return 2
     where = _abs(a[0], os.getcwd()); design = (disk(where) or b'').decode('utf-8', 'replace')
     if not norm(design): print('NOT BUILT: the design is empty.'); return 1
     no = closed_design(log, design, where)
@@ -1599,11 +1744,34 @@ def fix(argv, log):
     F = set(fix_files(head))
     past = [e for e in events(log) if e[0] == 'review' and kind(e[4]) == 'fix' and F & set(fix_files(e[4]))]
     past = past[max([n + 1 for n, e in enumerate(past) if e[3] == 'sound'] or [0]):]
-    p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\n\n{INSTR}\n\n{SMALL_FIX}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
-    if past: p += '=== EARLIER REPORTS ON THIS FIX ===\nCheck each problem is solved; what they settled stands unless a quoted fact shows it wrong.\n' + '\n\n'.join(e[5] for e in past) + '\n\n'
+    open_ = [x for x in events(log) if x[0] == 'review' and (kind(x[4]) == 'fix' and F & set(fix_files(x[4])) or kind(x[4]) in ('design', 'fix') and f'\nDesign file: {where}\n' in x[4][:4000])][-1:]
+    if open_ and not finished(log, open_[0]) and not prior and not fresh:
+        print('NOT BUILT: this work was reviewed in this session and is not saved. Give the design and the report of that review with --prior OLD_DESIGN OLD_REPORT, or say --new-approach when this is another approach.'); return 1
+    e = earlier(log, prior, where) if prior else None
+    W = [where, *fix_files(head)]
+    read = {f: code_looks(log, f) for f in fix_files(head)}
+    done, after = bool(e and finished(log, e)), f'\nAfter: {e[2]}' if e else ''
+    look = 1 if fresh or not prior or done or e and he_asked(log, W, e[1]) else looks_of(e) + 1 if e else 2
+    trials_ = '=== WHAT ITS TRIALS PRINTED (recorded by the gate) ===\n' + '\n\n'.join(f'$ {c}\n' + (disk(os.path.join(TEXTS, 'trial-' + o)) or b'').decode('utf-8', 'replace') for o, c in outs.items())
+    if extra: trials_ += '\n\n=== TRIAL OUTPUT THE SESSION GAVE ===\n' + extra
+    if look > 2 and all(read[f][0] > 1 for f in read):   # code read fewer than twice is read in full
+        E = sorted({x[1]: x for x in [e] + [x for _, x in read.values()]}.values(), key=lambda x: x[1])
+        was = {f: read_text(x[4], f) for f, (_, x) in read.items()}; txt = lambda h: (disk(os.path.join(TEXTS, h)) or b'').decode('utf-8', 'replace')
+        changed = '--- the design\n' + text_diff(design_text(e[4]), design) + ''.join(f'\n\n--- {f}\n' + text_diff(txt(was[f]), txt(new))
+                                                                                    for f, (new, _) in fix_files(head).items())
+        print(save_brief(last_check(f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}{after}', look, log, the_list(log, E, W), changed, reasons_text(log, W, E[0][1]),
+                                    f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n=== THE WORK (every change against the live file) ===\n' + '\n\n'.join(diffs) + '\n\n' + trials_))
+              + f'\nOn "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}')
+        return 0
+    p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: {look}{after}\n\n{INSTR}\n\n{LIVE}\n\n{SMALL_FIX}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
+    why = reasons_text(log, W, e[1]) if e else ''
+    if e and look > 1: p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{design_text(e[4])}\n\n=== EARLIER REPORT ===\n{e[5]}\n\n' + (f'=== WHY IT WAS OPENED AGAIN (check these too) ===\n{why}\n\n' if why else '')
+    elif prior and look > 1: p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
+    elif past or prior: p += (AGREED_NEW if fresh else SAVED_SINCE if done else HE_ASKED if e else 'EARLIER WORK ON THIS FILE, for reference.') + (f'\n\n=== EARLIER DESIGN ===\n{design_text((e or past[-1])[4])}' if e or past else '') + '\n\n=== EARLIER REPORTS ON THIS FIX ===\n' + '\n\n'.join(x[5] for x in (past or [e]) if x) + '\n\n'
+    other = [x for f in read for x in code_reads(log, f) if not (e and x[1] == e[1]) and x not in past]
+    if other: p += '=== EARLIER REPORTS ON THIS CODE (each problem: solved?) ===\n' + '\n\n'.join(x[5] for x in sorted({x[1]: x for x in other}.values(), key=lambda x: x[1])) + '\n\n'
     p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n=== THE FINISHED CODE (every change against the live file) ===\n' + '\n\n'.join(diffs)
-    p += '\n\n=== WHAT ITS TRIALS PRINTED (recorded by the gate) ===\n' + '\n\n'.join(f'$ {c}\n' + (disk(os.path.join(TEXTS, 'trial-' + o)) or b'').decode('utf-8', 'replace') for o, c in outs.items())
-    if extra: p += '\n\n=== TRIAL OUTPUT THE SESSION GAVE ===\n' + extra
+    p += '\n\n' + trials_
     print(save_brief(p + '\n\n' + _tail()) + f'\nOn "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}')
     return 0
 
@@ -1755,7 +1923,7 @@ def main(argv):
                   'are here only as this session copied them. Read them with mcp__hearthbot__read_messages_by_id (full_bodies true, at '
                   'most 8 a call), then run this again. One the server no longer returns is left out by itself.\n' + json.dumps(ids)); return 1
     if argv[:1] == ['brief'] and len(argv) >= 2:
-        a, prior, log = argv[1:], None, None
+        a, prior, log = [x for x in argv[1:] if x != '--new-approach'], None, None
         if '--prior' in a:
             i = a.index('--prior'); prior = (open(a[i + 1], encoding='utf-8').read(), open(a[i + 2], encoding='utf-8').read()); a = a[:i] + a[i + 3:]
         if '--log' in a:
@@ -1766,7 +1934,7 @@ def main(argv):
         log = log or newest_log(); where = _abs(a[0], os.getcwd())
         no = closed_design(log, design, where, prior)
         if no: print(no); return 1
-        b = brief(design, log, prior, where)
+        b = brief(design, log, prior, where, '--new-approach' in argv)
         print(b if full else save_brief(b)); return 0
     if argv[:1] == ['build'] and len(argv) >= 2:
         a = argv[1:]
