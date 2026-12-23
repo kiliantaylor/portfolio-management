@@ -24,7 +24,7 @@ to a file and run in the same command is read as that program. data_delete_check
 Tests: python3 test_shell_writes.py
 """
 import functools
-import ast, contextlib, fnmatch, glob, json, os, pickle, re, select, shlex, signal, sys, time
+import ast, contextlib, fnmatch, glob, io, json, os, pickle, re, select, shlex, signal, sys, time, tokenize
 
 INTERP_PY = re.compile(r'^(?:.*/)?python[0-9.]*$')
 INTERP_SH = re.compile(r'^(?:.*/)?(?:ba|z|da|k)?sh$')
@@ -131,13 +131,14 @@ def read_shell(s, i=0, until=''):
     return lines, i
 
 
+UNKNOWN = r'\ue011|\$[({\w]|`'  # where a word's unknown piece begins
 ARGV = 'sys' + '.argv'  # looked for in the scripts being read; this file itself takes no arguments
 ALIAS = re.compile(r'^/mnt/attach/project-files(?=/|$)')  # the project folder's other name (a link)
 
 
 class _Scan:
     made = 0  # new names given out by mktemp
-    by_name, script_args = False, None  # needles are file names, not folders; the words given to the script being read
+    by_name, script_args, script_file = False, None, None  # needles are file names, not folders; the words given to the script being read, and its path
     def __init__(self, hit, needles, probes, whole, by_name=False):
         self.by_name = by_name
         self.hit, self.needles, self.probes, self.whole = hit, needles, probes, whole
@@ -259,20 +260,45 @@ class _Scan:
 
     def target1(self, w, cwd):
         if SUB.search(w) or '$(' in w or '`' in w:  # a command substitution can't be worked out here, but what stands before or after it may settle it
-            head, last = re.split(r'\ue011|\$[({\w]|`', w)[0], os.path.basename(w)
+            head, last = re.split(UNKNOWN, w)[0], os.path.basename(w)
             if self.aside(head, cwd): return False
             if self.by_name and '/' in w and not self.links and os.path.splitext(last)[1] and not self.lost(last) and not re.search(r'[*?\[\ue012)]', last) and last not in self.needles: return False  # a file of another name
             return self.named(self.whole)
         return bool(w) and self.lands(w, cwd)
 
     TREE = re.compile(r'\b(?:mv|move|renames?|symlink(?:_to)?|hardlink_to|worktree|clone|checkout-index|archive|rsync|tar|unzip|cpio|copytree|unpack_archive|extractall)\b|\b(?:cp|scp)\b[^;&|\n]*\s-(?:-recursive|-archive|-symbolic-link|-link|[A-Za-z]*[rRasl])|/\.\.(?![\w.])')  # it may put a whole tree of files, or a link, somewhere, or a path climbs back out (/..)
+    tree_from_project = False  # is the write being judged a `cp -r` whose sources, like those of every other one here, are in the project folder?
+
+    def from_project(self, rest, env, cwd):
+        """Does a `cp -r` put only unchanged project files in place, in a command that makes no other tree or link? (2026-12-23: `cp -r runs/$b/T /tmp/vr/$b/`
+        counted as a write to every script the command named.) The other `cp -r` of the command must do the same."""
+        def ours(words, env, cwd):
+            files = [a for a in words if not a.startswith('-')]
+            if len(files) < 2 or '..' in files[-1].split('/') or any(a in ('-t', '-s', '-l') or a.startswith(('--target', '--symbolic', '--link')) or re.fullmatch(r'-[A-Za-z]*[tsl][A-Za-z]*', a) for a in words): return False
+            for f in (x for a in files[:-1] for x in self.expand(a, env)):
+                head = os.path.expanduser(re.split(UNKNOWN + r'|[*?\[{]', f)[0])
+                if not head or '..' in f.split('/'): return False  # it may be a full path, or climb out
+                if head != os.path.expanduser(f): head = head[:head.rfind('/') + 1]
+                if not head.startswith('/'): head = os.path.join(cwd, head) if cwd else ''
+                if not head.startswith('/') or not all(ALIAS.sub('/mnt/project-files', p).startswith('/mnt/project-files/') for p in self.places(head, cwd)): return False
+            return True
+        if not ours(rest, env, cwd): return False
+        tree, copies = re.compile(r'\s-(?:-recursive|-archive|[A-Za-z]*[rRa])'), []
+        def aside(m):
+            if not tree.search(m[0]): return m[0]
+            copies.append(m[0]); return ' '
+        if self.links or self.TREE.search(re.sub(r'\bcp\s[^;&|\n)]*', aside, self.whole)): return False  # /.. in a copy of its own is seen in ours()
+        try: said = [shlex.split(c)[1:] for c in copies]
+        except ValueError: return False
+        return all(ours(w, env, cwd) for w in said)
+
     def aside(self, head, cwd):
         """Is a path of which only this beginning is known sure to be another file than the target? Yes when the folder it names in full is a
         scratch one with no target and no link anywhere under it, and the command puts no tree of files there: whatever the rest is, it stays
         in there (2026-12-22: `> /tmp/w/$(basename $f)` counted as a write to any script the command named)."""
         at = os.path.expanduser(head[:head.rfind('/') + 1])
         if at and not at.startswith('/'): at = os.path.join(cwd, at) if cwd else ''
-        if not at or re.search(r'[*?\[{]', at) or self.TREE.search(self.whole): return False
+        if not at or re.search(r'[*?\[{]', at) or not self.tree_from_project and self.TREE.search(self.whole): return False
         for d in self.places(at, cwd):
             if not (d + '/').startswith('/tmp/') or self.hit(d) or self.hit(d + '/\ue022'): return False
             if any(x.startswith(d + '/') for x in [*self.probes, *self.links, *(n for n in self.needles if n.startswith('/'))]): return False
@@ -405,6 +431,7 @@ class _Scan:
         p, text = self.program(path, env, cwd)
         if text is None: return False
         self.running.add(p)
+        self.script_file = p if py and p.startswith('/') else None
         try: return self.python(text, env, cwd) if py else self.shell(text, env, cwd)
         finally: self.running.discard(p)
 
@@ -546,7 +573,9 @@ class _Scan:
             how = self.itself if name in ON_NAME else self.target
             return any((self.target if name == 'mv' and k and self.a_folder(a, env, cwd) else how)(a, env, cwd) for k, a in enumerate(files))
         if name in LAST_ARG:
-            return bool(files) and (self.itself if name in ON_NAME and not self.a_folder(files[-1], env, cwd) else self.target)(files[-1], env, cwd)
+            self.tree_from_project = name == 'cp' and self.from_project(rest, env, cwd)
+            try: return bool(files) and (self.itself if name in ON_NAME and not self.a_folder(files[-1], env, cwd) else self.target)(files[-1], env, cwd)
+            finally: self.tree_from_project = False
         if name == 'dd':
             return any(a.startswith('of=') and self.target(a[3:], env, cwd) for a in rest)
         if name in ('sed', 'perl') and any(re.fullmatch(r'-[a-zA-Z]*i\S*|--in-place\S*', a) for a in rest):
@@ -622,6 +651,7 @@ class _Scan:
 
     def python(self, code, env, cwd):
         script_args, self.script_args = self.script_args, None  # the words given to this very program; none it runs has them
+        script_file, self.script_file = self.script_file, None
         try:
             tree = ast.parse(code)
         except SyntaxError:
@@ -713,6 +743,20 @@ class _Scan:
                 return me.product([me.text(a) for a in e.args], runs)
 
         nodes, reading = list(ast.walk(tree)), set()
+
+        def in_code():
+            """The program without its comments and docstrings, which reach no path (a usage line names a script); whole when it reads its own text."""
+            for n in nodes:
+                if isinstance(n, ast.Name) and n.id == '__doc__' or isinstance(n, ast.Attribute) and n.attr in ('__doc__', 'getsource', 'getdoc'): return code
+                if isinstance(n, ast.Call) and fname_of(n)[0] in ('open', 'read_text', 'read_bytes', 'getsource', 'run_path', 'getline', 'getlines') and '__file__' in ast.unparse(n): return code
+            docs = [n.body[0].value for n in nodes if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body and ast.get_docstring(n, clean=False) is not None]
+            rows = code.split('\n')
+            try: notes = [t.start for t in tokenize.generate_tokens(io.StringIO(code).readline) if t.type == tokenize.COMMENT]
+            except (tokenize.TokenError, SyntaxError): notes = []
+            for k, at in notes: rows[k - 1] = rows[k - 1][:at]
+            for d in docs:
+                for k in range(d.lineno - 1, d.end_lineno): rows[k] = '' if k < d.end_lineno - 1 else rows[k].encode()[d.end_col_offset:].decode()
+            return '\n'.join(rows)
 
         def given(node):
             """May a program started with this print the target's path? A word worked out in full is the path it is, not the names in its parts
@@ -818,7 +862,7 @@ class _Scan:
         inside = bool(began and self.moved and (self.hit(began) or any(os.path.dirname(x) == os.path.normpath(began) for x in self.probes)))
         # after cd into the protected folder (or the guarded file's folder) a write whose target cannot be resolved counts, when this
         # program can know the name: from its own text, its arguments or a variable (not when only another part of the command says it)
-        told = self.hit(began or '') or self.named(code) or self.named(self.given)
+        told = self.hit(began or '') or self.named(in_code()) or self.named(self.given)
 
         called = {id(c.func) for c in ast.walk(tree) if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
         used = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id in defs]
@@ -829,11 +873,35 @@ class _Scan:
         memo, FRESH = {}, '/tmp/\ue022'
         argv_set = any(isinstance(n, ast.Attribute) and n.attr == 'argv' and ast.get_source_segment(code, n) != ARGV for n in ast.walk(tree)) or \
             sum(isinstance(n, ast.Attribute) and n.attr == 'argv' for n in ast.walk(tree)) != sum(
-                isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and ast.get_source_segment(code, n.value) == ARGV for n in ast.walk(tree))  # used any other way: may have changed
+                isinstance(n, ast.Subscript) and isinstance(n.ctx, ast.Load) and ast.get_source_segment(code, n.value) == ARGV
+                or isinstance(n, ast.Call) and ast.unparse(n) == f'len({ARGV})' for n in ast.walk(tree))  # used any other way: may have changed
+
+        def items(node, busy=()):
+            """Every string an item of this list can be (a filter only drops some), or None: a literal list, the arguments from the k-th on, a name given one list once."""
+            if isinstance(node, (ast.List, ast.Tuple)):
+                got = [vals(x, busy) for x in node.elts]
+                return None if None in got else set().union(*got)
+            if isinstance(node, ast.Subscript) and ast.get_source_segment(code, node.value) == ARGV and script_args and not argv_set:
+                s = node.slice
+                k = s.lower.value if isinstance(s, ast.Slice) and isinstance(s.lower, ast.Constant) and s.upper is None and s.step is None else None
+                return {x for a in script_args[k:] for x in a} if type(k) is int and k > 0 else None
+            if isinstance(node, ast.ListComp) and len(node.generators) == 1 and isinstance(node.elt, ast.Name) and isinstance(node.generators[0].target, ast.Name) \
+                    and node.elt.id == node.generators[0].target.id: return items(node.generators[0].iter, busy)
+            if isinstance(node, ast.Name) and node.id not in busy and node.id not in shut:
+                got = [(ts, v, loop) for ts, v, loop in assigns if any(node.id in names(t) for t in ts)]
+                if len(got) == 1 and not got[0][2] and all(isinstance(t, ast.Name) for t in got[0][0]): return items(got[0][1], busy + (node.id,))
+            return None
 
         def vals(node, busy=()):
             """Every string this expression can be, when all of it can be worked out here; else None."""
             if isinstance(node, ast.Constant): return {node.value} if isinstance(node.value, str) else None
+            if isinstance(node, ast.Name) and node.id == '__file__' and '__file__' not in assigned: return {script_file} if script_file else None
+            if isinstance(node, ast.Call) and len(node.args) == 1 and not node.keywords and re.fullmatch(r'os\.path\.(?:dirname|basename|abspath|realpath)', ast.unparse(node.func)) and 'os' not in assigned:
+                got, fn = vals(node.args[0], busy), node.func.attr
+                if got is None or fn in ('abspath', 'realpath') and not cwd and any(not x.startswith('/') for x in got): return None
+                if fn in ('dirname', 'basename'): return {getattr(os.path, fn)(x) for x in got}
+                full = {os.path.normpath(os.path.join(cwd or '/', x)) for x in got}
+                return full | {os.path.realpath(x) for x in full if fn == 'realpath'}
             if isinstance(node, ast.Name):
                 if node.id in busy or node.id in shut: return None
                 if node.id not in memo:
@@ -851,6 +919,8 @@ class _Scan:
             if isinstance(node, ast.Subscript) and ast.get_source_segment(code, node.value) == ARGV and script_args and not argv_set:
                 k = node.slice.value if isinstance(node.slice, ast.Constant) else None
                 return set(script_args[k]) if type(k) is int and 0 < k < len(script_args) and script_args[k] else None
+            if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) and isinstance(node.slice, ast.Constant) and type(node.slice.value) is int:
+                return items(node.value, busy)  # empty: no such item, so nothing is opened by it
             if isinstance(node, ast.IfExp):
                 a, b = vals(node.body, busy), vals(node.orelse, busy)
                 return None if a is None or b is None else a | b
@@ -1041,6 +1111,9 @@ class Unreadable(Exception):
     """The reader could not work the command out: its caller goes back to its word test."""
 
 
+OUT_OF_TIME = [0]  # how often the hook's time ran out in this process: such an answer goes by names only and says nothing of what was written
+
+
 def hook_time():
     """The seconds left for reading: what hooks.json gives this check, less its age so far and as much again to finish in. None: not
     running as a hook."""
@@ -1074,7 +1147,7 @@ def apart(read):
                 got = os.read(f.fileno(), 65536)
                 if not got: break
                 data += got
-            else: data = b''
+            else: data = b''; OUT_OF_TIME[0] += 1
     finally:
         os.kill(pid, signal.SIGKILL)
         os.waitpid(pid, 0)
