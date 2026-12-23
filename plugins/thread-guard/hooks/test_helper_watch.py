@@ -186,6 +186,11 @@ ev = session(); h(ev, '16:24:00')
 for t in ('16:27:20', '16:27:22', '16:27:24'): look(ev, t, OLD); assert 'UPDATE KILIAN' in h(ev, t, 'Grep')[1]
 look(ev, '16:27:26', OLD); assert h(ev, '16:27:26', 'Grep') is None and h(ev, '16:27:28', 'Grep') is None
 
+# a helper of the project chat has no checklist: it is told to carry on, and is held for three steps and no more (2026-12-23)
+ev = session(posted=None); rows(ev, T('16:22:14'), POST, {'text': 'Started.'}); h(ev, '16:24:00')
+for t in ('16:27:20', '16:27:22', '16:27:24'): look(ev, t, OLD); r = h(ev, t); assert r[0] == 'deny' and 'If you have no such tool' in r[1] and 'carry on' in r[1]
+look(ev, '16:27:26', OLD); assert h(ev, '16:27:26') is None and h(ev, '16:27:28') is None
+
 # 7. as the hook runs: through run.py, a refusal stays a refusal; outside a project session nothing happens
 ev = dict(session(), agent_id='z', agent_type='general-purpose', tool_name='Bash', tool_input={'command': 'ls'}, hook_event_name='PreToolUse')
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'asked_look': True})

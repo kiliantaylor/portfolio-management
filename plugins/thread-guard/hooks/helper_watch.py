@@ -195,7 +195,7 @@ def status_text(quiet, text):
     cur = f'The checklist now:\n{text}\n' if text else 'There is no checklist yet: a short header, a blank line, then one step a line.\n'
     return (f'UPDATE KILIAN (RULES 57): nothing has changed for him in {int(quiet // 60)} min. Put mcp__hearthbot__update_progress_checklist '
             'first in your next batch, beside your other calls: the same list, with only the step in progress (✱) changed to say in plain '
-            'words what you are doing right now. Then go on working.\n' + cur)
+            'words what you are doing right now. Then go on working. If you have no such tool (the project chat has none), carry on: this stops after a few steps.\n' + cur)
 
 
 def out(kind, text=None, deny=None):

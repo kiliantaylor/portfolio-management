@@ -102,4 +102,21 @@ begin('q4'); add('q4', 1, LIST, {'text': 'b'}, agent='h1'); assert live('q4') is
 begin('q5', his=False); assert live('q5') == 'note' and live('q5') is None             # a nightly job: one reminder
 begin('q6'); add('q6', 1, P, {'text': 'Found it.'}, error=True)                         # its post is in review: the review is never held
 assert live('q6', 'Write', {'file_path': '/tmp/d.md', 'content': 'Found it.'}) is None and live('q6') == 'deny'
+# a session without a checklist (the project chat, 2026-12-23) is told what to send instead, and that post's review goes through
+import audit_gate as AG
+def said(sid, tool='Bash', inp=None):
+    o = subprocess.run([sys.executable, os.path.join(H_, 'run.py'), 'answer_first.py'], capture_output=True, text=True,
+                       input=json.dumps(dict(session_id=f'{sid}-{PID}', tool_name=tool, tool_input=inp or {'command': 'ls'}, hook_event_name='PreToolUse'))).stdout
+    return (json.loads(o)['hookSpecificOutput'].get('permissionDecisionReason') or '') if o.strip() else ''
+AUD = {'subagent_type': 'thread-guard:pre-send-auditor', 'prompt': 'x'}
+begin('c1')
+for t, i in (('Bash', None), ('Agent', AUD)):   # the second is the incident: a review begun before the post was tried
+    r = said('c1', t, i); assert 'POST A STATUS' in r and 'post_message' in r and 'before you start its review' in r and 'Change the checklist' in r, r
+assert live('c1', 'ToolSearch', {'query': 'select:x'}) is None and live('c1', P, {'text': 'Checking.'}) is None
+LINE_ = 'I am checking the figures of the Broadcom update; the result comes next.'; time_ = __import__('time'); time_.sleep(5.1)   # past the batch of the call just made
+add('c1', 0.1, P, {'text': LINE_}, error=True); k = AG.key(LINE_)   # tried, and held for its review
+for t, i in (('Write', {'file_path': '/tmp/d.md', 'content': LINE_}), ('Bash', {'command': 'python3 /x/hooks/audit_gate.py brief /tmp/d.md'}),
+             ('Agent', dict(AUD, prompt=f'Audit key: {k}\nAudit brief: {AG.BRIEF_DIR}/{k}-1.txt'))): assert live('c1', t, i) is None, t
+assert live('c1') == 'deny'
+add('c1', 0.05, P, {'text': LINE_}); assert live('c1') is None
 print('test_answer_first ok')

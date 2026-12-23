@@ -16,7 +16,8 @@ I know I've already asked you to fix this and it hasn't worked").
    session; else one reminder. From 12-22 to 12-23 it only reminded, since it had taken an audited post to go on (Kilian
    2026-12-22: "lmfao your solution to slow work is to stop work are you kidding me"); then a thread went 20 minutes without an
    update ("you shouldn't be able to not update me, what happened to the enforcement of that rule?", 2026-12-23). One changed
-   checklist line is enough, sent beside the next call, so the work never waits. The status is
+   checklist line is enough, sent beside the next call, so the work never waits. The project chat has no checklist (2026-12-23:
+   told to change one, it could not even have its post reviewed): it sends a post, whose own review passes. The status is
    one plain-English line on what is being done now and what comes next. Same 5-minute bound as part 1: it is Kilian's
    own reply standard (11-30) and sits under the 6 minutes he called a failure; no new threshold is introduced.
    A single tool call that runs longer cannot be interrupted by a PreToolUse hook: post a line before starting one.
@@ -202,9 +203,11 @@ def main():
     quiet = None if sub else silent_for(d.get('transcript_path') or '', d.get('prompt_id'))
     if quiet is not None:
         quiet, his = helper_status(d, quiet)
-        if quiet > REPLY_SECONDS and not beside(d) and not releases(d, tool, inp) and (his or first_time(d, quiet)):
+        if quiet > REPLY_SECONDS and tool != 'ToolSearch' and not beside(d) and not releases(d, tool, inp) and (his or first_time(d, quiet)):
             how = ('Change the checklist (mcp__hearthbot__update_progress_checklist): the step in progress says in plain words what you are doing '
-                   'right now. Send it first, in one batch with this call, so the work goes on; a post is only for news.')
+                   'right now. Send it first, in one batch with this call, so the work goes on; a post is only for news. '
+                   'If you have no such tool (the project chat): send one plain line with mcp__hearthbot__post_message instead, what is being done and what '
+                   'comes next. Send it before you start its review: once it is held, its review goes through.')
             if his: return deny(f'POST A STATUS (RULES 57; Kilian 2026-12-23: "you shouldn\'t be able to not update me"). Nothing has '
                                 f'changed for him in {int(quiet // 60)} min. ' + how)
             return deny(f'STATUS REMINDER (RULES 57): nothing has changed on this thread in {int(quiet // 60)} min. ' + how)
