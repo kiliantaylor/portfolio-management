@@ -418,21 +418,21 @@ ok(g.targets('Bash', {'command': 'cat > valuation/brand_new_rule.py <<E\nx\nE'},
 _run = "cd /mnt/project-files/valuation; cat > /tmp/w/ap.py <<'E'\nimport os, subprocess, sys\n%s\nE\npython3 /tmp/w/ap.py %s"
 _t = lambda code, args='', cwd=V_: g.targets('Bash', {'command': _run % (code, args)}, cwd)
 for _c in ("U = sys.argv[1]; rd = f'/mnt/project-files/valuation/runs/{U}/AMAT'\nopen(f'{rd}/supervisor.json', 'wb').write(b'')\nsubprocess.run([sys.executable, 'relative_dates.py', 'x'])",
-           "RD = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); F = os.path.join(RD, 'supervisor.json')  # relative_dates.py\nopen(F, 'wb').write(b'')",
+           "RD = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); F = os.path.join(RD, 'supervisor.json'); print('relative_dates.py')\nopen(F, 'wb').write(b'')",
            "RD = os.environ['X']; F = os.path.join(RD, 'a.json') if RD else RD + '/b.json'\nopen(F, 'w'); print('relative_dates.py')"):
     ok(_t(_c, '$U') == [], 'another file name in a folder not known: ' + _c[-60:])
 for _c in ("RD = os.environ['X']; F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')", "RD = os.environ['X']; open(f'{RD}/relative_dates.py', 'w')",
-           "RD = os.environ['X']\nfor F in os.listdir(RD): open(os.path.join(RD, F), 'w')  # relative_dates.py", "RD = os.environ['X']; F = os.path.join(RD, 'a.json')\nif RD: F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')",
-           "RD = os.environ['X']; F = RD + 'es.py'; open(F, 'w')  # relative_dates.py"):
+           "RD = os.environ['X']\nfor F in os.listdir(RD): open(os.path.join(RD, F), 'w'); print('relative_dates.py')", "RD = os.environ['X']; F = os.path.join(RD, 'a.json')\nif RD: F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')",
+           "RD = os.environ['X']; F = RD + 'es.py'; open(F, 'w'); print('relative_dates.py')"):
     ok(F in _t(_c), 'the guarded name, or one not known: ' + _c[-60:])
-for _c in ("shutil.copy('/tmp/t/relative_dates.py', os.path.join(os.environ['R'], 'valuation'))  # relative_dates.py", "shutil.move('/tmp/t/relative_dates.py', os.environ['R'] + '/valuation')  # relative_dates.py",
-           "shutil.copy2('/tmp/t/relative_dates.py', Path(os.environ['R']) / 'valuation')  # relative_dates.py", "shutil.copy('/tmp/t/relative_dates.py', '/mnt/project-files/valuation')  # relative_dates.py", "shutil.copy(os.environ['S'], os.path.join(os.environ['R'], 'valuation'))  # relative_dates.py"):
+for _c in ("shutil.copy('/tmp/t/relative_dates.py', os.path.join(os.environ['R'], 'valuation')); print('relative_dates.py')", "shutil.move('/tmp/t/relative_dates.py', os.environ['R'] + '/valuation'); print('relative_dates.py')",
+           "shutil.copy2('/tmp/t/relative_dates.py', Path(os.environ['R']) / 'valuation'); print('relative_dates.py')", "shutil.copy('/tmp/t/relative_dates.py', '/mnt/project-files/valuation'); print('relative_dates.py')", "shutil.copy(os.environ['S'], os.path.join(os.environ['R'], 'valuation')); print('relative_dates.py')"):
     ok(F in _t('import shutil\n' + _c), 'a folder it is copied into: the file keeps its own name: ' + _c)
 for _c in ("shutil.copytree('/tmp/stage/valuation', os.environ['R'] + '/valuation', dirs_exist_ok=True)", "shutil.rmtree(os.path.join(os.environ['R'], 'valuation'))"):
-    ok(F in _t('import shutil\n' + _c + '  # relative_dates.py'), 'a folder that may hold it: ' + _c)
+    ok(F in _t('import shutil\n' + _c + '\nprint("relative_dates.py")'), 'a folder that may hold it: ' + _c)
 for _c in ("shutil.copy('/mnt/project-files/valuation/relative_dates.py', os.path.join(os.environ['T'], 'backup.py'))", "shutil.copy('/mnt/project-files/valuation/relative_dates.py', os.environ['T'] + '/relative_dates.py.bak')"):
     ok(F not in _t('import shutil\n' + _c) and [] == g.targets('Bash', {'command': _run.split('; ', 1)[1] % ('import shutil\n' + _c, '')}, '/tmp'), 'a copy taken of it under another name: ' + _c)
-ok(_t("import shutil\nshutil.copy('/tmp/t/a.json', os.path.join(os.environ['R'], 'b.json'))  # relative_dates.py") == [], 'neither name is the guarded one')
+ok(_t("import shutil\nshutil.copy('/tmp/t/a.json', os.path.join(os.environ['R'], 'b.json')); print('relative_dates.py')") == [], 'neither name is the guarded one')
 _w = "open(sys.argv[%s], 'wb').write(b''); print(sys.argv[2])"
 ok(_t(_w % 1, '/tmp/applied.json relative_dates.py') == [], 'the argument it writes is another file')
 ok(_t(_w % 2, '/tmp/applied.json relative_dates.py') == [F] and _t(_w % 'int(1)', '/tmp/applied.json relative_dates.py') == [F], 'the argument it writes is the guarded file, or not known')
@@ -477,6 +477,43 @@ _a, _b2 = _mk(_me, 60), _mk(_it, 5); ok(g.newest_log() == _b2, 'without an id: t
 os.environ['CLAUDE_CODE_SESSION_ID'] = _me; ok(g.newest_log() == _a, "this session's own, though another's is newer")
 os.environ['CLAUDE_CODE_SESSION_ID'] = 'gone'; ok(g.newest_log() == _b2, 'an id with no record: the newest record')
 g.LOG_DIR = _keepd; os.environ.pop('CLAUDE_CODE_SESSION_ID'); _keepid and os.environ.update(CLAUDE_CODE_SESSION_ID=_keepid)
+
+# ---- a long record: what each call wrote is worked out once, and a call the hook's time did not reach is no edit by name (2026-12-23, META's finished fix refused)
+import shell_writes as _sw
+_CM = {'command': f'cd /mnt/project-files && sh valuation/vgit.sh commit -m x -- {F}'}
+def _long():
+    r = Rec(); r.review(DESIGN); r.edit(EDIT); r.build_review([F]); r.call('Bash', {'command': f'grep -c x {F}'}, '3'); r.call('Bash', {'command': f'tail -2 {F}'}, 'x'); return r
+_ht = _sw.hook_time
+_r = _long(); ok(g.check('Bash', _CM, _r.path) is None, 'long: a reviewed file only read since is committed')
+_r = _long(); _keepw = _sw.hook_time
+_w = os.path.splitext(_r.path)[0] + '.writes'
+_tg, _asked = g.targets, []
+def _slow(tool, inp, cwd=''):
+    _asked.append(str(inp.get('command')))
+    if _asked[-1].startswith('tail') and len(_asked) > 1: _sw.OUT_OF_TIME[0] += 1; return [F]  # by name: what an answer out of time says
+    return _tg(tool, inp, cwd)
+g.targets = _slow; _s = g.check('Bash', _CM, _r.path); g.targets = _tg
+ok(_s and 'run the same command again' in _s and 'changed after' not in _s, 'long: out of time is refused for that reason, not as an edit')
+_n = len(open(_w).read().splitlines()); g._SEEN.clear(); _asked.clear()
+g.targets = lambda t, i, c='': _asked.append(1) or _tg(t, i, c); _s = g.check('Bash', _CM, _r.path); g.targets = _tg
+ok(_s is None and len(_asked) == 2, f'long: the second try reads only what was left {len(_asked)}')
+_r.edit(EDIT); ok('changed after its last review' in (g.check('Bash', _CM, _r.path) or ''), 'long: a real edit after the review is still refused')
+_r = _long(); _r.call('Bash', {'command': f"sed -i 's/a/b/' {F}"}, ''); ok('changed after its last review' in (g.check('Bash', _CM, _r.path) or ''), 'long: an edit by sed too')
+_r = _long(); _r.call('Bash', {'command': 'tail -1 huge ' + F}, '')
+def _huge(tool, inp, cwd=''):
+    if 'huge' in str(inp.get('command')): _sw.OUT_OF_TIME[0] += 1; return [F]
+    return _tg(tool, inp, cwd)
+g.targets = _huge; _say = []
+for _ in range(4): g._SEEN.clear(); _say.append(g.check('Bash', _CM, _r.path) or '')
+g.targets = _tg
+_r = _long(); _r.call('Bash', {'command': 'tail -1 huge ' + F}, ''); g.targets = _huge; _sw.hook_time = lambda: 0.0 if sys._getframe(1).f_code.co_name == 'files' else None
+for _ in range(4): g._SEEN.clear(); _late = g.check('Bash', _CM, _r.path) or ''
+g.targets, _sw.hook_time = _tg, _ht; ok('again' in _late, 'long: a call never given time is not judged by its names')
+ok('again' in _say[0] and 'changed after' in _say[-1], f'long: a call that never fits is judged by its names in the end, no endless retry {[x[180:260] for x in _say]}')
+_r = _long(); g.check('Bash', {'command': f'echo x >> {F}'}, _r.path, '/tmp', 'u99'); ok(json.loads(open(os.path.splitext(_r.path)[0] + '.writes').read().splitlines()[0])['files'] == [F], 'long: a call is worked out when it is made')
+_o = os.path.splitext(_r.path)[0] + '.writes'; open(_o, 'a').write(json.dumps(dict(id='u5', code='old', files=[F])) + '\n'); g._SEEN.clear(); ok(g.check('Bash', _CM, _r.path) is None, 'long: answers of another version do not count')
+import audit_gate as _ag
+ok(_ag.log_tamper('Bash', {'command': f'echo x >> {_o}'}, '/tmp'), 'long: no session may write what was kept')
 
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)

@@ -311,6 +311,29 @@ for _w, _c in [(False, f'cat g.txt; echo x > {_R}/ok/$(cat w)'), (False, f'cat g
                (False, _gp(f"s = sys.argv[1]\nfor f in os.listdir(s): open(f'{_R}/ok/{{s}}/{{f}}', 'w')")), (False, _gp(f"for f in os.listdir('/srv'): open(os.path.join('{_R}/ok', f), 'w')")), (False, _gp(f"for p in pathlib.Path('/srv').glob('*'): (pathlib.Path('{_R}/ok') / p.name).write_text('x')")),
                (True, _gp(f"for f in glob.glob('/srv/zz_guard/g.txt'): open(os.path.join('{_R}/ok', f), 'w')")), (True, _gp(f"edits = {{'a/zz_guard/g.txt': 1}}\nfor r in edits: open(f'{_R}/full/{{r}}', 'w')")), (True, _gp("for c in ['g.txt']: open(sys.argv[1] + c, 'w')"))]:
     check(_ga(_c) == _w, f'a path known only in part: {_c.replace(_R, "/tmp/R")!r}')
+# 2026-12-23 (META, GOOGL, AMZN: finished fixes refused): a fix script written and run in one call, whose usage line names a guarded script; a run folder copied to scratch
+_V = '/mnt/project-files/valuation'
+_gv = lambda n: (lambda c, cwd=_V: bool(_SW.writes_to(c, lambda p: os.path.normpath(str(p)) == f'{_V}/{n}' if str(p).startswith('/') else os.path.basename(str(p)) == n, needles=(n,), probes=(f'{_V}/{n}',), cwd=cwd, by_name=True)))
+_nu, _vg = _gv('name_update.py'), _gv('vgit.sh')
+_fix = lambda body, args='/tmp/try/s.json', doc='python3 name_update.py fix D SYM x.py': f"cd {_V}; cat > runs/D/S/fixes/x.py <<'E'\n\"\"\"{doc}\"\"\"\nimport os, sys\nHERE = os.path.dirname(os.path.abspath(__file__))\n{body}\nE\npython3 runs/D/S/fixes/x.py {args}"
+_C = "C = [a for a in sys.argv[1:] if a.endswith('.json')]\n"
+_F = "F = C[0] if C else os.path.join(os.path.dirname(HERE), 'supervisor.json')\n"
+for _w, _c in [(False, _fix(_C + _F + "open(F, 'wb').write(b'')")), (False, _fix(_C + _F + "def main():\n    '''As name_update.py does.'''\n    open(F, 'wb').write(b'')\nmain()")),
+               (False, _fix("F = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith('.json') else os.path.join(os.path.dirname(HERE), 's.json')\nopen(F, 'w')")),
+               (False, _fix("F = input()\nopen(F, 'w')")), (False, _fix("F = input()  # usage: name_update.py\nopen(F, 'w')")), (True, _fix("F = input()  # x\nprint('# name_update.py')\nopen(F, 'w')")), (False, _fix(_C + _F + "open(F, 'w')", args='')), (False, _fix("R = 'see name_update.py'\nC = sys.argv[1:]\nopen(C[0], 'w')")),
+               (True, _fix(_C + _F + "open(F, 'wb').write(b'')", args='/tmp/try/s.json name_update.py').replace(".endswith('.json')", '')), (True, _fix("open(sys.argv[1], 'w')", args='name_update.py')),
+               (True, _fix("C = sys.argv[1:]\nopen(C[0], 'w')", args='$X name_update.py')), (True, _fix("C = ['/tmp/a']\nC.append('name_update.py')\nopen(C[1], 'w')")),
+               (True, _fix("C = ['/tmp/a']\nC[0] = 'name_update.py'\nopen(C[0], 'w')")), (True, _fix("C = ['/tmp/a', 'name_update.py']\nopen(C[1], 'w')")),
+               (True, _fix("open(os.path.join(HERE, '..', '..', '..', '..', 'name_update.py'), 'w')")), (True, _fix("open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE)))), 'name_update.py'), 'w')")),
+               (True, _fix("N = 'name_update.py'\nF = input()\nopen(F, 'w')")), (True, _fix("F = __doc__.split()[1]\nopen(F, 'w')")), (True, _fix("F = open(__file__).read().split()[1]\nopen(F, 'w')")),
+               (True, _fix("def f(n='name_update.py'): return n\nF = input() + f()\nopen(F, 'w')")), (True, f"sed -i s/a/b/ {_V}/name_update.py")]:
+    check(_nu(_c) == _w, f'a script that writes a path it works out: {_c!r}')
+_b = "sh vgit.sh diff; b=$(python3 -c 'print(1)'); "
+for _w, _c in [(False, _b + 'cp -r runs/2026-11-16/T /tmp/vr_none/2026-11-16/; cp -r runs/$b/T /tmp/vr_none/$b/'), (False, _b + 'cp -a runs/$b/T /tmp/vr_none/$b/'), (True, _b + 'cp -r runs/$b/T /srv/$b/'), (True, _b + f'cp -r runs/$b/T {_V}/$b/'),
+               (True, _b + 'cp -r /tmp/mods /tmp/vr_none/$b/'), (True, _b + 'cp -r /home/user/repo/plugins /tmp/vr_none/$b/'), (True, _b + 'cp -r $b/T /tmp/vr_none/$b/'), (True, _b + 'cp -r /tmp/mods /tmp/vr_none/x; cp -r runs/$b/T /tmp/vr_none/$b/'),
+               (True, _b + f'ln -s {_V} /tmp/vr_none/l; cp -r runs/$b/T /tmp/vr_none/$b/'), (True, _b + 'git worktree add /tmp/vr_none/w; cp -r runs/$b/T /tmp/vr_none/$b/'), (True, _b + 'cp -rs runs/$b/T /tmp/vr_none/$b/'), (True, _b + 'cp -s /x/y /tmp/vr_none/l; cp -r runs/$b/T /tmp/vr_none/$b/'), (True, _b + 'cp -r runs/$b/../../x /tmp/vr_none/$b/'), (True, _b + 'cp -r runs/$b/T /tmp/vr_none/$b/../../../mnt/x/'),
+               (True, _b + 'cp -r runs/$b/T /tmp/vr_none/$b/; echo x > /tmp/vr_none/$b/vgit.sh'), (True, _b + 'cp -r runs/$b/T /tmp/vr_none/$b/../../../mnt/')]:
+    check(_vg(_c) == _w, f'a folder copied to scratch: {_c!r}')
 import subprocess as _sp
 _many = "import sys; sys.path.insert(0, '.'); import shell_writes as S; print(S.writes_to(\"python3 -c \\\"p='/tmp/a/combine.py'; open(p,'w'); p='/tmp/b/x.md'; open(p,'w')\\\"\", lambda p: str(p).endswith('combine.py'), needles=('combine.py',), cwd='/tmp', by_name=True))"
 _got = {_sp.run([sys.executable, '-c', _many], capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(_SW.__file__)), env=dict(os.environ, PYTHONHASHSEED=str(k))).stdout.strip() for k in range(1, 7)}

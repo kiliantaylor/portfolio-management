@@ -301,9 +301,59 @@ def qualified(inp):
     return ''
 
 
+# What each call wrote is worked out once and kept beside the record, where no session may write (2026-12-23, META: a long record took more than the
+# hook's time to read again at every commit, and each command not reached in time counted as an edit of any file it named).
+class Wrote:
+    """The guarded files each call of this record wrote, by its id. Answers of another version of the reader do not count."""
+    def __init__(self, log):
+        self.path, self.got, self.first, self.over = os.path.splitext(log)[0] + '.writes', {}, True, False
+        h = hashlib.sha256()
+        for f in (__file__, shell_writes.__file__):
+            with open(f, 'rb') as fh: h.update(fh.read())
+        self.code = h.hexdigest()[:16]
+        for d in _lines(self.path):
+            if isinstance(d, dict) and d.get('code') == self.code: self.got[d.get('id')] = d
+
+    def save(self, uid, files, **more):
+        self.got[uid] = d = dict(id=uid, code=self.code, files=files, **more)
+        try:
+            with open(self.path, 'a', encoding='utf-8') as f: f.write(json.dumps(d) + '\n')
+        except OSError: pass  # it is worked out again next time
+
+    def files(self, uid, tool, inp):
+        """The files, or None: the hook's time ran out before this call could be worked out."""
+        d = self.got.get(uid) or {}
+        if 'files' in d and d['files'] is not None: return d['files']
+        if self.over: return None
+        left = shell_writes.hook_time()
+        first, self.first = self.first and (left is None or left > 0), False  # it had a real try: this call's own reading had not used the time up
+        before = shell_writes.OUT_OF_TIME[0]
+        out = targets(tool, inp)
+        if shell_writes.OUT_OF_TIME[0] != before:
+            self.over = True
+            if not first: return None
+            if not d.get('slow'): self.save(uid, None, slow=True); return None
+            # twice the first one asked and still not done: the reader cannot do this one, so the names in it decide, as for any it cannot read
+        self.save(uid, out)
+        return out
+
+
+_SEEN = {}
+
+
 def events(log):
+    """_events, walked once per state of the record: every file a commit holds asks for it."""
+    try: st = (log, os.path.getsize(log), os.stat(log).st_mtime_ns)
+    except OSError: return []
+    if st not in _SEEN:
+        _SEEN.clear(); _SEEN[st] = list(_events(log))
+    return _SEEN[st]
+
+
+def _events(log):
     """Walk the record: yields ('review', line, key, verdict, brief), ('edit', line, file), ('fail', line, command, output),
-    ('result', line, command, output) and ('kilian', line, text)."""
+    ('result', line, command, output), ('kilian', line, text) and ('unread', line): a command the hook's time did not reach."""
+    wrote = Wrote(log)
     sub = log[:-len('.jsonl')] + '/subagents'
     calls, cmds, writes = {}, {}, {}
     for n, d in enumerate(_lines(log), 1):
@@ -324,7 +374,9 @@ def events(log):
                 content = _flat(b.get('content'))
                 refused = re.match(r'\s*(?:PreToolUse:|refused by )', content)
                 if uid in writes and not refused and not (b.get('is_error') and writes[uid][0] != 'Bash'):
-                    for f in targets(*writes[uid]): yield ('edit', n, f)
+                    got = wrote.files(uid, *writes[uid])
+                    if got is None: yield ('unread', n)
+                    for f in got or (): yield ('edit', n, f)
                 if uid in cmds and b.get('is_error') and not refused:
                     yield ('fail', n, cmds[uid], content)
                 elif uid in cmds and not refused and STUDY_RUN.search(cmds[uid]):
@@ -383,6 +435,11 @@ def state(log, f):
     since = [e for e in evs if e[1] > dline and (e[0] in ('kilian', 'fail') or (e[0] == 'result' and re.search(
         r'(?<![\w])' + re.escape(stem) + r'(?![\w])', e[2])))]
     return '', design, rline, edit, since
+
+
+def unread_since(log, line):
+    """Is there a command after this record line that the hook's time did not reach?"""
+    return any(e[0] == 'unread' and e[1] > line for e in events(log))
 
 
 def thread_session(log):
@@ -854,7 +911,7 @@ def acts(cmd, cwd=''):
     return [f for f in dict.fromkeys(out) if guarded(f, cwd)]
 
 
-def check(tool, inp, path, cwd=''):
+def check(tool, inp, path, cwd='', uid=None):
     inp = inp if isinstance(inp, dict) else {}
     if tool in ('Agent', 'Task'):
         # a review call that can never count is told so before it runs (2026-12-22: one ran 57 s, and only the refused build said so)
@@ -863,7 +920,9 @@ def check(tool, inp, path, cwd=''):
         why = qualified(inp) if meant else ''
         return (HEAD + f'this review would not count: {why}. Build the brief with python3 {HERE}/approach_gate.py brief DESIGN.md '
                 '(or build FILES). ' + HOW) if why else None
+    before = shell_writes.OUT_OF_TIME[0]
     W = targets(tool, inp, cwd)
+    if uid and tool in WRITERS + ('Bash',) and shell_writes.OUT_OF_TIME[0] == before and main_log(path): Wrote(main_log(path)).save(uid, W)
     A = acts(str(inp.get('command') or ''), cwd) if tool == 'Bash' else []
     if not W and not A: return None
     log = main_log(path)
@@ -880,6 +939,9 @@ def check(tool, inp, path, cwd=''):
                     f'design that names it. Write the design to DESIGN.md ({DESIGN_HELP}), run python3 {HERE}/approach_gate.py '
                     'brief DESIGN.md, and ' + HOW[0].lower() + HOW[1:] + ' After a rework, add --prior OLD_DESIGN.md '
                     'OLD_REPORT.md.')
+        if f in A and f not in W and edit <= rline and unread_since(log, rline):
+            return (HEAD + f'there was no time to read every command run since the last review of {name}, so whether one of them changed it is not '
+                    'known yet. What was read is kept: run the same command again, unchanged, and it goes on from there. No new review is needed for this.')
         if f in A and f not in W and edit > rline:
             act = 'commit' if f not in [_abs(m.group(0).split()[-1], cwd) for m in STUDY_RUN.finditer(str(inp.get('command')))] else 'run'
             files = ' '.join(x for x in A if state(log, x)[3] > state(log, x)[2]) or f
@@ -924,7 +986,7 @@ def main(argv):
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
     if ev.get('hook_event_name') not in (None, 'PreToolUse'): return 0
-    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path') or '', ev.get('cwd') or '')
+    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path') or '', ev.get('cwd') or '', ev.get('tool_use_id'))
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))
