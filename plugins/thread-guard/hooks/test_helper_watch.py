@@ -207,4 +207,14 @@ r = run('1', agent_id=None, tool_name='Agent', tool_input={'subagent_type': 'thr
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'told': 'cmsg_1', 'told_at': 1})
 r = json.loads(run('1'))['hookSpecificOutput']; assert r['permissionDecision'] == 'deny' and r['permissionDecisionReason'].startswith('KILIAN IS WAITING')
 assert run('1', tool_name='SubagentHandback') == ''
+# 2026-12-23: the auditor could not be loaded, and the general-purpose stand-in was told to hand back before it read the brief
+import audit_gate as AG
+ev = session(); h(ev, '16:24:00'); h(ev, '16:24:20', kind='PostToolUse'); look(ev, '16:26:20', FIRST)
+B = AG.BRIEF_DIR + '/abc-ready.txt'
+assert h(ev, '16:27:00', 'Read', {'file_path': '/x/a.py'}, agent='w1')[0] == 'deny'             # any other helper still hands back
+assert h(ev, '16:27:00', 'ToolSearch', {'query': 'x'}, agent='s1')[0] == 'deny'
+for a, tool, inp in (('s2', 'Read', {'file_path': B}), ('s3', 'Glob', {'path': AG.BRIEF_DIR, 'pattern': 'abc-*ready.*'})):
+    assert h(ev, '16:27:00', tool, inp, agent=a) is None and h(ev, '16:27:09', 'Grep', {'pattern': 'x', 'path': '/x'}, agent=a) is None
+assert h(ev, '16:27:20', 'Read', {'file_path': B}, agent='w1')[0] == 'deny'                       # a helper at work does not become one
+assert h(ev, '16:27:00', 'Read', {'file_path': AG.BRIEF_DIR + '/../x.py'}, agent='w2')[0] == 'deny'
 print('test_helper_watch ok')

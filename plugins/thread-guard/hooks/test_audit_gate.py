@@ -100,6 +100,37 @@ check(not down(agent(b, 'I could not decide.')), 'a report with no verdict still
 check(not down(agent(b, 'Audit verdict: fail')), 'a failed audit still holds')
 os.makedirs(A.BRIEF_DIR, exist_ok=True)
 check(not down([]), 'no audit at all still holds')
+# 2026-12-23: the auditor could not be loaded, its stand-in was stopped before it read the brief, and no reply could go out
+def two(*rows):
+    out = []
+    for k, r_ in enumerate(rows):
+        r_[0]['message']['content'][0]['id'] = r_[1]['message']['content'][0]['tool_use_id'] = f'try{k}'; out += r_
+    return out
+GONE, PLUG = "Agent type 'thread-guard:pre-send-auditor' could not be loaded from its plugin.", dict(model=None, subagent_type='thread-guard:pre-send-auditor')
+check(down(two(err(b, GONE, **PLUG), agent(b, 'Not finished. I could not read the brief.'))), 'neither auditor gave a verdict: goes out marked')
+check(A.check(POST, {'text': T}, log(two(err(b, GONE, **PLUG), agent(b, 'Not finished.')))) is not None, '... never unmarked')
+check(not down(two(err(b, GONE, **PLUG))), 'one auditor that did not load: the other is tried first')
+check(not down(two(err(b, GONE, **PLUG), err(b, GONE, **PLUG))), '... however often the same one is tried')
+def held(t=T): return [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'h1', 'name': POST, 'input': {'text': t}}]}},
+                       {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'h1', 'is_error': True, 'content': 'refused by audit_gate.py: no auditor has passed this'}]}}]
+STOP2 = lambda: two(err(b, 'refused by approach_gate.py: x', **PLUG), err(b, 'PreToolUse:Agent hook error: y'))
+check(down(held() + STOP2()), 'a check of ours that stops both auditors of a held reply never holds it for good')
+check(not down(STOP2()) and not down(held('Another text.') + STOP2()), '... a refusal that posting first would have cleared is no try')
+def own_log(aid, *c):
+    p_ = os.path.join(MAIN[:-6], 'subagents'); os.makedirs(p_, exist_ok=True)
+    with open(f'{p_}/agent-{aid}.jsonl', 'w') as f: f.write(json.dumps({'type': 'assistant', 'message': {'content': list(c)}}) + '\n')
+BG = '{"status": "async_launched", "agentId": "bg1"}'
+hb = lambda t: {'type': 'tool_use', 'id': 'z', 'name': 'SubagentHandback', 'input': {'message': t}}
+own_log('bg1', {'type': 'text', 'text': 'Reading the brief.'}); check(not down(two(err(b, GONE, **PLUG), agent(b, BG))), 'a background auditor at work is no try')
+own_log('bg1', hb('Not finished. No verdict.')); check(down(two(err(b, GONE, **PLUG), agent(b, BG))), 'a background auditor that handed back without a verdict is one')
+own_log('bg1', hb('Wrong.\nAudit verdict: fail')); check(not down(two(err(b, GONE, **PLUG), agent(b, BG))), 'its fail in its own log holds')
+check(down(two(err(b, GONE, **PLUG), agent(b, 'Not finished: I was interrupted by a check.'))), 'a report that uses the word interrupted is still a try')
+for w in ('{"isAsync": true, "status": "async_launched", "agentId": "a1"}', 'Async agent launched successfully. agentId: a1', '[Request interrupted by user]', 'InputValidationError: prompt'):
+    check(not down(two(err(b, GONE, **PLUG), agent(b, w))), 'an auditor still running, cut short or called wrongly is no try: ' + w[:30])
+check(not down(two(err(b, GONE, **PLUG), agent(b, 'Audit verdict: fail'))), '... and its fail holds')
+check(not down(two(err(b, GONE, **PLUG), err(b, 'x', subagent_type='nobody'))), 'a call to an agent that is no auditor does not count')
+check(not down(two(err(b, GONE, **PLUG), agent(b, 'Not finished.')), T + ' And more.'), '... never with other text')
+check(not down(two(err('Audit key: ' + A.key(T), 'x', **PLUG), err('Audit key: ' + A.key(T), 'x'))), 'calls without the standard brief do not count')
 def marker(t):
     with open(A.ready_paths(A.key(T))[1], 'w') as f: f.write(t)
 marker('nothing in the session record\n')

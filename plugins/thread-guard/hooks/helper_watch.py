@@ -74,8 +74,19 @@ def when(s):
 
 
 def exempt(ev):
+    """The pre-send auditor, or the general-purpose agent standing in for it: a helper whose first call opens an audit brief.
+    2026-12-23: the plugin's auditor could not be loaded in one chat, and its stand-in was told to hand back before it had read
+    anything, so nothing could review the answer Kilian was waiting for."""
     import audit_gate
-    return str(ev.get('agent_type') or '').endswith(audit_gate.AUDITOR)
+    if str(ev.get('agent_type') or '').endswith(audit_gate.AUDITOR): return True
+    p, tool, inp = os.path.join(folder(ev), 'audit-' + SL._clean(ev['agent_id']) + '.json'), str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
+    st = load(p)
+    if not st:
+        if tool == 'ToolSearch': return False   # it only loads a tool
+        at = os.path.normpath(os.path.join(str(inp.get('path') or ''), str(inp.get('file_path') or inp.get('pattern') or '')))
+        st = {'audit': tool in ('Read', 'Glob') and at.startswith(audit_gate.BRIEF_DIR + os.sep)}
+        save(p, st)
+    return st['audit']
 
 
 def wrote(ev):
