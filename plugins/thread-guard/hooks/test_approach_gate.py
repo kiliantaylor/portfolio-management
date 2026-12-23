@@ -693,6 +693,11 @@ open(_c, 'w').write('x = 9\n'); ok(w.write('x = 9\n') is not None, 'fix: another
 _cm = {'command': 'git commit -am x'}; ok(w.ask('Bash', _cm) is None and w.write('x = 9\n') is not None, 'fix: it is saved with no other review, and closed till then'); w.git('commit', '-qam', 'x'); ok(g.closed(w.path, w.a) is None, 'fix: saved, it is open')
 rc, out = cli('fix', w.d, f'{w.dir}/new_part.py={_c}', '--log', w.path); ok(rc == 1 and 'not in the last commit' in out, 'fix: a new file is no small fix')
 
+# a small fix is not reviewed against a live file that has changed since (promised in PR 265)
+w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); open(_c, 'w').write('x = 7\n'); w.ran(text='x = 7\n'); _o = cli('fix', w.d, f'{w.a}={_c}', '--log', w.path)[1]
+_i = {'subagent_type': g.TYPE if hasattr(g, 'TYPE') else 'thread-guard:approach-reviewer', 'prompt': _o}; ok(g.start(_i, w.path, w.dir, 'u1', True) is None, 'fix start: unchanged live file')
+open(w.a, 'w').write('x = 5\n'); ok('changed after this brief was built' in (g.start(_i, w.path, w.dir, 'u2', True) or ''), 'fix start: the live file changed')
+
 # 2026-12-23 wrong refusals: what a command writes decides, not the names in it
 _W = lambda c, d='/mnt/project-files': g.targets('Bash', {'command': c}, d)
 _sh = ('cat > /tmp/w/tests.sh <<\'E\'\nO=$1; cd /mnt/project-files/\nrun(){ f=$1; o=$2; n=$(echo $f | tr / _); python3 -B $f > $o/$n.txt 2>&1; echo "$? $f" >> $o/RESULT; }\nexport -f run\nls valuation/test_*.py | xargs -I{} bash -c "run {} $O"\n'
