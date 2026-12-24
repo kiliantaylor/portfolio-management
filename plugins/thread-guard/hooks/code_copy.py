@@ -6,13 +6,15 @@ the same search of a copy on this machine 0.01 s. Kilian 2026-12-24: "nah optimi
   - PreToolUse: a call that names the copy (COPY) brings it up to date first (1 to 5 s, about 40 s
     the first time), so a search never reads old text. When that fails, the call is refused: search the folder itself.
   - A Grep or Glob of a whole folder of the project gets a note that names the copy, once in each log (a thread's, a helper's).
+  - A Bash search of a large folder of the project, or of the whole machine, by grep -r, rg, find, du or ls -R is refused with the command that does the same
+    side by side (valuation/psearch.py): one such search held a helper up 123 of its 263 s and another 126 of its 383 s (2026-12-22 and 23).
   - rules_primer.py starts the first copy in the background when a session starts.
 What it holds: every .py, .md and .sh file, saved in git or not, outside hidden folders. It does not hold data (json, csv, xlsx); the note says so. A folder that was
 never saved and in which no code changed for a day is looked into once a session. It is only read: a file written there is undone at the next use.
 Tests: python3 test_code_copy.py
 """
 import glob_args  # noqa: F401  (first: drops a second copy's path a glob put in argv)
-import concurrent.futures as cf, fcntl, hashlib, json, os, re, signal, subprocess, sys, time
+import concurrent.futures as cf, fcntl, hashlib, json, os, re, shlex, signal, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = '/mnt/project-files'
@@ -113,6 +115,84 @@ def folder_search(tool, inp):
     return not re.search(r'\b(json|jsonl|csv|xlsx|txt|html|idx|gz|parquet)\b', kinds)
 
 
+# a folder where a search one file at a time takes long; source: find took 6 to 42 s in these on 2026-12-24 and under 5 s in every other one timed
+LARGE = {'/', '/mnt', '/mnt/attach', ROOT, *(f'{ROOT}/{d}' for d in ('thread-guard', 'valuation', 'valuation/runs', 'valuation/adhoc', 'valuation/driver_models'))}
+ROUNDS = f'{ROOT}/valuation/runs/'   # one round's folder: grep -r 13 s, find under 1 s
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n.*?(?:\n[ \t]*\2(?=\s|$)|\Z)", re.S)
+LEAD = {'do', 'then', 'else', 'elif', 'if', 'while', 'until', 'time', 'nohup', 'exec', 'command', '!', '{'}
+TAKES = {'grep': set('ABCmefdD'), 'rg': set('ABCmefgtTjM'), 'du': set('dBtX'), 'ls': set('IwT')}   # short options whose value may be the next word
+LONG_TAKES = {'--glob', '--type', '--max-count', '--regexp', '--file', '--max-depth', '--context', '--iglob'}
+
+
+def commands(cmd):
+    """[(words, comes after a pipe?)] of each simple command; [] when the shell's quoting can't be read."""
+    lex = shlex.shlex(HEREDOC.sub(r' \3\n', cmd).replace('\\\n', ' '), posix=True, punctuation_chars=';|&()\n'); lex.whitespace, lex.whitespace_split, lex.commenters = ' \t\r', True, ''
+    out, now, piped = [], [], False
+    try: words = list(lex)
+    except ValueError: return []
+    for w in words + [';']:
+        if w and set(w) <= set(';|&()\n'):
+            if now: out.append((now, piped))
+            now, piped = [], w == '|'
+        else: now.append(w)
+    return out
+
+
+def operands(name, args):
+    """(options, the words that are none) of a grep, rg, du or ls."""
+    opts, rest, i = [], [], 0
+    while i < len(args):
+        a = args[i]; i += 1
+        if a == '--': rest += args[i:]; break
+        if a.startswith('--') or a.startswith('-') and len(a) > 1:
+            opts.append(a)
+            if a in LONG_TAKES or not a.startswith('--') and a[-1] in TAKES[name] and not any(c in TAKES[name] for c in a[1:-1]): i += 1
+        elif not re.match(r'\d*[<>]', a): rest.append(a)
+    return opts, rest
+
+
+def slow_search(cmd, cwd=''):
+    """The first large folder this command searches one file at a time, with the word that does it; None when it searches none."""
+    if not re.search(r'\b(?:grep|rg|find|du|ls)\b', cmd): return None
+    here, var = cwd or '/', {}
+    for ws, piped in commands(cmd):
+        fill = lambda w: re.sub(r'\$\{?(\w+)\}?', lambda m: var.get(m.group(1), m.group(0)), w)
+        while ws and (ws[0] in LEAD or re.match(r'\w+=', ws[0]) or ws[0] == 'timeout'):
+            if ws[0] == 'timeout': ws = ws[1:]; ws = ws[next((i + 1 for i, w in enumerate(ws) if not w.startswith('-')), len(ws)):]; continue
+            if '=' in ws[0]: k, v = ws[0].split('=', 1); var[k] = fill(v)
+            ws = ws[1:]
+        if not ws: continue
+        name, args = os.path.basename(ws[0]), [fill(w) for w in ws[1:]]
+        if name == 'cd': here = os.path.join(here, args[0]) if args else '/root'; continue
+        if name == 'find':
+            n = next((i for i, w in enumerate(args) if w.startswith('-') and w not in ('-L', '-H', '-P') or w in ('(', '!')), len(args)); dirs = [w for w in args[:n] if w not in ('-L', '-H', '-P')]; t = ' '.join(args[n:])
+            if re.search(r'-maxdepth [01]\b|-prune\b|-x?mount\b|-xdev\b', t): continue
+        elif name in ('grep', 'egrep', 'fgrep', 'rg'):
+            opts, dirs = operands('rg' if name == 'rg' else 'grep', args); short = ''.join(o[1:] for o in opts if not o.startswith('--'))
+            if name != 'rg' and not re.search('[rR]', re.sub(r'[ABCmefdD].*', '', short) if len(opts) == 1 else short) and not {'--recursive', '--dereference-recursive'} & set(opts): continue
+            if not re.search(r'[ef]', short) and not any(o.startswith(('--regexp', '--file=', '--files')) for o in opts): dirs = dirs[1:]
+            if not dirs and piped: continue   # it reads what is piped in
+        elif name in ('du', 'ls'):
+            opts, dirs = operands(name, args)
+            if name == 'ls' and not any('R' in o and not o.startswith('--') or o == '--recursive' for o in opts): continue
+        else: continue
+        for d in dirs or ['.']:
+            p = os.path.normpath(os.path.join(here, d))
+            for a in ALIASES:
+                if a != ROOT and (p == a or p.startswith(a + '/')): p = ROOT + p[len(a):]
+            if p in LARGE or name not in ('find', 'du', 'ls') and re.fullmatch(re.escape(ROUNDS) + r'[^/]+(?:/[^/]+)?', p): return name, p
+    return None
+
+
+def faster(name, p):
+    tool, at = f'python3 {ROOT}/valuation/psearch.py', ROOT if p in ('/', '/mnt', '/mnt/attach') else p
+    return (f'SLOW SEARCH: {name} goes through {p} one file at a time on a network folder, up to 2 minutes. Send one of these instead:\n'
+            f"- code or notes (.py, .md, .sh): the same command on {COPY}, which has the same paths and takes 1 to 5 s\n"
+            f"- data: {tool} [-i] [-l] [--name '*.json'] REGEX {at if at.startswith(ROUNDS) else at + '/THE_FOLDER_IT_IS_IN'} (Python regular expression; the same matches, side by side: about 1 s for one round)\n"
+            f"- a file by its name: git -C {ROOT} -c safe.directory='*' ls-files '*NAME*' (saved files, under 1 s) or {tool} --files '*NAME*' FOLDER\n"
+            "The saved copy of a source page: the brief's list Saved copies, or the round's sources/index.json, which maps links to files.")
+
+
 def begin():
     """Start the first copy beside the session's start. A test, which sets its own folder, starts none."""
     if 'THREAD_GUARD_CODE_COPY' not in os.environ and os.path.isdir(ROOT):
@@ -126,7 +206,7 @@ def once(log):
     except FileExistsError: return False
 
 
-def check(tool, inp, log):
+def check(tool, inp, log, cwd=''):
     """(refusal, note) of a call."""
     if COPY in json.dumps(inp) and tool in ('Grep', 'Glob', 'Bash', 'Read'):
         old = lambda why: f'CODE COPY: it could not be brought up to date ({why}), so it may hold old text. Search {ROOT} itself.'
@@ -135,6 +215,9 @@ def check(tool, inp, log):
         try: refresh()
         except Exception as e: return old(f'{type(e).__name__}: {e}'), None
         finally: signal.alarm(0)
+    if tool == 'Bash':
+        slow = slow_search(str(inp.get('command') or ''), cwd)
+        if slow: return faster(*slow), None
     elif folder_search(tool, inp) and once(log): return None, NOTE
     return None, None
 
@@ -145,7 +228,7 @@ def deny(why): print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToo
 def main():
     if sys.argv[1:] == ['refresh']: return print('%d files, %d read' % refresh(whole=True))
     d = json.load(sys.stdin)
-    no, note = check(str(d.get('tool_name') or ''), d.get('tool_input') or {}, d.get('transcript_path'))
+    no, note = check(str(d.get('tool_name') or ''), d.get('tool_input') or {}, d.get('transcript_path'), str(d.get('cwd') or ''))
     if no: deny(no)
     elif note: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': note}}))
 
