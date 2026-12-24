@@ -89,8 +89,16 @@ def published(until):
         d = json.loads(m.group(1).replace('<\\/', '</'))
         if build_key(d) == want: return d
     except (OSError, ValueError, AttributeError): pass
-    d = branch_file('live-data', 'base.json', until)
+    kept = os.path.join(os.environ.get('STORED_ANSWER_KEPT') or tempfile.gettempdir(), 'thread-guard-page-' + hashlib.sha256(want.encode()).hexdigest()[:16] + '.json')   # a build's data never changes under its key
+    d = _json(kept)
     if isinstance(d, dict) and build_key(d) == want: return d
+    d = branch_file('live-data', 'base.json', until)
+    if isinstance(d, dict) and build_key(d) == want:
+        try:
+            with open(f'{kept}.{os.getpid()}', 'w', encoding='utf-8') as f: json.dump(d, f)
+            os.replace(f'{kept}.{os.getpid()}', kept)
+        except OSError: pass
+        return d
     d = (_json(os.path.join(VAL, 'data', 'published_page.json')) or {}).get('values')   # publish_check.stamp_published
     if isinstance(d, dict) and build_key(d) == want: return dict(d, values_only=True)
     raise Stop('the data of the published Price Targets build could not be read')

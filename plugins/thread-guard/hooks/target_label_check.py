@@ -133,6 +133,17 @@ def run_dates(upto=None):
     return [d for d in ds if upto is None or d <= upto]
 
 
+def results(D):
+    """(path, result) of every name of a run. The paths are not looked up first: on the shared folder each lookup takes as long as the reading."""
+    at = os.path.join(VAL, 'runs', D)
+    try: names = sorted(os.listdir(at))
+    except OSError: return
+    for n in names:
+        if n.startswith('.'): continue
+        r = _json(os.path.join(at, n, 'result.json'))
+        if isinstance(r, dict): yield os.path.join(at, n, 'result.json'), r
+
+
 def _patch():
     """The live-out branch's patch.json, cached for PATCH_TTL seconds; {} when it can't be had."""
     try:
@@ -189,9 +200,7 @@ def day_values(month, day, today=None):
     except ValueError: return None
     if not os.path.isdir(os.path.join(VAL, 'runs', D)): return None
     out = {}
-    for p in glob.glob(os.path.join(VAL, 'runs', D, '*', 'result.json')):
-        r = _json(p)
-        if not isinstance(r, dict): continue
+    for p, r in results(D):
         s = r.get('symbol') or os.path.basename(os.path.dirname(p))
         rt = r.get('fair_value_median')
         if not isinstance(rt, (int, float)): rt = (r.get('research_leg') or {}).get('model_target')
@@ -211,9 +220,7 @@ def live(asof=None, patch=None, now=None):
         runs = sorted({d for d in [st.get('run_date')] + run_dates()[-1:] if d})
     out = {}
     for D in runs:
-        for p in glob.glob(os.path.join(VAL, 'runs', D, '*', 'result.json')):
-            r = _json(p)
-            if not isinstance(r, dict): continue
+        for p, r in results(D):
             s = r.get('symbol') or os.path.basename(os.path.dirname(p))
             d = out.setdefault(s, {'rt': [], 't12': [], 'spot': []})
             rt = r.get('fair_value_median')

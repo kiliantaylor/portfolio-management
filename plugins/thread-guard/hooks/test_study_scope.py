@@ -178,7 +178,4 @@ put(WHERE, wide); rc, out = r.cli('fix', WHERE, f'{code}={copy}'); ok(rc == 1 an
 put(WHERE, GOOD); rc, out = r.cli('fix', WHERE, f'{code}={copy}')
 m = g.BRIEF_LINE.search(out); ok(rc == 0 and m and s.ASK in open(m[1]).read(), 'a full one does, with the questions for the reviewer ' + out[:300])
 
-put(WHERE, wide); rc, out = r.cli('brief', WHERE); ok(rc == 1 and HIT in out, 'abbott: nor by a review of the plan ' + out[:200])
-put(WHERE, GOOD); rc, out = r.cli('brief', WHERE); m = g.BRIEF_LINE.search(out); ok(rc == 0 and m and s.ASK in open(m[1]).read(), 'a full plan is asked the same ' + out[:200])
-
 print('FAILED: ' + '; '.join(fails) if fails else 'ok'); sys.exit(bool(fails))

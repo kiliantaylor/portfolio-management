@@ -4,8 +4,9 @@ harness runs it (test_lockout.py's Thread). python3 plugins/thread-guard/hooks/t
 import json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
-import audit_gate as A, card_pair as P, test_lockout as L
+import audit_gate as A, card_pair as P, test_lockout as L, testwarm
 from test_lockout import AUDITOR, POST, Thread, age, bad, ok, tree
+L.Thread.every = False
 
 CARD, ASK = 'mcp__hearthbot__request_decision', 'mcp__hearthbot__ask_decision'
 CTX = 'The thread that cleans old files is ready to start.\n\n**Start now**: it runs tonight.\n**Wait**: nothing changes until you say so.'
@@ -31,7 +32,7 @@ class T(Thread):
         """The pair command as the thread runs it: its printout."""
         d = tempfile.mkdtemp(); open(d + '/c.md', 'w').write(ctx); fs = []
         for n, c in enumerate(cards): fs.append(f'{d}/{n}.json'); json.dump(c, open(fs[-1], 'w'))
-        p = subprocess.run([sys.executable, self.env['CLAUDE_PLUGIN_ROOT'] + '/hooks/card_pair.py', 'pair', d + '/c.md', *fs, *more], capture_output=True, text=True, env=dict(self.env, CLAUDE_CODE_SESSION_ID=self.sid))
+        p = testwarm.run([sys.executable, self.env['CLAUDE_PLUGIN_ROOT'] + '/hooks/card_pair.py', 'pair', d + '/c.md', *fs, *more], capture_output=True, text=True, env=dict(self.env, CLAUDE_CODE_SESSION_ID=self.sid))
         return p.stdout + p.stderr
 
     def review(self, prompt, report):
@@ -47,7 +48,9 @@ class T(Thread):
     def writes(self):
         import datetime as dt
         at = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); self.n += 1
-        return self.call('Bash', {'command': f"python3 {L.ROOT}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason=\"mention\" current-time=\"{at}\">\n<message trigger=\"true\" from=\"human\" trust=\"principal\" author=\"Kilian\" id=\"cmsg_x{self.n}\" sent-at=\"{at}\">wait what</message>\n</wake>\nWAKE_END"}, 'Wake logged.')
+        no = self.call('Bash', {'command': f"python3 {L.ROOT}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason=\"mention\" current-time=\"{at}\">\n<message trigger=\"true\" from=\"human\" trust=\"principal\" author=\"Kilian\" id=\"cmsg_x{self.n}\" sent-at=\"{at}\">wait what</message>\n</wake>\nWAKE_END"}, 'Wake logged.')
+        time.sleep(1.01 - time.time() % 1)   # his times have whole seconds: what follows is in a later one
+        return no
 
     def ready(self, ctx, *cards, more=()):
         """A pair that passed its audit."""

@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 D = tempfile.mkdtemp(); VAL = os.path.join(D, 'valuation'); BIN = os.path.join(D, 'bin'); PORT = os.path.join(D, 'portfolio', 'data')
 for p in (VAL + '/data', BIN, PORT): os.makedirs(p)
-os.environ.update(STORED_ANSWER_VAL=VAL, TARGET_CHECK_VAL=VAL, TARGET_CHECK_PATCH=os.path.join(D, 'patch_cache.json'),
+os.environ.update(STORED_ANSWER_VAL=VAL, STORED_ANSWER_KEPT=os.path.join(D, 'none'),   # no folder there: nothing is kept until the test makes it
+     TARGET_CHECK_VAL=VAL, TARGET_CHECK_PATCH=os.path.join(D, 'patch_cache.json'),
                   PATH=BIN + os.pathsep + os.environ['PATH'], GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='url.file:///nowhere/.insteadOf',
                   GIT_CONFIG_VALUE_0='https://github.com/')
 
