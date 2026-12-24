@@ -409,6 +409,16 @@
     ],
     "PostToolUse": [
       {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" wait_notice.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__message_coordinator|mcp__hearthbot__message_thread|mcp__hearthbot__start_thread|mcp__hearthbot__create_thread|mcp__hearthbot__new_thread|mcp__hearthbot__spawn_thread",
         "hooks": [
           {
