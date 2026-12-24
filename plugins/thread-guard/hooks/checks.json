@@ -357,6 +357,16 @@
         ]
       },
       {
+        "matcher": "Grep|Glob|Bash|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" code_copy.py",
+            "timeout": 60
+          }
+        ]
+      },
+      {
         "matcher": "Read|Bash|WebFetch",
         "hooks": [
           {

@@ -12,7 +12,7 @@ This file decides only when a reader is needed, and refuses until one has read t
     ": ", without what stands in brackets; news after a name, a count and a ticked step need no reading. A thread's first list is its own ask.
   - WORK: what the thread did, listed or not (Kilian 2026-12-24, to the gaps he was told of: "fix all"). Before a commit, and after WINDOW
     acts, the acts since the last reading are read beside the list, so work that is on no list, or runs under another step's name, is
-    seen before it is saved. A finding holds the thread's acts until it has handed the work to the
+    seen before it is saved. At EARLY acts the reader's prompt comes as a note, so that the reading runs beside other calls and holds nothing up. A finding holds the thread's acts until it has handed the work to the
     coordinator; when Kilian writes, the same acts are read again with his words. A helper's acts are read with the thread's, and only the thread commits.
 A reader ends "New work verdict: none" (the item goes) or "found" (refused, with its reasons), and says whether it was a close call: then
 two readings that agree decide. The reports found on earlier items for the same thread go into the next brief.
@@ -37,6 +37,7 @@ UNTRIED = 'untried'   # a reader another check refused, or one that was stopped
 CLOSE = re.compile(r'^[\s*_>`-]*Close call:\s*yes\b', re.I | re.M)
 REFUSED = 4   # so many readers refused by other checks and the thread's acts go on: nothing may lock a thread's tools for good
 WINDOW = 30   # acts a thread may do unread; a commit is read whatever their number. Bounds cost and delay, decides no verdict
+EARLY = 20   # unread acts at which the reader is offered as a note, so that it runs beside the thread's next calls; source: leaves 10 of WINDOW's 30, more than one turn's calls
 STEP = re.compile(r'^\s*([✓✱○])\s*(.+)$', re.M)
 SPAWN = re.compile(r'<wake\b[^>]*\breason="spawn"|<message\b[^>]*\brole="initiator"')
 HIS = re.compile(r'<message\b[^>]*\bfrom="human"|<cited\b[^>]*\bauthor="user"')
@@ -346,18 +347,29 @@ def work(tool, inp, main):
     passed = max([n for _, b, r, _, n in all_ if ABOUT_COMMIT in b and n >= 0] or [-1])
     if commit and not left and not R and passed >= 0 and not any(h > passed for h in his) and all(at[0] == '' and at[1] <= passed and not a.endswith('[a commit]') for at, a in new):
         return None   # the reading for this commit has passed; what ran beside it, before its verdict, is read at the next one (2026-12-24: five readings for one commit, each for one more act)
-    if len(new) < WINDOW and not (commit and (new or left)): return None
+    offered = os.path.join(AG.BRIEF_DIR, f'newwork-{AG.key(main + k)}.offered')
+    early = EARLY <= len(new) < WINDOW and not commit and not os.path.exists(offered)   # once for each stretch of acts
+    if len(new) < WINDOW and not early and not (commit and (new or left)): return None
     upto = {'': end, **{at[0]: at[1] for at, _ in done if at[0]}}
     sent, _ = sent_lists(main)
     now = act_line(tool, inp) + (': ' + re.sub(r'\s+', ' ', str(inp.get('command') or ''))[:600] if commit else '')
     it = {'to': '', 'key': k, 'mark': f'Read up to: {json.dumps(upto, sort_keys=True)}\n', 'what': 'A RECORD OF WHAT THE THREAD DID since it was last looked at, oldest first, as its own calls describe it:\n'
           + '\n'.join('- ' + a for _, a in new) + '\n' + (ABOUT_COMMIT if commit else 'About to do: ') + now + '\n' + ('Work found before (below) was handed over since. Doing it is settled; saving it here or going on with it is not.\n' if left else '')
           + '\nIts list of work now:\n<<<\n' + (sent[-1] if sent else '(none sent)') + '\n>>>'}
+    if early:
+        words = ask(it, main)
+        with open(offered, 'w'): pass
+        return Early(f'NEW-WORK READING, not a refusal: {len(new)} acts of this thread are unread, and at {WINDOW} the next one is refused until they are read. Send this in ONE message with your '
+                     f'next calls, so that nothing waits for it: an Agent call with subagent_type "thread-guard:{READER}" and exactly these lines as its prompt.\n{words}')
     return (HEAD + ('a commit is read first' if commit else f'{len(new)} acts of this thread are unread') + ': an independent reader looks whether what it did is its own job. '
             + again(R) + 'Run' + HOW + ask(it, main))
 
 
 # --- the check ---
+class Early(str):
+    """Words that go beside the act as a note: the act runs."""
+
+
 HEAD = f'NEW WORK NEEDS ITS OWN THREAD ({CITE}; RULES 33): '
 HOW = (f' an Agent call with subagent_type "thread-guard:{READER}" (if it cannot be loaded or gives no verdict: "{STANDIN}" with model "sonnet") and exactly these lines '
        'as its prompt. Then send this again unchanged. Several can be read side by side.\n')
@@ -394,7 +406,8 @@ def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
     r = check(str(d.get('tool_name') or ''), d.get('tool_input') or {}, d.get('transcript_path'))
-    if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': r}}))
+    if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse',
+                                                    **({'additionalContext': r} if isinstance(r, Early) else {'permissionDecision': 'deny', 'permissionDecisionReason': r})}}))
 
 
 if __name__ == '__main__':
