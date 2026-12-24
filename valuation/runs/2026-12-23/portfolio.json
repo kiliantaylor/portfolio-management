@@ -1,0 +1,188 @@
+{
+ "as_of": "2026-12-23",
+ "sizing": "max_sharpe",
+ "total_wealth": 20929.44,
+ "cash_available": 10265.89,
+ "rf": 0.04,
+ "gamma": 4.0,
+ "max_positions": 8,
+ "dropped_for_position_limit": [],
+ "sharpe_trims": {},
+ "sharpe_combo": {
+  "committed": {},
+  "candidates": {},
+  "combos_checked": 1,
+  "base_sharpe": 0.5792,
+  "best_sharpe": 0.5792,
+  "test": "whole-book utility at gamma*, market value, cash at rf",
+  "gamma_star": 2.0716,
+  "base_utility": 0.066987,
+  "best_utility": 0.066987
+ },
+ "invested": 0.5095,
+ "tbills": 0.4905,
+ "expected_return": 0.1347,
+ "expected_return_market_only": 0.0852,
+ "volatility": 0.1634,
+ "invested_expected_return": 0.2258,
+ "invested_expected_return_market_only": 0.1287,
+ "invested_volatility": 0.3208,
+ "invested_dollars_market": 10663.55,
+ "sharpe": 0.579,
+ "risk_share": {
+  "NFLX": 0.0791,
+  "NVDA": 0.4404,
+  "AMAT": 0.1114,
+  "ABT": 0.0201,
+  "T": 0.0419,
+  "CRDO": 0.1501,
+  "INTC": 0.157
+ },
+ "industry_risk_share": {
+  "Games": 0.0791,
+  "BusEq": 0.8589,
+  "Hlth": 0.0201,
+  "Telcm": 0.0419
+ },
+ "industry_of": {
+  "NFLX": "Games",
+  "NVDA": "BusEq",
+  "AMAT": "BusEq",
+  "ABT": "Hlth",
+  "T": "Telcm",
+  "CRDO": "BusEq",
+  "INTC": "BusEq",
+  "AMZN": "Rtail",
+  "APP": "Servs",
+  "AVGO": "BusEq",
+  "BKNG": "Trans",
+  "COHR": "BusEq",
+  "DY": "Cnstr",
+  "GOOGL": "Servs",
+  "META": "Servs",
+  "SNOW": "Servs",
+  "VST": "Util"
+ },
+ "solver": {
+  "penalty": 0.0,
+  "iterations": 0
+ },
+ "weights_continuous": {
+  "AMZN": 0.0,
+  "APP": 0.0,
+  "AVGO": 0.0,
+  "BKNG": 0.0,
+  "COHR": 0.0,
+  "DY": 0.0,
+  "GOOGL": 0.0,
+  "META": 0.0,
+  "SNOW": 0.0,
+  "VST": 0.0
+ },
+ "shares": {
+  "AMZN": 0,
+  "APP": 0,
+  "AVGO": 0,
+  "BKNG": 0,
+  "COHR": 0,
+  "DY": 0,
+  "GOOGL": 0,
+  "META": 0,
+  "SNOW": 0,
+  "VST": 0
+ },
+ "ai_cap": {
+  "cap": 0.5,
+  "basis": "gross",
+  "members": {
+   "NVDA": "named list",
+   "AMAT": "named list",
+   "CRDO": "watchlist semi",
+   "INTC": "watchlist semi",
+   "AMZN": "named list",
+   "AVGO": "named list",
+   "COHR": "corr 0.55 to AI basket >= 0.30",
+   "DY": "corr 0.36 to AI basket >= 0.30",
+   "GOOGL": "named list",
+   "META": "semis_ai loading 0.45 >= 0.30",
+   "SNOW": "corr 0.32 to AI basket >= 0.30",
+   "VST": "named list"
+  },
+  "held_share": 0.4379,
+  "share_after_buys": 0.4379,
+  "multiplier": 0.0,
+  "cut": []
+ },
+ "method": "Since 2026-09-29 (Kilian: \"solve as one portfolio against the factor model\") all candidates are sized together:\n    maximize sum_i w_i (mu_i - rf) - (gamma/2) w' Sigma w,   gamma = 4 (quarter Kelly),\nwith w the share of total wealth (current account + new cash), mu_i the conviction-adjusted 1Y expected return\n(conviction.py; the options market's part at quarter Kelly, the research part scaled 0.5x-2x), and\nSigma_ij = rho_ij s_i s_j: s_i the s.d. of the name's final blended 1Y distribution (result.json, the same one that sets\ntarget, TP and SL), rho_ij from the Risk Prism factor model recalibrated to the option market (riskcal.py), else 2Y\nrealized correlation shrunk toward the pool average. Constraints per name, the smallest binding:\n  - Entry condition (Kilian 2026-10-22, BAR_BASIS 'target'): a buy needs the target's 12-month return plus dividend yield\n    above the beta-adjusted return, T-bill + 7.69% x (0.768 + 0.232 beta) (beta_bar(), gate 'below_beta_return'), and must\n    then raise the whole-book utility in the Sharpe test below. 'target_above_last' is only a backstop for a name with no\n    priors (no bar); with a bar it never binds on its own.\n  - Stop budget: a stop-out at the SL may cost at most stop_budget_share_of_wealth of total wealth (data/review_settings.json;\n    5% since Kilian 2026-09-29, was 2%): w <= budget / ((spot - SL) / spot).\n  - No single-name ceiling since 2026-12-09 (CEILING = 1; Kilian card\n    'Risk parity, no ceiling'; was 15%, card 'Flat 15%' 2026-10-20).\n  - Kelly split (Kilian 2026-09-29): the options-implied part of each expected return is sized at market_kelly_fraction\n    (half Kelly), the research part at quarter Kelly; done by solving with mu_solve = rf + MKF*gamma*(m - rf) + alpha.\n    Reported expected returns are the true mu, not mu_solve.\n  - Conviction rubric: removed 2026-11-09 (Kilian \"get rid of conviction rubric\"; its gate was off since 2026-10-21).\n    No conviction label, no book dP, no conviction gate; the Sharpe tests and the gates below decide buys.\n  - Driver model (Kilian 2026-11-02 \"im not buying anything without one + a memo\", 2026-11-04): no buy and no staged\n    new-name tranche unless the research round behind the target has a driver-led set (gate 'no_driver_model').\n  - Research after the print (2026-11-04): no buy unless the research is dated on or after the name's last earnings print\n    (last_print.py: earnings_miss.json dates, a passed next-report date, the newest SEC 8-K Item 2.02); unknown = no buy\n    (gate 'research_before_print').\n  - Big-miss block (Kilian 2026-10-19 card 'Add flag'): no buy, and a staged new name's buy pauses, for 6 months after a\n    big earnings miss (earnings_miss.py -> data/earnings_miss.json; gate 'big_miss_block').\n  - Held names (Kilian 2026-10-19 15:21Z, SIZING = 'max_sharpe'; target rule HELD_TARGET_RULE = 'erc' since Kilian\n    2026-12-09 card 'Risk parity, no ceiling'): review.py sizes them to equal-risk-contribution targets (erc.py) on the\n    model covariance, scaled to the total the mean-variance rule would hold; here they stay fixed and a new name must still\n    pass the beta bar and raise the book's utility (Sharpe test below). A picked new name buys its held-name target\n    (HELD_TARGET_BUYS: review.py with it in the book), i.e. ERC on held plus new.\n  - AI cap (Kilian 2026-11-05 cards 'Named list plus a rule' and '50% of stocks, buys only'; ai_cap.py): AI names (named\n    list, watchlist semis, semis_ai loading >= 0.3 or AI/DC revenue >= 25%) at most 50% of the money in stocks, held at\n    market value plus today's buys. One linear group constraint in the joint solve, sum_AI w <= 0.5 sum w, through its\n    Lagrange multiplier (ai_cap.solve_capped); the whole-share and Sharpe-test steps keep it. Freed weight goes to the\n    next-best non-AI name or cash. If the held book is already over, new AI names get no buy; nothing is trimmed (gate 'ai_cap').\nAcross the book: total buys <= cash. Held names (holdings mode) stay fixed at\ntheir current weight; review.py decides trims and adds for those. Whole shares: rounded down, then single shares added\nback while they raise the objective and fit the cash and limits. The rest stays in cash.\nruns/DATE/portfolio.json carries the book's expected return, volatility (recalibrated model, plus the raw model and the\noption market's own view), Sharpe, beta, factor and industry risk shares.",
+ "volatility_option_market": 0.1056,
+ "volatility_raw_model": 0.1189,
+ "beta": 0.598,
+ "invested_beta": 1.173,
+ "factor_share": 0.6928,
+ "held_beta_mv": 1.173,
+ "factor_var_share": {
+  "market": 0.4477,
+  "beta": 0.097,
+  "ind_BusEq": 0.0445,
+  "momentum": 0.0285,
+  "liquidity": 0.0225,
+  "volatility": 0.0172,
+  "ind_Telcm": 0.0169,
+  "leverage": 0.0158
+ },
+ "model": "model-2026-12-21",
+ "calibration": {
+  "k": 1.0,
+  "spy_model_vol": 0.135,
+  "market_iv": 0.1543,
+  "market_iv_source": "SPY 30D full-strike IV 2026-12-23",
+  "blend_delta": {
+   "52": 0.8995,
+   "104": 0.5164
+  },
+  "semis_loadings": {
+   "APP": [
+    0.027,
+    -0.304
+   ],
+   "COHR": [
+    0.153,
+    -0.432
+   ],
+   "DY": [
+    0.133,
+    -0.319
+   ],
+   "GOOGL": [
+    0.256,
+    -0.023
+   ],
+   "META": [
+    0.45,
+    0.074
+   ],
+   "SNOW": [
+    -0.367,
+    -0.417
+   ],
+   "NFLX": [
+    0.006,
+    -0.258
+   ],
+   "AMAT": [
+    0.52,
+    0.062
+   ],
+   "CRDO": [
+    0.862,
+    -0.271
+   ],
+   "INTC": [
+    0.515,
+    0.378
+   ]
+  },
+  "weeks": 109
+ },
+ "calibration_method": "LIVE since 2026-11-02 (Kilian's pick, after the out-of-sample test in risk/model_study/report.md and the GICS\nsub-industry comparison in risk/finer_model/report.md). Sizing takes only rho_ij from here; each name's vol comes from its\nown 1Y distribution. Correlations come from:\n  1. Risk Prism exposures and factor returns, with the factor covariance re-estimated from weekly factor returns\n     (exponentially weighted, half-life 26 weeks; no scale-up to implied vol).\n  2. Two extra semis factors, each the equal-weight average residual of a basket: AI chips and chip equipment, and analog\n     chips. Each name's loadings come from a ridge regression of its weekly residual on the basket factors (half-life 52 weeks,\n     prior worth 26 weeks at loading 0, the name left out of its own basket).\n  3. Specific risk from each name's own weekly residuals (half-life 26 weeks; no top-up to implied or realized vol).\n     Names with under 26 weeks of residuals use Risk Prism's specific x 1.2 (our weekly residual vols run ~1.2x theirs).\n  4. The sample correlation of weekly returns blended in: rho = d x model + (1 - d) x sample, with d from the Ledoit-Wolf\n     fixed-target rule (sampling noise / distance). 104 weeks where both names have them, else 52, else the model alone.\nReplaced (backup riskcal.py.bak-v2_1102): Risk Prism with each name's specific risk topped up to its 1Y implied vol.\nUsage: M = riskcal.load(DATE, syms)  -> riskcalc.Model subclass; M.corr/M.cov use the blend,\nM.risk/M.beta_spy keep the factor structure (reporting only). M.calib records the market's implied vol for reference."
+}

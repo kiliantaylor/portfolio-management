@@ -1,0 +1,684 @@
+{
+ "as_of": "2026-12-23",
+ "generated": "2026-12-24T05:19Z",
+ "method": "Scorecard: do the research and the trades add value? Usage (from the valuation folder): python3 scoring/scorecard.py D\n\nWrites scoring/scorecard.json for market date D and prints a short summary. Two parts:\n\nforecasts  From scoring/live_scores.json (score_live.py is run first if that file is not for D). 12-month forecasts\n           whose research leg was a driver model only (runs/<as_of>/<SYM>/result.json research_leg.source ==\n           'driver_model', or an older file's 'standard_model' label whose set has drivers; the deprecated line-item standard\n           model of the 2026-10-13..10-25 rounds is left out; Kilian 2026-11-04, 2026-11-14; the 1-month row was dropped): mean CRPS (log-price units, lower is better) of the options market alone\n           (p_market), the agents alone after Platt scaling (p_llm_platt) and the published blend (p_final), and the\n           agents-minus-market CRPS difference with a standard error over forecast dates (names forecast on the same date move\n           together) that allows for the overlap of daily re-marks' 12-month windows (Newey-West, scores.overlap_mean_se;\n           2026-11-30 math audit: re-marks are not independent dates).\n\nlive_book  The real book rebuilt day by day from data/trades.json (the owner's fills) and data/book.json, from the\n           close before the first fill to D. Stocks are marked at the daily close; cash (in the account and the outside\n           cash in book.json external_cash) earns the 3M T-bill (../portfolio/data/tbill_3m_weekly.csv, notional,\n           calendar days / 365); dividends (../portfolio/data/dividends.json) are credited on the ex-date. Outside money\n           (book.json external_cash and lots bought outside the project, funding \"external\") enters as a cash flow at\n           the start of the day it joined the book, valued at the prior close; returns are time-weighted (each day's\n           return = value at close / (prior close value + flow at the open) - 1), so added money is not counted as return.\n           Two returns:\n             whole_book   time-weighted, the whole account, cash included: r = V_close / (V_prior + outside money at the open) - 1.\n           invested_cash  return on invested cash, dollar-weighted (Kilian 2026-11-04): the stock sleeve's dollar gain\n                          over the period / its average capital, capital_t = S_prior + purchases (own buys at the fill\n                          price, outside lots at the prior close, at the open; sales leave at the close). SPY and equal\n                          weight are put on the same capital_t on the same days, so the gaps compare the same dollars.\n           Whole book is compared with:\n             spy              SPY close-to-close plus distributions reinvested on the ex-date (no adjusted closes in the\n                              data; dividends.json supplies SPY distributions). Fully invested, so flows do not matter.\n             equal_weight     equal weight in the names the real book holds; rebalanced to equal weight at the close on\n                              any day the set of names changes and on the first trading day of each month, drifting\n                              otherwise; holds T-bill cash while the book holds no stock. Fully invested otherwise.\n           A few weeks of daily returns cannot separate skill from luck: the numbers say what happened, not whether it\n           will happen again.\n\n(2026-11-04, Kilian: the standard-model trial row (std_model_log.py) and the 1-month forecast row are no longer shown or written.)",
+ "forecasts": {
+  "12m": {
+   "n_ladders_logged": 658,
+   "n_forecast_dates_logged": 43,
+   "first_maturity": "2027-10-19",
+   "first_maturity_from": "2026-10-19",
+   "n_matured": 0,
+   "n_forecast_dates": 0,
+   "n_ladders": 0,
+   "excluded_split_basis": 0,
+   "pending": 658,
+   "status": "First 12-month driver-model forecasts mature 2027-10-19; nothing scored yet."
+  }
+ },
+ "live_book": {
+  "start_close": "2026-09-30",
+  "first_fill": "2026-10-01",
+  "end": "2026-12-23",
+  "n_days": 59,
+  "months": 3,
+  "starting_wealth": 10000.0,
+  "end_value": 21585.62,
+  "external_flows": [
+   {
+    "date": "2026-10-07",
+    "amount": 13984.0
+   },
+   {
+    "date": "2026-12-08",
+    "amount": -2860.83
+   }
+  ],
+  "net_added": 11123.17,
+  "end_invested_share": 0.494,
+  "avg_invested_share": 0.437,
+  "holdings_end": [
+   "ABT",
+   "AMAT",
+   "CRDO",
+   "INTC",
+   "NFLX",
+   "NVDA",
+   "T"
+  ],
+  "cum_return": {
+   "whole_book": 0.02634,
+   "spy": -0.03387,
+   "equal_weight": -0.10503
+  },
+  "gap_vs": {
+   "whole_book": {
+    "spy": {
+     "cum_return_gap": 0.06021,
+     "rough_se": 0.05791
+    },
+    "equal_weight": {
+     "cum_return_gap": 0.13137,
+     "rough_se": 0.15089
+    }
+   }
+  },
+  "invested_cash": {
+   "return_pct": 0.03251,
+   "dollars": 338.22,
+   "avg_capital": 10405.22,
+   "spy": -0.05348,
+   "equal_weight": -0.13891,
+   "gap_vs": {
+    "spy": {
+     "return_gap": 0.08598,
+     "rough_se": 0.07276
+    },
+    "equal_weight": {
+     "return_gap": 0.17141,
+     "rough_se": 0.14059
+    }
+   },
+   "meaning": "dollar gain on stocks (price, dividends, realized and unrealized) / average dollars in stocks; SPY and equal weight = the same dollars on the same days in them instead"
+  },
+  "daily": [
+   {
+    "date": "2026-10-01",
+    "value": 9962.45,
+    "flow": 0.0,
+    "invested": 0.2336,
+    "r_whole": -0.003755,
+    "r_invested": -0.016357,
+    "r_spy": 0.001783,
+    "r_ew": 0.000115
+   },
+   {
+    "date": "2026-10-02",
+    "value": 9977.64,
+    "flow": 0.0,
+    "invested": 0.2347,
+    "r_whole": 0.001525,
+    "r_invested": 0.006149,
+    "r_spy": 0.007395,
+    "r_ew": 0.006289
+   },
+   {
+    "date": "2026-10-05",
+    "value": 10004.43,
+    "flow": 0.0,
+    "invested": 0.2608,
+    "r_whole": 0.002685,
+    "r_invested": 0.009339,
+    "r_spy": 0.006743,
+    "r_ew": 0.013367
+   },
+   {
+    "date": "2026-10-06",
+    "value": 10073.21,
+    "flow": 0.0,
+    "invested": 0.2657,
+    "r_whole": 0.006875,
+    "r_invested": 0.026037,
+    "r_spy": 0.005498,
+    "r_ew": 0.027092
+   },
+   {
+    "date": "2026-10-07",
+    "value": 24012.43,
+    "flow": 13984.0,
+    "invested": 0.158,
+    "r_whole": -0.001862,
+    "r_invested": -0.007222,
+    "r_spy": -0.0024,
+    "r_ew": 0.008022
+   },
+   {
+    "date": "2026-10-08",
+    "value": 23966.62,
+    "flow": 0.0,
+    "invested": 0.1507,
+    "r_whole": -0.001908,
+    "r_invested": -0.012692,
+    "r_spy": -0.004233,
+    "r_ew": -0.014056
+   },
+   {
+    "date": "2026-10-09",
+    "value": 23993.84,
+    "flow": 0.0,
+    "invested": 0.1516,
+    "r_whole": 0.001136,
+    "r_invested": 0.006884,
+    "r_spy": 0.005995,
+    "r_ew": 0.007193
+   },
+   {
+    "date": "2026-10-12",
+    "value": 23992.25,
+    "flow": 0.0,
+    "invested": 0.1513,
+    "r_whole": -6.6e-05,
+    "r_invested": -0.002383,
+    "r_spy": -0.000604,
+    "r_ew": -0.005516
+   },
+   {
+    "date": "2026-10-13",
+    "value": 24007.44,
+    "flow": 0.0,
+    "invested": 0.1517,
+    "r_whole": 0.000633,
+    "r_invested": 0.003535,
+    "r_spy": -0.000116,
+    "r_ew": 0.00376
+   },
+   {
+    "date": "2026-10-14",
+    "value": 23955.9,
+    "flow": 0.0,
+    "invested": 0.1201,
+    "r_whole": -0.002147,
+    "r_invested": -0.0148,
+    "r_spy": -0.01081,
+    "r_ew": -0.015944
+   },
+   {
+    "date": "2026-10-15",
+    "value": 23991.71,
+    "flow": 0.0,
+    "invested": 0.1572,
+    "r_whole": 0.001495,
+    "r_invested": 0.00893,
+    "r_spy": 0.002846,
+    "r_ew": 0.008534
+   },
+   {
+    "date": "2026-10-16",
+    "value": 23866.25,
+    "flow": 0.0,
+    "invested": 0.1784,
+    "r_whole": -0.005229,
+    "r_invested": -0.029142,
+    "r_spy": -0.011065,
+    "r_ew": -0.025983
+   },
+   {
+    "date": "2026-10-19",
+    "value": 23898.53,
+    "flow": 0.0,
+    "invested": 0.1792,
+    "r_whole": 0.001353,
+    "r_invested": 0.005966,
+    "r_spy": 0.004232,
+    "r_ew": 0.008451
+   },
+   {
+    "date": "2026-10-20",
+    "value": 23860.39,
+    "flow": 0.0,
+    "invested": 0.2263,
+    "r_whole": -0.001596,
+    "r_invested": -0.006822,
+    "r_spy": 0.003353,
+    "r_ew": -0.00637
+   },
+   {
+    "date": "2026-10-21",
+    "value": 23819.04,
+    "flow": 0.0,
+    "invested": 0.2249,
+    "r_whole": -0.001733,
+    "r_invested": -0.008057,
+    "r_spy": 0.005253,
+    "r_ew": -0.003138
+   },
+   {
+    "date": "2026-10-22",
+    "value": 23652.13,
+    "flow": 0.0,
+    "invested": 0.3156,
+    "r_whole": -0.007007,
+    "r_invested": -0.02215,
+    "r_spy": -0.01181,
+    "r_ew": -0.037913
+   },
+   {
+    "date": "2026-10-23",
+    "value": 23660.78,
+    "flow": 0.0,
+    "invested": 0.4098,
+    "r_whole": 0.000366,
+    "r_invested": 0.000698,
+    "r_spy": -0.005223,
+    "r_ew": -0.008974
+   },
+   {
+    "date": "2026-10-26",
+    "value": 23830.37,
+    "flow": 0.0,
+    "invested": 0.6914,
+    "r_whole": 0.007168,
+    "r_invested": 0.010098,
+    "r_spy": 0.007106,
+    "r_ew": -9.3e-05
+   },
+   {
+    "date": "2026-10-27",
+    "value": 23821.83,
+    "flow": 0.0,
+    "invested": 0.6808,
+    "r_whole": -0.000359,
+    "r_invested": -0.00057,
+    "r_spy": 0.005605,
+    "r_ew": 0.008737
+   },
+   {
+    "date": "2026-10-28",
+    "value": 23880.5,
+    "flow": 0.0,
+    "invested": 0.6103,
+    "r_whole": 0.002463,
+    "r_invested": 0.00355,
+    "r_spy": 0.003443,
+    "r_ew": 0.004676
+   },
+   {
+    "date": "2026-10-29",
+    "value": 23922.92,
+    "flow": 0.0,
+    "invested": 0.5932,
+    "r_whole": 0.001776,
+    "r_invested": 0.002837,
+    "r_spy": -0.00382,
+    "r_ew": -0.016695
+   },
+   {
+    "date": "2026-10-30",
+    "value": 23895.71,
+    "flow": 0.0,
+    "invested": 0.5927,
+    "r_whole": -0.001137,
+    "r_invested": -0.001997,
+    "r_spy": -0.017729,
+    "r_ew": -0.021335
+   },
+   {
+    "date": "2026-11-02",
+    "value": 23972.81,
+    "flow": 0.0,
+    "invested": 0.6786,
+    "r_whole": 0.003227,
+    "r_invested": 0.004485,
+    "r_spy": -0.00479,
+    "r_ew": -0.003017
+   },
+   {
+    "date": "2026-11-03",
+    "value": 24121.5,
+    "flow": 0.0,
+    "invested": 0.7082,
+    "r_whole": 0.006202,
+    "r_invested": 0.008727,
+    "r_spy": 0.002992,
+    "r_ew": 0.015178
+   },
+   {
+    "date": "2026-11-04",
+    "value": 24444.0,
+    "flow": 0.0,
+    "invested": 0.6089,
+    "r_whole": 0.01337,
+    "r_invested": 0.018134,
+    "r_spy": 0.016518,
+    "r_ew": -0.019
+   },
+   {
+    "date": "2026-11-05",
+    "value": 23738.67,
+    "flow": 0.0,
+    "invested": 0.5972,
+    "r_whole": -0.028855,
+    "r_invested": -0.047462,
+    "r_spy": -0.044092,
+    "r_ew": -0.057603
+   },
+   {
+    "date": "2026-11-06",
+    "value": 23659.74,
+    "flow": 0.0,
+    "invested": 0.6081,
+    "r_whole": -0.003325,
+    "r_invested": -0.005422,
+    "r_spy": 0.003124,
+    "r_ew": 0.01828
+   },
+   {
+    "date": "2026-11-09",
+    "value": 24214.59,
+    "flow": 0.0,
+    "invested": 0.5863,
+    "r_whole": 0.023451,
+    "r_invested": 0.038345,
+    "r_spy": 0.023664,
+    "r_ew": 0.040182
+   },
+   {
+    "date": "2026-11-10",
+    "value": 24309.73,
+    "flow": 0.0,
+    "invested": 0.5805,
+    "r_whole": 0.003929,
+    "r_invested": 0.006433,
+    "r_spy": -0.00368,
+    "r_ew": -0.00737
+   },
+   {
+    "date": "2026-11-11",
+    "value": 24577.39,
+    "flow": 0.0,
+    "invested": 0.585,
+    "r_whole": 0.011011,
+    "r_invested": 0.018884,
+    "r_spy": 0.013188,
+    "r_ew": 0.026169
+   },
+   {
+    "date": "2026-11-12",
+    "value": 24601.57,
+    "flow": 0.0,
+    "invested": 0.5558,
+    "r_whole": 0.000984,
+    "r_invested": 0.0016,
+    "r_spy": -0.00354,
+    "r_ew": -0.00774
+   },
+   {
+    "date": "2026-11-13",
+    "value": 24839.46,
+    "flow": 0.0,
+    "invested": 0.4985,
+    "r_whole": 0.00967,
+    "r_invested": 0.017306,
+    "r_spy": -0.003632,
+    "r_ew": 0.022032
+   },
+   {
+    "date": "2026-11-16",
+    "value": 24643.55,
+    "flow": 0.0,
+    "invested": 0.4943,
+    "r_whole": -0.007887,
+    "r_invested": -0.016177,
+    "r_spy": -0.019115,
+    "r_ew": -0.028585
+   },
+   {
+    "date": "2026-11-17",
+    "value": 24578.76,
+    "flow": 0.0,
+    "invested": 0.582,
+    "r_whole": -0.002629,
+    "r_invested": -0.004364,
+    "r_spy": -0.010149,
+    "r_ew": -0.006003
+   },
+   {
+    "date": "2026-11-18",
+    "value": 24588.47,
+    "flow": 0.0,
+    "invested": 0.5821,
+    "r_whole": 0.000395,
+    "r_invested": 0.000594,
+    "r_spy": -0.003058,
+    "r_ew": 0.000129
+   },
+   {
+    "date": "2026-11-19",
+    "value": 24354.67,
+    "flow": 0.0,
+    "invested": 0.578,
+    "r_whole": -0.009508,
+    "r_invested": -0.01642,
+    "r_spy": -0.019625,
+    "r_ew": -0.025029
+   },
+   {
+    "date": "2026-11-20",
+    "value": 23875.04,
+    "flow": 0.0,
+    "invested": 0.5352,
+    "r_whole": -0.019694,
+    "r_invested": -0.03416,
+    "r_spy": -0.036403,
+    "r_ew": -0.07008
+   },
+   {
+    "date": "2026-11-23",
+    "value": 24296.03,
+    "flow": 0.0,
+    "invested": 0.5431,
+    "r_whole": 0.017633,
+    "r_invested": 0.032635,
+    "r_spy": 0.047085,
+    "r_ew": 0.093152
+   },
+   {
+    "date": "2026-11-24",
+    "value": 24262.89,
+    "flow": 0.0,
+    "invested": 0.5054,
+    "r_whole": -0.001364,
+    "r_invested": -0.002097,
+    "r_spy": -0.00486,
+    "r_ew": -0.031055
+   },
+   {
+    "date": "2026-11-25",
+    "value": 24220.26,
+    "flow": 0.0,
+    "invested": 0.4764,
+    "r_whole": -0.001757,
+    "r_invested": -0.003592,
+    "r_spy": -0.002894,
+    "r_ew": -0.008039
+   },
+   {
+    "date": "2026-11-27",
+    "value": 24456.6,
+    "flow": 0.0,
+    "invested": 0.4517,
+    "r_whole": 0.009758,
+    "r_invested": 0.02022,
+    "r_spy": 0.016213,
+    "r_ew": 0.027815
+   },
+   {
+    "date": "2026-11-30",
+    "value": 24599.32,
+    "flow": 0.0,
+    "invested": 0.4183,
+    "r_whole": 0.005835,
+    "r_invested": 0.012484,
+    "r_spy": 0.006316,
+    "r_ew": 0.02238
+   },
+   {
+    "date": "2026-12-01",
+    "value": 24670.63,
+    "flow": 0.0,
+    "invested": 0.4199,
+    "r_whole": 0.002899,
+    "r_invested": 0.006764,
+    "r_spy": 0.008364,
+    "r_ew": 0.009436
+   },
+   {
+    "date": "2026-12-02",
+    "value": 24525.52,
+    "flow": 0.0,
+    "invested": 0.4163,
+    "r_whole": -0.005882,
+    "r_invested": -0.014173,
+    "r_spy": -0.000257,
+    "r_ew": -0.019437
+   },
+   {
+    "date": "2026-12-03",
+    "value": 24495.7,
+    "flow": 0.0,
+    "invested": 0.4155,
+    "r_whole": -0.001216,
+    "r_invested": -0.003088,
+    "r_spy": 0.000433,
+    "r_ew": 0.003033
+   },
+   {
+    "date": "2026-12-04",
+    "value": 24140.95,
+    "flow": 0.0,
+    "invested": 0.4172,
+    "r_whole": -0.014482,
+    "r_invested": -0.032365,
+    "r_spy": -0.015017,
+    "r_ew": -0.043653
+   },
+   {
+    "date": "2026-12-07",
+    "value": 23966.89,
+    "flow": 0.0,
+    "invested": 0.4128,
+    "r_whole": -0.00721,
+    "r_invested": -0.017779,
+    "r_spy": -0.009532,
+    "r_ew": -0.022936
+   },
+   {
+    "date": "2026-12-08",
+    "value": 21101.59,
+    "flow": -2860.83,
+    "invested": 0.4685,
+    "r_whole": -0.000212,
+    "r_invested": -0.000621,
+    "r_spy": 0.004465,
+    "r_ew": -0.003418
+   },
+   {
+    "date": "2026-12-09",
+    "value": 21161.62,
+    "flow": 0.0,
+    "invested": 0.4847,
+    "r_whole": 0.002845,
+    "r_invested": 0.00561,
+    "r_spy": 0.000538,
+    "r_ew": 0.011855
+   },
+   {
+    "date": "2026-12-10",
+    "value": 20823.47,
+    "flow": 0.0,
+    "invested": 0.4763,
+    "r_whole": -0.01598,
+    "r_invested": -0.033092,
+    "r_spy": -0.02932,
+    "r_ew": -0.043486
+   },
+   {
+    "date": "2026-12-11",
+    "value": 20994.59,
+    "flow": 0.0,
+    "invested": 0.4805,
+    "r_whole": 0.008218,
+    "r_invested": 0.017123,
+    "r_spy": 0.002544,
+    "r_ew": 0.020898
+   },
+   {
+    "date": "2026-12-14",
+    "value": 20761.69,
+    "flow": 0.0,
+    "invested": 0.4745,
+    "r_whole": -0.011093,
+    "r_invested": -0.023475,
+    "r_spy": -0.011144,
+    "r_ew": -0.030727
+   },
+   {
+    "date": "2026-12-15",
+    "value": 20617.97,
+    "flow": 0.0,
+    "invested": 0.4708,
+    "r_whole": -0.006922,
+    "r_invested": -0.014721,
+    "r_spy": -0.012704,
+    "r_ew": -0.012973
+   },
+   {
+    "date": "2026-12-16",
+    "value": 20878.98,
+    "flow": 0.0,
+    "invested": 0.4773,
+    "r_whole": 0.012659,
+    "r_invested": 0.026756,
+    "r_spy": 0.011008,
+    "r_ew": 0.036118
+   },
+   {
+    "date": "2026-12-17",
+    "value": 21373.82,
+    "flow": 0.0,
+    "invested": 0.4894,
+    "r_whole": 0.0237,
+    "r_invested": 0.049521,
+    "r_spy": 0.033024,
+    "r_ew": 0.062478
+   },
+   {
+    "date": "2026-12-18",
+    "value": 21543.6,
+    "flow": 0.0,
+    "invested": 0.4933,
+    "r_whole": 0.007944,
+    "r_invested": 0.016108,
+    "r_spy": 0.014722,
+    "r_ew": 0.007761
+   },
+   {
+    "date": "2026-12-21",
+    "value": 21559.38,
+    "flow": 0.0,
+    "invested": 0.4935,
+    "r_whole": 0.000732,
+    "r_invested": 0.001113,
+    "r_spy": 0.005623,
+    "r_ew": -0.00131
+   },
+   {
+    "date": "2026-12-22",
+    "value": 21369.55,
+    "flow": 0.0,
+    "invested": 0.489,
+    "r_whole": -0.008805,
+    "r_invested": -0.017965,
+    "r_spy": -0.003801,
+    "r_ew": -0.026987
+   },
+   {
+    "date": "2026-12-23",
+    "value": 21585.62,
+    "flow": 0.0,
+    "invested": 0.494,
+    "r_whole": 0.010111,
+    "r_invested": 0.020553,
+    "r_spy": 0.007877,
+    "r_ew": 0.021424
+   }
+  ],
+  "spy_basis": "price plus distributions reinvested on the ex-date (dividends.json); no adjusted closes in the data",
+  "dividends_missing_for": [
+   "PANW"
+  ],
+  "dividends_missing_note": "names not in dividends.json are treated as paying nothing",
+  "prices_missing_for": [],
+  "note": "59 trading days of returns cannot show skill: daily stock returns swing by about 1-2%, so a gap of a few percent over a few weeks is well within luck. rough_se treats days as independent; read the gaps as what happened, not as evidence, until there are many months. Whole book: time-weighted, cash at the T-bill, vs fully invested SPY and equal weight. Invested cash: dollar-weighted on the stock sleeve, vs the same dollars in SPY and equal weight."
+ }
+}

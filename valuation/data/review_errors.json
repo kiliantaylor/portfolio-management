@@ -1,0 +1,27 @@
+{
+ "errors": {
+  "avgo-ai-rev-seam": {
+   "review": "Key drivers by name (rev 2, https://claude.ai/artifact/PRb9ciAqVF1DK22S4zbrDr)",
+   "listed": "2026-12-16T23:46Z",
+   "error": "AVGO AI revenue falls 50.8% from Q4 FY2028 to Q1 FY2029 in the live model (year-share quarter shape)",
+   "recheck": "python3 -c \"import json,sys,quarter_seam as q; RI=json.load(open('runs/2026-11-20/AVGO/supervisor.json'))['model']['reconciled_inputs']; sys.exit(1 if any('ai_rev' in f['where'] and 'Q1 FY2029' in str(f['value']) for f in q.model_problems(RI)) else 0)\"",
+   "status": "open",
+   "checked": "2026-12-23T23:13Z",
+   "fixed_on": null,
+   "struck": false,
+   "last_output": ""
+  },
+  "big4-capex-own-models": {
+   "review": "Key drivers by name (rev 2, https://claude.ai/artifact/PRb9ciAqVF1DK22S4zbrDr)",
+   "listed": "2026-12-15T06:38Z",
+   "error": "Big-4 capex shared path differs from Amazon, Alphabet and Meta's own models",
+   "recheck": "python3 -c \"import sys,shared_inputs as s; sys.exit(1 if s.tie_stale() else 0)\"",
+   "status": "fixed",
+   "checked": "2026-12-16T23:46Z",
+   "fixed_on": "2026-12-16T23:46Z",
+   "struck": true,
+   "last_output": "",
+   "struck_on": "2026-12-16T23:56Z"
+  }
+ }
+}

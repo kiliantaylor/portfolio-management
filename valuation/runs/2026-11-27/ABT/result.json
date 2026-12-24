@@ -1,0 +1,373 @@
+{
+ "symbol": "ABT",
+ "as_of": "2026-11-27",
+ "horizon": "2027-11-27",
+ "spot": 108.07,
+ "target": 116.3526,
+ "expected": 117.4721,
+ "exp_return": 0.087,
+ "mean_parts": {
+  "market": 117.4196,
+  "research": 113.5319,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.01714,
+  "ladder_integral": 117.4667
+ },
+ "p_gain": 0.6042,
+ "take_profit": 134.3439,
+ "stop_loss": 80.0877,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.424,
+ "p_touch_sl": 0.23,
+ "reward_risk": 0.94,
+ "quantiles": {
+  "q5": 71.2716,
+  "q10": 80.0877,
+  "q15": 86.3552,
+  "q25": 96.1299,
+  "q50": 116.3526,
+  "q75": 134.3439,
+  "q85": 146.0336,
+  "q90": 155.4304,
+  "q95": 172.0085
+ },
+ "analysts": {
+  "mean": 118.52,
+  "median": 120.0,
+  "low": 100.0,
+  "high": 130.0,
+  "n": 28,
+  "rating": "Strong Buy",
+  "as_of": "2026-11-04",
+  "source": "https://stockanalysis.com/stocks/abt/forecast/",
+  "method": "flat",
+  "weight": 0.0,
+  "target_ex_analysts": 114.3753
+ },
+ "market_only": {
+  "target": 112.5124,
+  "q15": 83.1144,
+  "q75": 137.0231,
+  "p_gain": 0.5548
+ },
+ "llm_only": {
+  "target": 116.0932,
+  "q15": 86.9691,
+  "q75": 129.108,
+  "p_gain": 0.6061
+ },
+ "agents": 5,
+ "agent_targets": [
+  102.13,
+  102.09,
+  99.43,
+  102.5,
+  102.91
+ ],
+ "research_as_of": "2026-11-27",
+ "agents_horizon": "2027-10-20",
+ "fair_values": [
+  110.82,
+  108.8,
+  104.53,
+  107.96,
+  106.26
+ ],
+ "fair_value_agents": 107.96,
+ "fair_value_median": 116.0932,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 116.09",
+ "fair_value_gap": 0.0742,
+ "fair_value_range": [
+  104.53,
+  110.82
+ ],
+ "thesis_triggers": [
+  {
+   "event": "CURRENT (Kilian's Cancer Dx pick 2026-11-19): the engine downside case is now $82.31 (P10) ($82.38 before the pick); $78 stays below it, so the thesis break reading below holds. PREVIOUS (Kilian's picks 2026-11-18): the engine downside case is now $82.38 (P10) (round 9 $81.25); $78 stays below it, so the thesis break reading below holds. PREVIOUS (gate fix round 9): the engine downside case is now $81.25 (P10) on the round-9 set (round 8 $81.32); $78 stays below it, so the thesis break reading below holds. $78 is ~12.1x horizon NTM adjusted EPS (~$6.43), below the $81.97 52-week low (Twelve Data connector 2026-10-21) and near the engine downside case ($79.58 after the 2026-10-26 exit k=0.8 re-set; $77.47 before): trading there would mean earnings power is impaired (CGM price/share loss under Medicare bidding or a Libre consent decree, a January 2027 guide well below $6.0, or a NEC verdict wave), not ordinary volatility. Outside the spin branch, where the quote drops ~$9 (mean of the agent_1 $10.7 and agent_5 $7.35 derivations) for a distribution of equal value.",
+   "legacy": true
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "CURRENT (fix 2026-12-10, RULES 50): three round shares swept, booked values kept, research target (12m) unchanged at $118.16: EP FY2028 Abbott share term 0-4.0pt -0.14% to +0.23%; Libre 3 claims probability 0-1 -0.07% to +0.07%; Nutrition WIC contract term 0-5.6pt +0.00% to +0.01%; none over 5%, so no card. EARLIER (fix 2026-12-09, RULES 46): the EP driver's Abbott share term, booked at none, is estimated: +4.0pt FY2027, +1.5pt FY2028, +0.5pt FY2029 over the 14.86% EP market (CEO's ~20% Q4 2026 pace and launches, src 52; Boston Scientific's PFA share erosion until FARAWAVE Ultra, src 98; Abbott about 1% of US PFA spending, src 169); EP FY2026-29 3,454/4,086/4,780/5,544 (was 3,454/3,949/4,560/5,265); the Devices margin and share-based compensation re-derived on the new sales by the same build. Total sales FY2026-29 49,781/53,414/56,934/60,933; engine adjusted EPS 5.38/5.90/6.54/7.32; the engine's research target (12m) on this set moves +0.54% ($117.53 -> $118.16), under 5%, so no card. EARLIER (update 2026-11-27, Kilian 2026-11-30: non-operating interest fix and the three stale industry forecasts): research target (12m) $113.62 (engine: P/E (ntm) $111.89 x 0.6, EV/EBITDA (ntm) $116.22 x 0.4; downside $83.65 (P10) / upside $139.52 (P90); the P/E leg reads the model's quarter EPS summed over the window, the one-EPS engine of 2026-11-30). Interest expense and interest income are now their own quarter lines built from the filings, in place of rate x net debt: gross interest expense from the note stack (legacy notes, the $20.0B of notes issued 2026-03-09 for Exact Sciences, the EUR 1.5% notes repaid 2026-09-27, maturities repaid from cash) and interest income on average cash and short-term investments at the 3-month bill less 0.10%; the build reproduces filed Q1-Q3 FY2026 interest expense (173/351/355 vs filed 174/351/350, 10-Q). FY2026-29 interest expense 1,221/1,332/1,328/1,213 and interest income 256/260/438/556. The three stale industry forecasts were replaced by newer editions: coronary stents on Future Market Insights 6.5% (2026-11-04), so Vascular grows 6.21% a year and other Devices FY2026-29 is 11,155/11,811/12,645/13,547; rapid test kits on Mordor's original page and branded generics on 360iResearch (no figure change). The Devices margin and share-based compensation are re-derived on the new sales by the same build. Total sales FY2026-29 49,781/53,277/56,713/60,655; engine adjusted EPS 5.38/5.88/6.51/7.28 (Street 5.52/5.92/6.50/7.08). CGM paths for Kilian re-sized on this set: FY2027 +2% with FY2028-29 underlying 3% $110.48 (-2.76%), FY2027 +2% with FY2028-29 back to Fortune's 10.1% $111.99 (-1.44%). None of the evidence-based alternatives moves the research target (12m) by more than 5% (117 sized; largest -3.8%, emerging-market currencies on the Devices and Diagnostics lines). Forecasters not rerun (Kilian: interest fix only). Earlier rounds' history is in the base round 2026-11-16.",
+ "key_drivers": [
+  "Diabetes Care sales (FreeStyle Libre CGM): 7,998 -> 8,638/9,277/10,124/11,220 (estimate; quarterly, sum)",
+  "Electrophysiology sales (Volt PFA, mapping, Amulet LAA from 2026): 2,764 -> 3,454/4,086/4,780/5,544 (estimate; quarterly, sum)",
+  "Other Medical Devices sales (Rhythm Mgmt, Heart Failure, Vascular, Structural Heart, Neuromodulation): 10,625 -> 11,155/11,811/12,645/13,547 (estimate; quarterly, sum)",
+  "Core Laboratory + Rapid/Molecular Diagnostics sales (ex Cancer Dx): 8,937 -> 9,119/9,407/9,831/10,274 (estimate; quarterly, sum)",
+  "Cancer Diagnostics sales (Exact Sciences: Cologuard, precision oncology), as consolidated by Abbott: 0 -> 2,980/4,176/4,638/5,152 (estimate; quarterly, sum)",
+  "Established Pharmaceuticals sales (branded generics, ~76% Key Emerging Markets): 5,536 -> 5,984/6,098/6,168/6,239 (estimate; quarterly, sum)",
+  "Medical Devices margin (m_dev, cost-line build): FY2026-29 33.7/33.5/33.3/33.3% (R&D at 1.25x Devices sales growth, SG&A 0.90x: Kilian's card 2026-11-18)",
+  "Diagnostics / Nutrition / EPD margins with the CEO's margin programs +0.5pt a year FY2027-29 (Kilian's card 2026-11-18): Dx 18.8/19.9/20.4/20.9%, Nutrition 17.2/17.7/18.2/18.7%, EPD 25.5/26.0/26.5/27.0% FY2026-29",
+  "Nutrition sales (category build at the market forecasts; international adult phased in over eight quarters): 8,451 -> 8,438/8,559/8,747/8,958",
+  "FX translation FY2027-29 at covered-interest-parity forwards: emerging-markets basket -4.39% / -5.14% a year, Devices and Diagnostics basket -1.01% / +1.20% a year (constants_note.fx)"
+ ],
+ "iv30": 0.2925,
+ "iv30_date": "2026-11-24",
+ "atm_iv_1y": 0.2922,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 27.0175,
+   "market": 1.0,
+   "llm_mean": 0.9979,
+   "llm_sd": 0.0008,
+   "llm_used": 0.9994,
+   "llm_platt": 0.9994,
+   "final": 0.9997
+  },
+  {
+   "K": 43.228,
+   "market": 0.9995,
+   "llm_mean": 0.9945,
+   "llm_sd": 0.0033,
+   "llm_used": 0.9958,
+   "llm_platt": 0.9958,
+   "final": 0.9978
+  },
+  {
+   "K": 54.035,
+   "market": 0.994,
+   "llm_mean": 0.9865,
+   "llm_sd": 0.0065,
+   "llm_used": 0.9879,
+   "llm_platt": 0.9879,
+   "final": 0.9919
+  },
+  {
+   "K": 64.842,
+   "market": 0.9703,
+   "llm_mean": 0.9549,
+   "llm_sd": 0.0103,
+   "llm_used": 0.9687,
+   "llm_platt": 0.9687,
+   "final": 0.9728
+  },
+  {
+   "K": 75.649,
+   "market": 0.9128,
+   "llm_mean": 0.869,
+   "llm_sd": 0.0208,
+   "llm_used": 0.928,
+   "llm_platt": 0.928,
+   "final": 0.9281
+  },
+  {
+   "K": 86.456,
+   "market": 0.8163,
+   "llm_mean": 0.7333,
+   "llm_sd": 0.0249,
+   "llm_used": 0.8544,
+   "llm_platt": 0.8544,
+   "final": 0.8491
+  },
+  {
+   "K": 97.263,
+   "market": 0.6908,
+   "llm_mean": 0.5711,
+   "llm_sd": 0.0217,
+   "llm_used": 0.7436,
+   "llm_platt": 0.7436,
+   "final": 0.737
+  },
+  {
+   "K": 108.07,
+   "market": 0.5548,
+   "llm_mean": 0.4079,
+   "llm_sd": 0.0188,
+   "llm_used": 0.6061,
+   "llm_platt": 0.6061,
+   "final": 0.6042
+  },
+  {
+   "K": 118.877,
+   "market": 0.4253,
+   "llm_mean": 0.269,
+   "llm_sd": 0.0158,
+   "llm_used": 0.4394,
+   "llm_platt": 0.4394,
+   "final": 0.4658
+  },
+  {
+   "K": 129.684,
+   "market": 0.3134,
+   "llm_mean": 0.1649,
+   "llm_sd": 0.0131,
+   "llm_used": 0.2414,
+   "llm_platt": 0.2414,
+   "final": 0.3051
+  },
+  {
+   "K": 145.8945,
+   "market": 0.187,
+   "llm_mean": 0.0729,
+   "llm_sd": 0.0092,
+   "llm_used": 0.0835,
+   "llm_platt": 0.0835,
+   "final": 0.1509
+  },
+  {
+   "K": 162.105,
+   "market": 0.1057,
+   "llm_mean": 0.0299,
+   "llm_sd": 0.0058,
+   "llm_used": 0.0285,
+   "llm_platt": 0.0285,
+   "final": 0.0754
+  },
+  {
+   "K": 189.1225,
+   "market": 0.0378,
+   "llm_mean": 0.0073,
+   "llm_sd": 0.0024,
+   "llm_used": 0.0058,
+   "llm_platt": 0.0058,
+   "final": 0.0249
+  },
+  {
+   "K": 216.14,
+   "market": 0.0127,
+   "llm_mean": 0.0026,
+   "llm_sd": 0.001,
+   "llm_used": 0.0016,
+   "llm_platt": 0.0016,
+   "final": 0.0083
+  },
+  {
+   "K": 270.175,
+   "market": 0.0014,
+   "llm_mean": 0.0008,
+   "llm_sd": 0.0006,
+   "llm_used": 0.0002,
+   "llm_platt": 0.0002,
+   "final": 0.001
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 117.41961582,
+   "vol": 0.2922,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 116.09323224629443,
+    "side_vol": {
+     "down": 0.286253624434267,
+     "up": 0.1638638706751996
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-11-27",
+     "horizon_value": 116.09323224629443
+    }
+   },
+   "log_shift": 5.358331763926518e-09
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.01714
+ },
+ "platt": {
+  "p_up_raw": 0.6061,
+  "p_up_platt": 0.6061,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-11-27",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-11-19",
+  "pct": 0.2553,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 2.129,
+  "pct": 0.1401,
+  "quintile": 1,
+  "log_shift": 0.01714,
+  "settle_date": "2026-11-13",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-13); FINRA consolidated short interest, public data",
+  "excess_12m": 0.01728
+ },
+ "momentum": {
+  "mom": null,
+  "pct": null,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "cutoff": -0.1311,
+  "reason": "momentum file dated 2026-12-22 is after 2026-11-27"
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 178926886799.0,
+  "log_shift": 0.0,
+  "as_of": "2026-11-23",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "position": {
+  "shares": 20,
+  "cost_basis": 2048.62,
+  "market_value": 2161.4,
+  "unrealized": 112.78,
+  "to_target": 165.65,
+  "to_take_profit": 525.48,
+  "to_stop": -559.65
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-11-27",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 116.09323224629443,
+  "model_fair_value": 116.09323224629443,
+  "quantiles": {
+   "q10": 80.44267460299517,
+   "q25": 96.71275613018985,
+   "q75": 129.10799569012343,
+   "q90": 143.22167353171614
+  },
+  "model_mean": 113.53189548761516,
+  "model_median": 116.09323224629443,
+  "engine_md5": "e2a97d43ceef9661fe99d01ec4425bcf",
+  "file": "runs/2026-11-27/ABT/model_engine.json",
+  "set_file": "runs/2026-11-27/ABT/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 116.0932,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.2251
+ }
+}

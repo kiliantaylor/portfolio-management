@@ -1,0 +1,1723 @@
+{
+ "symbol": "ABT",
+ "agent_id": "agent_1",
+ "as_of": "2026-10-20",
+ "horizon": "2027-10-20",
+ "ladder": [
+  {
+   "K": 26,
+   "p": 0.998
+  },
+  {
+   "K": 41,
+   "p": 0.993
+  },
+  {
+   "K": 51,
+   "p": 0.985
+  },
+  {
+   "K": 61,
+   "p": 0.968
+  },
+  {
+   "K": 72,
+   "p": 0.895
+  },
+  {
+   "K": 82,
+   "p": 0.784
+  },
+  {
+   "K": 92,
+   "p": 0.651
+  },
+  {
+   "K": 102,
+   "p": 0.505
+  },
+  {
+   "K": 113,
+   "p": 0.348
+  },
+  {
+   "K": 123,
+   "p": 0.227
+  },
+  {
+   "K": 138,
+   "p": 0.106
+  },
+  {
+   "K": 154,
+   "p": 0.042
+  },
+  {
+   "K": 179,
+   "p": 0.008
+  },
+  {
+   "K": 205,
+   "p": 0.003
+  },
+  {
+   "K": 256,
+   "p": 0.001
+  }
+ ],
+ "ladder_1m": [
+  {
+   "K": 81.96,
+   "p": 0.982
+  },
+  {
+   "K": 87.08,
+   "p": 0.925
+  },
+  {
+   "K": 92.2,
+   "p": 0.765
+  },
+  {
+   "K": 95.28,
+   "p": 0.622
+  },
+  {
+   "K": 98.35,
+   "p": 0.466
+  },
+  {
+   "K": 102.45,
+   "p": 0.276
+  },
+  {
+   "K": 106.55,
+   "p": 0.139
+  },
+  {
+   "K": 109.62,
+   "p": 0.075
+  },
+  {
+   "K": 112.7,
+   "p": 0.037
+  },
+  {
+   "K": 117.82,
+   "p": 0.012
+  },
+  {
+   "K": 122.94,
+   "p": 0.004
+  }
+ ],
+ "one_month_reasoning": "Effective start ~$98.4 (Twelve Data 2026-10-21 intraday after the print: last $98.385, low $97.74, -4.0% vs the $102.45 close; round 1 used $99.8 from earlier in the session). The window's main event, Q3 results plus the Nutrition separation announcement, has already happened: in-line adj EPS $1.42, FY26 EPS narrowed to $5.50-5.55 but comparable growth cut to ~6.0% from 6.5-7.5%, diabetes guided to low-to-mid single digit for several quarters and EP to ~20% in Q4 (call). Left in the window to 2026-11-19: the Q3 10-Q (net debt after the NEC and DOJ payments), sell-side estimate cuts, possible Form 10 / NutritionCo financing news; Libre Duo launches in December, after the window. Post-earnings drift after a negatively received guide cut argues for a slight downward tilt (~-0.4%). Ladder: lognormal around ~$98.0 with ~8% monthly sigma (27% / 3.5 = 7.7%, nudged up for post-print volatility), tails slightly fattened.",
+ "fair_value": {
+  "value": 110.82,
+  "method": "Six-segment driver build (pro forma base incl. Exact Sciences) to FY2028, valued at the 2027-10-20 horizon: 17.5x NTM adjusted EPS (~$6.44; FY27 $5.99, FY28 $6.55) = $111.02 (55%), 13.5x NTM adjusted EBITDA = $109.64 (25%), sum of the parts with a multiple per segment = $111.75 (20%); net of -$1.47/share probability-weighted litigation (NEC, DOJ), integration and Nutrition-separation cash. Engine base horizon value $110.82.",
+  "methods": [
+   {
+    "name": "P/E",
+    "value": 111.02,
+    "weight": 0.55,
+    "inputs": "17.5x x NTM adjusted EPS at 2027-10-20 of ~$6.44 (0.2 x FY27 $5.99 + 0.8 x FY28 $6.55 from the segment build, after interest at 4.4% on horizon net debt and 15.5% tax) less $1.47/share adjustments; peer 11-company median 18.8x",
+    "inputs_detail": [
+     {
+      "input": "Segment revenue growth FY27/FY28",
+      "value": "Nut 3.5/3.0%, Dx 4/4%, Cancer 38.5(stub)/11%, EPD 7/6.5%, Diabetes 5.0/5.5%, Other MD 7.0/7.0%",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       4,
+       5,
+       6,
+       15,
+       17
+      ],
+      "fact_ids": [],
+      "derivation": "Q3/9M26 comparable growth by line (src 1) faded with the call's guidance (src 15): diabetes low-to-mid single digit for Q4 and the next few quarters (round 1 7.5%), EP ~20% in Q4 vs ~25% before (Other MD 7.0% vs 7.5%), Cologuard mid-teens; FY28 Diabetes includes Medicare competitive-bidding pricing (contracts awarded 2027, src 17). Pro forma organic growth FY27 ~5.9% ($53,636M / ($46,966M + $3,685M Exact pro forma) - 1), matching the CEO's 'pretty similar to this year' (~6%, src 15)",
+      "confidence": "medium",
+      "variant_view": "If 2027 accelerates as the CEO hopes (+50-100 bp after the spin, src 15), FY28 EPS ~+$0.10 and value ~+$2/share"
+     },
+     {
+      "input": "Segment EBIT margins",
+      "value": "Nut 17.5-18.5%, Dx 20-21%, Cancer 12/17/19%, EPD 23-24%, Diabetes 35/34.5/34.5%, Other MD 33.5-34.25%",
+      "basis": "estimate",
+      "source_ids": [
+       7,
+       1,
+       15
+      ],
+      "fact_ids": [],
+      "derivation": "FY2025 segment operating margins from the 10-K (MD 33.7%, Dx 19.5%, Nutrition 18.4%, EPD 23.3%, src 7) with ~40-60 bp/yr mix and leverage; Diabetes held ~flat as international pricing pressure is only partly offset by COGS programmes (src 15); Cancer Dx exited Q3 at a 'high teens' operating margin (src 15)",
+      "confidence": "medium",
+      "variant_view": "Tariffs on imported devices or EP price competition could hold MD margins flat: ~-$0.12 FY28 EPS, ~-$2.5/share"
+     },
+     {
+      "input": "corporate_ebit (net of other income)",
+      "value": "-$690M / -$840M / -$990M",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       6,
+       7
+      ],
+      "fact_ids": [
+       "F10"
+      ],
+      "derivation": "FY25 corporate net of other income ~-$890M (segment op earnings from src 7 margins x src 6 sales vs adjusted pretax). FY26 set at -$690M so engine EPS at a full year of interest (~$5.43) reconciles to the $5.50-5.55 guide (src 1), which carries ~9 months of deal interest; -$40M vs round 1 to offset the higher Cancer Dx margin so the guide still reconciles; rising thereafter as non-operating income falls",
+      "confidence": "medium"
+     },
+     {
+      "input": "tax_rate (adjusted)",
+      "value": "15.3% / 15.5% / 15.5%",
+      "basis": "estimate",
+      "source_ids": [
+       1
+      ],
+      "fact_ids": [],
+      "derivation": "Q3 2026 and 9M 2026 adjusted (excluding specified items) tax rate 15.2% (src 1; GAAP Q3 25.3%). 15.3% (FY26) and 15.5% (FY27-28) are forward assumptions set slightly above the reported 15.2%; the release gives no FY tax-rate guidance. [citation gate 2026-10-21: relabelled reported -> estimate]",
+      "confidence": "medium"
+     },
+     {
+      "input": "balance.interest_rate",
+      "value": "4.4%",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       3
+      ],
+      "fact_ids": [],
+      "derivation": "Q3 2026 net interest expense $297M x 4 = $1,188M / ~$27,000M net debt = 4.4%; new notes priced 3.70-5.60% (src 3)",
+      "confidence": "high"
+     },
+     {
+      "input": "shares.diluted_now",
+      "value": "1,738M (Q3 2026 average diluted)",
+      "basis": "reported",
+      "source_ids": [
+       1,
+       3
+      ],
+      "fact_ids": [
+       "F33",
+       "F95"
+      ],
+      "derivation": "Q3 average diluted shares 1,738M (src 1); 1,730.4M outstanding at 6/30 (src 3)",
+      "confidence": "high"
+     },
+     {
+      "input": "shares.annual_change",
+      "value": "-0.5%",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       13
+      ],
+      "fact_ids": [
+       "F30",
+       "F33"
+      ],
+      "derivation": "Diluted count 1,749M (Q3'25) -> 1,738M (Q3'26) = -0.6% (src 1) with ~$1.2B of 2026 buybacks; lower FY27 buybacks while deleveraging",
+      "confidence": "medium"
+     },
+     {
+      "input": "P/E horizon multiple",
+      "value": "17.5x NTM adjusted EPS",
+      "basis": "judgment",
+      "source_ids": [
+       11,
+       10,
+       12,
+       1,
+       15
+      ],
+      "fact_ids": [
+       "MDT.pe_ntm",
+       "BSX.pe_ntm",
+       "SYK.pe_ntm",
+       "BDX.pe_ntm",
+       "EW.pe_ntm",
+       "DXCM.pe_ntm",
+       "ZBH.pe_ntm",
+       "TMO.pe_ntm",
+       "DHR.pe_ntm",
+       "JNJ.pe_ntm",
+       "GEHC.pe_ntm"
+      ],
+      "derivation": "11-peer median 18.8x (range 10.8-28.6x, median fwd EPS growth 9.7%; ISRG dropped). ABT's FY28 EPS growth in the build is ~9.3%, at the median, so no growth premium; the discount is mix (Nutrition+EPD ~21% of segment profit at ~13-16.6x P/E-equivalents in the SOTP) ~-0.5x, NEC docket ~-0.4x and 2028 Medicare CGM bidding ~-0.4x -> 17.5x (-7%). Today ~16.5x NTM consensus ($98.39 / (0.2 x $5.53 + 0.8 x $6.08) = $98.39 / $5.97)",
+      "confidence": "medium",
+      "variant_view": "If the market keeps ABT at ~16.5x, the P/E leg is ~$105 and the blend ~$107; supervisor uses 17.0x (~-$1.8 on the blend)"
+     },
+     {
+      "input": "Adjustments (litigation, DOJ, integration cash)",
+      "value": "-$2,545M probability-weighted (-$1.47/share)",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       7,
+       9,
+       14,
+       16
+      ],
+      "fact_ids": [],
+      "derivation": "-$530M (Aug NEC deal) + -$875M (remaining ~12,700 infants, expected) + -$345M (DOJ/states, p=1) + -$475M (Exact integration cash) + -$320M (Nutrition separation costs) = -$2,545M; per share on ~1,729M horizon shares ~-$1.47",
+      "confidence": "medium",
+      "variant_view": "A Gill-like verdict wave (several $100M+ awards) could cost $3-5B: -$2 to -$3/share"
+     }
+    ]
+   },
+   {
+    "name": "EV/EBITDA",
+    "value": 109.64,
+    "weight": 0.25,
+    "inputs": "13.5x x NTM adjusted EBITDA at the horizon (~$15.9B = adjusted EBIT + depreciation) less engine net debt at horizon (~$22.4B) and $652M minorities, less adjustments",
+    "inputs_detail": [
+     {
+      "input": "da_pct_rev (depreciation only)",
+      "value": "3.2%",
+      "basis": "estimate",
+      "source_ids": [
+       7,
+       3
+      ],
+      "fact_ids": [],
+      "derivation": "FY2025 depreciation $1,434M / net sales $44,328M = 3.24% (10-K cash flow statement, src 7); H1 2026 depreciation $783M / net sales $23,757M = 3.30% (10-Q, src 3); 3.2% held from the FY2025 ratio. [citation gate 2026-10-21: relabelled reported -> estimate; the 3.2% is the FY2025 10-K ratio, H1 2026 is 3.3%]",
+      "confidence": "high"
+     },
+     {
+      "input": "balance.net_debt (2026-06-30)",
+      "value": "$27,005M",
+      "basis": "reported",
+      "source_ids": [
+       3
+      ],
+      "fact_ids": [
+       "F97"
+      ],
+      "derivation": "Long-term debt $29,603M + current portion $3,005M - cash $5,104M - short-term investments $499M (Q2 10-Q, src 3); F97 ($26,752M at 3/31) superseded after repayment of ~$2.8B assumed Exact debt",
+      "confidence": "high"
+     },
+     {
+      "input": "balance.minorities",
+      "value": "$652M",
+      "basis": "reported",
+      "source_ids": [
+       3
+      ],
+      "fact_ids": [],
+      "derivation": "Noncontrolling interests at 2026-06-30 (src 3)",
+      "confidence": "high"
+     },
+     {
+      "input": "EV/EBITDA horizon multiple",
+      "value": "13.5x NTM",
+      "basis": "judgment",
+      "source_ids": [
+       11
+      ],
+      "fact_ids": [
+       "MDT.ev_ebitda_ttm",
+       "BSX.ev_ebitda_ttm",
+       "SYK.ev_ebitda_ttm",
+       "BDX.ev_ebitda_ttm",
+       "EW.ev_ebitda_ttm",
+       "ZBH.ev_ebitda_ttm"
+      ],
+      "derivation": "Peer TTM median 14.25x / ~1.07 NTM EBITDA growth = ~13.3x NTM; ABT at ~13.4x today (EV ~$200B / NTM EBITDA ~$14.9B)",
+      "confidence": "medium"
+     },
+     {
+      "input": "Adjustments (litigation, DOJ, integration cash)",
+      "value": "-$2,545M probability-weighted (-$1.47/share)",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       7,
+       9,
+       14,
+       16
+      ],
+      "fact_ids": [],
+      "derivation": "-$530M (Aug NEC deal) + -$875M (remaining ~12,700 infants, expected) + -$345M (DOJ/states, p=1) + -$475M (Exact integration cash) + -$320M (Nutrition separation costs) = -$2,545M; per share on ~1,729M horizon shares ~-$1.47",
+      "confidence": "medium",
+      "variant_view": "A Gill-like verdict wave (several $100M+ awards) could cost $3-5B: -$2 to -$3/share"
+     }
+    ]
+   },
+   {
+    "name": "SOTP",
+    "value": 111.75,
+    "weight": 0.2,
+    "inputs": "NTM EBIT x EV/EBIT: Diabetes $3,282M x 16.5 = $54.2B; Other MD $5,645M x 15.5 = $87.5B; Dx ex-Cancer $2,051M x 14.5 = $29.7B; Cancer Dx $4,492M sales x 4.5 = $20.2B; Nutrition $1,658M x 14.0 = $23.2B; EPD $1,624M x 11.0 = $17.9B; corporate -$960M x 14.5 = -$13.9B; EV ~$218.8B less net debt, minorities, adjustments",
+    "inputs_detail": [
+     {
+      "input": "Segment revenue growth FY27/FY28",
+      "value": "Nut 3.5/3.0%, Dx 4/4%, Cancer 38.5(stub)/11%, EPD 7/6.5%, Diabetes 5.0/5.5%, Other MD 7.0/7.0%",
+      "basis": "estimate",
+      "source_ids": [
+       1,
+       4,
+       5,
+       6,
+       15,
+       17
+      ],
+      "fact_ids": [],
+      "derivation": "Q3/9M26 comparable growth by line (src 1) faded with the call's guidance (src 15): diabetes low-to-mid single digit for Q4 and the next few quarters (round 1 7.5%), EP ~20% in Q4 vs ~25% before (Other MD 7.0% vs 7.5%), Cologuard mid-teens; FY28 Diabetes includes Medicare competitive-bidding pricing (contracts awarded 2027, src 17). Pro forma organic growth FY27 ~5.9% ($53,636M / ($46,966M + $3,685M Exact pro forma) - 1), matching the CEO's 'pretty similar to this year' (~6%, src 15)",
+      "confidence": "medium",
+      "variant_view": "If 2027 accelerates as the CEO hopes (+50-100 bp after the spin, src 15), FY28 EPS ~+$0.10 and value ~+$2/share"
+     },
+     {
+      "input": "Segment EBIT margins",
+      "value": "Nut 17.5-18.5%, Dx 20-21%, Cancer 12/17/19%, EPD 23-24%, Diabetes 35/34.5/34.5%, Other MD 33.5-34.25%",
+      "basis": "estimate",
+      "source_ids": [
+       7,
+       1,
+       15
+      ],
+      "fact_ids": [],
+      "derivation": "FY2025 segment operating margins from the 10-K (MD 33.7%, Dx 19.5%, Nutrition 18.4%, EPD 23.3%, src 7) with ~40-60 bp/yr mix and leverage; Diabetes held ~flat as international pricing pressure is only partly offset by COGS programmes (src 15); Cancer Dx exited Q3 at a 'high teens' operating margin (src 15)",
+      "confidence": "medium",
+      "variant_view": "Tariffs on imported devices or EP price competition could hold MD margins flat: ~-$0.12 FY28 EPS, ~-$2.5/share"
+     },
+     {
+      "input": "SOTP segment multiples",
+      "value": "Diabetes 16.5x EBIT, Other MD 15.5x, Dx 14.5x, Cancer Dx 4.5x sales, Nutrition 14.0x, EPD 11.0x, corporate 14.5x",
+      "basis": "judgment",
+      "source_ids": [
+       11,
+       1,
+       3,
+       15,
+       17
+      ],
+      "fact_ids": [
+       "DXCM.pe_ntm",
+       "PODD.pe_ntm",
+       "MDT.pe_ntm",
+       "SYK.pe_ntm",
+       "GEHC.pe_ntm",
+       "DHR.pe_ntm",
+       "BAX.pe_ntm"
+      ],
+      "derivation": "EV/EBIT ~= P/E x (1 - 15.5% tax) for each part's peer set; Diabetes cut 2x and Other MD 0.5x on the slower CGM and EP outlook from the call (src 15). Total NTM EV ~$224B",
+      "confidence": "low",
+      "variant_view": "Valuing Cancer Dx at the 7.2x paid adds ~$12B, ~+$2.4/share on the 0.35-weighted leg"
+     }
+    ]
+   }
+  ]
+ },
+ "scenarios": {
+  "bear": {
+   "price": 79.03,
+   "prob": 0.25,
+   "story": "Libre growth stalls at ~3% on international pricing and Medicare bidding, EP slows further, Nutrition flat, Cologuard loses share to blood tests, adverse NEC verdicts resume; revenue growth -2 pts a year, margins -1.5 pts, P/E 14.5x, SOTP multiples -20%."
+  },
+  "base": {
+   "price": 110.82,
+   "prob": 0.55,
+   "story": "FY26 ~$5.52 adj EPS; FY27 ~$5.99 (+8.5%) on ~6% pro forma organic growth as the CEO guided ('pretty similar' to 2026), FY28 ~$6.55 as EP, Libre Duo and Cancer Dx (high-teens margin) carry growth; NEC settled in inventory deals; P/E 17.5x, ~7% below the 11-peer median."
+  },
+  "bull": {
+   "price": 133.34,
+   "prob": 0.2,
+   "story": "Organic growth accelerates to 7-8% (Libre Duo, Medicare non-insulin CGM coverage, Volt PFA), margins +1 pt, the Nutrition spin highlights a faster, higher-margin device/diagnostics company; P/E 19.5x near the peer median, SOTP multiples +12%."
+  }
+ },
+ "comps": [
+  {
+   "symbol": "MDT",
+   "name": "Medtronic",
+   "why_comparable": "Diversified devices: diabetes (CGM/pumps), cardiac rhythm, structural heart, neuromodulation - closest overlap with ABT Medical Devices",
+   "fwd_pe": 15.4,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +7.3%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "MDT.pe_ntm",
+    "MDT.eps_growth_fwd",
+    "MDT.ev_ebitda_ttm"
+   ]
+  },
+  {
+   "symbol": "BSX",
+   "name": "Boston Scientific",
+   "why_comparable": "Electrophysiology (PFA), structural heart, rhythm management - direct EP/structural competitor",
+   "fwd_pe": 13.5,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +3.7%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "BSX.pe_ntm",
+    "BSX.eps_growth_fwd",
+    "BSX.ev_ebitda_ttm"
+   ]
+  },
+  {
+   "symbol": "SYK",
+   "name": "Stryker",
+   "why_comparable": "Large diversified medtech, similar scale and growth profile",
+   "fwd_pe": 18.8,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +11.2%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "SYK.pe_ntm",
+    "SYK.eps_growth_fwd",
+    "SYK.ev_ebitda_ttm"
+   ]
+  },
+  {
+   "symbol": "BDX",
+   "name": "Becton Dickinson",
+   "why_comparable": "Diversified medtech + diagnostics, hospital channel",
+   "fwd_pe": 14.8,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +4.5%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "BDX.pe_ntm",
+    "BDX.eps_growth_fwd",
+    "BDX.ev_ebitda_ttm"
+   ]
+  },
+  {
+   "symbol": "EW",
+   "name": "Edwards Lifesciences",
+   "why_comparable": "Structural heart (TAVR, mitral/tricuspid) competitor",
+   "fwd_pe": 27.5,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +13.0%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "EW.pe_ntm",
+    "EW.eps_growth_fwd",
+    "EW.ev_ebitda_ttm"
+   ]
+  },
+  {
+   "symbol": "DXCM",
+   "name": "DexCom",
+   "why_comparable": "CGM direct competitor to FreeStyle Libre",
+   "fwd_pe": 28.6,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +17.4%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "DXCM.pe_ntm",
+    "DXCM.eps_growth_fwd"
+   ]
+  },
+  {
+   "symbol": "ZBH",
+   "name": "Zimmer Biomet",
+   "why_comparable": "Large-cap device, low growth (lower bound)",
+   "fwd_pe": 10.8,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +6.3%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "ZBH.pe_ntm",
+    "ZBH.eps_growth_fwd",
+    "ZBH.ev_ebitda_ttm"
+   ]
+  },
+  {
+   "symbol": "TMO",
+   "name": "Thermo Fisher",
+   "why_comparable": "Diagnostics/life-science tools, specialty diagnostics overlap",
+   "fwd_pe": 26.4,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +9.7%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "TMO.pe_ntm",
+    "TMO.eps_growth_fwd"
+   ]
+  },
+  {
+   "symbol": "DHR",
+   "name": "Danaher",
+   "why_comparable": "Diagnostics (Beckman core lab, Cepheid molecular) - direct Core Lab/Molecular competitor",
+   "fwd_pe": 25.3,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +9.3%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "DHR.pe_ntm",
+    "DHR.eps_growth_fwd"
+   ]
+  },
+  {
+   "symbol": "JNJ",
+   "name": "Johnson & Johnson",
+   "why_comparable": "Diversified health care with MedTech (EP via Biosense Webster) and pharma",
+   "fwd_pe": 21.8,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +11.8%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "JNJ.pe_ntm",
+    "JNJ.eps_growth_fwd"
+   ]
+  },
+  {
+   "symbol": "GEHC",
+   "name": "GE HealthCare",
+   "why_comparable": "Hospital capital/diagnostics, similar margin and growth",
+   "fwd_pe": 13.7,
+   "ev_ebitda_fwd": null,
+   "growth_next_yr": "EPS +9.9%",
+   "as_of": "2026-10-21",
+   "basis": "estimate",
+   "source_ids": [
+    11
+   ],
+   "fact_ids": [
+    "GEHC.pe_ntm",
+    "GEHC.eps_growth_fwd"
+   ]
+  }
+ ],
+ "comps_summary": {
+  "peer_median_fwd_pe": 18.8,
+  "peer_median_ev_ebitda": 14.25,
+  "peer_range": "NTM P/E 10.8x (ZBH) to 28.6x (DXCM), median 18.8x across 11 peers (ISRG dropped as a single-franchise 36.9x outlier that lifted the round-1 median to 20.3x), median fwd EPS growth 9.7%; EV/EBITDA is TTM only (6 peers, 10.9x-29.1x, median 14.25x) because the table has no NTM EBITDA consensus",
+  "our_multiple_vs_peers": "17.5x NTM P/E (~7% below the 18.8x median, inside the range); 13.5x NTM EV/EBITDA (~in line with the 14.25x TTM median rolled forward); ABT today ~16.5x NTM consensus at ~$98.4",
+  "premium_discount_justification": "ABT's build EPS growth (~9.3% FY28) is at the 9.7% peer median, so no growth premium. The discount is structural and persists through the horizon: ~21% of segment profit is Nutrition (pre-spin) and EPD (emerging-market generics) at staples/generics multiples, CGM growth has slowed to low-to-mid single digit for several quarters (call) with Medicare competitive bidding repricing from ~2028 (contracts awarded 2027), ~12,700 NEC infants still pending, and ~2x net debt/EBITDA after the Exact financing (call). Smaller than round 1's 11% because the median is now on comparable peers."
+ },
+ "thesis_break_price": 78.0,
+ "thesis_break_reason": "Below the $81.97 52-week low, $78 is ~12x NTM adjusted EPS at the horizon (~$6.44), below every device peer except ZBH. Trading there (outside the spin branch, where the quote falls ~$10 for a distribution worth the same) would most likely mean earnings power is impaired, not ordinary volatility (1-year sigma ~$27): Libre growth near zero on Medicare bidding or share loss, a Libre consent decree, a Cologuard guideline/reimbursement shock, an NEC verdict wave in the billions, or a 2027 guide well below ~$5.9.",
+ "catalysts": [
+  {
+   "date": "2026-10 (late)",
+   "event": "Q3 2026 10-Q: net debt after the NEC and DOJ payments, NEC docket count, Exact purchase-price allocation",
+   "direction": "?"
+  },
+  {
+   "date": "2026-12",
+   "event": "Libre Duo (glucose-ketone) US launch; annual dividend increase",
+   "direction": "+"
+  },
+  {
+   "date": "2027-01 (~Jan 21)",
+   "event": "Q4 2026 results and first FY2027 guidance (street ~$6.08 pre-print, likely to drift lower)",
+   "direction": "?"
+  },
+  {
+   "date": "2027 H1",
+   "event": "NutritionCo Form 10 filing, debt raise and stranded-cost / one-time charge disclosure",
+   "direction": "?"
+  },
+  {
+   "date": "2027",
+   "event": "CMS awards CGM competitive-bidding contracts (new Medicare rates ~2028)",
+   "direction": "-"
+  },
+  {
+   "date": "2027 H1",
+   "event": "NEC state-court trial calendar / further inventory settlements",
+   "direction": "?"
+  },
+  {
+   "date": "2027-04",
+   "event": "Q1 2027 results: Exact laps the acquisition, diabetes growth trough",
+   "direction": "?"
+  },
+  {
+   "date": "2027",
+   "event": "Section 232 medical-device tariff decision; possible Medicare non-insulin CGM coverage",
+   "direction": "?"
+  },
+  {
+   "date": "2027-07",
+   "event": "Q2 2027 results",
+   "direction": "?"
+  },
+  {
+   "date": "2027-10 (mid)",
+   "event": "Q3 2027 results and early FY2028 commentary just before the horizon; ~10% chance the Nutrition distribution has already happened",
+   "direction": "?"
+  }
+ ],
+ "key_uncertainties": [
+  "How long Libre stays at low-to-mid single digit growth (CEO: Q4 and 'the next few quarters') and how much Medicare competitive bidding cuts US pricing from ~2028",
+  "Whether 2027 group growth accelerates from ~6% as the CEO expects (EP slowed to ~20% on LAA orders)",
+  "Exact Sciences margin path (high-teens exit rate) and Cologuard competition from blood tests",
+  "NEC tail: ~12,700 infants in ~1,700 suits still pending after the August deal",
+  "Nutrition spin terms (NutritionCo debt, cash to Abbott, stranded costs, one-time charges) and whether the remaining Abbott re-rates",
+  "Whether the de-rating to ~16.5x NTM is durable (valuation assumes a partial re-rating to 17.5x)"
+ ],
+ "long_dated_risks": [
+  {
+   "risk": "Medicare CGM competitive bidding / bundled monthly rental (contracts awarded 2027)",
+   "probability": 0.85,
+   "when": "2027 awards; pricing ~2028 onward",
+   "cash_flow_effect": "US Medicare Libre pricing lower from ~2028: FY28 Diabetes growth held at 5.5% (vs ~7% otherwise) and lower thereafter, ~-$100M EBIT a year",
+   "value_effect_per_share": -0.9,
+   "how_applied": "multiple",
+   "sources": [
+    17,
+    15
+   ]
+  },
+  {
+   "risk": "CGM international price competition and share drift to Dexcom/Medtronic",
+   "probability": 0.4,
+   "when": "2027-2030",
+   "cash_flow_effect": "Diabetes Care growth ~3% instead of 5-5.5% and margin -2 pts from 2028: Diabetes EBIT ~-10% (~-$330M)",
+   "value_effect_per_share": -1.3,
+   "how_applied": "multiple",
+   "sources": [
+    15,
+    1,
+    11
+   ]
+  },
+  {
+   "risk": "Blood-based colorectal screening and guideline/reimbursement change eroding Cologuard",
+   "probability": 0.3,
+   "when": "2027-2030",
+   "cash_flow_effect": "Cancer Dx growth halves to ~6%: segment value -25% (~-$5B)",
+   "value_effect_per_share": -0.9,
+   "how_applied": "multiple",
+   "sources": [
+    1,
+    3,
+    15
+   ]
+  },
+  {
+   "risk": "US Section 232 tariffs on imported medical devices / diagnostics",
+   "probability": 0.3,
+   "when": "2027-2028",
+   "cash_flow_effect": "Group margin -50 bp (~-$290M EBIT a year)",
+   "value_effect_per_share": -0.8,
+   "how_applied": "scenario",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "risk": "NEC preterm formula litigation beyond the expected settlement value",
+   "probability": 0.15,
+   "when": "2027-2029",
+   "cash_flow_effect": "~$2.5B pre-tax more verdicts/settlements beyond the -$875M expected, one-off cash",
+   "value_effect_per_share": -1.1,
+   "how_applied": "scenario",
+   "sources": [
+    9,
+    7
+   ]
+  },
+  {
+   "risk": "Libre warning-letter escalation (consent decree or second recall)",
+   "probability": 0.1,
+   "when": "2027",
+   "cash_flow_effect": "Diabetes sales -10% for a year plus remediation (~-$350M EBIT)",
+   "value_effect_per_share": -0.8,
+   "how_applied": "scenario",
+   "sources": [
+    1
+   ]
+  },
+  {
+   "risk": "Nutrition separation dis-synergies and stranded costs after the spin",
+   "probability": 0.5,
+   "when": "2027-2028",
+   "cash_flow_effect": "~$100M a year of stranded corporate cost at RemainCo until removed, plus ~$400M one-time costs (in adjustments)",
+   "value_effect_per_share": -0.5,
+   "how_applied": "multiple",
+   "sources": [
+    14,
+    15
+   ]
+  },
+  {
+   "risk": "Medicare coverage of CGM for non-insulin type 2 (upside)",
+   "probability": 0.3,
+   "when": "2027-2028",
+   "cash_flow_effect": "Diabetes growth +3-4 pts for two years (~+$250M EBIT)",
+   "value_effect_per_share": 1.5,
+   "how_applied": "scenario",
+   "sources": [
+    15
+   ]
+  }
+ ],
+ "reverse_dcf_check": "17.5x NTM adjusted EPS at the horizon (earnings yield ~5.7%) implies ~5-6% revenue growth and ~30 bp/yr adjusted margin expansion after FY2028 (EPS growth ~8% fading to ~5%) at a ~9% cost of equity; plausible after the CGM bidding and competition haircuts because EP, structural heart and Cancer Dx carry the growth and the post-spin company grows 50-100 bp faster (call).",
+ "sbc_treatment": {
+  "sbc_last_fy_musd": 664.0,
+  "basis": "costed in EPS/FCF",
+  "note": "FY2025 SBC $664M (F36, 10-K). Abbott's adjusted EPS does not add back SBC (its specified items are amortization, acquisition-related, restructuring, legal and other), so SBC is expensed in the adjusted EBIT the model uses; sbc_pct_rev is 0 to avoid counting it twice. Share count falls only by net buybacks (-0.5%/yr). Peer NTM P/Es are on consensus adjusted EPS, which for these medtech peers also generally keeps SBC as an expense.",
+  "sources": [
+   13,
+   7,
+   1
+  ]
+ },
+ "reasoning": "Round 2 keeps the round-1 primary-document build and fixes what the supervisor established: (1) the DOJ/40-state False Claims Act settlement is final ($348.7M + $35.5M, CA AG 2026-09-21) -> p=1, -$345M after tax; (2) the 2026-08-20 8-K says ~12,700 infants remain AFTER the deal (round 1 subtracted 2,000 wrongly) -> NEC remaining -$875M; (3) the 2026-10-21 Nutrition separation (8-K: tax-free, by end-2027) -> -$320M one-time cash and a 10% ladder branch where the distribution precedes 2027-10-20 and the quote falls ~$10 (Abbott's AbbVie spin, announced Oct-2011, completed 2013-01-01, finished at the end of its target year); (4) CMS CGM competitive bidding (awards 2027) priced into FY28 Diabetes growth and the multiple; (5) P/E re-based on the 11-peer median 18.8x ex-ISRG, set at 17.5x (supervisor 17.0x: I keep a smaller discount because ABT's ~9.3% EPS growth equals the peer median and the spin removes the lowest-multiple segment); (6) SOTP weight cut to 0.20 (kept, not zero, because the spin makes the parts' separate pricing concrete). From the call transcript: diabetes low-to-mid single digit for several quarters (Diabetes FY27/28 5.0/5.5% vs 7.5/7.5%), EP ~20% in Q4 (Other MD FY27 7.0%), Cancer Dx already at a high-teens margin (17/19% vs 14/17%), 2027 sales growth 'pretty similar' (~5.9% pro forma organic in the build). EPS FY27 $5.99 / FY28 $6.55 (consensus $6.08/$6.74, -1.5%/-2.8%). Fair value $110.82 (from $116.93), +13% vs ~$98.4. Ladder: 60% scenario mix (bear $79 / base $111 / bull $133, 25/55/20, within-scenario sigma 0.16) + 40% lognormal around ~$102 (start $98.4 plus drift, sigma 0.27), then 10% spin branch scaled by 0.91: median ~$102.5, P(>= $102) ~0.51, P(>= $138) ~0.11, P(< $82) ~0.21. No option data used; research limited to ~8 follow-ups.",
+ "lane": "primary",
+ "sources": [
+  {
+   "title": "Abbott Q3 2026 earnings release (8-K Ex. 99.1)",
+   "url": "https://www.sec.gov/Archives/edgar/data/0000001800/000162828026066601/abt-2026q3xexhibitx991.htm",
+   "date": "2026-10-21",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott 8-K, Q3 2026 results (items 2.02, 9.01)",
+   "url": "https://www.sec.gov/Archives/edgar/data/0000001800/000162828026066601/abt-20261021.htm",
+   "date": "2026-10-21",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott 10-Q for quarter ended 2026-06-30 (balance sheet, Exact Sciences financing note, buybacks, D&A)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1800/000162828026050134/abt-20260630.htm",
+   "date": "2026-07-28",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott Q2 2026 earnings release (8-K Ex. 99.1)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1800/000162828026048377/abt-2026q2xexhibitx991.htm",
+   "date": "2026-07-16",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott Q1 2026 earnings release (8-K Ex. 99.1; guidance incl. $0.20 Exact dilution)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1800/000162828026025365/abt-2026q1xexhibitx991.htm",
+   "date": "2026-04-16",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott Q4/FY2025 earnings release (8-K Ex. 99.1; FY2025 segment sales, initial 2026 guidance)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1800/000162828026002982/abt-2025q4xexhibitx991.htm",
+   "date": "2026-01-22",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott 10-K for FY2025 (segment operating margins, depreciation, amortization, NEC lawsuits pending, lease obligations)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1800/000162828026010185/abt-20251231.htm",
+   "date": "2026-02-20",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott 10-Q for quarter ended 2026-03-31 (fact pack figures)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1800/000162828026028357/abt-20260331.htm",
+   "date": "2026-04-29",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott release on NEC/Gill settlement agreements (8-K Ex. 99.1)",
+   "url": "https://www.sec.gov/Archives/edgar/data/0000001800/000110465926099247/tm2623675d1_ex99-1.htm",
+   "date": "2026-08-20",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Nasdaq.com / Zacks ABT yearly EPS consensus (pre-print: FY26 $5.53, FY27 $6.08, FY28 $6.74)",
+   "url": "https://api.nasdaq.com/api/analyst/ABT/earnings-forecast",
+   "date": "2026-10-21",
+   "type": "data",
+   "in_lane": false,
+   "timeliness": {
+    "newer_forecast": [
+     20
+    ],
+    "note": "Kilian 2026-11-30 card pick 'Point them to the Nov 30 Zacks pull' (cmsg_01HdhANNPxz1f5xqDwR22cfLW8zUYEK9JYvBBa3UmGa1wt): newer pull of the same Zacks series added (src 20 here = supervisor src 162): FY2026 $5.52 / FY2027 $5.92 / FY2028 $6.50 vs the pre-print $5.53 / $6.08 / $6.74. Re-argued: this page fed only this forecaster's consensus comparison; the set's Street rows (reference.consensus) and the RULES 42 gap check use the 2026-11-30 pull, all within 5% of the model (FY2027 5.88 vs 5.92). Forecaster not rerun."
+   }
+  },
+  {
+   "title": "Run peer comps table peers.md (filing-based trailing multiples via secfacts.py; NTM from FMP consensus via Bigdata.com, Alpha Vantage, Nasdaq/Zacks snapshot)",
+   "url": "file:///mnt/project-files/valuation/runs/2026-10-20/ABT/peers.md",
+   "date": "2026-10-21",
+   "type": "data",
+   "in_lane": false
+  },
+  {
+   "title": "Twelve Data ABT quote, 2026-10-21 intraday after the print (last $98.385, low $97.74, high $106.30, prev close $102.45)",
+   "url": "https://api.twelvedata.com/quote?symbol=ABT",
+   "date": "2026-10-21",
+   "type": "data",
+   "in_lane": false
+  },
+  {
+   "title": "SEC XBRL company facts for Abbott (CIK 1800), run fact pack facts.md",
+   "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000001800.json",
+   "date": "2026-10-21",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott to separate its Nutrition business (8-K Ex. 99.1): tax-free distribution targeted by end-2027, ~$8.5B sales, one-time charges to be quantified, combined dividend equal to Abbott's",
+   "url": "https://www.sec.gov/Archives/edgar/data/0000001800/000110465926117587/tm2627971d1_ex99-1.htm",
+   "date": "2026-10-21",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Abbott Q3 2026 earnings call transcript (Investing.com): 2027 sales growth 'pretty similar to this year', diabetes low-to-mid single digit for next few quarters, EP ~20% in Q4, Cancer Dx high-teens margin exiting Q3, NutritionCo to raise debt with part to Abbott, net debt/EBITDA ~2x",
+   "url": "https://www.investing.com/news/transcripts/earnings-call-transcript-abbott-q3-2026-results-show-growth-but-shares-fall-93CH-4963517",
+   "date": "2026-10-21",
+   "type": "company",
+   "in_lane": true
+  },
+  {
+   "title": "California Attorney General: U.S. and 40-state coalition settlement with Abbott over infant formula ($348,700,868 federal + $35,491,288 states)",
+   "url": "https://oag.ca.gov/news/press-releases/attorney-general-bonta-us-coalition-secure-385-million-settlement-abbott-over",
+   "date": "2026-09-21",
+   "type": "other",
+   "in_lane": false
+  },
+  {
+   "title": "MedTech Dive: CMS finalizes competitive bidding and bundled monthly rental payment for CGMs and insulin pumps; contracts to be awarded in 2027",
+   "url": "https://www.medtechdive.com/news/cms-final-rule-diabetes-competitive-bidding/806719/",
+   "date": "2025-12-01",
+   "type": "press",
+   "in_lane": false
+  },
+  {
+   "title": "Food Ingredients First: Abbott completes separation of research-based pharmaceuticals business (AbbVie); announced October 2011",
+   "url": "https://www.foodingredientsfirst.com/news/abbott-completes-separation-of-research-based-pharmaceuticals-business.html",
+   "date": "2013-01",
+   "type": "press",
+   "in_lane": false
+  },
+  {
+   "title": "AbbVie Form 10-K FY2013 (separation from Abbott completed January 1, 2013)",
+   "url": "https://www.sec.gov/Archives/edgar/data/0001551152/000104746914001154/a2217723z10-k.htm",
+   "date": "2014-02",
+   "type": "filing",
+   "in_lane": true
+  },
+  {
+   "title": "Zacks consensus for ABT, fetched 2026-11-30T02:00Z by consensus_fetch.py / nasdaq_est.py (archived data/estimates/feeds/ABT_*_20261130T0200.json): EPS (company adjusted, Zacks basis) FY2026 $5.52 (11 est., range 5.50-5.53), FY2027 $5.92 (11 est.), FY2028 $6.50 (5 est.), FY2029 $7.08 (3 est.), Q4 FY2026 $1.64 (8 est.); sales FY2026 $49.84B (10 est., range 49.11-50.01B), FY2027 $53.52B (10 est., range 51.96-54.20B); no FY2028 or FY2029 sales consensus on the feed",
+   "url": "https://api.nasdaq.com/api/analyst/ABT/earnings-forecast",
+   "origin_url": "https://www.zacks.com/stock/quote/ABT/detailed-earning-estimates",
+   "kind": "consensus",
+   "published": "2026-11-30",
+   "date": "2026-11-30"
+  }
+ ],
+ "model_inputs": {
+  "unit": "$M",
+  "ebit_basis": "adjusted",
+  "sbc_treatment": "cost",
+  "base": {
+   "fy_end": "2025-12-31",
+   "revenue": 47575.0
+  },
+  "years": [
+   {
+    "label": "FY2026",
+    "tax_rate": 0.153,
+    "da_pct_rev": 0.032,
+    "capex_pct_rev": 0.046,
+    "nwc_pct_incr_rev": 0.1,
+    "sbc_pct_rev": 0.0,
+    "shareholder_returns": 5600.0,
+    "corporate_ebit": -690,
+    "other_uses": 0.0,
+    "adj_ebitda_addback_pct_rev": 0.0
+   },
+   {
+    "label": "FY2027",
+    "tax_rate": 0.155,
+    "shareholder_returns": 5200.0,
+    "corporate_ebit": -840
+   },
+   {
+    "label": "FY2028",
+    "tax_rate": 0.155,
+    "shareholder_returns": 5600.0,
+    "corporate_ebit": -990
+   }
+  ],
+  "segment_build": [
+   {
+    "name": "Nutrition",
+    "base_revenue": 8451.0,
+    "years": [
+     {
+      "revenue_growth": 0.006,
+      "ebit_margin": 0.175
+     },
+     {
+      "revenue_growth": 0.035,
+      "ebit_margin": 0.18
+     },
+     {
+      "revenue_growth": 0.03,
+      "ebit_margin": 0.185
+     }
+    ],
+    "driver_note": "Pediatric + adult nutrition; volume x price/mix. FY2025 $8,451M (src 6). FY26 = 9M $6,423M + Q4 est $2,079M (Q4'25 $1,943M +7%: Q3 grew +4.9% comparable as the Q4'25 pricing reset laps, src 1, src 5) -> +0.6%. FY27 +3.5%, FY28 +3% (adult flat-to-low, pediatric volume recovery). Margin: FY25 segment op margin 18.4% (src 7) -> 17.5% FY26 (pricing actions), 18.0%, 18.5%."
+   },
+   {
+    "name": "Diagnostics ex Cancer",
+    "base_revenue": 8937.0,
+    "years": [
+     {
+      "revenue_growth": 0.023,
+      "ebit_margin": 0.2
+     },
+     {
+      "revenue_growth": 0.04,
+      "ebit_margin": 0.205
+     },
+     {
+      "revenue_growth": 0.04,
+      "ebit_margin": 0.21
+     }
+    ],
+    "driver_note": "Core Lab (tests x price; China VBP drag) + Rapid/Molecular/POC incl COVID run-off. FY2025 $8,937M (src 6). FY26 = 9M $6,594M (Dx $8,577M less Cancer Dx $1,983M, src 1) + Q4 est $2,545M (+3.5%) -> +2.3%. FY27/28 +4% (Core Lab +5%, Rapid/Molecular ~flat: 9M -5.4% comparable, src 1). Margin: FY25 19.5% (src 7) -> 20.0/20.5/21.0%."
+   },
+   {
+    "name": "Cancer Diagnostics",
+    "base_revenue": 3247.0,
+    "years": [
+     {
+      "revenue_growth": -0.082,
+      "ebit_margin": 0.12
+     },
+     {
+      "revenue_growth": 0.385,
+      "ebit_margin": 0.17
+     },
+     {
+      "revenue_growth": 0.11,
+      "ebit_margin": 0.19
+     }
+    ],
+    "driver_note": "Exact Sciences (Cologuard, Oncotype), acquired 2026-03-23. Pro forma base = Exact 2025 sales $3,247M (src 1 footnote). FY26 = owned stub: 9M $1,983M + Q4 est ~$997M = $2,980M -> -8.2% vs full-year pro forma base. FY27 full year: ~$3,685M FY26 pro forma x 1.12 = $4,128M (+38.5% vs stub). FY28 +11%. Q3 +14% with ~1 pt lost to a July cyber event, Cologuard mid-teens and accelerating (src 15). Segment margin 12% FY26 (stub, ramping), 17% FY27, 19% FY28: management says the business exited Q3 'in the high teens' operating margin already (src 15); round 1 had 10/14/17% from the dilution arithmetic, which mixed in deal interest."
+   },
+   {
+    "name": "Established Pharma",
+    "base_revenue": 5553.0,
+    "years": [
+     {
+      "revenue_growth": 0.087,
+      "ebit_margin": 0.23
+     },
+     {
+      "revenue_growth": 0.07,
+      "ebit_margin": 0.235
+     },
+     {
+      "revenue_growth": 0.065,
+      "ebit_margin": 0.24
+     }
+    ],
+    "driver_note": "Branded generics in emerging markets; volume x price. FY2025 $5,536M + $17M other (src 6). FY26 = 9M $4,539M + Q4 est $1,494M (+8%) -> +8.7% (9M comparable +8.7%, src 1). FY27 +7%, FY28 +6.5%. Margin FY25 23.3% (src 7) -> 23.0/23.5/24.0%."
+   },
+   {
+    "name": "Diabetes Care",
+    "base_revenue": 7998.0,
+    "years": [
+     {
+      "revenue_growth": 0.085,
+      "ebit_margin": 0.35
+     },
+     {
+      "revenue_growth": 0.05,
+      "ebit_margin": 0.345
+     },
+     {
+      "revenue_growth": 0.055,
+      "ebit_margin": 0.345
+     }
+    ],
+    "driver_note": "FreeStyle Libre users x revenue per user (+ Libre Duo glucose-ketone sensor, US launch December 2026). FY2025 $7,998M (src 6). FY26 = 9M $6,453M + Q4 est $2,228M (+4.5% on a derived ~$2,132M Q4'25; CEO guides diabetes 'low to mid-single' growth for Q4 and the next few quarters, src 15) -> +8.5% reported. FY27 +5.0% (low-to-mid single digit early, Duo and type 2 users later; no Medicare non-insulin coverage assumed, as the CEO said he is 'not really factoring it in', src 15), FY28 +5.5% (Duo ramp less Medicare competitive-bidding pricing from ~2028, contracts awarded 2027, src 17, and international price pressure, src 15). Margin 35.0/34.5/34.5% (MD 33.7% FY25, src 7; price pressure offset only partly by COGS programmes, src 15)."
+   },
+   {
+    "name": "Other Medical Devices",
+    "base_revenue": 13389.0,
+    "years": [
+     {
+      "revenue_growth": 0.091,
+      "ebit_margin": 0.335
+     },
+     {
+      "revenue_growth": 0.07,
+      "ebit_margin": 0.34
+     },
+     {
+      "revenue_growth": 0.07,
+      "ebit_margin": 0.3425
+     }
+    ],
+    "driver_note": "EP (PFA ramp), Rhythm Management, Heart Failure, Vascular, Structural Heart, Neuromodulation: procedures x share x ASP. FY2025 $13,389M (MD $21,387M less Diabetes $7,998M, src 6). FY26 = 9M $10,765M + Q4 est $3,846M (+8.5%) -> +9.1% (src 1). FY27 +7.0% (EP now ~20% in Q4 vs ~25% before after LAA orders slowed on the CE Mark of the new device, src 15; RM +9%, HF +6%, Vascular +5%, SH +6%, Neuro 0%), FY28 +7%. Margin 33.5/34.0/34.25% (FY25 MD 33.7%, src 7)."
+   }
+  ],
+  "balance": {
+   "as_of": "2026-06-30",
+   "net_debt": 27005.0,
+   "minorities": 652.0,
+   "preferred": 0.0,
+   "interest_rate": 0.044,
+   "net_debt_horizon": null
+  },
+  "shares": {
+   "diluted_now": 1738.0,
+   "as_of": "2026-09-30",
+   "annual_change": -0.005,
+   "horizon": null
+  },
+  "dcf_weight": null,
+  "terminal": {
+   "ronic": null
+  },
+  "discount_rate": {
+   "pre_tax_cost_of_debt": null
+  },
+  "contracts": [],
+  "horizon_multiples": [
+   {
+    "metric": "P/E",
+    "value": 17.5,
+    "weight": 0.55,
+    "basis": "ntm",
+    "eps": null,
+    "fcf_per_share": null,
+    "levered": true,
+    "peer_basis": "11-peer median NTM P/E 18.8x (MDT, BSX, SYK, BDX, EW, DXCM, ZBH, TMO, DHR, JNJ, GEHC from peers.md; ISRG dropped per supervisor as a single-franchise 36.9x outlier); 17.5x = ~7% discount for mix (Nutrition + EPD ~21% of segment profit at staples/generics multiples), the NEC docket and 2028 Medicare CGM bidding; adjusted EPS after SBC on both sides"
+   },
+   {
+    "metric": "EV/EBITDA",
+    "value": 13.5,
+    "weight": 0.25,
+    "basis": "ntm",
+    "ebitda": "adjusted",
+    "levered": true,
+    "peer_basis": "Peer median TTM EV/EBITDA 14.25x (MDT 14.3, BSX 13.7, SYK 17.5, BDX 14.2, EW 29.1, ZBH 10.9; peers.md); ~13.3x NTM at ~7% EBITDA growth; ABT ~13.2x today (EV ~$198B / NTM EBITDA ~$15.0B); 13.5x NTM on adjusted EBITDA"
+   }
+  ],
+  "adjustments": [
+   {
+    "name": "Gill + ~2,000 NEC claims settlement payable after the 2026-06-30 balance date",
+    "value": -530.0,
+    "probability": 1.0,
+    "note": "$670M aggregate settlement announced 2026-08-20 (src 9), charged in Q3 (src 1); not in the 6/30 net debt; tax-effected at 21% -> -$529M"
+   },
+   {
+    "name": "Remaining NEC claims (expected value)",
+    "value": -875.0,
+    "probability": 1.0,
+    "note": "The 2026-08-20 8-K says that after the agreements roughly 1,700 suits on behalf of ~12,700 infants remain pending (src 9; round 1 wrongly subtracted the ~2,000 settled from that figure). Base: inventory settlements at ~$40k per infant (the 8-K does not split the $670M between Gill and the ~2,000 others; Gill's verdict plus interest takes a large part, so the per-infant rate for the rest is low; $40k sits inside the supervisor's $35-60k range) = ~$510M + ~$100M defense = ~$610M, plus a ~20% chance of a further ~$2.5B of adverse verdicts/settlements (~$500M expected): ~$1,110M pre-tax, ~$875M after 21% tax"
+   },
+   {
+    "name": "DOJ/40-state False Claims Act infant-formula settlement ($384.2M), payable after the 2026-06-30 balance date",
+    "value": -345.0,
+    "probability": 1.0,
+    "note": "$348.7M federal + $35.5M states announced 2026-09-21 (src 16) for alleged 2018-2022 false claims; the ~$400M DOJ item in 9M26 specified items (src 1) is this accrual; announced after the 6/30 net-debt date so the cash is not in it: p=1 (round 1 had 0.5). After tax ~-$345M assuming about half (restitution) is deductible at 21%"
+   },
+   {
+    "name": "Exact integration / restructuring cash excluded from adjusted EPS, 2026H2-2027",
+    "value": -475.0,
+    "probability": 1.0,
+    "note": "9M26 acquisition-related $604M + restructuring $113M (src 1) run ~$240M/quarter; assume ~$600M pre-tax more to the horizon, after 21% tax ~$475M; counted once here because the P/E leg is on adjusted (pre-specified-item) EPS"
+   },
+   {
+    "name": "Nutrition separation one-time cash costs before the horizon",
+    "value": -320.0,
+    "probability": 1.0,
+    "note": "The separation 8-K says one-time charges will be incurred before the separation and quantified later (src 14). Estimate ~$400M pre-tax of separation cash costs (advisers, IT and legal-entity separation, financing fees; judgment at ~5% of Nutrition's ~$8.5B sales) before the horizon, ~$320M after 21% tax; excluded from adjusted EPS, so counted here once"
+   }
+  ],
+  "sotp_weight": 0.0,
+  "sotp": {
+   "weight": 0.2,
+   "holdco_discount": 0.0,
+   "parts": [
+    {
+     "name": "Diabetes Care",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": 3282,
+     "multiple": 16.5,
+     "note": "EV/EBIT 16.5x (round 1 18.5x) on NTM EBIT ~$3.2B ~ 19.5x P/E-equivalent at 15.5% tax: well below DXCM 28.6x (EPS +17%) because Libre growth is now low-to-mid single digit for several quarters (src 15) and Medicare competitive bidding lands ~2028 (src 17); above MDT 15.4x"
+    },
+    {
+     "name": "Other Medical Devices",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": 5645,
+     "multiple": 15.5,
+     "note": "EV/EBIT 15.5x (round 1 16.0x) on NTM EBIT ~$5.6B ~ 18.3x P/E-equivalent vs device peers MDT 15.4x, BSX 13.5x, SYK 18.8x, EW 27.5x, ZBH 10.8x (median 15.4x, peers.md): modest premium for EP/rhythm growth, trimmed as EP slows to ~20% (src 15)"
+    },
+    {
+     "name": "Diagnostics ex Cancer",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": 2051,
+     "multiple": 14.5,
+     "note": "EV/EBIT 14.5x on NTM EBIT $2,051M ~ 17.2x P/E-equivalent: between GEHC 13.7x/BDX 14.8x and DHR 25.3x/TMO 26.4x (peers.md), discounted for Rapid/Molecular decline and China VBP"
+    },
+    {
+     "name": "Cancer Diagnostics",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": 4492,
+     "multiple": 4.5,
+     "note": "EV/sales 4.5x on NTM sales ~$4.5B (~24x EV/EBIT at the 19% FY28 margin) vs ~$23.4B paid (7.2x 2025 sales, src 3): part of the control premium is not recoverable in a public multiple and blood-based CRC screening caps the rating"
+    },
+    {
+     "name": "Nutrition",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": 1658,
+     "multiple": 14.0,
+     "note": "EV/EBIT 14.0x on NTM EBIT $1,658M ~ 16.6x P/E-equivalent: no listed nutrition peer in the run table; set below the device median for low single-digit growth (9M -2.1% comparable, src 1) - judgment"
+    },
+    {
+     "name": "Established Pharma",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": 1624,
+     "multiple": 11.0,
+     "note": "EV/EBIT 11.0x on NTM EBIT $1,624M ~ 13x P/E-equivalent: emerging-market branded generics; between BAX 12.0x and ZBH 10.8x (peers.md) despite +8.7% growth, given FX/EM risk - judgment"
+    },
+    {
+     "name": "Corporate and other income, net",
+     "method": "multiple",
+     "level": "ev",
+     "metric_value": -960,
+     "multiple": 14.5,
+     "note": "NTM corporate cost net of non-operating income x 14.5x (blended multiple of the operating parts)"
+    }
+   ]
+  },
+  "custom": [],
+  "scenarios": {
+   "bear": {
+    "prob": 0.25,
+    "deltas": {
+     "revenue_growth": -0.02,
+     "ebit_margin": -0.015,
+     "multiple": -3.0,
+     "multiple_pct": -0.2
+    },
+    "story": "Libre growth stalls at ~3% on international pricing and Medicare bidding, EP slows further, Nutrition flat, Cologuard loses share to blood tests, adverse NEC verdicts resume; revenue growth -2 pts a year, margins -1.5 pts, P/E 14.5x, SOTP multiples -20%."
+   },
+   "base": {
+    "prob": 0.55,
+    "deltas": {},
+    "story": "FY26 ~$5.52 adj EPS; FY27 ~$5.99 (+8.5%) on ~6% pro forma organic growth as the CEO guided ('pretty similar' to 2026), FY28 ~$6.55 as EP, Libre Duo and Cancer Dx (high-teens margin) carry growth; NEC settled in inventory deals; P/E 17.5x, ~7% below the 11-peer median."
+   },
+   "bull": {
+    "prob": 0.2,
+    "deltas": {
+     "revenue_growth": 0.01,
+     "ebit_margin": 0.01,
+     "multiple": 2.0,
+     "multiple_pct": 0.12
+    },
+    "story": "Organic growth accelerates to 7-8% (Libre Duo, Medicare non-insulin CGM coverage, Volt PFA), margins +1 pt, the Nutrition spin highlights a faster, higher-margin device/diagnostics company; P/E 19.5x near the peer median, SOTP multiples +12%."
+   }
+  },
+  "scenario_vol": 0.15,
+  "structure_note": "Value is carried by three multiple legs on the 6-segment driver build (pro forma FY2025 base incl. Exact Sciences' $3,247M 2025 sales; FY2026 Cancer Dx -8.2% is the ownership stub, not a decline): P/E 17.5x on NTM adjusted EPS at the horizon (weight 0.55), EV/EBITDA 13.5x NTM (0.25) and an EV-level sum of the parts with a multiple per segment (0.20). Weights are judgment, untested: forward P/E leads (Liu, Nissim & Thomas; supervisor), and the SOTP keeps a reduced 0.20 (from 0.35) because the 2026-10-21 Nutrition separation (src 14) means the market will price Nutrition and the rest of Abbott separately around the horizon. No DCF leg. ebit_basis 'adjusted' = Abbott's adjusted operating earnings (excl. amortization and specified items, AFTER stock comp, which Abbott does not add back), so sbc_pct_rev is 0 and SBC is costed once. corporate_ebit (unallocated cost net of non-operating income) is calibrated so engine EPS reconciles to the FY26 guide at full-year deal interest: FY26 ~$5.43, FY27 ~$5.99 (consensus $6.08, -1.5%), FY28 ~$6.55 (consensus $6.74, -2.8%). The Nutrition spin is modelled as value-neutral to holders and enters only the ladder as a branch (quote drops by NutritionCo equity if it completes before 2027-10-20); separation costs are an adjustment.",
+  "gap_note": "Judgment calls for review: (1) 17.5x horizon P/E vs the 11-peer median 18.8x and ~16.5x today: each 1x ~ $6.4/share on the P/E leg (~$3.5 on the blend); (2) SOTP weight 0.20 kept on the spin argument (supervisor would make it a cross-check: moving it to 0 and P/E to 0.75 gives ~$111, so immaterial); (3) NEC remaining exposure is an estimate (~$40k/infant + 20% x $2.5B tail), $75M below the supervisor's -$950M; (4) Cancer Dx margins (17%/19%) lean on the CFO/CEO 'high teens' exit-rate statement; (5) net debt is the 6/30 10-Q figure (Q3 10-Q not yet filed); NEC and DOJ cash paid after 6/30 enter as adjustments; (6) operating leases left out of net debt, as in peer EVs; (7) the spin's NutritionCo debt and stranded costs are not yet quantified by the company.",
+  "inputs_detail": [
+   {
+    "input": "base.revenue (pro forma FY2025)",
+    "value": "$47,575M",
+    "basis": "estimate",
+    "source_ids": [
+     13,
+     6,
+     1
+    ],
+    "fact_ids": [
+     "F3"
+    ],
+    "derivation": "Reported FY2025 revenue $44,328M (F3) + Exact Sciences 2025 worldwide sales $3,247M (Q3 release footnote) = $47,575M; segment bases sum to $47,575M",
+    "confidence": "high"
+   },
+   {
+    "input": "FY2026 segment revenue (Q4 estimates)",
+    "value": "total ~$49,950M; Q4 ~$13,190M",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     6,
+     15
+    ],
+    "fact_ids": [],
+    "derivation": "9M26 segment sales (src 1) + Q4 = Q4'25 derived base (FY25 segment sales, src 6, less 9M25 implied by 9M26 / (1+reported growth)) x growth: Nutrition +7%, Dx ex-Cancer +3.5%, Cancer ~$997M, EPD +8%, Diabetes +4.5% (CEO: low-to-mid single digit, src 15), Other MD +8.5%; vs FY26 comparable growth guide ~6.0% (src 1)",
+    "confidence": "medium",
+    "variant_view": "A Q4 at the top of the ~6% guide would add ~$150M; immaterial to the horizon value"
+   },
+   {
+    "input": "Segment revenue growth FY27/FY28",
+    "value": "Nut 3.5/3.0%, Dx 4/4%, Cancer 38.5(stub)/11%, EPD 7/6.5%, Diabetes 5.0/5.5%, Other MD 7.0/7.0%",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     4,
+     5,
+     6,
+     15,
+     17
+    ],
+    "fact_ids": [],
+    "derivation": "Q3/9M26 comparable growth by line (src 1) faded with the call's guidance (src 15): diabetes low-to-mid single digit for Q4 and the next few quarters (round 1 7.5%), EP ~20% in Q4 vs ~25% before (Other MD 7.0% vs 7.5%), Cologuard mid-teens; FY28 Diabetes includes Medicare competitive-bidding pricing (contracts awarded 2027, src 17). Pro forma organic growth FY27 ~5.9% ($53,636M / ($46,966M + $3,685M Exact pro forma) - 1), matching the CEO's 'pretty similar to this year' (~6%, src 15)",
+    "confidence": "medium",
+    "variant_view": "If 2027 accelerates as the CEO hopes (+50-100 bp after the spin, src 15), FY28 EPS ~+$0.10 and value ~+$2/share"
+   },
+   {
+    "input": "Segment EBIT margins",
+    "value": "Nut 17.5-18.5%, Dx 20-21%, Cancer 12/17/19%, EPD 23-24%, Diabetes 35/34.5/34.5%, Other MD 33.5-34.25%",
+    "basis": "estimate",
+    "source_ids": [
+     7,
+     1,
+     15
+    ],
+    "fact_ids": [],
+    "derivation": "FY2025 segment operating margins from the 10-K (MD 33.7%, Dx 19.5%, Nutrition 18.4%, EPD 23.3%, src 7) with ~40-60 bp/yr mix and leverage; Diabetes held ~flat as international pricing pressure is only partly offset by COGS programmes (src 15); Cancer Dx exited Q3 at a 'high teens' operating margin (src 15)",
+    "confidence": "medium",
+    "variant_view": "Tariffs on imported devices or EP price competition could hold MD margins flat: ~-$0.12 FY28 EPS, ~-$2.5/share"
+   },
+   {
+    "input": "corporate_ebit (net of other income)",
+    "value": "-$690M / -$840M / -$990M",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     6,
+     7
+    ],
+    "fact_ids": [
+     "F10"
+    ],
+    "derivation": "FY25 corporate net of other income ~-$890M (segment op earnings from src 7 margins x src 6 sales vs adjusted pretax). FY26 set at -$690M so engine EPS at a full year of interest (~$5.43) reconciles to the $5.50-5.55 guide (src 1), which carries ~9 months of deal interest; -$40M vs round 1 to offset the higher Cancer Dx margin so the guide still reconciles; rising thereafter as non-operating income falls",
+    "confidence": "medium"
+   },
+   {
+    "input": "tax_rate (adjusted)",
+    "value": "15.3% / 15.5% / 15.5%",
+    "basis": "estimate",
+    "source_ids": [
+     1
+    ],
+    "fact_ids": [],
+    "derivation": "Q3 2026 and 9M 2026 adjusted (excluding specified items) tax rate 15.2% (src 1; GAAP Q3 25.3%). 15.3% (FY26) and 15.5% (FY27-28) are forward assumptions set slightly above the reported 15.2%; the release gives no FY tax-rate guidance. [citation gate 2026-10-21: relabelled reported -> estimate]",
+    "confidence": "medium"
+   },
+   {
+    "input": "da_pct_rev (depreciation only)",
+    "value": "3.2%",
+    "basis": "estimate",
+    "source_ids": [
+     7,
+     3
+    ],
+    "fact_ids": [],
+    "derivation": "FY2025 depreciation $1,434M / net sales $44,328M = 3.24% (10-K cash flow statement, src 7); H1 2026 depreciation $783M / net sales $23,757M = 3.30% (10-Q, src 3); 3.2% held from the FY2025 ratio. [citation gate 2026-10-21: relabelled reported -> estimate; the 3.2% is the FY2025 10-K ratio, H1 2026 is 3.3%]",
+    "confidence": "high"
+   },
+   {
+    "input": "capex_pct_rev",
+    "value": "4.6%",
+    "basis": "estimate",
+    "source_ids": [
+     13,
+     8
+    ],
+    "fact_ids": [
+     "F50",
+     "F53"
+    ],
+    "derivation": "FY25 capex $2,171M = 4.9% of revenue (F50/F3); TTM to Q1'26 $2,086M (F53); ~$2,300M on ~$50,000M incl. Exact",
+    "confidence": "high"
+   },
+   {
+    "input": "nwc_pct_incr_rev",
+    "value": "10%",
+    "basis": "judgment",
+    "source_ids": [
+     13
+    ],
+    "fact_ids": [
+     "F43",
+     "F3"
+    ],
+    "derivation": "Historical working-capital absorption of ~10% of incremental sales for a medtech/nutrition mix; affects only the net-debt bridge",
+    "confidence": "medium"
+   },
+   {
+    "input": "sbc_pct_rev",
+    "value": "0 (SBC already in adjusted EBIT)",
+    "basis": "judgment",
+    "source_ids": [
+     13,
+     1
+    ],
+    "fact_ids": [
+     "F36"
+    ],
+    "derivation": "FY2025 share-based compensation $664M (F36; 10-K cash flow statement) = 1.5% of $44,328M revenue. It is expensed inside Abbott's adjusted operating earnings (specified items are amortization, acquisition, restructuring, legal and other, src 1), so the engine field is set to 0 to cost it once. Modelling choice, not a reported figure. [citation gate 2026-10-21: relabelled reported -> judgment]",
+    "confidence": "high"
+   },
+   {
+    "input": "shareholder_returns",
+    "value": "$5,600M / $5,200M / $5,600M",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     3
+    ],
+    "fact_ids": [
+     "F64"
+    ],
+    "derivation": "Dividend $0.63/quarter (src 1) x 4 x ~1,732M shares = ~$4,370M; H1'26 buybacks $1,225M (src 3); FY27 buybacks cut to ~$700M while deleveraging, FY28 ~$1,000M with a dividend increase",
+    "confidence": "medium"
+   },
+   {
+    "input": "balance.net_debt (2026-06-30)",
+    "value": "$27,005M",
+    "basis": "reported",
+    "source_ids": [
+     3
+    ],
+    "fact_ids": [
+     "F97"
+    ],
+    "derivation": "Long-term debt $29,603M + current portion $3,005M - cash $5,104M - short-term investments $499M (Q2 10-Q, src 3); F97 ($26,752M at 3/31) superseded after repayment of ~$2.8B assumed Exact debt",
+    "confidence": "high"
+   },
+   {
+    "input": "balance.minorities",
+    "value": "$652M",
+    "basis": "reported",
+    "source_ids": [
+     3
+    ],
+    "fact_ids": [],
+    "derivation": "Noncontrolling interests at 2026-06-30 (src 3)",
+    "confidence": "high"
+   },
+   {
+    "input": "balance.interest_rate",
+    "value": "4.4%",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     3
+    ],
+    "fact_ids": [],
+    "derivation": "Q3 2026 net interest expense $297M x 4 = $1,188M / ~$27,000M net debt = 4.4%; new notes priced 3.70-5.60% (src 3)",
+    "confidence": "high"
+   },
+   {
+    "input": "shares.diluted_now",
+    "value": "1,738M (Q3 2026 average diluted)",
+    "basis": "reported",
+    "source_ids": [
+     1,
+     3
+    ],
+    "fact_ids": [
+     "F33",
+     "F95"
+    ],
+    "derivation": "Q3 average diluted shares 1,738M (src 1); 1,730.4M outstanding at 6/30 (src 3)",
+    "confidence": "high"
+   },
+   {
+    "input": "shares.annual_change",
+    "value": "-0.5%",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     13
+    ],
+    "fact_ids": [
+     "F30",
+     "F33"
+    ],
+    "derivation": "Diluted count 1,749M (Q3'25) -> 1,738M (Q3'26) = -0.6% (src 1) with ~$1.2B of 2026 buybacks; lower FY27 buybacks while deleveraging",
+    "confidence": "medium"
+   },
+   {
+    "input": "P/E horizon multiple",
+    "value": "17.5x NTM adjusted EPS",
+    "basis": "judgment",
+    "source_ids": [
+     11,
+     10,
+     12,
+     1,
+     15
+    ],
+    "fact_ids": [
+     "MDT.pe_ntm",
+     "BSX.pe_ntm",
+     "SYK.pe_ntm",
+     "BDX.pe_ntm",
+     "EW.pe_ntm",
+     "DXCM.pe_ntm",
+     "ZBH.pe_ntm",
+     "TMO.pe_ntm",
+     "DHR.pe_ntm",
+     "JNJ.pe_ntm",
+     "GEHC.pe_ntm"
+    ],
+    "derivation": "11-peer median 18.8x (range 10.8-28.6x, median fwd EPS growth 9.7%; ISRG dropped). ABT's FY28 EPS growth in the build is ~9.3%, at the median, so no growth premium; the discount is mix (Nutrition+EPD ~21% of segment profit at ~13-16.6x P/E-equivalents in the SOTP) ~-0.5x, NEC docket ~-0.4x and 2028 Medicare CGM bidding ~-0.4x -> 17.5x (-7%). Today ~16.5x NTM consensus ($98.39 / (0.2 x $5.53 + 0.8 x $6.08) = $98.39 / $5.97)",
+    "confidence": "medium",
+    "variant_view": "If the market keeps ABT at ~16.5x, the P/E leg is ~$105 and the blend ~$107; supervisor uses 17.0x (~-$1.8 on the blend)"
+   },
+   {
+    "input": "EV/EBITDA horizon multiple",
+    "value": "13.5x NTM",
+    "basis": "judgment",
+    "source_ids": [
+     11
+    ],
+    "fact_ids": [
+     "MDT.ev_ebitda_ttm",
+     "BSX.ev_ebitda_ttm",
+     "SYK.ev_ebitda_ttm",
+     "BDX.ev_ebitda_ttm",
+     "EW.ev_ebitda_ttm",
+     "ZBH.ev_ebitda_ttm"
+    ],
+    "derivation": "Peer TTM median 14.25x / ~1.07 NTM EBITDA growth = ~13.3x NTM; ABT at ~13.4x today (EV ~$200B / NTM EBITDA ~$14.9B)",
+    "confidence": "medium"
+   },
+   {
+    "input": "SOTP segment multiples",
+    "value": "Diabetes 16.5x EBIT, Other MD 15.5x, Dx 14.5x, Cancer Dx 4.5x sales, Nutrition 14.0x, EPD 11.0x, corporate 14.5x",
+    "basis": "judgment",
+    "source_ids": [
+     11,
+     1,
+     3,
+     15,
+     17
+    ],
+    "fact_ids": [
+     "DXCM.pe_ntm",
+     "PODD.pe_ntm",
+     "MDT.pe_ntm",
+     "SYK.pe_ntm",
+     "GEHC.pe_ntm",
+     "DHR.pe_ntm",
+     "BAX.pe_ntm"
+    ],
+    "derivation": "EV/EBIT ~= P/E x (1 - 15.5% tax) for each part's peer set; Diabetes cut 2x and Other MD 0.5x on the slower CGM and EP outlook from the call (src 15). Total NTM EV ~$224B",
+    "confidence": "low",
+    "variant_view": "Valuing Cancer Dx at the 7.2x paid adds ~$12B, ~+$2.4/share on the 0.35-weighted leg"
+   },
+   {
+    "input": "Adjustments (litigation, DOJ, integration cash)",
+    "value": "-$2,545M probability-weighted (-$1.47/share)",
+    "basis": "estimate",
+    "source_ids": [
+     1,
+     7,
+     9,
+     14,
+     16
+    ],
+    "fact_ids": [],
+    "derivation": "-$530M (Aug NEC deal) + -$875M (remaining ~12,700 infants, expected) + -$345M (DOJ/states, p=1) + -$475M (Exact integration cash) + -$320M (Nutrition separation costs) = -$2,545M; per share on ~1,729M horizon shares ~-$1.47",
+    "confidence": "medium",
+    "variant_view": "A Gill-like verdict wave (several $100M+ awards) could cost $3-5B: -$2 to -$3/share"
+   },
+   {
+    "input": "Scenario deltas and probabilities",
+    "value": "bear 25% (-2pt growth, -1.5pt margin, -3x, SOTP -20%); base 55%; bull 20% (+1pt, +1pt, +2x, SOTP +12%)",
+    "basis": "judgment",
+    "source_ids": [
+     1,
+     4,
+     9,
+     11,
+     15
+    ],
+    "fact_ids": [],
+    "derivation": "Bear P/E 14.5x ~ the trough rating near the $81.97 52-week low; bull 19.5x ~ the 11-peer median 18.8x plus a spin re-rating; skew to bear reflects the growth-guide cut (src 1) and CGM slowdown (src 15)",
+    "confidence": "medium"
+   },
+   {
+    "input": "adjustments: DOJ/40-state settlement",
+    "value": "-$345M after tax, p=1",
+    "basis": "estimate",
+    "source_ids": [
+     16,
+     1
+    ],
+    "fact_ids": [],
+    "derivation": "$348,700,868 federal + $35,491,288 states = $384.2M pre-tax (src 16; the release gives no after-tax amount) x (1 - 0.5 x 21%) = ~$344M after tax, assuming about half (restitution) is deductible. [citation gate 2026-10-21: relabelled reported -> estimate; the after-tax figure is derived]",
+    "confidence": "medium"
+   },
+   {
+    "input": "adjustments: remaining NEC claims",
+    "value": "-$875M after tax",
+    "basis": "estimate",
+    "source_ids": [
+     9,
+     7
+    ],
+    "fact_ids": [],
+    "derivation": "12,700 infants x ~$40k = ~$510M + ~$100M defense + 0.2 x $2,500M = $1,110M pre-tax x 0.79 = ~$877M",
+    "confidence": "low",
+    "variant_view": "Supervisor -$950M; per-claim $60k would make it ~-$1,075M (-$0.12/share)"
+   },
+   {
+    "input": "adjustments: Nutrition separation one-time costs",
+    "value": "-$320M after tax",
+    "basis": "judgment",
+    "source_ids": [
+     14
+    ],
+    "fact_ids": [],
+    "derivation": "~$400M pre-tax (~5% of ~$8.5B Nutrition sales; company says charges will be quantified later, src 14) x 0.79 = $316M",
+    "confidence": "low",
+    "variant_view": "$200-700M pre-tax range: +/-$0.15/share"
+   },
+   {
+    "input": "Ladder branch: Nutrition spin completes before 2027-10-20",
+    "value": "p 0.10; ABT quote ~-9% (~$10/share) in that branch",
+    "basis": "estimate",
+    "source_ids": [
+     14,
+     15,
+     18,
+     19
+    ],
+    "fact_ids": [],
+    "derivation": "Target 'by the end of 2027' (src 14, src 15). Abbott's own AbbVie spin was announced October 2011 and completed January 1, 2013 (src 18, 19), i.e. at the end of its target year, so completion before 2027-10-20 is ~10%. NutritionCo equity per ABT share: NTM EBIT ~$1.65B x ~14x = ~$23B EV less ~$4.5B of new NutritionCo debt (proceeds partly to Abbott, src 15; ~2.4x EBITDA, judgment) = ~$18.5B / ~1,729M shares = ~$10.7, less a spin-co discount -> ~$10 (~9%)",
+    "confidence": "medium",
+    "variant_view": "Supervisor uses 12% and ~$8; the ladder moves by under 0.01 at any strike"
+   }
+  ]
+ },
+ "revisions": [
+  {
+   "item": "fair value",
+   "from": "116.93",
+   "to": "110.82",
+   "why": "Lower P/E (17.5x on the ex-ISRG 11-peer median), slower Libre/EP from the Q3 call, DOJ at p=1, NEC on 12,700 remaining infants, Nutrition separation costs, SOTP weight 0.35 -> 0.20 (supervisor findings + call transcript)"
+  },
+  {
+   "item": "a method: P/E",
+   "from": "18.0x, $116.46, weight 0.45",
+   "to": "17.5x, $111.02, weight 0.55",
+   "why": "Supervisor: round-1 20.3x median inflated by ISRG; 11-peer median 18.8x; discount argued (mix, NEC, 2028 CGM bidding). I keep 17.5x vs the supervisor's 17.0x since ABT's EPS growth is at the peer median"
+  },
+  {
+   "item": "a method: EV/EBITDA",
+   "from": "$111.79, weight 0.20",
+   "to": "$109.64, weight 0.25",
+   "why": "Lower NTM EBITDA from the slower Diabetes/EP build and higher adjustments; weight moved from SOTP"
+  },
+  {
+   "item": "a method: SOTP",
+   "from": "$120.46, weight 0.35",
+   "to": "$111.75, weight 0.20",
+   "why": "Supervisor asked for evidence or a cross-check: weight cut, kept at 0.20 on the Nutrition separation 8-K; Diabetes 18.5x -> 16.5x and Other MD 16.0x -> 15.5x on the call's CGM/EP guidance"
+  },
+  {
+   "item": "a fact: NEC infants remaining",
+   "from": "~10,700",
+   "to": "~12,700",
+   "why": "Re-read the 2026-08-20 8-K: ~1,700 suits / ~12,700 infants remain pending after the agreements"
+  },
+  {
+   "item": "a fact: DOJ settlement",
+   "from": "-$400M at p=0.5",
+   "to": "-$345M after tax at p=1",
+   "why": "Supervisor: $384.2M False Claims Act settlement announced 2026-09-21 (CA AG release, opened)"
+  },
+  {
+   "item": "a fact: Nutrition spin",
+   "from": "not in file",
+   "to": "-$320M one-time costs; 10% ladder branch at ~-$10",
+   "why": "Supervisor: Nutrition separation 8-K 2026-10-21 (opened); AbbVie precedent for timing"
+  },
+  {
+   "item": "a fact: drivers from the Q3 call",
+   "from": "Diabetes 7.5/7.5%, Other MD 7.5/7.0%, Cancer Dx margin 14/17%",
+   "to": "Diabetes 5.0/5.5%, Other MD 7.0/7.0%, Cancer Dx margin 17/19%",
+   "why": "Q3 call transcript (supervisor src 7, opened): diabetes low-to-mid single digit, EP ~20% Q4, Cancer Dx high-teens margin exit"
+  },
+  {
+   "item": "a scenario",
+   "from": "bear $84.27 / base $116.93 / bull $140.21",
+   "to": "bear $79.03 / base $110.82 / bull $133.34",
+   "why": "Engine on the revised set; bear multiple 14.5x, SOTP deltas -20%/+12%"
+  },
+  {
+   "item": "P(close >= K)",
+   "from": "K=102 0.595, K=113 0.445, K=138 0.17, K=82 0.84",
+   "to": "K=102 0.505, K=113 0.348, K=138 0.106, K=82 0.784",
+   "why": "Start re-anchored to ~$98.4 (Twelve Data, later in the session than $99.8), lower fair value, 10% Nutrition-spin branch"
+  },
+  {
+   "item": "P(close on 2026-11-19 >= K)",
+   "from": "K=102.45 0.36, K=98.35 0.555",
+   "to": "K=102.45 0.276, K=98.35 0.466",
+   "why": "Start ~$98.4 (supervisor: ~$97.98; Twelve Data last $98.385)"
+  },
+  {
+   "item": "thesis break",
+   "from": "78.0",
+   "to": "78.0",
+   "why": "Unchanged: still ~12x NTM EPS (~$6.44) and below the 52-week low; reason updated for the spin branch, Medicare bidding and the Libre warning letter"
+  }
+ ]
+}

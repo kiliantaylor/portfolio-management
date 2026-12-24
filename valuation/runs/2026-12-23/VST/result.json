@@ -1,0 +1,444 @@
+{
+ "symbol": "VST",
+ "as_of": "2026-12-23",
+ "horizon": "2027-12-23",
+ "spot": 147.92,
+ "target": 161.0565,
+ "expected": 174.3098,
+ "exp_return": 0.1784,
+ "mean_parts": {
+  "market": 168.6503,
+  "research": 183.5678,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": -0.010269,
+  "ladder_integral": 174.4539
+ },
+ "p_gain": 0.5692,
+ "take_profit": 214.3657,
+ "stop_loss": 84.6048,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.45,
+ "p_touch_sl": 0.219,
+ "reward_risk": 1.05,
+ "quantiles": {
+  "q5": 69.3697,
+  "q10": 84.6048,
+  "q15": 96.1731,
+  "q25": 115.5668,
+  "q50": 161.0565,
+  "q75": 214.3657,
+  "q85": 248.9822,
+  "q90": 276.486,
+  "q95": 325.1527
+ },
+ "analysts": {
+  "mean": 195.53,
+  "median": 193.77,
+  "low": 169.0,
+  "high": 231.0,
+  "n": 13,
+  "rating": "Strong Buy",
+  "as_of": "2026-12-23",
+  "source": "https://stockanalysis.com/stocks/vst/forecast/",
+  "effective_n": 11.7,
+  "flat_median": 198.0,
+  "stockanalysis_median": 210.0,
+  "method": "weighted",
+  "top_firms": [
+   {
+    "firm": "Scotiabank",
+    "target": 169.0,
+    "date": "2026-11-09",
+    "tier": "C",
+    "weight": 0.103
+   },
+   {
+    "firm": "Bernstein",
+    "target": 181.0,
+    "date": "2026-11-06",
+    "tier": "A",
+    "weight": 0.101
+   },
+   {
+    "firm": "CIBC",
+    "target": 181.0,
+    "date": "2026-10-28",
+    "tier": "C",
+    "weight": 0.096
+   },
+   {
+    "firm": "Wells Fargo",
+    "target": 198.0,
+    "date": "2026-10-28",
+    "tier": "A",
+    "weight": 0.096
+   },
+   {
+    "firm": "BofA Securities",
+    "target": 194.0,
+    "date": "2026-10-27",
+    "tier": "A",
+    "weight": 0.095
+   }
+  ],
+  "weight": 0.0,
+  "target_ex_analysts": 162.719
+ },
+ "market_only": {
+  "target": 151.5997,
+  "q15": 93.9462,
+  "q75": 206.9869,
+  "p_gain": 0.5212
+ },
+ "llm_only": {
+  "target": 175.7397,
+  "q15": 101.7727,
+  "q75": 224.0511,
+  "p_gain": 0.6337
+ },
+ "agents": 5,
+ "agent_targets": [
+  158.61,
+  157.18,
+  150.83,
+  151.25,
+  157.97
+ ],
+ "research_as_of": "2026-11-19",
+ "agents_horizon": "2027-10-14",
+ "fair_values": [
+  161.96,
+  162.84,
+  153.87,
+  154.44,
+  160.48
+ ],
+ "fair_value_agents": 160.48,
+ "fair_value_median": 175.7397,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (model update round (update.json, name_update.py), clean citation audit); supervisor narrative 175.74",
+ "fair_value_gap": 0.1881,
+ "fair_value_range": [
+  153.87,
+  162.84
+ ],
+ "thesis_triggers": [
+  {
+   "event": "Texas makes the data-center pause lasting: a statute in the 2027 session (Jan-May) or a governor's order after 2027-01-19 that blocks energization of already-approved large loads, or ERCOT's 2026-12-10 reports keep energization paused with no restart path",
+   "check": "PUCT/ERCOT filings in project 58481 / the 12-10 reports; Texas Legislature bill status; governor orders; ERCOT monthly large-load energized MW (flat at ~4.1 GW past mid-2028 = scenario (b) failing to restart)",
+   "source_ids": [
+    29,
+    31,
+    36,
+    39,
+    47,
+    57
+   ]
+  },
+  {
+   "event": "A PJM state where Vistra runs plants (OH, PA, IL) enacts a data-center moratorium (the spread scenario, now weighted 0.30)",
+   "check": "State legislature bill status and governor orders in OH / PA / IL; PJM zone large-load adjustments in the 2027 load forecast (January 2027) vs Table B-9b",
+   "source_ids": [
+    26,
+    28,
+    38,
+    49
+   ]
+  },
+  {
+   "event": "PJM caps or administratively sets capacity prices for 2030/31 and later (beyond the collar through 2029/30)",
+   "check": "PJM / FERC filings after the end-2026 stakeholder review; the December 2026 BRA for 2029/30",
+   "source_ids": [
+    6,
+    7,
+    8,
+    37
+   ]
+  },
+  {
+   "event": "2027 delivery runs below our bottom-up 7,583 (already below the 7.7B low end of the guide; hedged 98%, so a further miss would be operational or a Cogentrix shortfall)",
+   "check": "Q1/Q2 FY2027 Ongoing Ops Adj. EBITDA vs the FY2026 seasonal shares (H1 ~45%); any guide cut at the Q4 FY2026 print (~late Feb 2027)",
+   "source_ids": [
+    55,
+    56
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "medium",
+ "supervisor_summary": "Round 2 converged: all five now use the $8.1B 2027 base, pre-SBC EBITDA like the peers, the full Cogentrix cost and the verified tax NPV, with fair values of $154-163 (mean $158.7). Two corrections remain: horizon claims are ~$22.9B when built from FCFbG guidance and the call's capital plan, and the DCFs sit 15-27% below the multiples mainly because 2.0% terminal growth re-prices the PJM risk the 9.5x multiple already carries. With 2.5% terminal growth my reconciled fair value is $166.0 (DCF $150.9, -12.5% vs the multiple; WACC 9.0% vs 8.4% implied), so I nudge the ladder up ~2 points at the centre with medium confidence. The PJM post-2029/30 cap flag is open, not tripped; thesis break $115.",
+ "key_drivers": [
+  "gen_twh: 208.2 -> 227.84/242.00/242.30/242.30 (FY2029 = FY2027 company volume + Permian; no 2029 figure published)",
+  "gen_price (quarter-weighted, hedge-book build; moves with fuel, EBITDA-neutral): 58.66 -> 59.41/57.69/61.45/61.77",
+  "fuel_cost (10-30 delivered gas fuel + Q3-measured other fuel; EBITDA-neutral): 26.02 -> 23.93/22.44/25.01/25.34",
+  "cap_rev (slide 21 positions, retail-load purchase recalibrated on Q3 2026, ISO-NE 2027/28 step): 227 -> 576.3/756.9/794.4/794.4",
+  "retail_twh (Kilian card 2026-11-18, 2026 customer base): 139.1 -> 129.8/127.0/127.0/127.0",
+  "retail_margin (Kilian card 2026-11-10, 1,520.8 $M from FY2027; rescaled on the 11-18 volume card): 11.66 -> 12.24/11.98/11.98/11.98",
+  "fixed costs: 2,733 -> 2,957 / 3,224 / 3,338 / 3,440 (added fleet at 40.3 $/kW-yr)",
+  "ercot_dc_gw: 3.573 -> 4.10/4.56/5.26/6.51",
+  "pjm_dc_gw: 7.082 -> 11.47/15.59/20.05/26.14",
+  "horizon multiple 8.71x NTM EV/EBITDA = 8.9x (IPP median 10.01x at 11-04 less 1.1x; Kilian card 2026-11-04) x growth term 0.9782 (Kilian 2026-11-10); NTM adjusted EBITDA at the horizon 7,783",
+  "moratorium weights none 0.25 / Texas pause 0.45 / spread 0.30 (shared basis, Kilian card 2026-11-05); post-horizon adjustment -1,445.0 $M (after the set's 24.1% tax, 2026-11-20)",
+  "FY2027 Ongoing Ops Adj. EBITDA 7,583 (bottom-up) vs guide 7,700-8,500 (2026-11-06): below the low end, -6.4% vs the 8,100 mid; net debt at the horizon 21,457.7 (incl. the $1,000M Series B redemption)",
+  "model quarter EPS (2026-11-20): (EBIT - interest) x (1 - 24.1%) - preferred, over shares; interest FY2027 1,325.2 (debt schedule x coupons; 2027 guide 1,430), preferred 42.2/yr (Series C) after the Series A/B redemptions"
+ ],
+ "iv30": 0.5148,
+ "iv30_date": "2026-11-09",
+ "atm_iv_1y": 0.4617,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 36.98,
+   "market": 0.9989,
+   "llm_mean": 0.998,
+   "llm_sd": 0.0017,
+   "llm_used": 0.991,
+   "llm_platt": 0.991,
+   "final": 0.9948
+  },
+  {
+   "K": 59.168,
+   "market": 0.9792,
+   "llm_mean": 0.989,
+   "llm_sd": 0.0079,
+   "llm_used": 0.9675,
+   "llm_platt": 0.9675,
+   "final": 0.9723
+  },
+  {
+   "K": 73.96,
+   "market": 0.94,
+   "llm_mean": 0.9658,
+   "llm_sd": 0.0153,
+   "llm_used": 0.9386,
+   "llm_platt": 0.9386,
+   "final": 0.937
+  },
+  {
+   "K": 88.752,
+   "market": 0.8769,
+   "llm_mean": 0.9119,
+   "llm_sd": 0.0233,
+   "llm_used": 0.897,
+   "llm_platt": 0.897,
+   "final": 0.8831
+  },
+  {
+   "K": 103.544,
+   "market": 0.7955,
+   "llm_mean": 0.8327,
+   "llm_sd": 0.0295,
+   "llm_used": 0.8429,
+   "llm_platt": 0.8429,
+   "final": 0.8139
+  },
+  {
+   "K": 118.336,
+   "market": 0.7042,
+   "llm_mean": 0.7423,
+   "llm_sd": 0.032,
+   "llm_used": 0.7786,
+   "llm_platt": 0.7786,
+   "final": 0.7347
+  },
+  {
+   "K": 133.128,
+   "market": 0.6108,
+   "llm_mean": 0.648,
+   "llm_sd": 0.0308,
+   "llm_used": 0.7075,
+   "llm_platt": 0.7075,
+   "final": 0.6515
+  },
+  {
+   "K": 147.92,
+   "market": 0.5212,
+   "llm_mean": 0.5503,
+   "llm_sd": 0.0272,
+   "llm_used": 0.6337,
+   "llm_platt": 0.6337,
+   "final": 0.5692
+  },
+  {
+   "K": 162.712,
+   "market": 0.4391,
+   "llm_mean": 0.4513,
+   "llm_sd": 0.0229,
+   "llm_used": 0.561,
+   "llm_platt": 0.561,
+   "final": 0.4916
+  },
+  {
+   "K": 177.504,
+   "market": 0.3663,
+   "llm_mean": 0.3588,
+   "llm_sd": 0.0209,
+   "llm_used": 0.4888,
+   "llm_platt": 0.4888,
+   "final": 0.4176
+  },
+  {
+   "K": 199.692,
+   "market": 0.2754,
+   "llm_mean": 0.2451,
+   "llm_sd": 0.0207,
+   "llm_used": 0.3599,
+   "llm_platt": 0.3599,
+   "final": 0.3086
+  },
+  {
+   "K": 221.88,
+   "market": 0.2047,
+   "llm_mean": 0.1614,
+   "llm_sd": 0.0206,
+   "llm_used": 0.2584,
+   "llm_platt": 0.2584,
+   "final": 0.224
+  },
+  {
+   "K": 258.86,
+   "market": 0.1233,
+   "llm_mean": 0.076,
+   "llm_sd": 0.0155,
+   "llm_used": 0.1463,
+   "llm_platt": 0.1463,
+   "final": 0.1296
+  },
+  {
+   "K": 295.84,
+   "market": 0.0738,
+   "llm_mean": 0.0349,
+   "llm_sd": 0.0089,
+   "llm_used": 0.084,
+   "llm_platt": 0.084,
+   "final": 0.0756
+  },
+  {
+   "K": 369.8,
+   "market": 0.0267,
+   "llm_mean": 0.0079,
+   "llm_sd": 0.0022,
+   "llm_used": 0.0311,
+   "llm_platt": 0.0311,
+   "final": 0.0275
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 168.65025408000002,
+   "vol": 0.4617,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 175.73969610757987,
+    "side_vol": {
+     "down": 0.5413698521914367,
+     "up": 0.374545990114742
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-11-19",
+     "horizon_value": 175.73969610757987
+    }
+   },
+   "log_shift": 1.0133807741564368e-08
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": -0.010269
+ },
+ "platt": {
+  "p_up_raw": 0.6337,
+  "p_up_platt": 0.6337,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-11-19",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": 0.1553,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 1.909,
+  "pct": 0.0752,
+  "quintile": 1,
+  "log_shift": 0.02019,
+  "settle_date": "2026-11-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.0204
+ },
+ "momentum": {
+  "mom": -0.23,
+  "pct": 0.1,
+  "bottom_fifth": true,
+  "log_shift": -0.030459,
+  "as_of": "2026-12-23",
+  "cutoff": -0.1077
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 50305079914.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-11-19",
+  "blocked_newer": [
+   "2026-12-08 (model round without a usable model set (no model_engine.json for this research round))"
+  ]
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 175.73969610757987,
+  "model_fair_value": 175.73969610757987,
+  "quantiles": {
+   "q10": 87.81308480751663,
+   "q25": 124.40905870358647,
+   "q75": 224.05104934930728,
+   "q90": 284.00842432861793
+  },
+  "model_mean": 183.5678083896926,
+  "model_median": 175.73969610757987,
+  "engine_md5": "5d34dcb728b8c33307fb23db2b65aba5",
+  "file": "runs/2026-11-19/VST/model_engine.json",
+  "set_file": "runs/2026-11-19/VST/supervisor.json",
+  "basis": "model update round (update.json, name_update.py), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 175.7397,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.458
+ }
+}

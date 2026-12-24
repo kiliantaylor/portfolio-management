@@ -1,0 +1,2553 @@
+{
+ "date": "2026-12-09",
+ "symbol": "INTC",
+ "clean": false,
+ "checked": 301,
+ "ok": 282,
+ "failures": [
+  {
+   "item": "supervisor key_drivers: Exit P/E: growth term 'exit_growth.py's x1.2118 with the 2026-12-09 Zacks consensus is recorded'",
+   "value": "x1.2118",
+   "cited": "supervisor.json model.reconciled_inputs.comps_summary.growth_term",
+   "result": "wrong",
+   "fix": "key_drivers growth term: exit_growth.py's factor read from today's run (texts_post regex now matches the dated wording); same as comps_summary.growth_term.factor"
+  },
+  {
+   "item": "supervisor model: horizon_multiples ntm_pe.peer_basis and comps_summary.our_multiple_vs_peers: 'x1.2118 with the 2026-12-09 Zacks consensus'",
+   "value": "x1.2118",
+   "cited": "supervisor.json comps_summary.growth_term",
+   "result": "wrong",
+   "fix": "horizon_multiples ntm_pe.peer_basis and comps_summary.our_multiple_vs_peers: growth-term factor from today's exit_growth.py run (= comps_summary.growth_term.factor)"
+  },
+  {
+   "item": "supervisor inputs_detail: P/E exit multiple: variant_view growth-term factors",
+   "value": "1.2118 (with consensus) / 1.1456 (--no-consensus)",
+   "cited": "supervisor.json comps_summary.growth_term",
+   "result": "wrong",
+   "fix": "inputs_detail P/E exit multiple variant_view: factors with / without consensus from today's exit_growth.py runs (= comps_summary.growth_term)"
+  },
+  {
+   "item": "supervisor inputs_detail driver dcai_rev: FY2028 quarter shape (re-check of earlier unsupported)",
+   "value": "10,827.9 / 10,054.4 x3 (equal weekly output 773.4)",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "unsupported",
+   "fix": "carded: dcai_rev FY2028 quarter shape and FY2029 (card not posted: flat weekly output booked vs Oregon Intel 3 H2 FY2028 step same total / added, industry substrate-capacity path, FY2029 +10%); derivation now names both dated supply steps and reads src 92 as it is"
+  },
+  {
+   "item": "supervisor inputs_detail driver dcai_rev: FY2029 (re-check of earlier unsupported)",
+   "value": "40,217.6 (-1.9%, FY2028 weekly output on 52 weeks)",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "unsupported",
+   "fix": "carded: dcai_rev FY2028 quarter shape and FY2029 (same card)"
+  },
+  {
+   "item": "supervisor model: guidance_check non-GAAP gross margin Q4 FY2026: our_value / gap_to_mid_pct",
+   "value": "0.3974; +4.58%",
+   "cited": "supervisor.json drivers / driver_build",
+   "result": "wrong",
+   "fix": "guidance_check Q4 FY2026 non-GAAP gross margin our_value / gap_to_mid_pct set from drivers_imply on the current build"
+  },
+  {
+   "item": "supervisor model: guidance_check non-GAAP EPS Q4 FY2026: our_value / gap_to_mid_pct",
+   "value": "$0.286; +14.6%",
+   "cited": "supervisor.json drivers / driver_build",
+   "result": "wrong",
+   "fix": "guidance_check Q4 FY2026 non-GAAP EPS our_value / gap_to_mid_pct set from drivers_imply; gross-margin why restates the guide-implied operating income on the set's interest lines"
+  },
+  {
+   "item": "supervisor model: reference consensus FY2027 EPS note: 'ours ~$1.42 on the same basis'",
+   "value": "~$1.42",
+   "cited": "supervisor.json reference.consensus_gaps",
+   "result": "wrong",
+   "fix": "reference.consensus FY2027 (2026-11-23 row) note: ours on today's set (consensus_gap.py table) against today's Zacks"
+  },
+  {
+   "item": "supervisor model: reference whisper: 'Street $0.15 / $1.46', FY27 whisper 4.44",
+   "value": "Street FY27 $1.46",
+   "cited": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "result": "wrong",
+   "fix": "reference.whisper on today's Zacks (Q4 FY2026 $0.15, FY2027 $1.29 [src 97]), same stated method"
+  },
+  {
+   "item": "supervisor judgment_calls_for_kilian why (DCAI FY2028 quarter shape and FY2029): places the only supply step the company dates (Oregon Intel 3, CEO) in the half the CFO's 'take a while' points to",
+   "value": "'the only supply step the company dates'",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "wrong",
+   "fix": "dcai_rev FY2028 shape card why/context: both dated supply steps (+40% substrates H2 2027, CFO; Oregon Intel 3, CEO); round history corrected; src 92 claim replaced by what the page says"
+  },
+  {
+   "item": "supervisor judgment_calls_for_kilian why (DCAI FY2028 median vs TAM path): Both TAM paths hold share while the CFO ties share to supply through 2028",
+   "value": "CFO ties share to supply 'through 2028'",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "wrong",
+   "fix": "dcai_rev TAM card why and option: 'into 2028' and share 'next year' as the CFO said"
+  },
+  {
+   "item": "supervisor judgment_alternatives: [0] ccpg_rev a18",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_1 (primary lane), revised: CCPG FY2027 26,400 (6,100 / 6,300 / 6,900 / 7,100) / FY2028 28,700 (7,200 / 6,950 / 7,300 / 7,250): IDC's 2026-10-30 outlook (",
+   "cited": "https://www.idc.com/promo/pcdforecast/ | https://www.idc.com/resource-center/press-releases/idc-pc-tracker-3q26/ | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "stale_explained",
+   "fix": "explained: forecaster agent_1's round-2 build (RULES 21, not editable) on IDC's 2026-10-30 edition; the alternative carries a note naming the 2026-11-27 edition and src 60 timeliness.newer_forecast [93, 94]; the booked CCPG path uses the newer edition"
+  },
+  {
+   "item": "supervisor judgment_alternatives: [1] dcai_rev (missing-alternative read)",
+   "value": "TrendForce server CPU market build: FY2027 = FY2026 27,048 x 1.40 (server CPU shipments 'up by more than 40% YoY' in 2027) x 0.70/0.80 (Arm 'above 20%' in 2026 -> 'approximately 30%' in 2027, so x86 ~",
+   "cited": "https://www.trendforce.com/presscenter/news/20261022-13279.html",
+   "result": "missing_alternative",
+   "fix": "added: judgment_alternatives['dcai_rev'] TrendForce server CPU market build (units +40% 2027, Arm ~30%, Intel x86 share held; scale on quarters[8:20]), engine-sized; carded (not posted) if over 5%"
+  },
+  {
+   "item": "supervisor judgment_alternatives: dcai_margin a8",
+   "value": "agent_1: FY27 39/40/41/41%, FY28 38/37/37/36%, FY29 36%",
+   "cited": "src 42 | src 83",
+   "result": "arithmetic",
+   "fix": "dcai_margin a8 patch from agent_1.json (Q1 FY2028 0.38); re-sized"
+  },
+  {
+   "item": "supervisor judgment_alternatives: dc_mor (missing-alternative read)",
+   "value": "booked state shares TX 0.2692, PJM 0.2585, GA 0.0572, NY 0.0176 of 345.9 GW (dcmap 'Data updated Oct 2026')",
+   "cited": "src 43 https://dcmap.us/states/",
+   "result": "missing_alternative",
+   "fix": "added: judgment_alternatives['dc_mor'] on dcmap.us's Dec 2026 state shares (page re-read and saved 2026-12-09), engine-sized"
+  },
+  {
+   "item": "supervisor judgment_alternatives: [11] growth_term a2",
+   "value": "factor 1.1605, NOPAT FY27/FY26 -12.9%, FY28/FY27 +64.1%",
+   "cited": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast | /mnt/project-files/valuation/data/estimates/INTC.json",
+   "result": "wrong",
+   "fix": "growth_term a2 cites the set's exit_growth.py --no-consensus output (comps_summary.growth_term, new project-file source) instead of the consensus pages"
+  },
+  {
+   "item": "supervisor judgment_alternatives (speaker): [14] Mid-cycle speaker (step 6)",
+   "value": "NCI 1,100 attributed to the CFO (a6 quotes agent_4 'NCI 1,100 (CFO ...)'; a1-a6 use NCI 1,100)",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "mislabelled",
+   "fix": "src 42 speakers: 'we currently expect NCI of approximately $1.1 billion in both 2027 and 2028' David Zinsner, CFO (plus the substrate and fall-through quotes the set uses)"
+  },
+  {
+   "item": "supervisor judgment_calls_for_kilian[16] ccpg_margin context / options 1-4: CFO 40-60% fall-through read as CCPG's variable-cost share of segment operating cost",
+   "value": "50% (40/45/60 alternatives)",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "wrong",
+   "fix": "ccpg_margin card, derivation and booked text: the 40-60% is the CFO's company-wide gross-margin fall-through rule of thumb, used as a stand-in for CCPG (no CCPG figure given)"
+  },
+  {
+   "item": "consensus_gap.py (script): consensus gap eps FY2027",
+   "value": "1.2018",
+   "cited": "",
+   "result": "unsupported",
+   "fix": "reference.consensus_gaps EPS FY2027 added: Northland Securities' post-Q3 2027 EPS cut to $1.13 (relayed 2026-11-06, source_snap.py ok), with the Zacks range and revision path"
+  }
+ ],
+ "open_failures": [
+  {
+   "item": "supervisor inputs_detail driver dcai_rev: FY2028 quarter shape (re-check of earlier unsupported)",
+   "value": "10,827.9 / 10,054.4 x3 (equal weekly output 773.4)",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "unsupported",
+   "fix": "carded: dcai_rev FY2028 quarter shape and FY2029 (card not posted: flat weekly output booked vs Oregon Intel 3 H2 FY2028 step same total / added, industry substrate-capacity path, FY2029 +10%); derivation now names both dated supply steps and reads src 92 as it is"
+  },
+  {
+   "item": "supervisor inputs_detail driver dcai_rev: FY2029 (re-check of earlier unsupported)",
+   "value": "40,217.6 (-1.9%, FY2028 weekly output on 52 weeks)",
+   "cited": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "result": "unsupported",
+   "fix": "carded: dcai_rev FY2028 quarter shape and FY2029 (same card)"
+  }
+ ],
+ "verified": [
+  {
+   "item": "revenue Q3 FY2026: first guide (2026-07-23) / reported actual",
+   "value": "15800-16800 / 16513",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://api.nasdaq.com/api/analyst/AMD/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://api.nasdaq.com/api/analyst/AVGO/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://api.nasdaq.com/api/analyst/MRVL/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://api.nasdaq.com/api/analyst/NVDA/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://api.nasdaq.com/api/analyst/QCOM/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "claim (src 69)",
+   "value": "Zacks post-print consensus $0.15 (12 est., range $0.11-$0.17, project snapshot retrieved 2026-11-23 [src 69]; SBC-expensed basis derived, see consensus_basis) compares with our $0.170 on that basis.",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP EPS attributable to Intel Q4 FY2026 why"
+  },
+  {
+   "item": "claim (src 42)",
+   "value": "Above the 38.0% point guide (39.0%): the build takes DCAI's Q4 cost down only by the Fab 28 item the CFO sized ('200 basis points to gross margin', almost all 10nm server, David Zinsner, CFO [src 42]\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP gross margin Q4 FY2026 why"
+  },
+  {
+   "item": "claim (src 42)",
+   "value": "About 1.8 cents over the $0.25 point guide because DCAI Q4 carries only the Fab 28 cost the CFO sized (200bp of gross margin [src 42]), not an unsized mix cut; revenue lands at the midpoint.",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP EPS attributable to Intel Q4 FY2026 why"
+  },
+  {
+   "item": "claim (src 42, 95, 62, 79, 85)",
+   "value": "This post-Q3 outside forecast replaces the CFO's ~-10% unit TAM (management's plan from 2026-10-29 [src 42], a cross-check: IDC is 1.2 pts lower) as the level; Omdia US -8.1% (Omdia analysts) [src 95\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 42)",
+   "value": "Cost model at the middle of the CFO's 40-60% fall-through ('I still lean towards the 40% to 60% fall-through', David Zinsner, CFO [src 42]): a 50% incremental margin (0.50 of each revenue dollar is v\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_margin derivation"
+  },
+  {
+   "item": "claim (src 62)",
+   "value": "Sized as alternatives at IDC's -28.2% and at Omdia worldwide's -24% y/y (Omdia analysts) [src 62].",
+   "basis": "claim",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-global-pc-shipments-fall-101800270.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 94, 95, 90, 89, 86)",
+   "value": "ASP/mix flat in FY27: IDC's PC ASP +15.7% in 2027 (IDC analysts) [src 94] and Omdia's US sell-in prices +35.5% (Omdia analysts) [src 95] are memory and component pass-through (DRAM/NAND, IDC: 'the me\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "Research target (12m)",
+   "value": "77.17",
+   "basis": "engine",
+   "source_url": "supervisor.json model.reconciled_inputs",
+   "checked": "2026-12-09",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "IDC 2027 PC units (was CFO -10%); PCs 2028 / 2029",
+   "value": "-11.2%; +4.0% / +4.3%",
+   "basis": "industry forecast",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "CCPG FY27-29; DCAI FY27/28/29; DCAI margin FY28/29",
+   "value": "27,322 / 30,574 / 31,335; 36.0B / 41.0B / 40.2B; ~39.0% / ~39.0%",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs.drivers",
+   "checked": "2026-12-09",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "TrendForce share loss; Unimicron lead times",
+   "value": "Arm ~30% 2027, units >+40%; up to 30 months",
+   "basis": "industry",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "CCPG / DCAI figures, revised forecasters' range",
+   "value": "as in fair_value; 58.92-68.52",
+   "basis": "booked",
+   "source_url": "supervisor.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor summary"
+  },
+  {
+   "item": "open_flags / entry: DCAI revenue FY2028 card open, recommended option -10.7% (re-check of earlier wrong)",
+   "value": "now four open cards (ccpg_rev FY27 PC forecast; dcai_rev FY28 shape/FY29; dcai_rev FY28 TAM path; ccpg_margin)",
+   "basis": "card status",
+   "source_url": "supervisor.json judgment_calls_for_kilian",
+   "checked": "2026-12-09",
+   "feeds": "supervisor sizing"
+  },
+  {
+   "item": "INTC close 2026-11-23; 2026-11-23 engine distribution; current median",
+   "value": "$59.66; P10 49.65 / upside 138.51 / P90 149.19 (dated 11-23 set); 77.17",
+   "basis": "carried / engine",
+   "source_url": "supervisor.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor sizing"
+  },
+  {
+   "item": "Driver rows FY25 -> FY26-29 (ccpg_rev, dcai_rev, ccpg_margin, dcai_margin, foundry_oi, capex, dc_mor, int_inc/int_exp)",
+   "value": "as listed",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs",
+   "checked": "2026-12-09",
+   "feeds": "supervisor key_drivers"
+  },
+  {
+   "item": "P/E exit multiple: 11-23 strike and Zacks growth inputs",
+   "value": "40.1x booked; Zacks FY26/27/28 1.06/1.29/3.23",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "SOTP parts: Products 18x vs peer median '22.1x again at the 2026-12-08 closes', ~20.2x after tax, 8.6% under (re-check of earlier arithmetic)",
+   "value": "22.1x; 20.2x; 8.6%",
+   "basis": "computed",
+   "source_url": "https://stockanalysis.com/stocks/qcom/history/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "SOTP Products note: Mercury Q2 2026 shares",
+   "value": "AMD client 30.3% record; laptop +8.4 pts y/y; server x86 Intel 65.5%",
+   "basis": "relay",
+   "source_url": "https://basic-tutorials.com/news/cpu-market-share-q2-2026-amd-breaks-the-30-percent-mark-intel-loses-ground-across-the-board/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "SOTP Products note: NVDA 8.5x, AVGO 17.0x NTM P/E at 2026-12-08 closes",
+   "value": "8.5x / 17.0x",
+   "basis": "computed",
+   "source_url": "https://stockanalysis.com/stocks/nvda/history/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "Scenarios (P10 / P90)",
+   "value": "downside 39.81, upside 119.83, base 77.17",
+   "basis": "engine",
+   "source_url": "supervisor.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "model.reasoning Playbook paragraph: FY2028 DCAI / CCPG margins booked (re-check of earlier wrong)",
+   "value": "DCAI 39.0% / CCPG 26.0% (FY2028)",
+   "basis": "booked",
+   "source_url": "supervisor.json drivers",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "model.reasoning Playbook paragraph: guided-metric 'ours' and balance figures",
+   "value": "rev 15.54B; GM 39.0%; EPS $0.268 / $0.170 (Zacks basis); capex 17.7B; shares 5,506M; NCI 16,642; net cash 3,871",
+   "basis": "booked",
+   "source_url": "supervisor.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "model.reasoning PC data 2026-12-09 refresh; ccpg_margin '50% middle in the 2026-12-09 gate fix'",
+   "value": "IDC -11.2/+4.0/+4.3; Omdia US -8.1%; 50% fall-through",
+   "basis": "industry / booked",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-us-pc-shipments-forecast-170000472.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "'45% incremental margin, the middle of the CFO's 40-60% fall-through' (re-check of earlier arithmetic)",
+   "value": "now 0.50 incremental; fixed 1,763.5 a 13-week quarter",
+   "basis": "estimate",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver ccpg_margin"
+  },
+  {
+   "item": "CFO quotes: 28% of revenue, fixed cost base, Panther Lake below corporate average, 18A nearly 1/3",
+   "value": "as quoted",
+   "basis": "management",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver ccpg_margin"
+  },
+  {
+   "item": "IDC unit table, blog ASPs / commercial-consumer / H2 2028 / sell-in / Wildcat Lake; Omdia US; Omdia WW; Counterpoint; TrendForce notebooks and inventories; CPU price reports",
+   "value": "as listed",
+   "basis": "industry",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver ccpg_rev"
+  },
+  {
+   "item": "CFO / CEO call quotes (greater than 20%, roughly 10%, first half, '28, share-gain, market share gainer, meaningful share gains, more resilient)",
+   "value": "as quoted",
+   "basis": "management",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver ccpg_rev"
+  },
+  {
+   "item": "BofA Q4 PC shipments -25% to -30% q/q",
+   "value": "-25% to -30%",
+   "basis": "sell-side relay",
+   "source_url": "https://tech-insider.org/intel-plunges-25-q4-guidance-15-16-billion-pc-slump-2026/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver ccpg_rev"
+  },
+  {
+   "item": "Driver path Q4 FY26 / FY27-29 (direction and level)",
+   "value": "6,073; 27,322 / 30,574 / 31,335",
+   "basis": "estimate",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver ccpg_rev"
+  },
+  {
+   "item": "Call content: guide, Fab 28, Intel 3 constraint, +40% substrates H2, server units +30%, TAM 5x, double-digit, Arya 'mid-30s' / CFO 'good starting point'",
+   "value": "as quoted",
+   "basis": "management",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver dcai_rev"
+  },
+  {
+   "item": "TrendForce server CPU / Arm share; Mercury via Wccftech; Unimicron lead times",
+   "value": "units >+40% 2027, Arm ~30%; AMD server 35.5%; up to 30 months",
+   "basis": "industry",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver dcai_rev"
+  },
+  {
+   "item": "Call facts and speakers (re-check of earlier mislabelled): 14A PDK 0.9 out, 1.0 Q1 2027",
+   "value": "now '(Lip-Bu Tan, CEO)'",
+   "basis": "management",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver foundry_oi"
+  },
+  {
+   "item": "Call facts (Zinsner, CFO): 18A costs -40%, Intel 3 -15%, 14A production 2028, external revenue $411M, loss +$236M on $6.7B +16%",
+   "value": "as quoted",
+   "basis": "management",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver foundry_oi"
+  },
+  {
+   "item": "Breakeven alternatives",
+   "value": "'sometime in 2027'; 'maybe it's the end of '28'",
+   "basis": "management",
+   "source_url": "https://www.tomshardware.com/tech-industry/semiconductors/intel-says-foundry-business-wont-break-even-until-14a-in-2027",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail driver foundry_oi"
+  },
+  {
+   "item": "guidance_check revenue Q4 FY2026",
+   "value": "ours 15,538.7, inside; FY2026 61,757 vs Zacks 61.57B",
+   "basis": "booked",
+   "source_url": "supervisor.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "Fab 28 hit; DCAI Q4 / Q1; IDC -11.2%; 14A PDK 1.0 Q1 2027",
+   "value": "~$300M; 8,416 / 8,100; -11.2%; Q1 2027",
+   "basis": "management / booked",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "SOTP parts (arithmetic and label)",
+   "value": "Products 18x NTM EBIT; Foundry $115B; All other 15x (557.8); corporate 18x (-1,695.6); SBC 18x (-2,556.5); NCI -16,642; weight 0.5",
+   "basis": "judgment",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "driver:ccpg_rev arithmetic and label",
+   "value": "FY26-29 30,774 / 27,322 / 30,574 / 31,335; quarters Q4 FY26 6,073; FY27 5,395 / 6,543 / 7,692 / 7,692; FY28 7,356 / 7,213 / 7,797 / 8,208; FY29 7,123 / 7,522 / 8,131 / 8,559",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model.reconciled_inputs.drivers ccpg_rev"
+  },
+  {
+   "item": "driver:ccpg_margin arithmetic and label",
+   "value": "Q4 FY26 19.96%; FY27 16.3/22.1/26.1/26.1%; FY28 23.7/25.1/26.9/28.0%; FY29 25.2/26.6/28.3/29.4%; years 27.15% / 23.18% / 25.98% / 27.49%",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model.reconciled_inputs.drivers ccpg_margin"
+  },
+  {
+   "item": "IDC's is the newest worldwide forecast and was made after Q3 and the deeper Q4; the milder paths predate both.",
+   "value": "IDC 2026-11-27 / 2026-12-02; Omdia WW 2026-10-09, TrendForce 2026-10-08, Counterpoint 2026-10-22",
+   "basis": "outside fact (dates of forecasts)",
+   "source_url": "https://www.idc.com/promo/pcdforecast/ ; https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/ ; https://finance.yahoo.com/technology/articles/omdia-global-pc-shipments-fall-101800270.html ; https://www.trendforce.com/presscenter/news/20261008-13264.html ; https://www.counterpointresearch.com/insights/global-pc-shipments-plunge-21-percent-in-q3-2026",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian why (CCPG FY2027 PC unit forecast)"
+  },
+  {
+   "item": "It is the middle of the range the CFO states and fits Q3 FY26 cost",
+   "value": "CFO 40-60% fall-through; middle 50%",
+   "basis": "outside fact (CFO statement) + set arithmetic",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian why (CCPG operating margin FY2027-29)"
+  },
+  {
+   "item": "Q4 FY26 ... Panther Lake mix (CFO: 'not yet at or above the corporate average') = 19.96%",
+   "value": "'not yet at or above the corporate average'",
+   "basis": "CFO statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model.reconciled_inputs.drivers ccpg_margin derivation"
+  },
+  {
+   "item": "FY27 ... (ccpg_rev rebuilt 2026-12-09 on IDC's 2027 PCs -11.2%) ... less 1pt: 18A client parts at nearly a third of client CPU revenue and rising, still below the corporate average; FY28 ... 'accretive over time'",
+   "value": "IDC 2027 PCs -11.2%; 18A nearly 1/3 of client CPU revenue; 'accretive over time'",
+   "basis": "IDC forecast; CFO statements",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ ; https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model.reconciled_inputs.drivers ccpg_margin derivation"
+  },
+  {
+   "item": "The 40%, 45% and 60% incremental builds (fixed cost refit to Q3 FY26 each) are engine-sized in judgment_alternatives.",
+   "value": "40% / 45% / 60% builds",
+   "basis": "set's own file",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model.reconciled_inputs.drivers ccpg_margin derivation"
+  },
+  {
+   "item": "[0] ccpg_rev a22",
+   "value": "FY2027 at the CFO's planned ~-10% PC unit TAM (Zinsner, CFO, 2026-10-29 call) instead of IDC's -11.2%: FY27 = 30,774 x 0.90, same shape, FY28-29 on IDC PCs +4.0% / +4.3%: FY27 27,697 / FY28 31,170 / F",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ | https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a23",
+   "value": "FY2027 at Omdia's US PC forecast -8.1% (2026-12-09; US only, 23.5% of IDC's Q3 device units) instead of IDC's worldwide -11.2%: FY27 = 30,774 x 0.919: FY27 28,282 / FY28 32,100 / FY29 32,899",
+   "basis": "judgment alternative source",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-us-pc-shipments-forecast-170000472.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a24",
+   "value": "FY2027 at Omdia's worldwide -7% (2026-10-09, before IDC's post-Q3 round): FY27 = 30,774 x 0.93: FY27 28,620 / FY28 32,638 / FY29 33,451",
+   "basis": "judgment alternative source",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-global-pc-shipments-fall-101800270.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a25",
+   "value": "FY2027 at TrendForce's base case, notebooks down 'low-single digits' (2026-10-08), read as -2%: FY27 = 30,774 x 0.98: FY27 30,160 / FY28 35,085 / FY29 35,957",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261008-13264.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a26",
+   "value": "FY2027 at Counterpoint's 'broadly flat compared with 2026' (2026-10-22): FY27 = 30,774 x 1.00: FY27 30,775 / FY28 36,063 / FY29 36,961",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.counterpointresearch.com/insights/global-pc-shipments-plunge-21-percent-in-q3-2026",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a27",
+   "value": "Q4 FY26 at IDC's Q4 2026 -28.2% y/y (PCs + tablets, 2026-11-27) instead of BofA's -25% q/q: Q4 5,883 (8,193 x 0.718), FY26 30,584, Q1 FY27 = Q4 x 0.8883, FY27 on IDC -11.2%: FY27 27,152 / FY28 30,708 ",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a28",
+   "value": "Deeper Q4 reset: Q4 down 30% q/q (BofA top end): Q4 5,668, FY26 30,369, Q1 FY27 = Q4 x 0.8883, FY27 on IDC -11.2%: FY27 26,962 / FY28 30,860 / FY29 31,627",
+   "basis": "judgment alternative source",
+   "source_url": "https://tech-insider.org/intel-plunges-25-q4-guidance-15-16-billion-pc-slump-2026/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a29",
+   "value": "Q4 FY26 at Omdia worldwide's 4Q26 -24% y/y (2026-10-09) instead of BofA's -25% q/q: Q4 6,227 (8,193 x 0.76), FY26 30,928, Q1 FY27 = Q4 x 0.8883, FY27 on IDC -11.2%: FY27 27,457 / FY28 30,464 / FY29 31",
+   "basis": "judgment alternative source",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-global-pc-shipments-fall-101800270.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a30",
+   "value": "Intel client CPU list-price rise holds: the one third round of ~10% from 2026-09-01 (DigiTimes via Tom's Hardware 2026-09-08; the same round TrendForce News / Commercial Times dates from September 1, ",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.tomshardware.com/pc-components/cpus/intel-reportedly-set-to-hike-cpu-prices-by-10-percent-ahead-of-major-annual-product-launch-in-march-2027-report-says-amd-will-follow-up-between-june-and-july | https://trendforce.com/news/2026/10/12/news-cpu-price-hike-wave-intel-reportedly-up-to-20-qualcomm-10-amd-may-join-as-tsmc-costs-climb",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a31",
+   "value": "Share loss continues at Mercury's pace: Intel ~3 pts lower y/y in total x86 (66.1% Q3 2026), client 69.7% -> 66.7% FY27 -> 63.7% FY28 -> 60.7% FY29: FY27 26,145 / FY28 27,412 / FY29 26,772",
+   "basis": "judgment alternative source",
+   "source_url": "https://hwbusters.com/news/intel-takes-back-five-points-of-desktop-cpu-share-in-q3-as-amd-slips-below-30/ | https://basic-tutorials.com/news/cpu-market-share-q2-2026-amd-breaks-the-30-percent-mark-intel-loses-ground-across-the-board/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a32",
+   "value": "Share gain with Nova Lake as the CFO and CEO expect: client share +2 pts a year from 69.7% (Mercury Q2 2026): FY27 28,105 / FY28 32,708 / FY29 34,430",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ | https://basic-tutorials.com/news/cpu-market-share-q2-2026-amd-breaks-the-30-percent-mark-intel-loses-ground-across-the-board/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a33",
+   "value": "FY28-29 on IDC's PCs + tablets headline (+3.1% / +3.8%) instead of PCs alone (+4.0% / +4.3%): FY28 30,310 / FY29 30,918",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a34",
+   "value": "FY28-29 on IDC desktops + notebooks only, workstations left out (+3.9% / +4.3%): FY28 30,518 / FY29 31,280",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a35",
+   "value": "Stress case: 2028 PC units flat (memory relief only from H2 2028 and 'Vendors that plan for a quick rebound will be left holding expensive stock', IDC 2026-12-02), 2029 IDC +4.3%: FY28 29,386 / FY29 3",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a36",
+   "value": "No refill to consumption: FY28 = FY27 sell-in 27,322 x 1.0404 (IDC PC units) on a 52-week basis plus the extra week, ignoring the H1 FY27 inventory correction: FY28 28,425 / FY29 29,132",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.idc.com/promo/pcdforecast/ | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a37",
+   "value": "Q1 FY27 at the lowest of the three filed Q1/Q4 ratios (0.852: Q1 2024 7,533 / Q4 2023 8,844 [src 68][21]): Q1 5,173, FY27 total on IDC -11.2%: FY27 27,322 / FY28 31,103 / FY29 31,876",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000050863/000005086324000074/q124_earningsrelease.htm | https://www.sec.gov/Archives/edgar/data/50863/000005086325000004/q424_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a38",
+   "value": "Q1 FY27 at Q4 FY26's y/y rate (-25.9% on Q1 FY26 7,727 = 5,728): a milder Q1 than the booked 5,395, against the CFO's 'more pronounced during the first half'; FY27 total on IDC -11.2%: FY27 27,322 / F",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ | https://www.sec.gov/Archives/edgar/data/50863/000005086326000077/q126earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a39",
+   "value": "Q1 FY27 held at the Q4 FY26 corrected sell-in level 6,073 (no seasonal step on top of the Q4 reset; correction 'Q4, Q1', Zinsner, CFO): FY27 total on IDC -11.2%: FY27 27,322 / FY28 28,954 / FY29 29,67",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a19",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_4 (alternative lane): CCPG FY2027 26,500 / FY2028 29,301 = PC unit TAM (CFO -10% 2027 [src 42]; +8% 2028 as DRAM supply catches up) x capture down ~5% in",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261111-13303.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a20",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_2 (industry lane): PC units x revenue per unit: 2027 units -18/-15/+2/+8% by quarter (between Omdia -7% (Omdia analysts) [src 62], the CFO's ~-10% and Co",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.counterpointresearch.com/insights/global-pc-shipments-plunge-21-percent-in-q3-2026",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev a21",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: Combined, median of the five revised forecasters (FY2027 26,400 / 29,587 / 27,132 / 26,500 / 28,155; FY2028 28,700 / 30,170 / 28,073 / 29,301 / 29,016): FY2027",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a1",
+   "value": "Previous booking (to Kilian's card 2026-11-24): supply-only build, Q4 FY26 8,415.7 held into Q1 FY27, the Fab 28 hit back in Q2 (8,715.7), the +40% substrate capacity phased in over four quarters from",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a2",
+   "value": "Q4 run-rate floor: Q4 x4 = 33,663 for FY2027 (8,415.7 x 4; Vivek Arya, analyst, BofA, framed Q4 x4 as 'mid-30s billion' and the CFO answered 'I think that's a good starting point', giving no number) i",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a3",
+   "value": "Slower ramp (on the previous booking's path): Intel 3 wafers stay binding ('we are still constrained on Intel 3'; Oregon 'going to take a while', Zinsner, CFO), so the +40% arrives in equal steps only",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a4",
+   "value": "Faster ramp (on the previous booking's path): all +40% substrate capacity in H2 2027 ('a lot of that doesn't hit until the back half of the year', Zinsner, CFO): Q3 FY27 8,715.7 x 1.20 = 10,458.8, Q4 ",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a5",
+   "value": "Server CPU TAM growth with share held in FY2028: about 50% a year (Lisa Su, AMD CEO, Q3 2026 call 2026-11-03: ~$220B by 2030, 'about 50% CAGR over the next three or four years' [src 58]) instead of th",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.marketscreener.com/news/amd-advanced-micro-devices-earnings-webcast-q3-2026-ce785ed9d081f621 | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a6",
+   "value": "Low end of the CFO's 'mid-teens percent sequentially' DCAI guide: Q4 FY26 +14% on Q3 7,318 (8,342.5) instead of the booked +15% (8,415.7); FY2027-29 the booked quarter steps on that base (each quarter",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a7",
+   "value": "High end of the CFO's 'mid-teens percent sequentially' DCAI guide: Q4 FY26 +16% on Q3 7,318 (8,488.9) instead of the booked +15% (8,415.7); FY2027-29 the booked quarter steps on that base (each quarte",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a8",
+   "value": "Industry server CPU units +30% in 2027 ('industry server CPU units to grow more than 30% in both 2026 and 2027', Zinsner, CFO) with unit share and ASP held: FY27 35,162 (27,048 x 1.30) instead of the ",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a9",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_1 (primary lane), revised capacity path: FY2027 8,200 / 8,700 / 9,500 / 10,300 = 36,700 (H1 capped, 'we are still constrained on Intel 3', Zinsner, CFO [",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ | https://trendforce.com/news/2026/10/20/news-unimicron-warns-of-ic-substrate-crunch-up-to-30-month-equipment-lead-times-20-material-gap-in-2027 | https://www.trendforce.com/presscenter/news/20261022-13279.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a10",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_2 (industry lane), revised: FY2027 8,100 / 8,500 / 9,300 / 10,100 = 36,000 and FY2028 10,500 / 10,700 / 10,900 / 11,100 = 43,200 (+20%): the CFO's +40% s",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ | https://www.trendforce.com/presscenter/news/20261022-13279.html | https://wccftech.com/intel-reclaims-70-desktop-cpu-market-share-as-amd-falls-below-30-in-surprise-q3-2026-turnaround/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a11",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_3 (skeptic lane), revised: FY2027 8,300 / 8,400 / 8,800 / 9,200 = 34,700 (flat through H1 at the Q4 run-rate, Fab 28 hit 'similar' in Q1 (Zinsner, CFO [s",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a12",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_5 (base-rates lane), revised single price path: units x Intel relative supply x one price index (2027 +10% as the shortage persists, 2028 -8% as AMD adds",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a13",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: Combined, median of the five revised forecasters (FY2027 36,700 / 36,000 / 34,700 / 37,501 / 35,100; FY2028 42,000 / 43,200 / 38,500 / 40,991 / 37,136): FY2027",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html | https://wccftech.com/intel-reclaims-70-desktop-cpu-market-share-as-amd-falls-below-30-in-surprise-q3-2026-turnaround/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a14",
+   "value": "FY2029 at the floor of the company's long-term 'double-digit revenue growth' (David Zinsner, CFO, Q3 2026 call): FY2029 = FY2028 40,991.1 x 1.10 = 45,090.2, equal 13-week quarters (the previous bookin",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a15",
+   "value": "Intel 3 Oregon step in H2 FY2028, same FY2028 total: Lip-Bu Tan (CEO) plans Oregon Intel 3 'in the second half of next year to be in the production'; the CFO: 'it's going to take a while before that c",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a16",
+   "value": "Intel 3 Oregon step in H2 FY2028, added to the FY2028 total: Lip-Bu Tan (CEO) plans Oregon Intel 3 'in the second half of next year to be in the production'; the CFO: 'it's going to take a while befor",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev a17",
+   "value": "Intel's own server CPU TAM path with share held (missing alternative, gate round 2): 'server CPU TAM ... could increase as much as 5x from where it is today, from $40 billion to more than $200 billion",
+   "basis": "judgment alternative source",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] ccpg_rev (missing-alternative read)",
+   "value": "listed builds span FY27 26,145-30,775 (fv -4.97% to +8.76%)",
+   "basis": "cited sources: IDC src 93/94, Omdia src 62/95, TrendForce src 79/86, Counterpoint src 85, BofA src 25, Mercury src 53/64, price rise src 89/90, CFO src 42",
+   "source_url": "https://www.idc.com/promo/pcdforecast/ | https://www.counterpointresearch.com/insights/global-pc-shipments-plunge-21-percent-in-q3-2026 | https://www.trendforce.com/presscenter/news/20261111-13303.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle normalized-earnings leg (re-check: agent_4's own leg)",
+   "value": "a6: set FY2027 revenue 66,765.6 x 14.71% x 0.88 - 1,100 / 5,506 = $1.370 x 22.1x = $30.30, weight 0.20, P/E and SOTP 0.40",
+   "basis": "src 108 agent_4.json, src 91 XBRL",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_4.json | https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] dcai_rev (re-check: Intel's own server CPU TAM 5x over 5 years)",
+   "value": "a17: FY2028 = 36,000 x 1.3797 = 49,670.3, scale 1.21173 on FY2028-29 quarters",
+   "basis": "src 42",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "src 42 statements used in ccpg_rev / dcai_rev alternatives (CFO PC TAM -10%, Q4/Q1 correction, first-half pronounced, Nova Lake share gainer, supply-constrained into 2028, function of supply, Intel 3 constraint, back-half substrates, mid-teens guide, server units +30%, double-digit LT growth, Intel ",
+   "value": "",
+   "basis": "speakers",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (step 6 speakers)"
+  },
+  {
+   "item": "src 42 Tan statements (5x server CPU TAM, Oregon Intel 3 H2 next year, Nova Lake share gains)",
+   "value": "",
+   "basis": "speakers",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (step 6 speakers)"
+  },
+  {
+   "item": "dcai_rev a2: 'mid-30s billion' Q4 x4 framing",
+   "value": "",
+   "basis": "speakers",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (step 6 speakers)"
+  },
+  {
+   "item": "dcai_rev a5: ~$220B server CPU TAM by 2030, ~50% CAGR (AMD call, src 58)",
+   "value": "",
+   "basis": "speakers",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (step 6 speakers)"
+  },
+  {
+   "item": "dcai_rev a9: 30-month equipment lead times (src 92)",
+   "value": "",
+   "basis": "speakers",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (step 6 speakers)"
+  },
+  {
+   "item": "ccpg_margin a8",
+   "value": "no Panther Lake mix deduction: Q4 FY26 21.0%, FY27 24.2%, FY28 26.5%",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a9",
+   "value": "40% incremental, fixed 953.8: Q4 FY26 23.3%, FY27 25.0%, FY28 26.8%",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a10",
+   "value": "45% incremental, fixed 1,358.6: Q4 FY26 21.6%, FY27 24.1%, FY28 26.4%",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a11",
+   "value": "60% incremental, fixed 2,573.2: Q4 FY26 16.6%, FY27 21.3%, FY28 25.2%",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a12",
+   "value": "Panther Lake mix 1pt held through FY2029: FY28 25.5%",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a13",
+   "value": "FY2025 reported CCPG margin 28.9% from FY2027",
+   "basis": "judgment alternative",
+   "source_url": "src 17 | src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a6",
+   "value": "median of five forecasters: FY27 24.0%, FY28 25.0%",
+   "basis": "forecaster reconcile",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin a7",
+   "value": "agent_1: FY27 21.9%, FY28 25.0%",
+   "basis": "forecaster reconcile",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "ccpg_margin (missing-alternative read)",
+   "value": "booked 50% incremental less Panther Lake mix",
+   "basis": "judgment alternative",
+   "source_url": "src 13-17 | src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin a1",
+   "value": "Q3 FY26 41.5% held from FY2027",
+   "basis": "judgment alternative",
+   "source_url": "src 13 | src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin a2",
+   "value": "Q1 FY26 30.5% from FY2027",
+   "basis": "judgment alternative",
+   "source_url": "src 16 | src 24 https://www.tikr.com/blog/intel-stock-sank-more-than-20-on-its-q4-guide-heres-the-custom-chip-business-management-expects-to-triple-again",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin a4",
+   "value": "60% fall-through from Q4 FY27 39% on 9,509: FY28 40.5/42.4/43.5/43.5%, FY29 43.9/45.0%",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin a5",
+   "value": "median of five: FY27 38.3%, FY28-29 36.1%",
+   "basis": "forecaster reconcile",
+   "source_url": "src 83 | src 88 | src 89",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin a6 (earlier failure re-check)",
+   "value": "agent_3 FY27 38%, FY28-29 36%",
+   "basis": "forecaster reconcile",
+   "source_url": "src 90 https://www.tomshardware.com/pc-components/cpus/intel-reportedly-set-to-hike-cpu-prices-by-10-percent-ahead-of-major-annual-product-launch-in-march-2027-report-says-amd-will-follow-up-between-june-and-july | src 83 | src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin a7",
+   "value": "agent_5 FY27 41.7%, FY28-29 36.1%",
+   "basis": "forecaster reconcile",
+   "source_url": "src 89 | src 83",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dcai_margin (missing-alternative read)",
+   "value": "booked Q4 FY26 37.8%, FY27 36-39%, FY28-29 ~39%",
+   "basis": "judgment alternative",
+   "source_url": "src 13-17 | src 23 | src 24 | src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi a1",
+   "value": "breakeven in 2027 with 14A: -2,400/-1,600/-800/0 FY27, then 0",
+   "basis": "judgment alternative",
+   "source_url": "src 47 https://www.tomshardware.com/tech-industry/semiconductors/intel-says-foundry-business-wont-break-even-until-14a-in-2027",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi a2",
+   "value": "9M FY26 average -1,991 a quarter held",
+   "basis": "judgment alternative",
+   "source_url": "src 13 | src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi a4",
+   "value": "end-2028 breakeven: FY27 -5,912, FY28 -1,613, FY29 0",
+   "basis": "judgment alternative",
+   "source_url": "src 59 https://www.tikr.com/blog/intel-stock-fell-nearly-6-in-a-day-heres-the-foundry-deadline-that-matters-more | src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi a5",
+   "value": "median of five, set basis: FY27 -7,630, FY28 -6,300",
+   "basis": "forecaster reconcile",
+   "source_url": "src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi a6",
+   "value": "agent_5 set basis -6,910 / -4,860",
+   "basis": "forecaster reconcile",
+   "source_url": "src 76 https://www.fool.com/investing/2026/11/21/intel-says-it-just-signed-its-first-customer-for-its-most-advanced-chipmaking-process-the-stock-is-still-more-than-60-below-its-june-record/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi a7",
+   "value": "agent_4 set basis -7,920 / -6,740",
+   "basis": "forecaster reconcile",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "foundry_oi (missing-alternative read)",
+   "value": "booked loadings build FY27 -7,673, FY28 -6,804",
+   "basis": "judgment alternative",
+   "source_url": "src 13-17 | src 23 | src 42 | src 47 | src 59",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a1",
+   "value": "FY2027 30.0B (Arcuri, UBS)",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a2",
+   "value": "FY2027 20,402 (+15%)",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a3",
+   "value": "Q4 FY26 8,166 at the ~$20B guide",
+   "basis": "judgment alternative",
+   "source_url": "src 42 https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a4",
+   "value": "Ohio acceleration +3.0B FY28, +4.0B FY29",
+   "basis": "judgment alternative",
+   "source_url": "src 42 | src 57",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a5",
+   "value": "second leading-node fit-out +12.5B FY29",
+   "basis": "judgment alternative",
+   "source_url": "src 56 https://futurumgroup.com/insights/is-intels-20-billion-stock-offering-enough-to-tool-a-14a-fab/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a6",
+   "value": "fit-out 40/40/20: FY27 -2.5B, FY28 -2.5B, FY29 +5.0B",
+   "basis": "judgment alternative",
+   "source_url": "src 56",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a7",
+   "value": "Ohio first fab only by 2031: FY27 -2,333, FY28 -2,667, FY29 -3,333",
+   "basis": "judgment alternative",
+   "source_url": "src 57 https://wysu.org/ohio-news/2026-08-26/slow-progress-continues-at-intels-new-albany-semiconductor-fab-still-set-to-open-by-2031",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex a8",
+   "value": "median of five: FY27 25,821, FY28 23,694",
+   "basis": "forecaster reconcile",
+   "source_url": "src 42",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "capex (missing-alternative read)",
+   "value": "booked FY27 26.0B, FY28 27.1B, FY29 16.5B",
+   "basis": "judgment alternative",
+   "source_url": "src 13-17 | src 23 | src 42 | src 56 | src 57",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "SOTP parts a1",
+   "value": "Products 19.7x EV/EBIT at peer parity (22.1x median P/E x 0.89)",
+   "basis": "judgment alternative",
+   "source_url": "src 99-104 | src 110-113",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "SOTP parts a2",
+   "value": "NVDA 8.5x, AVGO 17.0x: 11.3x EV/EBIT",
+   "basis": "judgment alternative",
+   "source_url": "src 101 | src 102 | src 111 | src 112",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "SOTP parts a3",
+   "value": "Foundry option $90B",
+   "basis": "judgment alternative",
+   "source_url": "src 42 | src 4 https://www.pcgamer.com/hardware/processors/apple-nvidia-google-microsoft-pretty-much-all-the-big-us-players-in-the-chip-business-are-reportedly-evaluating-intels-new-14a-node/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "SOTP parts a4 (earlier failure re-check)",
+   "value": "Foundry option $140B: 0.9 PDK released, 1.0 for Q1 2027, reported Microsoft 18A/18A-P contract, eight 14A evaluators",
+   "basis": "judgment alternative",
+   "source_url": "src 42 | src 23 https://finance.yahoo.com/markets/stocks/articles/intel-corp-intc-q3-2026-051348065.html | src 5 | src 4",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "SOTP parts a5",
+   "value": "AMD 27.1x, MRVL 22.7x: 22.2x EV/EBIT",
+   "basis": "judgment alternative",
+   "source_url": "src 99 | src 103 | src 104 | src 113",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "SOTP parts (missing-alternative read)",
+   "value": "booked Products 18x, Foundry $115B",
+   "basis": "judgment alternative",
+   "source_url": "peer set src 99-113 | src 42 | src 4 | src 5 | src 23",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dc_mor a1",
+   "value": "Window 0.5",
+   "basis": "judgment alternative",
+   "source_url": "src 55 /mnt/project-files/valuation/runs/2026-11-04/NVDA/supervisor.json | src 43 | src 44",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dc_mor a2",
+   "value": "pause ends with ERCOT's 2026-12-10 reports",
+   "basis": "judgment alternative",
+   "source_url": "src 44 https://www.ercot.com/files/docs/2026/09/11/14-Batch-Zero-Update.pdf | src 43",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dc_mor a3",
+   "value": "Start Oct 2027",
+   "basis": "judgment alternative",
+   "source_url": "src 55 | src 43 | src 44",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dc_mor a4",
+   "value": "Start Jan 2027",
+   "basis": "judgment alternative",
+   "source_url": "src 55 | src 43 | src 44",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "dc_mor a5",
+   "value": "Window 0.25",
+   "basis": "judgment alternative",
+   "source_url": "src 55 | src 43 | src 44",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] hs_self_funded a1",
+   "value": "0.47 = IDC 1Q25 ODM Direct 64.1% x 0.733",
+   "basis": "alternative (src 54 | src 45)",
+   "source_url": "https://www.idc.com/resource-center/press-releases/1q26-server-tracker/ | /mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] hs_self_funded a2",
+   "value": "0.617 = 1,080 / (1,841 - 90); 0.587 on 1,841",
+   "basis": "alternative (src 45)",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] hs_self_funded a3",
+   "value": "0.41 = 733/890 x 0.502",
+   "basis": "alternative (src 45 | src 54)",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md | https://www.idc.com/resource-center/press-releases/1q26-server-tracker/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] hs_self_funded a4",
+   "value": "0.30 = 733/1,225 x 0.502",
+   "basis": "alternative (src 45 | src 54)",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md | https://www.idc.com/resource-center/press-releases/1q26-server-tracker/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] hs_self_funded missing-alternative read",
+   "value": "booked 0.37 flat FY2026-29",
+   "basis": "cited src 54, src 45",
+   "source_url": "/mnt/project-files/adhoc/nvda_customer_capex.md | https://www.idc.com/resource-center/press-releases/1q26-server-tracker/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] da_c a1",
+   "value": "engine level without anchor, Q4 FY26 3,309.6 ... Q4 FY29 4,138.3",
+   "basis": "alternative (src 13 | carry_1118/values.json)",
+   "source_url": "/mnt/project-files/valuation/driver_models/INTC/carry_1118/values.json | https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] da_c a2",
+   "value": "lowest near-best fit, anchored",
+   "basis": "alternative (src 13 | values.json)",
+   "source_url": "/mnt/project-files/valuation/driver_models/INTC/carry_1118/values.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] da_c a3",
+   "value": "highest near-best fit, anchored",
+   "basis": "alternative (src 13 | values.json)",
+   "source_url": "/mnt/project-files/valuation/driver_models/INTC/carry_1118/values.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] da_c missing-alternative read",
+   "value": "booked anchored engine, FY27 12,835",
+   "basis": "cited src 13, values.json",
+   "source_url": "/mnt/project-files/valuation/driver_models/INTC/carry_1118/values.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] int_inc / int_exp a1",
+   "value": "debt held at 50,134; int_exp 322.7/qtr at 2.57%; cash at 4.40%",
+   "basis": "alternative (src 82)",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] int_inc / int_exp a2",
+   "value": "cash yield 3.41% = 461x4/54,005",
+   "basis": "alternative (src 82)",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[10] int_inc / int_exp missing-alternative read",
+   "value": "booked: repay maturities, filed Q3 rates",
+   "basis": "cited src 82",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[11] growth_term a1",
+   "value": "factor 1.2197 with Zacks FY26/27/28 1.06/1.29/3.23",
+   "basis": "alternative (src 97 | src 69)",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast | /mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[11] growth_term missing-alternative read",
+   "value": "booked none (Kilian card 2026-11-23 'No growth term (40.1x)')",
+   "basis": "cited src 97, src 69",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[12] Tax rate a1",
+   "value": "12% (11% + ~1pt)",
+   "basis": "alternative (src 13)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[12] Tax rate missing-alternative read",
+   "value": "booked 11% every year",
+   "basis": "cited src 13, src 42",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[12] Tax rate speaker (step 6)",
+   "value": "11% Q4 non-GAAP tax guide [src 42]",
+   "basis": "transcript statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "[13] forecaster medians a1",
+   "value": "CCPG 27,132 / 29,016; DCAI 36,000 / 40,991; ...",
+   "basis": "alternative (src 105-109)",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_1.json | /mnt/project-files/valuation/runs/2026-12-09/INTC/agent_3.json | ...",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[13] forecaster medians missing-alternative read",
+   "value": "booked set rows",
+   "basis": "cited src 105-109",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_1.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle a1",
+   "value": "median margin 23.37% x FY2028 rev, 22.1x, w 0.25 -> $58.76",
+   "basis": "alternative (src 91 | src 109)",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json | /mnt/project-files/valuation/runs/2026-12-09/INTC/agent_5.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle a2",
+   "value": "mean margin 14.71% -> $35.36",
+   "basis": "alternative (src 91 | src 108)",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json | /mnt/project-files/valuation/runs/2026-12-09/INTC/agent_4.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle a3",
+   "value": "median margin at exit 39.88x -> $105.95",
+   "basis": "alternative (src 91)",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle a4",
+   "value": "agent_3 segment margins CCPG 28% / DCAI 30% / All other 16% -> $32.02",
+   "basis": "alternative (src 107 | src 17 | src 91)",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_3.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle a5",
+   "value": "agent_1 margins CCPG 27% / DCAI 37%, w 0.30 -> $40.97",
+   "basis": "alternative (src 105 | src 17 | src 42)",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_1.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle a6",
+   "value": "agent_4 own leg FY2027 rev x 14.71% x 0.88, w 0.20 -> $30.30",
+   "basis": "alternative (src 108 | src 91)",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_4.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[14] Mid-cycle missing-alternative read",
+   "value": "booked no leg",
+   "basis": "cited src 91, 105, 107-109",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-09/INTC/agent_1.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] Diluted shares a1",
+   "value": "5,440M (CFO 5.44B, no escrow)",
+   "basis": "alternative (src 42 | src 14)",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ | https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] Diluted shares a2",
+   "value": "5,572M = 5,440 + 132M escrow",
+   "basis": "alternative (src 11 | src 14 | src 42)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000119312526345221/d98483d424b5.htm | https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] Diluted shares missing-alternative read",
+   "value": "booked 5,506M (half of escrow)",
+   "basis": "cited src 11, 14, 42",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000119312526345221/d98483d424b5.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[15] Diluted shares speaker (step 6)",
+   "value": "CFO's Q4 fully diluted 5.44B [src 42]",
+   "basis": "transcript statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_alternatives (speaker)"
+  },
+  {
+   "item": "booked FY26-29 ccpg_rev and IDC unit path",
+   "value": "30,774 / 27,322 / 30,574 / 31,335; IDC 2027 -11.2% to 227M, 2028 +4.0%, 2029 +4.3%",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs drivers.ccpg_rev; https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[13] ccpg_rev context"
+  },
+  {
+   "item": "IDC 2027 PC units -11.2% to 227M; Q4 2026 cut 9%",
+   "value": "-11.2%",
+   "basis": "industry_forecast",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/ ; https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[13] ccpg_rev option 'IDC -11.2% (booked)'"
+  },
+  {
+   "item": "CFO planning 2027 PC unit TAM ~-10%",
+   "value": "-10%",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[13] ccpg_rev option 'CFO -10%'"
+  },
+  {
+   "item": "Omdia 2027 worldwide -7%, Q4 2026 -24%",
+   "value": "-7%",
+   "basis": "industry_forecast",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-global-pc-shipments-fall-101800270.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[13] ccpg_rev option 'Omdia worldwide -7%'"
+  },
+  {
+   "item": "TrendForce 2027 notebooks low-single-digit decline (high-single if costs passed through)",
+   "value": "-2% (reading of 'low-single')",
+   "basis": "industry_forecast",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261008-13264.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[13] ccpg_rev option 'TrendForce notebooks -2%'"
+  },
+  {
+   "item": "Counterpoint 2027 'broadly flat'",
+   "value": "0%",
+   "basis": "industry_forecast",
+   "source_url": "https://www.counterpointresearch.com/insights/global-pc-shipments-plunge-21-percent-in-q3-2026",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[13] ccpg_rev option 'Counterpoint flat'"
+  },
+  {
+   "item": "booked FY28 shape and FY29",
+   "value": "10,827.9 / 10,054.4 x3 (FY28 40,991.1); FY29 40,217.6",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs drivers.dcai_rev",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[14] dcai_rev context"
+  },
+  {
+   "item": "Oregon Intel 3 in production H2 next year; 'take a while'; 'double-digit revenue growth'; Intel 3 volume 'mid-teens' sequential",
+   "value": "H2 2027; +15% step (estimate)",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[14] dcai_rev context (speakers)"
+  },
+  {
+   "item": "no Oregon volume given; Unimicron lead times",
+   "value": "n/a",
+   "basis": "management statement + supplier statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ ; https://trendforce.com/news/2026/10/20/news-unimicron-warns-of-ic-substrate-crunch-up-to-30-month-equipment-lead-times-20-material-gap-in-2027",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[14] dcai_rev option 'Flat weekly output (booked)'"
+  },
+  {
+   "item": "10,085.7 / 9,365.3 / 10,770.1 / 10,770.1; FY29 43,080",
+   "value": "43,080",
+   "basis": "estimate",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[14] dcai_rev option 'Oregon step in H2 FY28, same total'"
+  },
+  {
+   "item": "H1 booked rate, H2 +15%",
+   "value": "44,007.5; FY29 46,250.4",
+   "basis": "estimate",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[14] dcai_rev option 'Oregon step added to FY28 (44,008)'"
+  },
+  {
+   "item": "long-term double-digit revenue growth",
+   "value": "+10% FY29",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[14] dcai_rev option 'FY29 +10% (CFO double-digit floor)'"
+  },
+  {
+   "item": "booked FY27 36,000 / FY28 40,991.1; Intel TAM path 49,670.3; AMD path 54,000",
+   "value": "36,000 / 40,991.1",
+   "basis": "booked",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/ ; https://www.marketscreener.com/news/amd-advanced-micro-devices-earnings-webcast-q3-2026-ce785ed9d081f621",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[15] dcai_rev context"
+  },
+  {
+   "item": "CFO supply-bound share",
+   "value": "40,991.1",
+   "basis": "card decision + management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[15] dcai_rev option 'Keep the median 40,991 (booked)'"
+  },
+  {
+   "item": "server CPU TAM 'as much as 5x', $40B to >$200B over 5 years",
+   "value": "x1.38/yr",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[15] dcai_rev option 'Intel TAM 5x, share held (49,670)'"
+  },
+  {
+   "item": "AMD server CPU TAM ~$220B by 2030, ~50% CAGR",
+   "value": "x1.5",
+   "basis": "competitor management statement",
+   "source_url": "https://www.marketscreener.com/news/amd-advanced-micro-devices-earnings-webcast-q3-2026-ce785ed9d081f621",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[15] dcai_rev option 'AMD TAM ~50%/yr, share held (54,000)'"
+  },
+  {
+   "item": "booked CCPG margin and cost model",
+   "value": "Q4 FY26 19.96%, FY27 23.18%, FY28 25.98%, FY29 27.49%; Q3 FY26 cost 5,812 on 8,097; fixed 1,763.5",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs drivers.ccpg_margin",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[16] ccpg_margin context"
+  },
+  {
+   "item": "quote '40% to 60% fall-through'; Q4 'lower overall revenue against our fixed cost base'",
+   "value": "50%",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[16] ccpg_margin option '50% fall-through (booked, FY28 25.98%)'"
+  },
+  {
+   "item": "quote '40% to 60% fall-through'; Q4 'lower overall revenue against our fixed cost base'",
+   "value": "45%",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[16] ccpg_margin option '45% fall-through'"
+  },
+  {
+   "item": "quote '40% to 60% fall-through'; Q4 'lower overall revenue against our fixed cost base'",
+   "value": "40%",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[16] ccpg_margin option '40% fall-through (low end)'"
+  },
+  {
+   "item": "quote '40% to 60% fall-through'; Q4 'lower overall revenue against our fixed cost base'",
+   "value": "60%",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[16] ccpg_margin option '60% fall-through (high end)'"
+  },
+  {
+   "item": "FY2025 CCPG (CCG) operating margin",
+   "value": "28.9%",
+   "basis": "filing",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000009/q425earningsrelease.htm ; https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor judgment_calls_for_kilian[16] ccpg_margin option 'FY2025 reported 28.9% held'"
+  },
+  {
+   "item": "why eps FY2028 differs from consensus (the source must support this explanation)",
+   "value": "Zacks FY2028 $3.23 is one estimate (high = low). Vivek Arya (semiconductor analyst, BofA Securities, 2026-10-30 [src 98]) cut his own 2028 EPS estimate to $2.79 (-13.6% vs the Zacks figure) and his 2\u2026",
+   "basis": "claim",
+   "source_url": "https://au.investing.com/news/stock-market-news/bofa-cuts-intel-to-neutral-says-turnaround-pushed-out-by-pc-weakness-4729561",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "revenue Q2 FY2026: first guide (2026-04-23) / reported actual",
+   "value": "13800-14800 / 16128",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000077/q126earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q2 FY2026: first guide (2026-04-23) / reported actual",
+   "value": "0.39-0.39 / 0.418",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000077/q126earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q2 FY2026: first guide (2026-04-23) / reported actual",
+   "value": "0.2-0.2 / 0.42",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000077/q126earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q1 FY2026: first guide (2026-01-22) / reported actual",
+   "value": "11700-12700 / 13577",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000009/q425earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q1 FY2026: first guide (2026-01-22) / reported actual",
+   "value": "0.345-0.345 / 0.41",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000009/q425earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q1 FY2026: first guide (2026-01-22) / reported actual",
+   "value": "0-0 / 0.29",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000009/q425earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://iconnect007.com/article/151540/omdia-us-pc-shipments-rise-10-in-2q26-fullyear-forecast-down-107/151537/ein",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.counterpointresearch.com/insights/global-pc-shipments-plunge-21-percent-in-q3-2026",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "claim (src 47, 59)",
+   "value": "Intel's earlier breakeven target ('sometime in 2027', Tom's Hardware [src 47]) and the CFO's 'maybe it's the end of '28' [src 59] are sized as alternatives.",
+   "basis": "claim",
+   "source_url": "https://www.tomshardware.com/tech-industry/semiconductors/intel-says-foundry-business-wont-break-even-until-14a-in-2027",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver foundry_oi derivation"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://trendforce.com/news/2026/10/20/news-unimicron-warns-of-ic-substrate-crunch-up-to-30-month-equipment-lead-times-20-material-gap-in-2027",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "revenue Q3 FY2025: first guide (2025-07-24) / reported actual",
+   "value": "12600-13600 / 13653",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000107/q225_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q3 FY2025: first guide (2025-07-24) / reported actual",
+   "value": "0.36-0.36 / 0.4",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000107/q225_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q3 FY2025: first guide (2025-07-24) / reported actual",
+   "value": "0-0 / 0.23",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000107/q225_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261119-13314.html",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "claim (src 25, 42)",
+   "value": "Q4 FY26 6,073 = Q3 8,097 x (1 - 25%): BofA puts Q4 PC shipments down 25-30% q/q [src 25] (sell-side 2026-10-30, inside its window); the less severe end because the edge business 'was more resilient' \u2026",
+   "basis": "claim",
+   "source_url": "https://tech-insider.org/intel-plunges-25-q4-guidance-15-16-billion-pc-slump-2026/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 25)",
+   "value": "Client is built from BofA's Q4 PC shipment forecast (-25% q/q, the less severe end of -25% to -30% [src 25]); data center sits on the CFO's mid-teens sequential guide (declared guide use on dcai_rev:\u2026",
+   "basis": "claim",
+   "source_url": "https://tech-insider.org/intel-plunges-25-q4-guidance-15-16-billion-pc-slump-2026/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check revenue Q4 FY2026 why"
+  },
+  {
+   "item": "revenue Q4 FY2025: first guide (2025-10-23) / reported actual",
+   "value": "12800-13800 / 13674",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000169/q325earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q4 FY2025: first guide (2025-10-23) / reported actual",
+   "value": "0.365-0.365 / 0.379",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000169/q325earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q4 FY2025: first guide (2025-10-23) / reported actual",
+   "value": "0.08-0.08 / 0.15",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000169/q325earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://trendforce.com/news/2026/10/12/news-cpu-price-hike-wave-intel-reportedly-up-to-20-qualcomm-10-amd-may-join-as-tsmc-costs-climb",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "revenue Q2 FY2025: first guide (2025-04-24) / reported actual",
+   "value": "11200-12400 / 12859",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000070/q125_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q2 FY2025: first guide (2025-04-24) / reported actual",
+   "value": "0.365-0.365 / 0.297",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000070/q125_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q2 FY2025: first guide (2025-04-24) / reported actual",
+   "value": "0-0 / -0.1",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000070/q125_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261111-13303.html",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "gross capital expenditure FY2026 guide as of 2026-10-29 (gross additions to PP&E, $M (~$20B, \"on track\"))",
+   "value": "20000.0-20000.0",
+   "basis": "guidance",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/intel-corp-intc-q3-2026-051348065.html",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://finance.yahoo.com/technology/articles/omdia-us-pc-shipments-forecast-170000472.html",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "revenue Q4 FY2024: first guide (2024-10-31) / reported actual",
+   "value": "13300-14300 / 14260",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086324000147/q324_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q4 FY2024: first guide (2024-10-31) / reported actual",
+   "value": "0.395-0.395 / 0.421",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086324000147/q324_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q4 FY2024: first guide (2024-10-31) / reported actual",
+   "value": "0.12-0.12 / 0.13",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086324000147/q324_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.idc.com/resource-center/press-releases/idc-pc-tracker-3q26/",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261008-13264.html",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "claim (src 93, 89, 94, 42)",
+   "value": "Against IDC's new Q4 2026 PCs + tablets -28.2% y/y [src 93], the booked -25.9% y/y (6,073 vs 8,193) implies Intel client revenue per PC unit +3.2% y/y: kept, because Intel raised client CPU list pric\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 93, 94)",
+   "value": "FY27 27,322 = FY26 30,774 x (1 -11.2% PC units) x 1.00 share x 1.00 ASP/mix: IDC's 2027 PCs (desktops + notebooks + workstations) 226.63M on 255.27M, summed from its 2026-11-27 unit table [src 93] an\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 93, 94, 95)",
+   "value": "FY28 ground-up = consumption level x PC units x Intel unit share x ASP/mix, quarter by quarter a year on: H2 FY28 = 2C x 1.0404 (IDC 2028 PCs 235.78M on 226.63M [src 93]; memory relief and the recove\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 93)",
+   "value": "FY29 = FY28 52-week level x 1.0428 (IDC 2029 PCs 245.87M on 235.78M [src 93]), same shape, 52 weeks: 7,123 / 7,522 / 8,131 / 8,559 = 31,335; outside the NTM window at the horizon, so it carries no va\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/promo/pcdforecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://futurumgroup.com/insights/is-intels-20-billion-stock-offering-enough-to-tool-a-14a-fab/",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "revenue Q1 FY2025: first guide (2025-01-30) / reported actual",
+   "value": "11700-12700 / 12667",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000004/q424_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q1 FY2025: first guide (2025-01-30) / reported actual",
+   "value": "0.36-0.36 / 0.392",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000004/q424_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q1 FY2025: first guide (2025-01-30) / reported actual",
+   "value": "0-0 / 0.13",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000004/q424_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "gross capital expenditure FY2025: first guide (2025-01-30) / reported actual",
+   "value": "20000.0-20000.0 / 17672.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086325000004/q424_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q3 FY2026: first guide (2026-07-23) / reported actual",
+   "value": "0.42-0.42 / 0.441",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000155/q226earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q3 FY2026: first guide (2026-07-23) / reported actual",
+   "value": "0.38-0.38 / 0.52",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000155/q226earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.marketscreener.com/news/amd-advanced-micro-devices-earnings-webcast-q3-2026-ce785ed9d081f621",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "claim (src 68, 95)",
+   "value": "Quarters: Q1 5,395 = Q4 x 0.8883, the mean Q1/Q4 ratio of three years on one basis each (7,533/8,844 = 0.852 [src 68][21], 7,629/8,769 = 0.870 [20][17], 7,727/8,193 = 0.943 [16][17]; Kilian card 2026\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000050863/000005086324000074/q124_earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "revenue Q4 FY2026 guide as of 2026-10-29 (GAAP net revenue $M)",
+   "value": "15000.0-16000.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP gross margin Q4 FY2026 guide as of 2026-10-29 (non-GAAP (ex acquisition amortization and SBC), at the revenue midpoint)",
+   "value": "0.38-0.38",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q4 FY2026 guide as of 2026-10-29 (non-GAAP diluted EPS (ex SBC, acquisition amortization, restructuring, equity-investment a\u2026",
+   "value": "0.25-0.25",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 13, 42)",
+   "value": "The guide's drop from Q3's reported 44.1% non-GAAP gross margin to 38.0% [src 13] is 610bp: 200bp Fab 28 plus ~410bp the CFO describes only qualitatively (lower client volume, 18A underloading [src 4\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP gross margin Q4 FY2026 why"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.tomshardware.com/pc-components/cpus/intel-reportedly-set-to-hike-cpu-prices-by-10-percent-ahead-of-major-annual-product-launch-in-march-2027-report-says-amd-will-follow-up-between-june-and-july",
+   "checked": "2026-12-09",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "Fab 28 hit; DCAI Q4 FY26 / Q1 FY27 in the set",
+   "value": "~$300M; 8,416 / 8,100",
+   "basis": "call / booked",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "IDC 2027 PC units",
+   "value": "-11.2%",
+   "basis": "industry forecast",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "14A PDK 1.0 timing (re-check of earlier not_found)",
+   "value": "Q1 2027",
+   "basis": "company statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "transcript speaker: PC unit TAM 2026 ~-12%, 2027 ~-10%",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "transcript speaker: 'our edge business was more resilient'; CCPG 'decline greater than 20% sequentially'; inventory correction 'Q4, Q1'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "transcript speaker: 'we go into the year as a market share gainer'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "transcript speaker: 'meaningful share gains'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "transcript speaker: declines 'more pronounced during the first half'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "transcript speaker: foundry breakeven 'sometime in 2027'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tomshardware.com/tech-industry/semiconductors/intel-says-foundry-business-wont-break-even-until-14a-in-2027",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "transcript speaker: 'maybe it's the end of '28'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tikr.com/blog/intel-stock-fell-nearly-6-in-a-day-heres-the-foundry-deadline-that-matters-more",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speaker)"
+  },
+  {
+   "item": "Non-operating lines: filed Q3 rates",
+   "value": "interest income 461, expense 324; debt raised 13,000 / repaid 9,000",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Net debt 2026-09-26",
+   "value": "-3,871",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "NCI book and income",
+   "value": "16,642 (Arizona SCIP 14,372, Mobileye 2,129, IMS 141); Q3 NCI $200M, 9M -$168M",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Diluted shares 5,506M",
+   "value": "CFO 5.44B + 66M escrow; 210.5M + 31.6M offering; 143M escrow, 11M released, 132M left; 241M warrants; 5,315M outstanding",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/50863/000119312526345221/d98483d424b5.htm",
+   "checked": "2026-12-09",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "CCPG Q4 'greater than 20%' sequential decline; edge 'more resilient'",
+   "value": ">20% q/q",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speakers, src 42)"
+  },
+  {
+   "item": "2027 PC unit TAM ~-10% (CFO plan); 2026 -12%",
+   "value": "-10% / -12%",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speakers, src 42)"
+  },
+  {
+   "item": "Inventory correction 'Q4, Q1'; declines 'more pronounced during the first half'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speakers, src 42)"
+  },
+  {
+   "item": "Share gains: 'market share gainer' (CFO), 'meaningful share gains' (CEO)",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speakers, src 42)"
+  },
+  {
+   "item": "14A production begins 2028",
+   "value": "2028",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speakers, src 42)"
+  },
+  {
+   "item": "Foundry breakeven 'maybe it's the end of '28'",
+   "value": "end-2028",
+   "basis": "management statement",
+   "source_url": "https://www.tikr.com/blog/intel-stock-fell-nearly-6-in-a-day-heres-the-foundry-deadline-that-matters-more",
+   "checked": "2026-12-09",
+   "feeds": "supervisor model (speakers, src 59)"
+  },
+  {
+   "item": "non-GAAP EPS attributable to Intel Q4 FY2026 consensus as of 2026-11-23",
+   "value": "0.15",
+   "basis": "consensus",
+   "source_url": "/mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "consensus EPS (Zacks basis, SBC expensed) Q4 FY2026 as of 2026-11-23 (Zacks consensus EPS via Nasdaq.com (SBC expensed by reconciliation [35][16][15]))",
+   "value": "0.15",
+   "basis": "consensus",
+   "source_url": "/mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS (Zacks basis, SBC expensed) FY2027 as of 2026-11-23 (Zacks)",
+   "value": "1.31",
+   "basis": "consensus",
+   "source_url": "/mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2026 as of 2026-11-23 (GAAP, $M)",
+   "value": "61570.0",
+   "basis": "consensus",
+   "source_url": "/mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "claim (src 69)",
+   "value": "The current Zacks FY2026 revenue consensus ($61.57B, 2026-11-23 [src 69]) sits 0.3% under our FY2026 61,757, so the street now books Q4 near our build; the pre-print ~$17.1B is dropped.",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check revenue Q4 FY2026 why"
+  },
+  {
+   "item": "consensus revenue FY2026 as of 2026-12-09 (GAAP, $M (S&P Global))",
+   "value": "61721.3",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/INTC/forecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-12-09 (GAAP, $M (S&P Global))",
+   "value": "69075.2",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/INTC/forecast/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS (Zacks basis, SBC expensed) FY2026 as of 2026-12-09 (Zacks)",
+   "value": "1.06",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS (Zacks basis, SBC expensed) FY2027 as of 2026-12-09 (Zacks)",
+   "value": "1.29",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS (Zacks basis, SBC expensed) FY2028 as of 2026-12-09 (Zacks)",
+   "value": "3.23",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "claim (src 42)",
+   "value": "Q4 is built from the Q3 run-rate and the ~40% sequential rise in firm equipment purchase orders, with most spend now on equipment (CFO [src 42]), not from the FY guide less nine months.",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check gross capital expenditure FY2026 why"
+  },
+  {
+   "item": "claim (src 42, 93, 94)",
+   "value": "FY2027-29 on the set's loadings method (KILIAN CARD 2026-11-19, cmsg_01HdhANNPxz1f5xqDwR22cfL4fZMALSE7MCMgrwoYaqtFL, 'Loadings build from FY2027', which replaced the unsourced even quarter steps): Fo\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver foundry_oi derivation"
+  },
+  {
+   "item": "claim (src 94, 42, 64)",
+   "value": "Share flat in FY27: IDC's commercial -24% and consumer -22% over 2026-27 (IDC analysts) [src 94] straddle the market's -23.6% (296.62M -> 226.63M), so Intel's commercial-heavy mix neither gains nor l\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_rev derivation"
+  },
+  {
+   "item": "claim (src 94)",
+   "value": "IDC's PC ASP rise (+15.7% 2027 (IDC analysts) [src 94]) is memory cost passed through by OEMs and does not reach Intel's CPU margin; the earlier 1-2pt extra deduction for '18A client parts carry high\u2026",
+   "basis": "claim",
+   "source_url": "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver ccpg_margin derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It lands 0.3% above the midpoint and under the record-adjusted 16,125: the record (+4.0% median) was earned in shortage quarters with PC pull-ins, while this quarter carries a quantified one-off (Fab ",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check revenue Q4 FY2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Under the record-adjusted 40.6% (the guide x Intel's median past gross-margin beat, computed here from the track record, not a company or analyst figure).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP gross margin Q4 FY2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "No gross-margin consensus was found on a reachable page, so none is used.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP gross margin Q4 FY2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Intel beat its first EPS guide in 7 of its last 8 guided quarters and missed once (Q2 FY2025: guide $0.00, actual -$0.10); on the four non-zero guides actual / guide was 1.08, 1.88, 2.10, 1.37, so the",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor guidance_check non-GAAP EPS attributable to Intel Q4 FY2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q4 FY26 -2,450 (Q3 -1,923 less ~$300M Fab 28 scrap and lower client wafer loadings with CCPG -25%: 6,073 vs 8,097).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver foundry_oi derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY2029 is outside the NTM window (no value effect).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "supervisor driver foundry_oi derivation"
+  },
+  {
+   "item": "supervisor key_drivers: Exit P/E: growth term 'exit_growth.py's x1.2118 with the 2026-12-09 Zacks consensus is recorded'",
+   "value": "x1.2118",
+   "basis": "fixed",
+   "source_url": "supervisor.json model.reconciled_inputs.comps_summary.growth_term",
+   "checked": "2026-12-09",
+   "feeds": "fix: key_drivers growth term: exit_growth.py's factor read from today's run (texts_post regex now matches the dated wording); same as comps_summary.growth_term.factor"
+  },
+  {
+   "item": "supervisor model: horizon_multiples ntm_pe.peer_basis and comps_summary.our_multiple_vs_peers: 'x1.2118 with the 2026-12-09 Zacks consensus'",
+   "value": "x1.2118",
+   "basis": "fixed",
+   "source_url": "supervisor.json comps_summary.growth_term",
+   "checked": "2026-12-09",
+   "feeds": "fix: horizon_multiples ntm_pe.peer_basis and comps_summary.our_multiple_vs_peers: growth-term factor from today's exit_growth.py run (= comps_summary.growth_term.factor)"
+  },
+  {
+   "item": "supervisor inputs_detail: P/E exit multiple: variant_view growth-term factors",
+   "value": "1.2118 (with consensus) / 1.1456 (--no-consensus)",
+   "basis": "fixed",
+   "source_url": "supervisor.json comps_summary.growth_term",
+   "checked": "2026-12-09",
+   "feeds": "fix: inputs_detail P/E exit multiple variant_view: factors with / without consensus from today's exit_growth.py runs (= comps_summary.growth_term)"
+  },
+  {
+   "item": "supervisor model: guidance_check non-GAAP gross margin Q4 FY2026: our_value / gap_to_mid_pct",
+   "value": "0.3974; +4.58%",
+   "basis": "fixed",
+   "source_url": "supervisor.json drivers / driver_build",
+   "checked": "2026-12-09",
+   "feeds": "fix: guidance_check Q4 FY2026 non-GAAP gross margin our_value / gap_to_mid_pct set from drivers_imply on the current build"
+  },
+  {
+   "item": "supervisor model: guidance_check non-GAAP EPS Q4 FY2026: our_value / gap_to_mid_pct",
+   "value": "$0.286; +14.6%",
+   "basis": "fixed",
+   "source_url": "supervisor.json drivers / driver_build",
+   "checked": "2026-12-09",
+   "feeds": "fix: guidance_check Q4 FY2026 non-GAAP EPS our_value / gap_to_mid_pct set from drivers_imply; gross-margin why restates the guide-implied operating income on the set's interest lines"
+  },
+  {
+   "item": "supervisor model: reference consensus FY2027 EPS note: 'ours ~$1.42 on the same basis'",
+   "value": "~$1.42",
+   "basis": "fixed",
+   "source_url": "supervisor.json reference.consensus_gaps",
+   "checked": "2026-12-09",
+   "feeds": "fix: reference.consensus FY2027 (2026-11-23 row) note: ours on today's set (consensus_gap.py table) against today's Zacks"
+  },
+  {
+   "item": "supervisor model: reference whisper: 'Street $0.15 / $1.46', FY27 whisper 4.44",
+   "value": "Street FY27 $1.46",
+   "basis": "fixed",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast",
+   "checked": "2026-12-09",
+   "feeds": "fix: reference.whisper on today's Zacks (Q4 FY2026 $0.15, FY2027 $1.29 [src 97]), same stated method"
+  },
+  {
+   "item": "supervisor judgment_calls_for_kilian why (DCAI FY2028 quarter shape and FY2029): places the only supply step the company dates (Oregon Intel 3, CEO) in the half the CFO's 'take a while' points to",
+   "value": "'the only supply step the company dates'",
+   "basis": "fixed",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "fix: dcai_rev FY2028 shape card why/context: both dated supply steps (+40% substrates H2 2027, CFO; Oregon Intel 3, CEO); round history corrected; src 92 claim replaced by what the page says"
+  },
+  {
+   "item": "supervisor judgment_calls_for_kilian why (DCAI FY2028 median vs TAM path): Both TAM paths hold share while the CFO ties share to supply through 2028",
+   "value": "CFO ties share to supply 'through 2028'",
+   "basis": "fixed",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "fix: dcai_rev TAM card why and option: 'into 2028' and share 'next year' as the CFO said"
+  },
+  {
+   "item": "supervisor judgment_alternatives: [0] ccpg_rev a18",
+   "value": "FORECASTER RECONCILE ROUND 2 2026-11-24: agent_1 (primary lane), revised: CCPG FY2027 26,400 (6,100 / 6,300 / 6,900 / 7,100) / FY2028 28,700 (7,200 / 6,950 / 7,300 / 7,250): IDC's 2026-10-30 outlook (",
+   "basis": "fixed",
+   "source_url": "https://www.idc.com/promo/pcdforecast/ | https://www.idc.com/resource-center/press-releases/idc-pc-tracker-3q26/ | https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "fix: explained: forecaster agent_1's round-2 build (RULES 21, not editable) on IDC's 2026-10-30 edition; the alternative carries a note naming the 2026-11-27 edition and src 60 timeliness.newer_forecast [9"
+  },
+  {
+   "item": "supervisor judgment_alternatives: [1] dcai_rev (missing-alternative read)",
+   "value": "TrendForce server CPU market build: FY2027 = FY2026 27,048 x 1.40 (server CPU shipments 'up by more than 40% YoY' in 2027) x 0.70/0.80 (Arm 'above 20%' in 2026 -> 'approximately 30%' in 2027, so x86 ~",
+   "basis": "fixed",
+   "source_url": "https://www.trendforce.com/presscenter/news/20261022-13279.html",
+   "checked": "2026-12-09",
+   "feeds": "fix: added: judgment_alternatives['dcai_rev'] TrendForce server CPU market build (units +40% 2027, Arm ~30%, Intel x86 share held; scale on quarters[8:20]), engine-sized; carded (not posted) if over 5%"
+  },
+  {
+   "item": "supervisor judgment_alternatives: dcai_margin a8",
+   "value": "agent_1: FY27 39/40/41/41%, FY28 38/37/37/36%, FY29 36%",
+   "basis": "fixed",
+   "source_url": "src 42 | src 83",
+   "checked": "2026-12-09",
+   "feeds": "fix: dcai_margin a8 patch from agent_1.json (Q1 FY2028 0.38); re-sized"
+  },
+  {
+   "item": "supervisor judgment_alternatives: dc_mor (missing-alternative read)",
+   "value": "booked state shares TX 0.2692, PJM 0.2585, GA 0.0572, NY 0.0176 of 345.9 GW (dcmap 'Data updated Oct 2026')",
+   "basis": "fixed",
+   "source_url": "src 43 https://dcmap.us/states/",
+   "checked": "2026-12-09",
+   "feeds": "fix: added: judgment_alternatives['dc_mor'] on dcmap.us's Dec 2026 state shares (page re-read and saved 2026-12-09), engine-sized"
+  },
+  {
+   "item": "supervisor judgment_alternatives: [11] growth_term a2",
+   "value": "factor 1.1605, NOPAT FY27/FY26 -12.9%, FY28/FY27 +64.1%",
+   "basis": "fixed",
+   "source_url": "https://api.nasdaq.com/api/analyst/INTC/earnings-forecast | /mnt/project-files/valuation/data/estimates/INTC.json",
+   "checked": "2026-12-09",
+   "feeds": "fix: growth_term a2 cites the set's exit_growth.py --no-consensus output (comps_summary.growth_term, new project-file source) instead of the consensus pages"
+  },
+  {
+   "item": "supervisor judgment_alternatives (speaker): [14] Mid-cycle speaker (step 6)",
+   "value": "NCI 1,100 attributed to the CFO (a6 quotes agent_4 'NCI 1,100 (CFO ...)'; a1-a6 use NCI 1,100)",
+   "basis": "fixed",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "fix: src 42 speakers: 'we currently expect NCI of approximately $1.1 billion in both 2027 and 2028' David Zinsner, CFO (plus the substrate and fall-through quotes the set uses)"
+  },
+  {
+   "item": "supervisor judgment_calls_for_kilian[16] ccpg_margin context / options 1-4: CFO 40-60% fall-through read as CCPG's variable-cost share of segment operating cost",
+   "value": "50% (40/45/60 alternatives)",
+   "basis": "fixed",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-09",
+   "feeds": "fix: ccpg_margin card, derivation and booked text: the 40-60% is the CFO's company-wide gross-margin fall-through rule of thumb, used as a stand-in for CCPG (no CCPG figure given)"
+  },
+  {
+   "item": "consensus_gap.py (script): consensus gap eps FY2027",
+   "value": "1.2018",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-09",
+   "feeds": "fix: reference.consensus_gaps EPS FY2027 added: Northland Securities' post-Q3 2027 EPS cut to $1.13 (relayed 2026-11-06, source_snap.py ok), with the Zacks range and revision path"
+  }
+ ],
+ "note": "Gate round 3 (the last round) fixes (gatefix_1209.py): 17 fixed or explained, 2 must-card rows (dcai_rev FY2028 quarter shape, FY2029) carded to Kilian on one card (not posted), closed by his pick (gate_accept.py), not by another round; the FY2027 EPS consensus gap explained by an outside sell-side source (reference.consensus_gaps)."
+}

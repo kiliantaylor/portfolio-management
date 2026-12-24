@@ -1,0 +1,131 @@
+{
+ "symbol": "NFLX",
+ "update_date": "2026-11-24",
+ "base": "2026-11-17",
+ "mode": "update",
+ "mode_reason": "base 2026-11-17 is a driver model (no full runs: Kilian 2026-11-04)",
+ "trigger": "model fix (Kilian 2026-11-30 'fix all model gaps', narrowed 01:53Z: 'just non-op interest fix is fine'): RULES 29 EPS tie-out forecast half: driver_build.quarters.interest / .other_income from the filings and balance sheet; no forecaster reruns",
+ "playbook": "software_internet",
+ "base_fair_value": 67.60348272005064,
+ "base_fair_value_source": "driver model",
+ "filings_since_base": [],
+ "created_utc": "2026-11-30T01:50Z",
+ "changed_inputs": [
+  "constant:int_exp",
+  "constant:oth_inc",
+  "balance.nonop_excluded"
+ ],
+ "what_changed": "Non-operating lines (RULES.md 29 EPS tie-out; Kilian 2026-11-30 'just non-op interest fix is fine'): the quarter EPS and the P/E / levered FCF legs now use the set's own interest expense (note stack by coupon and maturity; 4.375% notes repaid 2026-11-15 from the July 2026 5.250% issue; later maturities refinanced at 5.66%) and interest and other income (cash x 3m bill path + fitted spread) in place of 5.6% x net debt. Forecast interest FY2027-29 712 / 733 / 739; other income 175 / 176 / 180. Q1 2026 WBD $2.8B termination fee named in balance.nonop_excluded. No other row changed; no forecaster rerun (Kilian 2026-11-30).",
+ "driver_model": true,
+ "flags": [],
+ "gate_rounds": [
+  {
+   "utc": "2026-11-30T02:05Z",
+   "why": "first round"
+  },
+  {
+   "utc": "2026-11-30T02:12Z",
+   "why": "trigger: round-1 fix changed reference.consensus_gaps eps FY2029 why, constant:int_exp derivation (Q1 residual sentence), judgment_alternatives constant:oth_inc / constant:int_exp a6 (new), fair_value value and reason, and dropped the Q4 2026 consensus row; reason: the rewritten FY2029 gap claim and the new a6 alternative are new cited content written by the fix step itself, which may not certify its own fix (RULES 24); an independent re-check of only these changed rows is cheaper than carding sourced claims Kilian would have to read",
+   "trigger": "round-1 fix changed reference.consensus_gaps eps FY2029 why, constant:int_exp derivation (Q1 residual sentence), judgment_alternatives constant:oth_inc / constant:int_exp a6 (new), fair_value value and reason, and dropped the Q4 2026 consensus row",
+   "reason": "the rewritten FY2029 gap claim and the new a6 alternative are new cited content written by the fix step itself, which may not certify its own fix (RULES 24); an independent re-check of only these changed rows is cheaper than carding sourced claims Kilian would have to read",
+   "changed": [
+    "model.reconciled_inputs.reference",
+    "supervisor.json fair_value",
+    "judgment_alternatives content_amort",
+    "judgment_alternatives other_opex",
+    "judgment_alternatives sub_rev",
+    "judgment_alternatives ad_rev",
+    "judgment_alternatives Horizon P/E (NTM GAAP)",
+    "judgment_alternatives M&A value leakage adjustment",
+    "judgment_alternatives constant:oth_inc / constant:int_exp",
+    "judgment_calls_for_kilian #0 (sub_rev)",
+    "judgment_calls_for_kilian #1 (ad_rev)",
+    "judgment_calls_for_kilian #2 (Horizon P/E (NTM GAAP))",
+    "judgment_calls_for_kilian #3 (other_opex)",
+    "judgment_calls_for_kilian #4 (content_amort)",
+    "inputs_detail row \"constant:int_exp\""
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "utc": "2026-12-22T09:51Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-24/NFLX/fixes/text_1222.py",
+   "touched": {
+    "paths": [
+     "inputs_detail.constant:int_exp.derivation",
+     "inputs_detail.constant:oth_inc.derivation"
+    ],
+    "n_paths": 2,
+    "rows": [
+     "constant:int_exp",
+     "constant:oth_inc"
+    ],
+    "drivers": [],
+    "items": [],
+    "cards": [],
+    "sources": [
+     5,
+     9,
+     33,
+     60,
+     61,
+     62,
+     63
+    ],
+    "top": []
+   },
+   "open_before": 7,
+   "model_value_before": 67.43002033286163
+  },
+  {
+   "utc": "2026-12-22T13:21Z",
+   "build": "../../attach/project-files/valuation/adhoc/growth_refresh_1222/refresh.py",
+   "touched": {
+    "paths": [
+     "horizon_multiples.0.peer_basis",
+     "horizon_multiples.0.remark.booked_value",
+     "horizon_multiples.0.remark.value",
+     "horizon_multiples.0.value",
+     "inputs_detail.Horizon P/E (NTM GAAP).derivation",
+     "inputs_detail.Horizon P/E (NTM GAAP).value"
+    ],
+    "n_paths": 6,
+    "rows": [
+     "Horizon P/E (NTM GAAP)"
+    ],
+    "drivers": [],
+    "items": [
+     "Horizon P/E (NTM GAAP)"
+    ],
+    "cards": [
+     2
+    ],
+    "sources": [
+     6,
+     7,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     50,
+     55
+    ],
+    "top": [
+     "comps_summary"
+    ]
+   },
+   "open_before": 14,
+   "model_value_before": 67.43002033286163
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "_note": "AI exposure cap (Kilian 2026-11-05 cards, thread 'Cap AI exposure and set theme limits'; ai_cap.py). AI names <= cap of the money in stocks (market value, planned buys included, index fund in the denominator); holds back buys only, never forces a trim; gross (no hedge netted). AI = named + watchlist_semis + any name with riskcal semis_ai loading >= loading_min or AI/data-center revenue share >= revenue_min (ai_dc_revenue: {SYM: {share, source, as_of}}, filled by research with a primary source).",
+ "cap": 0.5,
+ "named": [
+  "AVGO",
+  "NVDA",
+  "AMAT",
+  "MOD",
+  "VST",
+  "GOOGL",
+  "AMZN"
+ ],
+ "watchlist_semis": [
+  "ALAB",
+  "AMBQ",
+  "AMD",
+  "ASML",
+  "CBRS",
+  "CRDO",
+  "FORM",
+  "INTC",
+  "LRCX",
+  "LSCC",
+  "MCHP",
+  "MU",
+  "NXPI",
+  "ON",
+  "QCOM",
+  "RMBS",
+  "STM",
+  "TSM",
+  "TXN"
+ ],
+ "loading_factor": "semis_ai",
+ "loading_min": 0.3,
+ "revenue_min": 0.25,
+ "ai_dc_revenue": {},
+ "basis": "gross",
+ "corr_basket": [
+  "NVDA",
+  "AVGO",
+  "AMAT",
+  "MOD",
+  "VST"
+ ],
+ "corr_min": 0.3,
+ "_corr_rule": "Kilian 2026-11-11 (thread 'Pick the 6-name bench'): also AI if riskcal corr to the equal-weight corr_basket >= corr_min. Study risk/bench/aicorr.py."
+}

@@ -1,0 +1,384 @@
+{
+ "symbol": "COHR",
+ "as_of": "2026-12-23",
+ "horizon": "2027-12-23",
+ "spot": 261.73,
+ "target": 279.8741,
+ "expected": 323.2535,
+ "exp_return": 0.2351,
+ "mean_parts": {
+  "market": 302.2255,
+  "research": 330.1061,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02217,
+  "ladder_integral": 322.9815
+ },
+ "p_gain": 0.5314,
+ "take_profit": 424.9745,
+ "stop_loss": 92.2814,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.471,
+ "p_touch_sl": 0.208,
+ "reward_risk": 0.96,
+ "quantiles": {
+  "q5": 65.9549,
+  "q10": 92.2814,
+  "q15": 114.7679,
+  "q25": 157.2561,
+  "q50": 279.8741,
+  "q75": 424.9745,
+  "q85": 506.6204,
+  "q90": 576.7512,
+  "q95": 716.4722
+ },
+ "analysts": {
+  "mean": 371.92,
+  "median": 380.0,
+  "low": 228.0,
+  "high": 524.96,
+  "n": 27,
+  "rating": "Strong Buy",
+  "as_of": "2026-11-17",
+  "source": "https://stockanalysis.com/stocks/cohr/forecast/",
+  "method": "flat",
+  "weight": 0.0,
+  "target_ex_analysts": 273.7375
+ },
+ "market_only": {
+  "target": 225.6233,
+  "q15": 102.1467,
+  "q75": 377.882,
+  "p_gain": 0.423
+ },
+ "llm_only": {
+  "target": 342.9541,
+  "q15": 130.236,
+  "q75": 432.8622,
+  "p_gain": 0.619
+ },
+ "agents": 5,
+ "agent_targets": [],
+ "research_as_of": "2026-12-11",
+ "agents_horizon": "2027-11-03",
+ "fair_values": [
+  261.23,
+  264.5,
+  262.29,
+  256.04,
+  270.49
+ ],
+ "fair_value_agents": 262.29,
+ "fair_value_median": 342.9541,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 342.95",
+ "fair_value_gap": 0.3103,
+ "fair_value_range": [
+  256.04,
+  270.49
+ ],
+ "thesis_triggers": [
+  {
+   "event": "InP capacity step slips: internal InP output not more than doubled again by end CY2027 (Sherman / Sweden 6-inch, Zurich 6-inch start 1H CY2027)",
+   "check": "Quarterly call and slides: capacity vs plan; datacenter q/q growth under ~8% for two quarters while CY2027 is said to be booked out",
+   "source_ids": [
+    40,
+    38
+   ]
+  },
+  {
+   "event": "PhotonLink misses its stated floors: under $100M in the March 2027 quarter or under $250M a quarter by end CY2027, or the ~$20B LTA is cut, deferred past early CY2028 or the counterparty's build-out is financed down",
+   "check": "Q3 FY27 and Q2 FY28 releases and calls; counterparty capex/financing news",
+   "source_ids": [
+    40,
+    43
+   ]
+  },
+  {
+   "event": "AI-optics demand downturn reaches COHR: hyperscaler or lab 2027-28 capex cut (SemiAnalysis-style 2028 accelerator cut confirmed by customer guides) or order cancellations/push-outs from the CY2028 book",
+   "check": "Hyperscaler calls (late Jan / early Feb 2027), LightCounting forecast revisions, COHR backlog/booking commentary, contract liabilities",
+   "source_ids": [
+    43,
+    45,
+    9,
+    39
+   ]
+  },
+  {
+   "event": "Margin path breaks: D&C segment margin below 26% for two quarters (pricing pressure from Chinese module makers, under-absorbed 6-inch fabs) or gross margin falling instead of rising toward >45%",
+   "check": "10-Q segment note and Ex.99.1 gross margin each quarter",
+   "source_ids": [
+    39,
+    38
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "Fix 2026-12-15 (Big-4 capex tie (2026-12-15)): the shared Big-4 capex path is now tied to each company's own model (CY2027 1,058.35 -> 1,067.46, CY2028 1,315.96 -> 1,246.19 $B, src 100); the booked optics market is LightCounting's base case and does not read it, so the research target is unchanged; the capex-path alternative moves to CY2028 67.42B (was 71.81B), S&P's Meta figures to 68.57B (was 73.32B), the Big-4 self-funded share alternative to 0.602 (was 0.615). Update 2026-12-11: research target (12m) $338, downside $154 (P10), upside $538 (P90), after Kilian's card 1 pick (2026-12-14) put the optics market's CY2028-29 on LightCounting's base case (CY2028 $65.00B, +19.4%; CY2029 $66.69B, +2.6%; the shared Big-4 capex path of the NVDA 2026-12-04 round, CY2028 $71.81B, is now a sized alternative), the growth term was re-run and the peer multiples were refreshed (exit P/E 20.09x); no new COHR quarter. Update 2026-11-30: research target (12m) $336, downside $146 (P10), upside $546 (P90): the typed mid-cycle EPS leg is removed under the one-EPS rule and the P/E leg carries full weight; the build's margin path is unchanged (mid-cycle reversion tested and not plausible in the 12-month window). Update 2026-11-23: research target (12m) $317, downside $141 (P10), upside $507 (P90), after the shared Big-4 capex path (NVDA 2026-11-20 round) moved into the optics market and the set gained its own interest and other-income lines; +69.2% vs the 2026-11-20 close $187.22. The model carries the Q1 FY27 beat and the call (InP capacity ahead of plan, Scale Across x2 by end CY2027, PhotonLink floors and a ~$20B LTA from early CY2028 at 50%), offset by higher capex and net debt; post-CY2027 Scale Across follows Cignal AI's 2026-10-21 scale-across forecast (+45.7% a year, Kilian's 2026-11-24 pick) and PhotonLink TrendForce and Cignal AI forecasts. Cards: constant:mkt (SemiAnalysis cut, capex-file tails, Goldman +12% and CY2028-flat cases), dc_capture (InP capacity pass-through) and dc_margin (>45% gross-margin target vs flat). Peer set is 5 whole-company names (flagged). (optics fix (2026-12-02)) The optics market for CY2027 is LightCounting's base case, +50% (November 16, 2026 [src 71]), not +76%, which is its upside 'Fantastic Growth' scenario [src 72]: CY2027 $54.45B (CY2028 $65.00B and CY2029 $66.69B on LightCounting's base case since Kilian's card 1 pick (2026-12-14); $71.81B / $73.67B on the Big-4 capex path before). D&C is built bottom-up, so capture is re-derived and only PhotonLink outside the LTA moves (+4.7 to +6.6 $M a quarter Q3 FY28-Q4 FY29): research target (12m) 384.06 -> 384.51 (+0.12%). CY2027 D&C ex the LTA grows +63.6% against the +50% market, +54.0% without PhotonLink's stated ramp, on capacity the company says is booked out. Sized: LightCounting's 'Fantastic Growth' scenario (+76%) on the line build +0.76%; D&C ex PhotonLink at the market's +50% -2.46%. The ~20%-a-year alternative rested on a Lightwave misprint and is dropped.",
+ "key_drivers": [
+  "dc_capture (ex the PhotonLink LTA): FY27 0.2038 / FY28 0.2171 / FY29 0.2281 (quarter-weighted; Q1 FY27 actual 0.1984) of LightCounting AI-cluster Ethernet optics, re-derived over LightCounting's base-case market (Kilian's card 1 pick (2026-12-14); the owner's 2026-12-04 Big-4 capex path, src 85, before); D&C 9,371 / 12,995 / 17,028 incl. the LTA and after the dc_mor haircut (13,760 / 17,122 before it; CY2029 on the base-case step since 2026-12-14): InP capacity path (never faster than the market after CY2027), Scale Across (+45.7%/yr after CY2027, Cignal AI scale-across forecast), PhotonLink floors then market-rate growth (estimate; changed)",
+  "lta_rev: ~$20B PhotonLink LTA contracted 0 / 750 / 3,926 $M FY27-29 (from Q3 FY28: 250 / 500 / 750 / 1,000 then 1,088 a quarter) x lta_real 0.50 = booked 0 / 375 / 1,963 (estimate; new driver 2026-11-17, split out of dc_capture, value unchanged)",
+  "dc_margin: 0.2672 / 0.2818 / 0.2901 (Q1 actual 0.2606; 30%/32% incrementals; was 0.2690 / 0.2720 / 0.2730) (estimate; changed)",
+  "ind_rev: 1,722.8 / 1,758.0 / 1,865.2 $M (Q1 actual 418.6; held-for-sale exit; was 1,805 / 1,895 / 1,990) (estimate; changed)",
+  "ind_margin: 0.2932 / 0.2982 / 0.3023 (Q1 actual 0.2908; was 0.225 / 0.23 / 0.23) (estimate; changed)",
+  "constant:mkt: CY2027 54.45B (LightCounting base case +50% [src 71], optics fix (2026-12-02); was its upside scenario's +76%) / CY2028 65.00B (LightCounting base case, 2028 ~$77B on 2027 ~$64.5B, src 75 / 71, +19.4%; Kilian's card 1 pick (2026-12-14), was 71.81B on the shared Big-4 capex path of the NVDA 2026-12-04 round, now a sized alternative (a19, re-taken 2026-12-15 on the tied path, src 100: 1,067.46 / 1,246.19, CY2028 67.42B)) / CY2029 66.69B (LightCounting base-case step 79 / 77, +2.6%, src 71/75, booked 2026-12-14) (FY 45,993 / 61,640 / 66,217 $M); SemiAnalysis 11-13 cut and the owner round's CY2028 Goldman / flat cases sized as alternatives (estimate; changed)",
+  "Quarter non-operating lines (RULES.md 29, since 2026-11-23): interest 50.1 -> 69.4 a quarter on the 10-Q debt stack at the forward SOFR path (after the rate-cap benefit in Q2-Q4 FY27, card 2 of 2026-12-10), other income 11.2 -> 7.7 on the cash balance; horizon NTM net 241.7 pre-tax (estimate)"
+ ],
+ "iv30": 0.7646,
+ "iv30_date": null,
+ "atm_iv_1y": 0.7646,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 65.4325,
+   "market": 0.9472,
+   "llm_mean": 0.9496,
+   "llm_sd": 0.0,
+   "llm_used": 0.9496,
+   "llm_platt": 0.9496,
+   "final": 0.9509
+  },
+  {
+   "K": 104.692,
+   "market": 0.8423,
+   "llm_mean": 0.8929,
+   "llm_sd": 0.0,
+   "llm_used": 0.893,
+   "llm_platt": 0.893,
+   "final": 0.8729
+  },
+  {
+   "K": 130.865,
+   "market": 0.7619,
+   "llm_mean": 0.8489,
+   "llm_sd": 0.0,
+   "llm_used": 0.8489,
+   "llm_platt": 0.8489,
+   "final": 0.8123
+  },
+  {
+   "K": 157.038,
+   "market": 0.6822,
+   "llm_mean": 0.8023,
+   "llm_sd": 0.0,
+   "llm_used": 0.8023,
+   "llm_platt": 0.8023,
+   "final": 0.7505
+  },
+  {
+   "K": 183.211,
+   "market": 0.6073,
+   "llm_mean": 0.7549,
+   "llm_sd": 0.0,
+   "llm_used": 0.7549,
+   "llm_platt": 0.7549,
+   "final": 0.6903
+  },
+  {
+   "K": 209.384,
+   "market": 0.5389,
+   "llm_mean": 0.708,
+   "llm_sd": 0.0,
+   "llm_used": 0.708,
+   "llm_platt": 0.708,
+   "final": 0.6333
+  },
+  {
+   "K": 235.557,
+   "market": 0.4775,
+   "llm_mean": 0.6625,
+   "llm_sd": 0.0,
+   "llm_used": 0.6624,
+   "llm_platt": 0.6624,
+   "final": 0.5802
+  },
+  {
+   "K": 261.73,
+   "market": 0.423,
+   "llm_mean": 0.619,
+   "llm_sd": 0.0,
+   "llm_used": 0.619,
+   "llm_platt": 0.619,
+   "final": 0.5314
+  },
+  {
+   "K": 287.903,
+   "market": 0.3749,
+   "llm_mean": 0.5779,
+   "llm_sd": 0.0,
+   "llm_used": 0.5779,
+   "llm_platt": 0.5779,
+   "final": 0.4868
+  },
+  {
+   "K": 314.076,
+   "market": 0.3327,
+   "llm_mean": 0.5385,
+   "llm_sd": 0.0,
+   "llm_used": 0.5394,
+   "llm_platt": 0.5394,
+   "final": 0.4463
+  },
+  {
+   "K": 353.3355,
+   "market": 0.2787,
+   "llm_mean": 0.4651,
+   "llm_sd": 0.0,
+   "llm_used": 0.4651,
+   "llm_platt": 0.4651,
+   "final": 0.3898
+  },
+  {
+   "K": 392.595,
+   "market": 0.2344,
+   "llm_mean": 0.3461,
+   "llm_sd": 0.0,
+   "llm_used": 0.3463,
+   "llm_platt": 0.3463,
+   "final": 0.3068
+  },
+  {
+   "K": 458.0275,
+   "market": 0.1772,
+   "llm_mean": 0.2026,
+   "llm_sd": 0.0,
+   "llm_used": 0.2028,
+   "llm_platt": 0.2028,
+   "final": 0.2027
+  },
+  {
+   "K": 523.46,
+   "market": 0.1355,
+   "llm_mean": 0.1175,
+   "llm_sd": 0.0,
+   "llm_used": 0.1176,
+   "llm_platt": 0.1176,
+   "final": 0.1356
+  },
+  {
+   "K": 654.325,
+   "market": 0.0819,
+   "llm_mean": 0.0427,
+   "llm_sd": 0.0,
+   "llm_used": 0.0427,
+   "llm_platt": 0.0427,
+   "final": 0.0669
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 302.22554751,
+   "vol": 0.7646,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 342.954134102764,
+    "side_vol": {
+     "down": 0.9595779128194741,
+     "up": 0.3590512597038164
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-12-11",
+     "horizon_value": 342.954134102764
+    }
+   },
+   "log_shift": 1.7962171810710395e-08
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02217
+ },
+ "platt": {
+  "p_up_raw": 0.619,
+  "p_up_platt": 0.619,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-12-11",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": 0.965,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 1.18,
+  "pct": 0.0331,
+  "quintile": 1,
+  "log_shift": 0.02217,
+  "settle_date": "2026-11-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.02242
+ },
+ "momentum": {
+  "mom": 0.13,
+  "pct": 0.572,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-23",
+  "cutoff": -0.1077
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 48969833873.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-12-11",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 342.954134102764,
+  "model_fair_value": 342.954134102764,
+  "quantiles": {
+   "q10": 100.26815449107983,
+   "q25": 185.9214145166675,
+   "q75": 432.86217000274394,
+   "q90": 543.342253450678
+  },
+  "model_mean": 330.10606992496287,
+  "model_median": 342.954134102764,
+  "engine_md5": "409abb2207ecaa0523877cfdafe578f4",
+  "file": "runs/2026-12-11/COHR/model_engine.json",
+  "set_file": "runs/2026-12-11/COHR/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 342.9541,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.6593
+ }
+}

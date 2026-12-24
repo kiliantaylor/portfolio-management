@@ -1,0 +1,128 @@
+{
+ "symbol": "COHR",
+ "run": "2026-12-11",
+ "date": "2026-12-14",
+ "gate_round": 2,
+ "checked": 269,
+ "verified": 268,
+ "verified_ok": 257,
+ "fixed": 11,
+ "failures": [
+  {
+   "item": "claim (src 39)",
+   "origin": "supervisor guidance_check non-GAAP operating expenses Q2 FY2027 why",
+   "value": "Corporate cost (the unallocated part of opex) is -82.0 in Q2 vs -80.2 in Q1; most of the opex step is segment R&D (10-Q, src 39). (claim)",
+   "result": "not_found",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm",
+   "fix": "Rewritten to quote the 10-Q (fetched 2026-12-14 with the SEC user agent, registered with secfacts.py untagged): Note 18 table 'Corporate and centralized function costs (2) ( 80,170 )'; segment costs 'include ... research and development costs' (footnote 1); MD&A R&D sentence quoted; the Q2 -82.0 is labelled the set's value."
+  },
+  {
+   "item": "claim (src 94)",
+   "origin": "supervisor driver dc_capture derivation",
+   "value": "Each part's evidence is unchanged since the 2026-11-23 round: no COHR quarter, call or guide since (the only filing is the 2026-12-07 8-K, Item 5.02: the Chief Accounting Officer's resignation, src 9\u2026 (claim)",
+   "result": "not_found",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000119312526489658/d196243d8k.htm",
+   "fix": "Rewritten to quote the 8-K's Item 5.02 text (fetched 2026-12-14 with the SEC user agent): 'Ilaria Mocciaro notified Coherent Corp. ... that she intends to resign ... and as of December 11, 2026 cease serving as Coherent's Chief Accounting Officer and Corporate Controller'."
+  },
+  {
+   "item": "da_pct_rev = [0.033, 0.038, 0.037] (round-1 failure re-check)",
+   "origin": "supervisor model",
+   "value": "PP&E ~6.1B end FY27; depreciation 565 FY28 (3.8%), 765 FY29 (3.7%)",
+   "result": "arithmetic",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-11/COHR/supervisor.json inputs_detail da_pct_rev",
+   "fix": "Recomputed on the row's own method with the booked quarter capex: depreciation 562.6 FY28 (3.76%), 762.7 FY29 (3.72%); da_pct_rev [0.033, 0.038, 0.037] -> [0.033, 0.0376, 0.0372] (row, years[]). FCF / net debt only."
+  },
+  {
+   "item": "constant:mkt CY2029 = +30.4% (round-1 failure re-check)",
+   "origin": "supervisor inputs_detail",
+   "value": "+30.4%, $96.32B (linear fade to the +20%-by-2031 end point of LightCounting's upside scenario)",
+   "result": "unsupported",
+   "source_url": "https://www.lightcounting.com/newsletter/en/november-2026-is-the-optical-transceiver-market-losing-momentum-461",
+   "fix": "carded: card 1 (open constant:mkt, 'Which path should COHR optics market follow in CY2028-29?') names this row as its gate_r2_row; options: LightCounting base case 2028-29, Keep set (capex path, fade), Capex 2028, base case 2029, Morgan Stanley capex bars 2027-28. Not sourced again (must-card row, gate round 2)."
+  },
+  {
+   "item": "constant:mkt (missing-alternative read)",
+   "origin": "supervisor judgment_alternatives",
+   "value": "CY2028 Big-4 capex at the owner NVDA round's S&P Global Ratings Meta 2028 $252B build: CY2028 1,357.46 vs shared 1,275.19 (+6.45%), CY2027 unchanged; mkt[10:16] x1.0645, capture held",
+   "result": "missing_alternative",
+   "source_url": "/mnt/project-files/valuation/runs/2026-12-04/NVDA/supervisor.json",
+   "fix": "Added as constant:mkt a16 (S&P Global Ratings Meta 2027 floor 225 and 2028 252: Big-4 CY2027 1,022.06, CY2028 1,327.09 on the NVDA round's a3 quarters; mkt CY2028 x1.0153) and a17 (Morgan Stanley bars both years, Big-4 1,224.0 / 1,338.0; mkt CY2028 x0.8548); CY2029 re-faded from each new CY2028 rate; both engine-sized by judgment_check.py size; card 1 (constant:mkt) carries each one whose effect is over 5%."
+  },
+  {
+   "item": "dc_margin a2",
+   "origin": "supervisor judgment_alternatives",
+   "value": "flat at Q1 FY27 26.06% (-9.01%) [re-check of earlier not_found]",
+   "result": "not_found",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm",
+   "fix": "Quotes now carry their filing locations (10-Q Note 18 table, Item 2 MD&A); text checked against the 10-Q fetched 2026-12-14 with the SEC user agent: 508,683 / 1,951,725 and 'partially offset by increased R&D investments to support expansion of our product portfolio' are there."
+  },
+  {
+   "item": "ind_rev a1",
+   "origin": "supervisor judgment_alternatives",
+   "value": "held-for-sale entity not sold inside the horizon (+0.52%)",
+   "result": "not_found",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm",
+   "fix": "Build now quotes the 10-Q Note 7 held-for-sale text (fetched 2026-12-14 with the SEC user agent)."
+  },
+  {
+   "item": "ind_margin a1",
+   "origin": "supervisor judgment_alternatives",
+   "value": "Q1 FY27 29.1% held (+0.44%) [re-check of earlier not_found]",
+   "result": "not_found",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm | src 40",
+   "fix": "Quotes now carry their filing locations (10-Q Note 18 table, Item 2 MD&A Industrial); checked against the 10-Q fetched 2026-12-14."
+  },
+  {
+   "item": "ind_margin a2",
+   "origin": "supervisor judgment_alternatives",
+   "value": "revert to FY26 average 22.9% (-2.06%) [re-check of earlier not_found]",
+   "result": "not_found",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000020/iivi-20260630.htm | https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm",
+   "fix": "Quotes now carry their filing locations (10-K Note 20 table, 10-Q Note 18); both checked against the filings fetched 2026-12-14."
+  },
+  {
+   "item": "balance.interest_rate a7",
+   "origin": "supervisor judgment_alternatives",
+   "value": "August 2026 Facility all local at LPR less 71bp (+0.18%)",
+   "result": "not_found",
+   "source_url": "src 61 https://tradingeconomics.com/china/interest-rate/news/593249",
+   "fix": "src 61 now the People's Daily Online (Xinhua) 2026-10-20 report ('came in at 3 percent Tuesday, unchanged'), saved by source_snap.py; a7 cites src 61 and the 10-Q Note 8 (src 39) for the -71bp."
+  },
+  {
+   "item": "tax_rate missing",
+   "origin": "supervisor judgment_alternatives",
+   "value": "Holiday loss plus OBBBA NCTI combined: 20.3% FY28, 20.3% FY29 (t2 19.9% + t3 +0.40pt)",
+   "result": "missing_alternative",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000020/iivi-20260630.htm | https://assets.kpmg.com/content/dam/kpmg/vn/pdf/tax-alert/2023/11/resolution-on-gmt-en.pdf | https://www.wilmerhale.com/insights/client-alerts/20250714-international-tax-provisions-of-the-one-big-beautiful-bill-act-obbba",
+   "fix": "Added tax_rate t4 (holiday loss + OBBBA NCTI, 20.3% FY28-29), engine-sized; t2 no longer calls itself the upper bound without the NCTI step."
+  },
+  {
+   "item": "src 90 Nasdaq/Zacks MTSI consensus EPS, saved snapshot data/estimates/MTSI.json retrieved 2026-12-14T04:03:06Z (2026-12-13 11:0",
+   "origin": "timeliness.py (supervisor sources)",
+   "value": "published 2026-11-09 (gate checker (page)), consensus",
+   "result": "stale_forecast",
+   "source_url": "/mnt/project-files/valuation/data/estimates/MTSI.json",
+   "fix": "src 90: timeliness.none_newer written (Nasdaq/Zacks feed and Stock Analysis re-fetched 2026-12-14; Stock Analysis still 'Last updated: Nov 9, 2026'); the set uses only the EPS part, fetched 2026-12-14; no MTSI actuals since."
+  }
+ ],
+ "open_failures": [],
+ "clean": true,
+ "note": "Open failure waits on Kilian: the CY2029 optics-market path is the question of the open constant:mkt card (card 1), whose record names it as its gate row (gate_r2_row). | 2026-12-14T20:28Z: 1 open row(s) accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL1RZiDSk9FMMAk6s3FiXH89).",
+ "accepted_carried": [
+  {
+   "item": "constant:mkt CY2029 = +30.4% (round-1 failure re-check)",
+   "origin": "supervisor inputs_detail",
+   "value": "+30.4%, $96.32B (linear fade to the +20%-by-2031 end point of LightCounting's upside scenario)",
+   "result": "unsupported",
+   "source_url": "https://www.lightcounting.com/newsletter/en/november-2026-is-the-optical-transceiver-market-losing-momentum-461",
+   "fix": "carded: card 1 (open constant:mkt, 'Which path should COHR optics market follow in CY2028-29?') names this row as its gate_r2_row; options: LightCounting base case 2028-29, keep set (booked), capex 2028 + base case 2029, S&P Ratings Meta capex 2028 (a16). Not sourced again (must-card row, gate round 2). | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL1RZiDSk9FMMAk6s3FiXH89, card cmsg_01HdhANNPxz1f5xqDwR22cfL1RZiDSk9FMMAk6s3FiXH89): \"Chose \"LightCounting base case 2028-29\" on the decision card asking \"1. Which path should COHR's optics market take in CY2028?\"\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL1RZiDSk9FMMAk6s3FiXH89",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL1RZiDSk9FMMAk6s3FiXH89",
+    "quote": "Chose \"LightCounting base case 2028-29\" on the decision card asking \"1. Which path should COHR's optics market take in CY2028?\"",
+    "utc": "2026-12-14T20:28Z"
+   }
+  }
+ ]
+}

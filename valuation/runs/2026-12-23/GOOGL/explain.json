@@ -1,0 +1,982 @@
+{
+ "symbol": "GOOGL",
+ "as_of": "2026-12-23",
+ "research_as_of": "GOOGL",
+ "spot": 289.42,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 362.0,
+   "method_text": "60% P/E plus 40% SOTP. The P/E leg is 21x core on CY2028E EPS of $17.0 (= $357), plus about $15/share of after-tax net financial assets, for $372. The SOTP leg is $348. The blend is about $362, against $361 on 2026-10-02.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 372.0,
+     "weight": 0.6,
+     "inputs": "At Oct 2027 the market prices CY2028 EPS. Consensus CY2028 EPS is $17.89 (MarketScreener); I trim about 5% for 2027-capex D&A and use $17.0. The core multiple is 21x: inside the 10-peer range of 8.6-33.7x, about 7% above the peer median of 19.6x and below the mega-cap median of 24.4x. That gives $357, plus about $15/share of after-tax net financial assets (cash net of debt, SpaceX, non-marketable book) that consensus EPS does not capture. Total about $372.",
+     "inputs_detail": [
+      {
+       "input": "CY2027 consensus EPS",
+       "value": "$15.10 (S&P Global, 2026-10-06); $14.95 (MarketScreener); was $14.84 on 2026-09-23",
+       "basis": "consensus",
+       "source_ids": [
+        11,
+        13,
+        14
+       ],
+       "derivation": " [citation gate 2026-10-06: $15.10 is not visible at the cited Stock Analysis page (2027+ EPS shown as 'Pro') and 24/7 Wall St names no vendor: not_found. Verified figure: $14.95 (Yahoo, 53 analysts; MarketScreener)]"
+      },
+      {
+       "input": "CY2028 consensus EPS",
+       "value": "$17.89 (+19.7% on CY2027)",
+       "basis": "consensus",
+       "source_ids": [
+        13
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "CY2028E EPS used",
+       "value": "$17.0",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        10,
+        13
+       ],
+       "derivation": "$17.89 x 0.95. I haircut about 5% for depreciation on 2027 capex. The standing view's Big-4 base is +47% in 2027 ($733B to $1,080B). Applied to Alphabet's $200B 2026 midpoint, that gives about $295B, which the CFO calls a 'significant' increase. At the call's 60% servers / 40% DC mix, that adds about $35-40B a year of run-rate D&A from 2028. I cannot verify how much of it consensus already carries. Equivalent to +12.6% on the $15.10 CY2027 consensus."
+      },
+      {
+       "input": "Core forward multiple",
+       "value": "21x",
+       "basis": "judgment",
+       "source_ids": [
+        2,
+        11,
+        12,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+       ],
+       "derivation": "Peer CY2027 P/E: median 19.6x, range 8.6-33.7x across 10 names; mega-cap four median 24.4x. GOOGL today is 23.0x all-in, or (347.68-15)/15.10 = 22.0x core. I take 21x, a modest premium to the median that I argue persists through the horizon. GOOGL's CY2027 EPS growth is +27% against a peer median of +15%. Visibility comes from contract, not forecast: $513.9B of Cloud backlog, just over half recognisable within 24 months (10-Q). Margins are top-quartile (Services 41.8%, Cloud 35.6%). I stay below today's 22x because FCF is negative (Q2 -$5.9B), buybacks are zero (10-Q), and capex rises significantly in 2027. [citation gate 2026-10-06: the 19.6x median rests on S&P Global adjusted (ex-SBC) EPS via Stock Analysis, an aggregator basis inconsistent with GOOGL's GAAP consensus. On MarketScreener EPS checked against 10-K GAAP EPS, at Oct 6 closes, the median of this set's comparable names is 21.7x (META 21.7x, MSFT 24.5x, AMZN 24.4x, ORCL 17.9x, CRM 23.0x, RDDT 21.1x, ADBE 11.1x, NOW 59.6x)]"
+      },
+      {
+       "input": "Net financial assets per share (after tax)",
+       "value": "~$15",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        5
+       ],
+       "derivation": "From the 10-Q at 6/30. Cash $55.9B plus debt securities ($186.6B - $87.1B equity = $99.5B) is $155.4B, less debt of $98.2B + $2.0B. The Aug 10 notes add $25B to both sides. I deduct about $15B for H2 FCF burn, leaving about $40B. Add other marketable equity of about $7.1B ($87.1B - $80.0B SpaceX), SpaceX of $94.1B x 0.85 and non-marketable of $131.5B x 0.85. Total about $0.19T over 12.30B shares is about $15. [citation gate 2026-10-06: the ~$15B H2 burn is an unsourced assumption; consensus implies +$4.187B (MarketScreener 2026 FCF $8,448M less H1 FCF $4,261M per 10-Q XBRL)]"
+      },
+      {
+       "input": "Diluted share count",
+       "value": "~12.30B now, ~12.35B by Oct 2027",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        4
+       ],
+       "derivation": "12,230M outstanding at 2026-07-15 (5,868M A + 835M B + 5,527M C). Q2 diluted weighted shares were 12,309M. The mandatory converts add roughly 40-55M shares, given 167.5M depositary shares per series and a minimum rate of 2.252/2.274 per $1,000 preferred plus the over-allotment. The ATM is for SBC tax withholding."
+      }
+     ]
+    },
+    {
+     "name": "SOTP",
+     "value": 348.0,
+     "weight": 0.4,
+     "inputs": "Services: 2027E OI $175B x (1-18%) x 20 = $2.87T. Cloud: 2027E revenue $150B x 7 = $1.05T. Other Bets/Waymo: $0.15T. Alphabet-level AI costs: -$23.2B x 0.82 x 20 = -$0.38T. Net financial assets: $0.24T, i.e. cash net of debt $40B + other equity $7B + SpaceX $94.1B x 0.85 + non-marketable $131.5B x 0.85. Total $3.93T / 12.30B = $319 today; rolled forward 9% to $348.",
+     "inputs_detail": [
+      {
+       "input": "Google Services Q2'26 operating income",
+       "value": "$39.5B ($39,544M vs $33,063M, +19.6%; 41.8% margin)",
+       "basis": "reported",
+       "source_ids": [
+        1,
+        3
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "Services 2027E operating income",
+       "value": "$175B",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3
+       ],
+       "derivation": "Q2 annualised is $158B. I add about 11% growth, below the reported +19.6% y/y because Q3 laps a Search acceleration and D&A and energy costs rise (CFO, Q2 call)."
+      },
+      {
+       "input": "Services multiple",
+       "value": "20x after-tax",
+       "basis": "judgment",
+       "source_ids": [
+        11,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+       ],
+       "derivation": "Slightly above the 19.6x peer median P/E. The closest ads peer, META, is at 21.2x CY2027. I hold below META because the Search remedies appeal and AI-answer substitution are open risks. [citation gate 2026-10-06: anchors restated on the verified GAAP basis: peer median 21.7x, META 21.7x (MarketScreener $34.07 at the $738.88 Oct 6 close); 20x stays below META as intended]"
+      },
+      {
+       "input": "Cloud Q2'26 revenue / operating income",
+       "value": "$24.8B (+82%) / $8.8B (35.6% margin)",
+       "basis": "reported",
+       "source_ids": [
+        1,
+        3
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "Cloud backlog",
+       "value": "$513.9B, just over 50% recognised within 24 months",
+       "basis": "reported",
+       "source_ids": [
+        2,
+        3
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "Cloud 2027E revenue",
+       "value": "$150B",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3
+       ],
+       "derivation": "Recognising just over 50% of $513.9B over 24 months gives about $130B a year from backlog alone. Add new bookings and TPU system sales, the 'vast majority' of which the CFO says land in 2027."
+      },
+      {
+       "input": "Cloud EV/sales",
+       "value": "7x",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        3,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+       ],
+       "derivation": "At a 35% OI margin and 18% tax this is about 24x after-tax OI. That is in line with the faster-growing peers (NOW 27.6x, MSFT 24.4x, AMZN 24.5x CY2027 P/E). Cloud is growing at 82%. I haircut for the third-party capacity bridge and capital intensity. [citation gate 2026-10-06: P/E anchors restated on the GAAP basis: NOW 59.6x, MSFT 24.5x, AMZN 24.4x (MarketScreener EPS checked against 10-K GAAP EPS; Oct 6 closes)]"
+      },
+      {
+       "input": "Alphabet-level AI costs",
+       "value": "-$5,789M per quarter",
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Annualised -$23.2B, taxed and valued at 20x. Segment OI excludes these costs, so they are deducted once."
+      },
+      {
+       "input": "Other Bets (Waymo etc.)",
+       "value": "$150B",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        3
+       ],
+       "derivation": "Q2 revenue was $382M and the operating loss $1.8B. I value it as an option on Waymo's scale-up (6th-gen Driver now with public riders). The range is wide, $50-300B."
+      },
+      {
+       "input": "SpaceX stake",
+       "value": "$94.1B ($80.0B short-term restricted + $14.1B restricted through Q3 2027) x 0.85",
+       "basis": "reported",
+       "source_ids": [
+        2
+       ],
+       "derivation": "The 15% haircut is for tax on the gain and the sale restrictions."
+      },
+      {
+       "input": "Non-marketable securities",
+       "value": "$131,461M carrying value x 0.85",
+       "basis": "reported",
+       "source_ids": [
+        2
+       ],
+       "derivation": "The 10-Q says the book 'primarily consist[s] of our investment in a private company'. The 15% haircut is for tax on the cumulative upward adjustments of $85.7B. I add no IPO uplift (not verified at source this round)."
+      },
+      {
+       "input": "Roll-forward rate",
+       "value": "~9%",
+       "basis": "judgment",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Mega-cap cost of equity at about 32% realised vol, less the $0.22 quarterly dividend (about 0.25% yield)."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 245.0,
+     "prob": 0.22
+    },
+    "base": {
+     "price": 368.0,
+     "prob": 0.53
+    },
+    "bull": {
+     "price": 475.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.767,
+   "median": 361.99,
+   "reasoning": "Delta refresh of my 2026-10-02 file. I re-checked filings first. EDGAR shows no 8-K, 10-Q or proxy since Aug 10; the only new filing is an Oct 2 Form 4. So I re-opened and confirmed every reported figure that feeds my fair value at source: the Q2 8-K, the 10-Q, the Q2 call transcript, and the June 5 and Aug 10 8-Ks. The only company releases are the Oct 6 Constellation PPA (890 MW of uprates, 20 years; a separate 2,700 MW, 15-year supply deal; first uprate 2028; cost undisclosed) and the Sep 30/Oct 1 Gemini 4 Argon preview (Fairwind-only, no GA date). Neither changes a 12-month number. Neither does the stock's move: +1.2% Oct 2-6, in line with QQQ's +1.3%. What did change is consensus. CY2027 EPS is now $15.10 (S&P Global; 24/7 Wall St shows $14.47 to $15.10 in 90 days), against $14.84 in my last file. MarketScreener carries CY2028 at $17.89. I also built the 10-peer comp set my prior file lacked, on one CY2027 basis. Its median is 19.6x P/E and 11.9x EV/EBITDA; GOOGL is at 23.0x all-in and 22.0x core. I now apply 21x core, down from 21.5x and anchored to that peer set, to CY2028E EPS of $17.0 (consensus less about 5% for 2027-capex D&A, sized from the standing capex view: Big-4 2027 base +47%), up from $16.5. With about $15/share of stakes, the P/E leg is $372. The SOTP is unchanged at $348. The blend is $362, against $361. The ladder uses median \u2248 fair value $362 (+4%), a fat-tailed lognormal mixture (27% sigma at 70%, 40% at 30%, about 31% effective vs 32% realised), and P(\u2265 spot) of 0.55. The scenario mean is $368 (22/53/25 at $245/$368/$475), consistent with right skew. Thesis break stays $255. For one month, the Q3 print is about 97% inside the window, two-sided, centred at about $349. Lane: 9 of the 15 non-comp sources are primary (60%). The 30 data pages behind the comp table (3 per peer, required by the 2026-10-03 peer rule) are not counted. No option data was used."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 370.0,
+   "method_text": "Blend at the Oct-2027 horizon: forward P/E at the 11-peer median (21.8x) on FY2028E core EPS of $17.5 (consensus $17.89 less ~$0.4 for capex-file base-case D&A) plus ~$17.8/share of net financial assets = $399 (weight 0.6), and a 2028E sum-of-the-parts (Services 18x after-tax OI, Cloud 7x 2028E sales, less capitalised Alphabet-level and Other Bets costs, plus net financial assets) = $326 (weight 0.4); blend ~$370.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 399.0,
+     "weight": 0.6,
+     "inputs": "FY2028E core EPS $17.5 x 21.8x (peer median next-FY P/E) = $381.5, plus ~$17.8/share net financial assets = ~$399",
+     "inputs_detail": [
+      {
+       "input": "FY2027 consensus EPS",
+       "value": "$14.95",
+       "basis": "consensus",
+       "source_ids": [
+        6,
+        7
+       ],
+       "derivation": "Yahoo (53 analysts) and MarketScreener both show $14.95 on 2026-10-06, up from $14.84 on 2026-09-23 and $14.54 ninety days ago. Excludes 2026's equity-security gains (2026 GAAP EPS consensus $20.63)."
+      },
+      {
+       "input": "FY2028 consensus EPS",
+       "value": "$17.89",
+       "basis": "consensus",
+       "source_ids": [
+        7
+       ],
+       "derivation": "MarketScreener 2026-10-06 (+19.7% on FY2027)."
+      },
+      {
+       "input": "FY2028E core EPS used (NTM EPS at Oct 2027)",
+       "value": "$17.5",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        29,
+        20
+       ],
+       "derivation": "$17.89 consensus less ~$0.4: the standing capex view's base case puts Big-4 2027 capex ~10% above consensus; for Alphabet (2027 consensus $285-357B, midpoint ~$321B) that is ~+$32B, adding ~$4-5B of 2028 pre-tax D&A (~$0.3-0.4/share after 17% tax on 12.35B shares). Wells Fargo's above-Street TPU view (2027 EPS $15.17) is the upside offset, so I do not cut further. [citation gate 2026-10-06: the $285-357B Alphabet 2027 capex range is [secondary] in the standing view; verified consensus is $300,979M (MarketScreener). Wells Fargo's 2027 EPS $15.17 is a sell-side note seen via Investing.com: context only, not verified at source]"
+      },
+      {
+       "input": "Forward P/E",
+       "value": "21.8x",
+       "basis": "judgment",
+       "source_ids": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        7
+       ],
+       "derivation": "Median next-fiscal-year P/E of the 11-name peer set (range 13.2-34.8x). Like-for-like basis: today's next-FY multiple applied to the next FY at the horizon (FY2028 in Oct 2027). GOOGL today trades at 23.2x headline / ~22.1x core (ex ~$17.8 of financial assets) on FY2027, i.e. at the median already; FY2028 EPS growth (+19.7%) equals the megacap-peer median (+19.7%: MSFT 19.7, META 15.8, AAPL 12.8, AMZN 31.4, ORCL 37.7), so no premium or discount is justified."
+      },
+      {
+       "input": "Net financial assets per share",
+       "value": "~$17.8 (~$275B pre-haircut, ~$220B after a 20% haircut, on 12.33B shares)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "From the 10-Q at 2026-06-30: cash $55.9B + debt securities $99.5B (government $51.8B, corporate $26.2B, mortgage/asset-backed $21.5B) - long-term debt $98.2B = $57.2B net cash, less ~$15B assumed H2 2026 free-cash-flow burn (Q2 FCF was -$5.9B: OCF $39.1B vs capex $44.9B per the 8-K) = ~$42B; plus SpaceX $94.1B ($80.0B short-term-restricted + $14.1B restricted through Q3 2027), other marketable equity ~$7.1B ($87.1B current marketable equity less $80.0B SpaceX), non-marketable securities $131.5B. Total ~$275B, 20% haircut for tax on unrealised gains and illiquidity = ~$220B / 12.33B = ~$17.8/share. [citation gate 2026-10-06: 6/30 net cash omits the $1,999M current portion of long-term debt (XBRL LongTermDebtCurrent): 55.911 + 99.500 - 98.165 - 1.999 = $55.247B, not $57.2B. The ~$15B H2 burn is an unsourced assumption; consensus implies +$4.187B (MarketScreener 2026 FCF $8,448M less H1 FCF $4,261M)]"
+      }
+     ]
+    },
+    {
+     "name": "SOTP",
+     "value": 326.0,
+     "weight": 0.4,
+     "inputs": "Services 2028E after-tax OI ~$164.7B x 18 = $2.96T; Cloud 2028E revenue ~$185B x 7 = $1.30T; Alphabet-level + Other Bets ~-$25.2B after tax x 18 = -$0.45T; net financial assets $0.22T; total ~$4.03T / 12.35B shares = ~$326",
+     "inputs_detail": [
+      {
+       "input": "Google Services operating income Q2 2026",
+       "value": "$39,544M (vs $33,063M, +19.6%)",
+       "basis": "reported",
+       "source_ids": [
+        1
+       ]
+      },
+      {
+       "input": "Services OI growth to 2028",
+       "value": "12% a year (2028E ~$198.4B pre-tax)",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        26,
+        27
+       ],
+       "derivation": "Q2 annualised $158.2B x 1.12^2. Below Q2's +19.6% because Search growth (+17%) is click-led with CPC +1% (Tinuiti Q2) and Meta (+27%) and Amazon ads (+26%) are taking a larger share of incremental ad dollars, while the D&A step-up also lands in Services. [citation gate 2026-10-06: verified at primary sources: Search & other +17% (Alphabet 8-K Ex. 99.1, $63,271M vs $54,190M); Meta revenue +28% (Meta 10-Q XBRL $60,801M vs $47,516M; The Keyword's +27% is a rounding); Amazon advertising +26% (Amazon 8-K Ex. 99.1, $19,809M vs $15,694M). Tinuiti CPC +1% is seen only via a Karooya blog (Tinuiti's report is gated): context only]"
+      },
+      {
+       "input": "Tax rate",
+       "value": "17%",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q2 2025 provision $5,737M / pre-tax $33,933M = 16.9%; H1 2025 $12,986M / $75,722M = 17.1% (2026 rates are distorted by equity gains)."
+      },
+      {
+       "input": "Services multiple",
+       "value": "18x after-tax earnings",
+       "basis": "judgment",
+       "source_ids": [
+        10,
+        17,
+        13,
+        26,
+        27
+       ],
+       "derivation": "Inside the peer P/E range (13.2-34.8x), below META's 21.8x (faster ad growth) and above BIDU's 13.2x (flat revenue): Search is losing incremental ad share and faces the DC Circuit appeal. [citation gate 2026-10-06: META 21.8x is the MarketScreener printed 2027 P/E (21.7x at the Oct 6 close); BIDU 13.2x is a China ADR on an unverified basis, so the low anchor is APP 13.9x / ADBE 11.1x (GAAP basis verified against 10-Ks)]"
+      },
+      {
+       "input": "Google Cloud Q2 2026 revenue / OI / backlog",
+       "value": "$24,768M (+82%), OI $8,814M, backlog $513.9B with just over 50% recognised in 24 months",
+       "basis": "reported",
+       "source_ids": [
+        1,
+        2
+       ]
+      },
+      {
+       "input": "Cloud 2028E revenue",
+       "value": "~$185B",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        20
+       ],
+       "derivation": "The existing backlog alone yields ~$128B a year over the 24 months to mid-2028 ($513.9B x ~50% / 2), before new bookings and consumption revenue; $185B is ~36% a year from the Q2 run-rate of $99B, well below the current +82% and Wells Fargo's +81% core Q3 estimate plus external TPU sales. [citation gate 2026-10-06: the Wells Fargo +81% comparison is a sell-side note via press: context only; the estimate rests on the 10-Q backlog and the 8-K run-rate]"
+      },
+      {
+       "input": "Cloud EV/sales",
+       "value": "7x 2028E",
+       "basis": "judgment",
+       "source_ids": [
+        8,
+        11
+       ],
+       "derivation": "Between Oracle (6.07x next-FY, revenue +34%) and Microsoft (9.84x); at a ~36% OI margin, 7x sales is ~23x after-tax EBIT. [citation gate 2026-10-06: MarketScreener EV/Sales (aggregator EV) restated from filings: EV = Oct 6 close x cover shares + debt - cash and current marketable securities (latest 10-Q XBRL), over MarketScreener next-FY sales: ORCL 5.8x, MSFT 10.0x; 7x is still between them]"
+      },
+      {
+       "input": "Alphabet-level activities + Other Bets",
+       "value": "-$7,588M a quarter (-$5,789M and -$1,799M); ~-$30.4B a year, -$25.2B after tax, x18",
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Segment OI excludes these costs, so a SOTP built from segment OI must deduct them once; the 2026-10-02 version omitted them. Held flat to 2028 (judgment)."
+      },
+      {
+       "input": "Net financial assets per share",
+       "value": "~$17.8 (~$275B pre-haircut, ~$220B after a 20% haircut, on 12.33B shares)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "From the 10-Q at 2026-06-30: cash $55.9B + debt securities $99.5B (government $51.8B, corporate $26.2B, mortgage/asset-backed $21.5B) - long-term debt $98.2B = $57.2B net cash, less ~$15B assumed H2 2026 free-cash-flow burn (Q2 FCF was -$5.9B: OCF $39.1B vs capex $44.9B per the 8-K) = ~$42B; plus SpaceX $94.1B ($80.0B short-term-restricted + $14.1B restricted through Q3 2027), other marketable equity ~$7.1B ($87.1B current marketable equity less $80.0B SpaceX), non-marketable securities $131.5B. Total ~$275B, 20% haircut for tax on unrealised gains and illiquidity = ~$220B / 12.33B = ~$17.8/share. [citation gate 2026-10-06: 6/30 net cash omits the $1,999M current portion of long-term debt (XBRL LongTermDebtCurrent): 55.911 + 99.500 - 98.165 - 1.999 = $55.247B, not $57.2B. The ~$15B H2 burn is an unsourced assumption; consensus implies +$4.187B (MarketScreener 2026 FCF $8,448M less H1 FCF $4,261M)]"
+      },
+      {
+       "input": "Diluted shares",
+       "value": "12.33B now, ~12.35B at the horizon",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "10-Q cover 5,868M A + 835M B + 5,527M C = 12,230M at 2026-07-15; Q2 diluted 12,309M (8-K); small further dilution from the mandatory convertible and SBC with no buybacks assumed."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 255.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 375.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 495.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.752,
+   "median": 364.9,
+   "reasoning": "Delta refresh from 2026-10-02. No new filings. The Q3 print is now fixed for Oct 28, inside the 1-month window. The stock rose 1.2%, matching QQQ and the mega-cap peers, so price action since 10-02 carries no GOOGL-specific information. Industry read-through stays constructive for Cloud and TPU: the Constellation 20-year 890 MW uprate PPA plus 2,700 MW supply deal shows Alphabet contracting power years ahead (supplier-side confirmation of a long build-out, and a Gemini Enterprise customer win); Marvell's investor day lifted ASIC peers on the custom-silicon share thesis; Wells Fargo now sees $9.2B and $11.5B of external TPU sales in Q3/Q4. Gemini 4 Argon tops the Arena leaderboard and Polymarket moved Google to 42.5% for best model at end-2026. The ad side is unchanged: the last tracker (Tinuiti Q2) shows click-led Search growth with CPC +1%, and Meta and Amazon ads outgrew Search. Valuation: consensus FY27 rose to $14.95 and FY28 is verified at $17.89. I take $17.5 after a D&A adjustment for the standing capex view (Alphabet 2027 capex ~10% above consensus). The new 11-peer set gives a 21.8x median next-FY P/E; GOOGL's ~22.1x core multiple is already at the median and its FY28 growth matches the mega-cap median, so I apply 21.8x with no premium: P/E leg $399. I corrected my SOTP to deduct unallocated costs and moved it to the 2028 horizon: $326. Blend 60/40 = $370 (+6.4%). Distribution: two-piece lognormal, median ~$366, sigma ~0.30 up / 0.34 down (realised vol 32%), with fatter tails for regulatory and capex outcomes. The scenario mean ($375) is close to the ladder mean (~$379). Thesis break $245 (~15x core FY27, Baidu-to-Netflix territory). Research limits: Alpha Vantage was rate-limited, Twelve Data estimates are paywalled, DCD and Benzinga returned 403, and the Tinuiti Q3 report is not yet out. I did not use Anthropic stake-size claims (not disclosed in Alphabet filings) in any number."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 346.0,
+   "method_text": "Blend of P/E (65%) and EV/EBITDA (35%) priced at the 2027-10-06 horizon on NTM estimates. P/E: 21.8x x haircut NTM EPS $16.08 x 0.995 + $10.75/share haircut equity stakes = $360. EV/EBITDA: 10.5x x NTM EBITDA $361.8B + $156.7B non-operating assets, / 12.35B shares = $320. Blend = $346.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 359.6,
+     "weight": 0.65,
+     "inputs": "NTM EPS at Oct-27 $16.08 (consensus 2027 $14.95, 2028 $17.89 cut 8%) x 21.8x x (1-0.5% dilution) + $10.75 equity stakes",
+     "inputs_detail": [
+      {
+       "input": "CY2027 consensus EPS (ex equity-security gains)",
+       "value": "$14.95",
+       "basis": "consensus",
+       "source_ids": [
+        14
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "CY2028 consensus EPS",
+       "value": "$17.89",
+       "basis": "consensus",
+       "source_ids": [
+        14
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "Skeptic haircut to 2028 EPS",
+       "value": "-8% (to $16.46)",
+       "basis": "judgment",
+       "source_ids": [
+        10,
+        15,
+        1
+       ],
+       "derivation": "Consensus has EBIT margin rising from 34.4% (2026) to 35.9% (2028) while consensus capex climbs $201.7B -> $301.0B -> $339.5B [15]; CFO said the infrastructure build 'will continue to put pressure on the P&L in the form of higher depreciation' and flagged near-term margin pressure from third-party capacity [10]. Q2 FCF was already -$5.9B [1]. Haircut = holding 2028 EBIT margin roughly flat at ~33% instead of 35.9% (about -8% on EPS). [citation gate 2026-10-06: CFO quotes verified in Alphabet's own Q2 transcript PDF (s206.q4cdn.com ... 2026_Q2_Earnings_Transcript.pdf); consensus EBIT and capex verified at MarketScreener]"
+      },
+      {
+       "input": "NTM EPS at 2027-10-06",
+       "value": "$16.08",
+       "basis": "estimate",
+       "source_ids": [
+        14
+       ],
+       "derivation": "0.25 x $14.95 (Q4-27) + 0.75 x $16.46 (first 3 quarters of 2028) = $3.74 + $12.34 = $16.08"
+      },
+      {
+       "input": "Target P/E",
+       "value": "21.8x",
+       "basis": "judgment",
+       "source_ids": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        14
+       ],
+       "derivation": "Calendarized CY2027 P/E of 10 peers: median 19.8x (range 13.2x-33.7x); ex-China (7 US names) median 23.5x. 21.8x sits between the two (equal to META, the closest ad-funded AI-capex peer) and below GOOGL's current 23.2x CY27 P/E [14]."
+      },
+      {
+       "input": "Dilution haircut (ATM + mandatory convertible)",
+       "value": "-0.5%",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        5
+       ],
+       "derivation": "Preferred converts into ~43-54M shares (19M preferred x 2.252-2.842) [4]; part of the $40B ATM [5] could add up to ~115M shares at ~$350. Assume ~60M net of what consensus share counts already include: ~0.5% of 12.23B."
+      },
+      {
+       "input": "Non-operating equity stakes per share",
+       "value": "$10.75",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "SpaceX shares $94.1B (80.0 short-term + 14.1 long-term restricted) x 75% + non-marketable equity $124.3B x 50% = $70.6B + $62.2B = $132.8B / 12.35B shares. Haircuts are judgment: lock-ups, concentration, marks set at peak AI valuations."
+      }
+     ]
+    },
+    {
+     "name": "EV/EBITDA",
+     "value": 320.3,
+     "weight": 0.35,
+     "inputs": "10.5x x NTM EBITDA $361.8B = $3,799B EV + net cash $24.0B + equity stakes $132.8B = $3,956B / 12.35B shares",
+     "inputs_detail": [
+      {
+       "input": "CY2027 / CY2028 consensus EBITDA",
+       "value": "$298.7B / $382.8B",
+       "basis": "consensus",
+       "source_ids": [
+        14
+       ],
+       "derivation": ""
+      },
+      {
+       "input": "NTM EBITDA at 2027-10-06",
+       "value": "$361.8B",
+       "basis": "estimate",
+       "source_ids": [
+        14
+       ],
+       "derivation": "0.25 x 298.7 + 0.75 x 382.8"
+      },
+      {
+       "input": "Target EV/EBITDA",
+       "value": "10.5x",
+       "basis": "judgment",
+       "source_ids": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        14
+       ],
+       "derivation": "Peer CY2027 EV/EBITDA median 10.2x (range 6.5x-25.7x); US-only median 10.8x. 10.5x is between. No premium for GOOGL's 13.9x because EBITDA excludes the depreciation of a $200-300B/yr capex program, so EBITDA overstates owner earnings more for GOOGL than for asset-light peers. [citation gate 2026-10-06: the 10.2x / 10.8x medians use MarketScreener EVs (aggregator). From filings (EV = Oct 6 close x cover shares + debt - cash and current marketable securities, latest 10-Q/10-K XBRL; over calendarized MarketScreener CY2027 EBITDA) the US-7 median is 10.5x: MSFT 14.6, AMZN 10.2, META 10.5, AAPL 26.5, ORCL 8.1, NFLX 14.6, CRM 10.5. China anchors (TCEHY, BABA, BIDU) could not be verified from filings]"
+      },
+      {
+       "input": "Net cash (ex SpaceX) projected to Oct-2027",
+       "value": "$24.0B",
+       "basis": "estimate",
+       "source_ids": [
+        9,
+        15,
+        4
+       ],
+       "derivation": "6/30/26 cash+short-term investments $242.5B less $80.0B SpaceX held in marketable securities less debt $100.2B = $62.3B; + H2-26 FCF $4.2B (2026 consensus FCF $8.4B less H1 FCF $4.3B = OCF $84.9B - capex $80.6B) + 0.75 x 2027 consensus FCF (-$36.7B) - 5 quarters common dividends ($0.22 x 12.23B) - preferred dividends (6.25% x $19.0B x 1.25 years)."
+      },
+      {
+       "input": "Equity stakes (haircut)",
+       "value": "$132.8B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "As in the P/E method."
+      },
+      {
+       "input": "Diluted shares at horizon",
+       "value": "12.35B",
+       "basis": "estimate",
+       "source_ids": [
+        9,
+        4
+       ],
+       "derivation": "12.230B shares outstanding at 6/30/26 + ~45-55M from the mandatory convertible + ~70M from SBC/ATM drift (no buybacks in H1-26)."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 257,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 348,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 440,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.744,
+   "median": 348.0,
+   "reasoning": "Skeptic lane. Starting facts (filings): Q2-26 revenue $119.8B (+24%), operating income $40.8B, Cloud $24.8B (+82%) with $8.8B OI, Cloud backlog $513.9B [1][2]. What the consensus may be underweighting: (1) Earnings quality. H1-26 pretax income $216.2B includes $135.9B of equity-security gains (SpaceX IPO and other marks; $94.1B of SpaceX stock, mostly locked up [2][42]) [9][1], so trailing P/E of ~17x is misleading. On ex-gains consensus the stock is 23.2x CY27 [14]. (2) Cash. Q2 FCF -$5.9B, TTM $53.3B [1]. Consensus FCF is $8.4B in 2026 and -$36.7B in 2027 on capex of $201.7B and $301.0B [15], consistent with the standing AI-capex view (Alphabet 2027 consensus $285-357B) [40]. Purchase commitments jumped to $707B [3]. (3) Funding mix. Buybacks went from $13.2B in Q2-25 to zero [1]. Alphabet sold 58M Class A/C shares (net $20.5B) plus $10B to Berkshire, $19B of 6.25% mandatory convertibles, and set up a $40B ATM [4][5][6], plus $45B of bonds in Feb/Aug [7][8][39]. (4) Credit is pricing more risk. On like-for-like tenors, new-issue spreads widened from Feb to Aug: 10y T+63 -> T+85, 40y T+95 -> T+130, despite unchanged AA+/Aa2 ratings [7][8]. The Feb sterling deal included a 2126 century bond at gilts +120bp [41]. That is a mild, not alarming, signal. (5) Concentration and circularity. Anthropic reportedly accounts for over 40% of the backlog [31], and Google backstops financing of Anthropic's TPU purchases [32]. These are press reports (The Information, via Silicon UK), used here only to size bear-case probability, not as valuation inputs. (6) Sentiment is crowded: 0 sells and 4 holds out of 55 analysts; insiders sold ~$8.7M and bought $0 over 3 months [37]. Visible Form 4s are routine 10b5-1 or vesting [11][12][13], so this is not a red flag. Alt-data and markets: StatCounter puts Google at 89.94% of worldwide search in Sep-26 [35]. On Kalshi (via Octagon, Oct 2, week of Oct 5), 'Above 20.5%' Google share of OpenRouter text-model requests traded ~75% and 'Above 19.9%' 97%, with 30,430 contracts on the latter [36]. That reads as a solid but not dominant AI-model position. Privacy litigation remains a recurring cost (shareholder proponents cite a $425.7M privacy jury verdict [38]; PriceRunner $2.1B damages and the $5.2B EU Android payment in Q2-Q3 [3]). What weakens the bear case: the ad tech remedy decision rejected the AdX divestiture and imposed a 6-year behavioral decree [27][28][29][30], removing the largest structural legal tail. The balance sheet remains AA+. Operating momentum is real. Valuation: P/E (21.8x, between the all-peer median 19.8x and the US median 23.5x) on haircut NTM EPS gives $360. EV/EBITDA at the peer median (10.5x) gives $320. Blended fair value is $346, about 0.5% below spot. Scenarios: 257/348/440 at 25/50/25 (mean ~$348). The ladder is a lognormal mixture around those (sigma 0.22/0.17/0.17), giving a log-sd of ~0.27 and median ~$348. This is somewhat tighter than the 32% realized vol, because the realized figure includes the Mar-May 2026 re-rating (weekly close $274 in late March to a $408.61 high in May) [43], and wider than base-rate large-cap moves only in the left tail. Research limits: Twelve Data and Alpha Vantage estimate and statistics endpoints were plan-restricted, so consensus comes from MarketScreener and StockAnalysis. Seeking Alpha, Axios and some trade press were not fetchable."
+  }
+ ],
+ "supervisor": {
+  "confidence": "medium",
+  "used": false,
+  "confidence_reason": "My checks settled four disagreements that move the number: one consensus basis, a GAAP-consistent peer median (21.7x), agent_3's NTM/next-FY mismatch, and a consensus-based (not assumed) H2 cash path. Together they lift fair value about $10 above the agent mean ($359.3) and raise P(>= spot) by about 2 points. The size is modest and agent_3's skeptic margin view remains a legitimate judgment, so this is not a 'high' update.",
+  "changes": [
+   {
+    "item": "exit multiple (k=0.8 rule, Kilian card 2026-10-26 12:16Z)",
+    "from": "P/E 20.8x",
+    "to": "P/E 21.2x",
+    "why": "Exit = peer median x (own NTM multiple on the peers' basis / median)^0.8; research target (12m) $320.11 -> $323.03. See inputs_detail and comps_summary (own_multiple, exit_k)."
+   },
+   {
+    "item": "research target (12m)",
+    "from": 338.72,
+    "to": 320.11,
+    "why": "Peer refresh 2026-10-26: P/E 21.7x -> 20.8x, SOTP leg replaces the agents' cross-check, weights 0.5 / 0.5."
+   },
+   {
+    "item": "[10-06 history] P(close on 2027-10-06 >= K) for K = 243-417",
+    "from": [
+     0.892,
+     0.796,
+     0.673,
+     0.537,
+     0.409,
+     0.294
+    ],
+    "to": [
+     0.9,
+     0.81,
+     0.69,
+     0.558,
+     0.432,
+     0.318
+    ],
+    "why": "Median moves to ~$364 from the agents' ~$358 because fair value is $370 vs the $359.3 mean, after correcting agent_3's NTM basis, agent_1's adjusted-EPS peer median and the unsourced H2 burn.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] P(close on 2027-10-06 >= K) for K = 469-869",
+    "from": [
+     0.171,
+     0.094,
+     0.036,
+     0.015,
+     0.004
+    ],
+    "to": [
+     0.192,
+     0.11,
+     0.044,
+     0.018,
+     0.004
+    ],
+    "why": "Same re-centring, with right-tail weight between agents 1-2 and agent_3. The bull case rests on CY28 EPS ~$19 at 24x, not on prediction markets.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fair value",
+    "from": 359.3,
+    "to": 370.0,
+    "why": "Reconciled P/E leg $395.6 (21.7x x $17.54 + $14.97) blended 60/40 with the agents' sourcing-corrected cross-check legs ($332.4).",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] thesis break",
+    "from": 251.7,
+    "to": 250.0,
+    "why": "15.7x core CY27 consensus, below every reconciled US mega-cap peer; unchanged from 10-02 and equal to the staged-entry cancel level.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fact: CY2027 consensus EPS (agent_1)",
+    "from": 15.1,
+    "to": 14.95,
+    "why": "Yahoo (53 analysts) and MarketScreener show $14.95 on 2026-10-06; the cited stockanalysis page hides 2027 EPS.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fact: peer median CY2027 P/E (agent_1 / agent_2 / agent_3)",
+    "from": "19.6 / 21.8 / 19.8",
+    "to": 21.7,
+    "why": "One 11-name set on calendarized MarketScreener (GAAP-consistent) EPS.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fact: horizon EPS basis (agent_3)",
+    "from": 16.08,
+    "to": 17.54,
+    "why": "Like-for-like is CY2028 at the horizon, not NTM; and the capex adjustment is -$0.35 (standing view consensus +10%), not -8%.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fact: CY2028E EPS used (agent_1)",
+    "from": 17.0,
+    "to": 17.54,
+    "why": "The 5% haircut was sized from a $295B capex base below the verified $301.0B consensus.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fact: H2-2026 free cash flow (agents 1 and 2)",
+    "from": -15.0,
+    "to": 4.2,
+    "why": "MarketScreener 2026 FCF $8.448B less H1 FCF of $4.261B ($84.859B OCF - $80.598B capex, 10-Q) ($B).",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] net financial assets per share (agents 1 / 2 / 3)",
+    "from": "15 / 17.8 / 10.75",
+    "to": 14.97,
+    "why": "Net cash rolled to Oct 2027 on consensus FCF ($17.0B) plus haircut stakes ($168.6B), over 12.40B shares.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] fact: Q3 2026 report date (agents 1 and 3)",
+    "from": "not announced (S&P estimate Oct 28 / 'late October')",
+    "to": "2026-10-28 after the close, confirmed",
+    "why": "Alphabet release 2026-10-06; inside the 1-month window.",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "[10-06 history] removed: Anthropic IPO uplift (10-02 supervisor) and Polymarket/press inputs (agent_2 bull, agent_3 bear weight)",
+    "from": 4.0,
+    "to": 0.0,
+    "why": "Hard rule: prediction-market and press-only claims, not in Alphabet filings ($/share).",
+    "history": "10-06 round; superseded by the 2026-10-26 peer refresh (research target (12m) $320.11, engine median $314.80)"
+   },
+   {
+    "item": "Anthropic stake from the public S-1 (2026-10-26)",
+    "before": "+$51.21B increment (11.28%, 0.5-yr lock-up, $105B carrying); overlay -$28.97B",
+    "after": "+$25.35B (7.36%, staged lock-up 11.50%, $81.20B carrying); overlay -$26.38B",
+    "why": "S-1 share counts and lock-up schedule replace the press-based estimates; research target (12m) $323.03 -> $321.16"
+   },
+   {
+    "item": "Google Cloud FY2027-29 revenue path (Cloud rebuild 2026-11-09)",
+    "before": "0.545 x 24-month backlog + $27.6B (FY2027), +20% step (FY2028), conversion held (FY2029): Cloud 186.1 / 228.0 / 273.7 $B after dc_mor; capex 279.5 / 340.3 / 360.0",
+    "after": "capacity-led: srv_stock x cloud_share (0.52, new capacity 0.45 from 2027) x cloud_yield (Q3-26) + TPU license fees: Cloud 197.4 / 284.9 / 397.7 $B; capex 286.1 / 353.1 / 373.6 (consensus re-read)",
+    "why": "Kilian cards 2026-11-09 (B; 'B as built'; capex link). Research target (12m) $303.96 -> $338.42."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": 357.5,
+  "median_supervisor": 363.26,
+  "summary": "UPDATE 2026-12-23 (stock pay): new shares from stock pay are counted from the filed award tables at the market price (1.16% a year), with no fit factor, and follow every close; the $27.6B left on the share-sale program pays the tax on them. Interest FY2027-29 7,016 / 11,180 / 17,659 ($M). || UPDATE 2026-12-23: net debt now follows this set's own cash flow from the 2026-09-30 balance sheet (-17.5 / 100.9 / 238.2 / 335.4 $B at the ends of 2026-29) instead of a line to a placeholder of 0 in October 2027. Alphabet does not borrow for stock pay it settles in shares, and those shares are counted (+0.87% a year); nor for tax it does not pay yet. Interest FY2027-29 7,991 / 12,926 / 19,437 (was 6,798 / 12,003 / 20,624), other income 8,178 / 8,697 / 8,688 (was 9,230 / 9,723 / 9,711). || CITATION GATE FIX 2026-11-30 (round 1): current research target (12m) $291.72 (engine, 2026-11-30; P/E $296.33, SOTP $287.11). Everything below this line is history from earlier rounds. | ANTHROPIC S-1 UPDATE 2026-10-27: Google's stake from the public S-1 cap table 7.36% at the IPO (was 11.28%), staged lock-up 11.50% (was 10.37%), carrying $81.20B (was $105B): Anthropic increment +$51.21B -> +$25.35B, conglomerate overlay -$28.97B -> -$26.38B; adjustments -$23.27B (-$1.87/share on each leg, 12,423M). Research target (12m) $323.03 -> $321.16 (engine: P/E $332.28 x 0.5; SOTP $310.04 x 0.5; scenarios bear $207.66 / base $321.16 / bull $394.09, median $315.83); the $323.03 figures below are superseded. | EXIT k=0.8 RE-SET 2026-10-26 (Kilian card 12:16Z: exit = peer median x (own / median)^0.8): P/E 20.8x -> 21.2x. Research target (12m) $320.11 -> $323.03 (engine: multiple: P/E (ntm) $334.15 x 0.5; sotp $311.91 x 0.5; scenarios bear $209.53 / base $323.03 / bull $395.97, median $317.65). Multiples and values quoted in the older text below are superseded by these. Peer refresh 2026-10-26 (model update 2026-10-23): research target (12m) $320.11 (was $338.72; the $370 below is the 10-06 stated value, history): P/E 20.8x on the refreshed 5-name set, SOTP leg added at 0.5. Since 10-02 nothing fundamental is new: no filings. Alphabet confirmed the Q3 print for Oct 28 after the close, inside the 1-month window, and the stock moved +1.2%. Reconciling the three agents on one verified basis gives a fair value of $370 (+6.4%), up $4 from 10-02. The basis is CY27 EPS $14.95 and CY28 $17.89, an 11-peer GAAP-consistent median of 21.7x, and net cash rolled to the horizon on consensus FCF. The 10-02 Anthropic uplift is removed, and the blind agent's lower $346 comes from its skeptic judgment and a basis mismatch, not from different facts. Thesis break $250; P(close >= spot in 12 months) 0.558. No add before the print: keep the staged third share for Oct 29 or later, and fix the staged entry's date and its $257B capex condition (consensus is $301B).",
+  "fair_value": {
+   "value": 287.5,
+   "reason": "UPDATE 2026-12-23: net debt now follows this set's own cash flow from the 2026-09-30 balance sheet (-17.5 / 100.9 / 238.2 / 335.4 $B at the ends of 2026-29) instead of a line to a placeholder of 0 in October 2027. Alphabet does not borrow for stock pay it settles in shares, and those shares are counted (+0.87% a year); nor for tax it does not pay yet. Interest FY2027-29 7,991 / 12,926 / 19,437 (was 6,798 / 12,003 / 20,624), other income 8,178 / 8,697 / 8,688 (was 9,230 / 9,723 / 9,711). || CITATION GATE FIX 2026-11-30 (round 1): research target (12m) $291.72 (engine, model_engine.py check 2026-11-30: P/E $296.33 = 21.45x x NTM EPS $12.645 (one EPS: the engine quarter EPS summed over the window to the horizon 2027-11-27) + $25.10 of adjustments net of the expected financing per share; SOTP $287.11; downside P10 $208.72, upside P90 $368.42, q25-q75 $244.59-$340.49); moved by this update: filed non-operating lines built (interest income / expense, other income, preferred; driver_models/GOOGL/nonop_1130), the P/E leg on the engine quarter EPS (one EPS), Q4 FY2026 capex at the reaffirmed $195-205B guide midpoint (68.047 $B, a declared guide use) with server stock, Cloud share weights and in-service depreciation re-run. | RULE 9 FIX 2026-11-19 (Kilian 13:54Z 'if you already did the fixes yeah just implement them'): FY2027-29 capex and Services other quarter shapes on three filed years FY2023-25 (was FY2024-25); server stock, Cloud share weights and in-service depreciation re-run on that shape. | CITATION GATE FIX 2026-11-18 (round 3): changes: Alphabet-level cost base corrected for the hedging-gain sign (7,524 a quarter, was 7,136; FY2027-29 -37.4 / -46.5 / -57.4 $B, Q4 FY2026 -8,089.1); peer consensus re-read 2026-11-17 (Zacks: P/E peer median 21.43x, own 21.46x, exit 21.45x, was 21.2x; Services 18.28x, was 18.25x; Cloud 23.05x, was 23.3x; Waymo / Isomorphic add-backs and Other Bets at 21.43x, was 20.8x); TAC wording corrected to the 10-Q; transcript speakers recorded; stale forecasts re-dated or searched. Cards for Kilian: Services Q4 FY2026 non-TAC cost method (options +0.41% / +0.00%), capex / Services other quarter shape (three-year shape -0.13%), cloud_share 0.52 on new capacity then over 5%. | Carry-trace fix 2026-11-18 (Kilian 'fix now' on the carry_trace.py hits): Q4 FY2026 segment margins rebuilt from costs instead of carried from the base round. Services 39.04% (was 40.08%, a Q3 level less an average of two past Q3->Q4 steps): TAC by partner type (Network 69% of Network revenue + distribution 18.14% of Search, up 0.38 pt y/y as in Q3) and non-TAC costs on the FY2022-25 Q4 cost step over Q3 (+11.3 to +14.0%, median +13.2%; 10-K / 10-Q segment notes), on a Q4 revenue step of only +8.4%. Cloud 36.47% (was 33.09%, solved from an old full-year margin): Q3 costs scaled with +16.8% capacity revenue at Q3's cost elasticity (0.95) plus the third-party bridging headwind the CFO named. FY2027-29 cost builds re-run on the new FY2026 bases and the current Services other revenue (that line was rebuilt in gate round 2 after the margins were set): Services 40.53 / 39.70 / 39.11% (was 41.31 / 40.74 / 40.40%), Cloud 37.11 / 41.41 / 45.71% (FY2028-29 at AWS's realized pace, Kilian card 2026-12-03; 11-17 cost build 39.36 / 40.36%). Search Q1 FY2027 stays at 65,835: Kilian's owner-decided +9% y/y on the filed Q1 FY2026 (override logged); the two-year-comp alternative is +2.15%. NTM EPS at the horizon $13.02 (was $13.12); P/E leg $301.03, SOTP $292.06; research target (12m) $297.91 -> $296.54 (-0.5%). | Citation gate fix round 2 (2026-11-17, Kilian 11-16: source flagged paths): capex Q4 FY2026 69.2B from the current FY2026 consensus (MarketScreener 2026-11-16: 201,174 less YTD) and FY2027-28 re-read to 321,975 / 368,539 (was 64.0 on an unsourced +25% step and the 11-06 snapshot 308.0 / 352.4), with server stock, Cloud share weights and the in-service-lag depreciation re-run; Alphabet-level costs built from people (+11/+9/+7.5%), depreciation (with revenue) and energy/operations growing with internal compute (Pichai: DeepMind compute 'non-negotiable'): -37.4 / -46.5 / -57.4B FY2027-29 (base corrected in gate round 3; first stated -35.5 / -44.1 / -54.4) (was -31 / -34 / -37 on a carried +3B step); Services other FY2027-29 by line (YouTube ads, Network, subscriptions): 137.7 / 146.7 / 155.1B (was 141.6 / 152.9 / 163.6); Other Bets from Waymo fleet x rides x fare and the GFiber exit: revenue 1.27 / 2.25 / 3.11B, OI -8.9 / -9.7 / -10.3B (was 1.54B / -7.8B held), Waymo loss add-back moved with it. Research target (12m) $313.89 -> $297.91 (engine: P/E $303.01 x 0.5 = 21.2 x NTM EPS $13.12 + $24.94; SOTP $292.80 x 0.5; downside P10 $212.97, upside P90 $374.99). Alternatives for the rebuilt rows all under 5% (alpha_lvl old path +4.19%, capex -0.67 to +0.47%, Services other -1.54 to +1.23%, Other Bets -1.02 to +0.84%). | PREVIOUS 11-17 TEXT: Model update 2026-11-17 (update), legacy-carry rebuild: the rows forecast_lint flagged as carried were rebuilt from their drivers. Services margins FY2027-29 now come from a cost build (TAC with Search, people/AI-serving costs +11/+9/+7.5% on headcount +7.7% and the CFO's AI cost comments) at 41.31 / 40.74 / 40.40% instead of +1.5 pt yearly steps (42.55 / 44.05 / 45.55%); Cloud 36.02 / 38.27 / 39.27% from operating leverage less third-party capacity and TPU mix (was 36 / 38 / 40%); Search Q4 FY2026 +9.5% from the CFO's lapping and FX bridge, CPC rebuilt by ad type (Tinuiti), Services other Q4 by line; research target (12m) $331.24 -> $313.89 (engine: P/E $320.18 x 0.5; SOTP $307.61 x 0.5; downside P10 $225.23, upside scenario $392.58). | PREVIOUS 11-17 TEXT: Model update 2026-11-17 (update), after the citation gate fix: depreciation rebuilt with an in-service lag (Kilian 11-17; servers 1.5 quarters / 6 years, data centers 10.5 quarters / 20 years, fitted to the 10-K/10-Q depreciation and assets-not-yet-in-service balances), which raises FY2027-29 D&A to 54.3 / 83.6 / 122.0 $B: research target (12m) $338.83 -> $331.24 (engine: P/E $338.75 x 0.5; SOTP $323.72 x 0.5; downside P10 $237.93, upside scenario $412.64, P90 $444.33). Gemini 4 frontier re-check of the Cloud yield and Cloud share: both held (frontier pricing +2.62% and compute deflation -4.91% roughly offset; share alternatives +4.25% / -3.37%); Morgan Stanley's TPU system sales path (+12.30%) and Bloomberg Intelligence's >$135B by 2028 (+15.97%) carded. | PREVIOUS 11-17 TEXT: Gemini 4 frontier re-check of the Cloud yield and Cloud share; both held (frontier pricing +2.5% and compute deflation -4.7% offset; share alternatives +4.1% / -3.3%), research target (12m) unchanged at $338.83; Morgan Stanley's TPU system sales path (+12.0%) carded. Model update 2026-11-06 (update): Google Cloud FY2027-29 rebuilt from capacity (server stock from capex x Cloud share 0.52, new capacity at 0.45 from 2027 as Kilian's call x revenue per $ held at Q3 2026) plus TPU license fees ($2,500 x 1.75M a year), capex FY2027-28 re-read to the current consensus 308.0 / 352.4 (gate), replacing the carried 0.545 backlog split, +$27.6B and +20% step; capex now drives Cloud capacity in every scenario; capb/dep_kfc re-based to the post-dc_mor capex path. Research target (12m) $303.96 -> $338.42. | Citation gate fix 2026-11-06: carried driver years re-set from evidence where it exists: CPC rebased (+4%/yr, Q3 10-Q; value-neutral); Cloud bookings held at the Q2-Q3 2026 reported $77.0B a quarter (value-neutral); FY2029 capex flat at the FY2028 consensus (outside the NTM window). Cloud FY2028-29 stays on the +20% step as Kilian's judgment (Kilian card 2026-11-06 02:31Z 'Keep +20% step as your call'; the capacity path, $327.84, is not booked, a capacity-share study follows), and dc_mor keeps the shared windows (owner: consistency with NVDA/AVGO/MOD). Research target (12m) $303.96 (engine at this round's as_of; the $303.57 stated was the engine at 2026-10-28; P/E $313.00 x 0.5; SOTP $294.91 x 0.5; downside P10 $202.21, upside P90 $407.73). Model update 2026-11-05 (update): data-center moratoria (Texas pause, PJM/GA/NY) delay ~15.5% of Google's new US-weighted capacity Aug 2027-May 2028, so Cloud revenue and capex both slip (delay, not loss; backlog intact); research target (12m) 303.87 -> 303.57. The 11-05 8-K (EUR 6B notes) leaves net debt unchanged. Model update 2026-10-28 (update): Q3 2026 rolled in from the release and call (10-Q not filed). Cloud beat the path ($30.7B vs ~$27.2B, backlog $561B) and lifts the 2027-28 Cloud path; Search (+12%) and Alphabet-level AI R&D (-$7.66B) cut Services revenue and raise central costs; research target (12m) $321.16 -> $329.15 (engine: P/E $338.79 x 0.5; SOTP $319.52 x 0.5; scenarios bear $212.77 / base $329.15 / bull $406.51, median $324.11). ANTHROPIC S-1 UPDATE 2026-10-27: Google's stake from the public S-1 cap table 7.36% at the IPO (was 11.28%), staged lock-up 11.50% (was 10.37%), carrying $81.20B (was $105B): Anthropic increment +$51.21B -> +$25.35B, conglomerate overlay -$28.97B -> -$26.38B; adjustments -$23.27B (-$1.87/share on each leg, 12,423M). Research target (12m) $323.03 -> $321.16 (engine: P/E $332.28 x 0.5; SOTP $310.04 x 0.5; scenarios bear $207.66 / base $321.16 / bull $394.09, median $315.83). Write-up: file:///mnt/project-files/valuation/runs/2026-10-23/GOOGL/anthropic_stake_s1_2026-10-27.md | EXIT k=0.8 RE-SET 2026-10-26 (Kilian card 12:16Z: exit = peer median x (own / median)^0.8): P/E 20.8x -> 21.2x. Research target (12m) $320.11 -> $323.03 (engine: multiple: P/E (ntm) $334.15 x 0.5; sotp $311.91 x 0.5; scenarios bear $209.53 / base $323.03 / bull $395.97, median $317.65). Multiples and values quoted in the older text below are superseded by these. Model update 2026-10-23 (update): peer set refresh (Kilian 2026-10-26 06:07Z). P/E leg on the refreshed 5-name set's CY2027 median 20.8x (was 21.7x) and a new SOTP leg like AMZN's (Services 18.25x, Cloud 23.3x, Alphabet costs 18.25x, Other Bets 20.8x on CY2028E after-tax OI), 0.5 / 0.5, in place of the agents' cross-check leg; research target (12m) $320.11 = 0.5 x 328.31 + 0.5 x 311.91 (was $338.72). The rest of this text is the 10-06 round's reasoning (history; its $370 blend is superseded). 60% P/E + 40% cross-check, priced at the 2027-10-06 horizon. P/E leg: 21.7x (reconciled peer median, no premium) x CY2028E EPS of $17.54 (consensus $17.89 less $0.35 of extra D&A from the standing view's capex base of consensus +10%) = $380.6. Add $14.97/share of net financial assets at the horizon ($185.6B / 12.40B diluted shares) for $395.6. Cross-check leg: the mean of the agents' SOTP/EV legs, with their unsourced -$15B H2-26 burn replaced by consensus FCF (citation gate 2026-10-06): $349.9 agent_1, $327.1 agent_2, $320.3 agent_3 = $332.4. Their factual inputs are verified in the 8-K; their segment growth and multiples are judgments that sit below consensus EBIT. Blend 0.6 x 395.6 + 0.4 x 332.4 = $370.3, about $370 (+6.4% vs $347.68). Corrections vs the agents: consensus basis $14.95 (agent_1), peer median 21.7x (all), CY2028 not NTM (agent_3), net cash included at the horizon on consensus FCF (agents 1-3), Polymarket/press items removed (agent_2's bull, agent_3's bear weight, the 10-02 +$4).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 296.33,
+     "weight": 0.5,
+     "note": "21.45x x NTM EPS at the horizon 2027-11-27 $12.645 (one EPS: the engine quarter EPS) + $25.10 of adjustments net of the expected financing (engine) = $296.33 (citation gate fix 2026-11-30 round 1: non-operating lines, one EPS, Q4 FY2026 capex at the guide midpoint). | 21.45x (exit k=0.8 on the re-read peer median 21.43x, own 21.46x) x NTM EPS at the horizon 2027-11-17 $12.867 (driver-linked, engine; FY2027 0.1205 / FY2028 0.8795) + $25.40/share of adjustments and net financial items (engine) = $301.40. Citation gate fix round 3 2026-11-19 (Alphabet-level base sign fix, consensus re-read); was $301.03 (21.2 x 13.023 + 24.94). | 21.2x (exit k=0.8) x NTM EPS at the horizon 2027-11-17 $13.023 (driver-linked, engine; FY2027 0.1205 / FY2028 0.8795) + $24.94/share of adjustments and net financial items (engine) = $301.03. Carry-trace fix 2026-11-18 (Q4 FY2026 margins rebuilt, FY2027-29 cost builds re-run); was $303.01. | 21.2x (exit k=0.8) x NTM EPS at the horizon 2027-11-17 $13.116 (driver-linked, engine; FY2027 0.1205 / FY2028 0.8795) + $24.94/share of adjustments and net financial items (engine) = $303.01. Citation gate fix round 2 2026-11-17; was $320.18 (legacy-carry rebuild; 21.2 x 13.946 + 24.53). | 21.2x (exit k=0.8) x NTM EPS at the horizon 2027-11-17 $14.82 (driver-linked, engine) + $24.53/share of adjustments and net financial items (engine) = $338.75. In-service-lag depreciation rebuild 2026-11-17 (Kilian 11-17); was $346.48 (11-17 before the rebuild), $346.07 (11-09 text). | 21.2x (exit k=0.8) x NTM EPS at the horizon 2027-11-06 ~$15.17 (driver-linked) + adjustments and net financial items (engine) = $346.07. Cloud rebuild 2026-11-09 (Kilian cards 04:18Z B, 17:19Z 'B as built'); was $313.00. | 21.2x (exit k=0.8) x NTM EPS at the horizon 2027-11-05 $13.61 (driver-linked, FY2027 0.1534 / FY2028 0.8466) = $288.49 + $24.51/share of adjustments and net financial items (engine) = $313.00. Gate fix 2026-11-06 after Kilian's card 02:31Z; was $338.79 (10-28 text)."
+    },
+    {
+     "name": "SOTP",
+     "value": 287.11,
+     "weight": 0.5,
+     "note": "Engine SOTP on the current set = $287.11; blend 0.5 x 296.33 + 0.5 x 287.11 = $291.72 (research target (12m)); citation gate fix 2026-11-30 round 1 (non-operating lines, one EPS, Q4 FY2026 capex at the guide midpoint). | Engine SOTP parts (horizon 2027-11-27, model_engine.value 2026-11-30): Services 125,271.4 x 18.28 + Cloud 81,414.0 x 23.05 - Alphabet-level 37,911.1 x 18.28 - Other Bets 7,977.2 x 21.43 ($M NTM after tax at the horizon) = $3,302.6B / 12,486.5M = $264.49 + $22.62 of adjustments and net financial items (engine) = $287.11."
+    }
+   ],
+   "methods_2026_10_06": [
+    {
+     "name": "P/E",
+     "value": 395.6,
+     "weight": 0.6,
+     "inputs_detail": [
+      {
+       "input": "CY2028 consensus EPS",
+       "value": "$17.89",
+       "basis": "consensus",
+       "source_url": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+       "status": "verified 2026-10-06"
+      },
+      {
+       "input": "CY2027 consensus EPS",
+       "value": "$14.95",
+       "basis": "consensus",
+       "source_url": "https://finance.yahoo.com/quote/GOOGL/analysis/",
+       "status": "verified 2026-10-06 (also MarketScreener)"
+      },
+      {
+       "input": "Consensus 2027 capex",
+       "value": "$300,979M",
+       "basis": "consensus",
+       "source_url": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+       "status": "verified 2026-10-06"
+      },
+      {
+       "input": "Capex D&A adjustment",
+       "value": "-$0.35",
+       "basis": "estimate",
+       "derivation": "Standing view base = consensus +10% (adhoc/nvda_customer_capex.md, section 7) -> 2027 capex $331.1B, +$30.1B over the $300.979B consensus. Mix 60% servers / 40% data centers and networking (Q2 call). Lives: servers 6 years (10-K 2025, Note 1: 'generally over a period of six years'); facilities 20 years (judgment inside the 10-K's 7-40 years). Full-year 2028 D&A on the 2027 excess: 30.1 x (0.6/6 + 0.4/20) = $3.61B pre-tax; x (1 - 17%) / 12.40B = $0.24. If 2028 capex also runs 10% over its $339.451B consensus (+$33.9B, half-year convention): 33.9 x 0.12 x 0.5 = $2.04B -> $0.14. Range $0.24-0.38; $0.35 used (judgment). Tax 17%: Q2-25 $5,737M / $33,933M = 16.9%, H1-25 $12,986M / $75,722M = 17.1% (8-K, XBRL).",
+       "source_url": "file:///mnt/project-files/adhoc/nvda_customer_capex.md",
+       "supporting_sources": [
+        "https://s206.q4cdn.com/479360582/files/doc_events/2026/Jul/22/2026_Q2_Earnings_Transcript.pdf",
+        "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/R11.htm",
+        "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/"
+       ]
+      },
+      {
+       "input": "CY2028E EPS used",
+       "value": "$17.54",
+       "basis": "estimate",
+       "derivation": "17.89 - 0.35"
+      },
+      {
+       "input": "Multiple",
+       "value": "21.7x",
+       "basis": "estimate",
+       "derivation": "Median of 11 calendarized MarketScreener CY2027 GAAP P/Es at the 2026-10-06 close: 11.1, 13.9, 17.9, 18.1, 21.1, 21.7, 23.0, 24.4, 24.5, 33.8, 59.6 -> 21.7x (see comps_review; GAAP basis checked against 10-K EPS)."
+      },
+      {
+       "input": "Net cash at the 2027-10 horizon",
+       "value": "$17.0B",
+       "basis": "estimate",
+       "derivation": "Derived, not reported. 6/30/26 cash $55.911B + debt securities $99.500B ($186.563B marketable securities - $87.063B equity) - long-term debt $98.165B - current portion $1.999B = $55.247B (10-Q XBRL; commercial paper $0). + H2-26 consensus FCF: 8.448 - (84.859 - 80.598) = +4.187. + 0.75 x 2027 consensus FCF (-36.658) = -27.494. - common dividends $0.22 (Q2 declared, 8-K) x 12.23B x 5 quarters = -13.453. - preferred dividends 6.25% x $19.0B (19.0M x $1,000, XBRL) x 1.25 years = -1.484. Total = $17.003B. The Aug 2026 $25B notes add cash and debt equally.",
+       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json"
+      },
+      {
+       "input": "Net financial assets per share at horizon",
+       "value": "$14.97",
+       "basis": "estimate",
+       "derivation": "Net cash 6/30 = 55.911 + 99.500 - 98.165 - 1.999 = 55.247; + H2-26 consensus FCF (8.448 - (84.859 - 80.598)) = +4.187; + 0.75 x 2027 FCF (-36.658) = -27.494; - common dividends 0.22 x 12.23 x 5 = -13.453; - preferred 0.0625 x 19.0 x 1.25 = -1.484 -> 16.99. Plus (87.063 - 80.0) x 0.85 = 6.00; SpaceX 94.1 x 0.75 = 70.58; non-marketable 131.461 x 0.70 = 92.02. Total 185.6 / 12.40 = 14.97. Haircuts are judgment (tax on gains and lock-ups; cumulative upward adjustments to non-marketable $85.732B).",
+       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json",
+       "supporting_sources": [
+        "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+        "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+        "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000066/googexhibit991q22026.htm"
+       ]
+      },
+      {
+       "input": "Diluted shares at horizon",
+       "value": "12.40B",
+       "basis": "estimate",
+       "derivation": "Q2 diluted 12,309M (8-K) already includes 16M preferred-equivalent shares for the ~26 days after the June 5 issue (10-Q XBRL IncrementalCommonSharesAttributableToConversionOfPreferredStock). At $347.68 the stock is below the $355.11 initial price (1,000 / 2.8160), so the maximum rates apply: 19.0M preferred x 2.8160-2.8420 = ~54M full-period, adding ~38M. Plus ~50M net SBC creep with no buybacks (judgment) = 12,309 + 38 + 50 = ~12.40B. Cover: 12,230M at 2026-07-15 (10-Q: 5,868M A + 835M B + 5,527M C).",
+       "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526259830/d36818d8k.htm",
+       "supporting_sources": [
+        "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Cross-check (agents' SOTP / EV-EBITDA legs, sourcing-corrected)",
+     "value": 332.4,
+     "weight": 0.4,
+     "inputs_detail": [
+      {
+       "input": "agent_1 SOTP",
+       "value": "$349.9",
+       "basis": "estimate",
+       "derivation": "agent_1's own SOTP inputs with one sourcing fix: its unsourced -$15B H2-26 FCF burn is replaced by consensus H2-26 FCF of +$4.187B (MarketScreener 2026 FCF $8.448B less H1 FCF $4.261B = OCF $84.859B - capex $80.598B, 10-Q XBRL). Net cash 6/30 $55.247B + 4.187 = $59.43B (was ~$40B). (2870 + 1050 + 150 - 379.8 + 59.43 + 7.06 + 94.1 x 0.85 + 131.461 x 0.85) / 12.30 x 1.09 = $349.9 (was $348). Multiples are agent_1's judgments; their peer anchors are restated on the verified GAAP basis (median 21.7x, META 21.7x, MSFT 24.5x, AMZN 24.4x, NOW 59.6x): 20x Services sits below META as agent_1 intends, 7x Cloud EV/sales (~24x after-tax OI) is in line with MSFT/AMZN."
+      },
+      {
+       "input": "agent_2 SOTP",
+       "value": "$327.1",
+       "basis": "estimate",
+       "derivation": "agent_2's own SOTP inputs with two fixes: the unsourced -$15B H2 burn is replaced by consensus H2-26 FCF +$4.187B, and 6/30 net cash includes the $1.999B current portion of long-term debt that agent_2 omitted (55.911 + 99.500 - 98.165 - 1.999 = $55.247B, XBRL). Net financial assets (59.43 + 94.1 + 7.063 + 131.461) x 0.8 = $233.6B (was $219.8B). (2964.1 + 1295 - 453.5 + 233.6) / 12.35 = $327.1 (was $326). Multiple anchors restated from filings: ORCL EV/FY May-27 sales 5.8x and MSFT 10.0x (EV from 10-Q debt/cash/shares at the Oct 6 close) vs MarketScreener 6.07x/9.84x; Services 18x sits between the verified GAAP P/Es of APP 13.9x and META 21.7x (BIDU 13.2x dropped as an anchor: China basis not verified)."
+      },
+      {
+       "input": "agent_3 EV/EBITDA",
+       "value": "$320.3",
+       "basis": "estimate",
+       "derivation": "10.5x x NTM EBITDA $361.8B (0.25 x 298.668 + 0.75 x 382.826, MarketScreener) + net cash $24.0B (consensus-FCF path, same inputs as the P/E leg plus $7.06B other marketable equity) + stakes $132.8B (SpaceX 94.1 x 0.75 + measurement-alternative $124.259B x 0.5, 10-Q) = $3,955.7B / 12.35B = $320.3. The 10.5x is agent_3's judgment; its anchors (MarketScreener EV/EBITDA median 10.2x all / 10.8x US) are restated from filings: EV = Oct 6 close x cover shares + debt - cash and current marketable securities (latest 10-Q/10-K XBRL), over calendarized MarketScreener CY2027 EBITDA. US-7 median 10.5x (MSFT 14.6, AMZN 10.2, META 10.5, AAPL 26.5, ORCL 8.1, NFLX 14.6, CRM 10.5). China anchors dropped (not verifiable from filings)."
+      },
+      {
+       "input": "Segment facts used by those legs",
+       "value": "Services OI $39,544M; Cloud OI $8,814M; Other Bets -$1,799M; Alphabet-level -$5,789M; Cloud revenue $24.8B (+82%)",
+       "basis": "reported",
+       "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000066/googexhibit991q22026.htm",
+       "status": "verified 2026-10-06"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

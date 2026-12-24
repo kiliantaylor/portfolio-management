@@ -1,0 +1,1066 @@
+{
+ "symbol": "SNOW",
+ "as_of": "2026-12-23",
+ "research_as_of": "SNOW",
+ "spot": 292.95,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 324.08,
+   "method_text": "Approved quarterly driver build gives ~9.8B NTM revenue at 2027-11-03; at 12.62x EV/NTM sales (k-rule on a 7.14x NTM-on-EV peer median) plus ~3.2B net cash at the horizon over 388.7M non-GAAP diluted shares = $324.1. The SBC-costed owner-earnings check ($111) carries weight 0.",
+   "methods": [
+    {
+     "name": "EV/sales",
+     "value": 324.08,
+     "weight": 1.0,
+     "inputs": "NTM revenue at horizon ~9,782 x 12.62x = EV ~123.4B; + net cash at H ~3.2B (pro forma 1,309 rolled with NOPAT + depreciation 2.5% - capex 1.5% + deferred revenue 0.30 x revenue increase - buybacks 600/650); / 388.7M non-GAAP diluted shares",
+     "inputs_detail": [
+      {
+       "input": "driver:opex_pct",
+       "base": 0.618861,
+       "years": [
+        0.559986,
+        0.535488,
+        0.5224,
+        0.510235
+       ],
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        12,
+        13,
+        14,
+        15
+       ],
+       "fact_ids": [],
+       "derivation": "Q3 FY27 54.5% (opex 923 = +5.8% q/q, as Q3 FY26 +5.8% [3]; revenue +9.5% q/q) -> op margin 16.8% vs guide 15.5% [6] (beat record median +3.0 pt, taken at +1.3 because the GM guide was cut); Q4 54.0%. FY28 55.5/53.5/53.0/52.5% (Q1 payroll-tax and merit reset: Q1 FY26 63.4% vs Q4 FY25 59.6% [1,15]); FY29 ~52.4%, FY30 ~51.0%: opex grows ~26% / 22% / 18% vs revenue ~30% / 24% / 20% (H1 FY27 opex +24% y/y vs revenue +34% [6]). Variant: opex grows with revenue from FY28 (FY30 op margin ~-4 pt)."
+      },
+      {
+       "input": "driver:product_gm",
+       "base": 0.757635,
+       "years": [
+        0.74276,
+        0.735,
+        0.736332,
+        0.741321
+       ],
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "fact_ids": [],
+       "derivation": "FY27 guide 74.0% on product guide 6,070 [6] implies H2 GP 4,491.8 - H1 2,116.8 = 2,375 on H2 product 3,243.8 = 73.2%; the company beat its FY26 guide (75% -> 75.8%), so Q3 74.0%, Q4 73.5% (FY27 74.3%). FY28 73.5% flat: AI inference (Cortex, CoCo, Snowflake Intelligence) grows faster than core warehousing and carries third-party model and GPU costs; FY29 73.5-74.0%, FY30 74.0-74.5% as AI features scale and cloud discounts renew. Variant: downside -2 pt (AI mix at lower margin, hyperscaler pricing), upside +1 pt."
+      },
+      {
+       "input": "driver:new_cust",
+       "base": 152.185,
+       "years": [
+        441.181,
+        286.0,
+        274.0,
+        290.0
+       ],
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        12,
+        13,
+        14,
+        15
+       ],
+       "fact_ids": [],
+       "derivation": "Q3 FY27 135, Q4 110: the H1 FY27 residual (78, 118) is not all new-customer revenue: it holds the TTM lag of NRR (quarterly existing-customer growth runs ahead of the TTM rate) and Observe; as the TTM NRR catches up (128-129%) the residual falls back. FY28 80/72/68/66, FY29 66-70, FY30 70-74 = 2.3-3.0% of product revenue, the FY25-FY26 structural level (quarterly residual 1.4-4.9%, mean 2.9%; TTM 2.8-3.2%), growing slowly with net customer adds (616-740 a quarter [4,7,8]). Variant: downside -25%, upside +20%."
+      },
+      {
+       "input": "driver:nrr",
+       "base": 1.2475,
+       "years": [
+        1.2725,
+        1.2675,
+        1.215,
+        1.17875
+       ],
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        11,
+        12,
+        13,
+        14,
+        15,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Identity (per Kilian's spec): product revenue(q) = product revenue(same quarter a year earlier) x nrr + new_cust. Q3 FY27 128%, Q4 129%: the reported rate is trailing-12-month and lags the quarters (quarterly product growth 33.9%/36.8% in Q1/Q2 FY27 vs TTM product growth 31.1%/32.6% and NRR 126% [5,6]; the Q3 guide is +37-38% y/y [6]), so the TTM rate rises as H2 FY27 rolls in (CFO: third consecutive quarter of acceleration, existing-customer consumption is the driver [6,7]). FY28 129/127.5/126/124.5%: the AI step-up (CoCo 9,100 accounts, +2,000 in Q2 [6]) laps. FY29 123->120%, FY30 119->117%: the fade the company showed as the base grew (131% Q4 FY24 -> 124% Q1 FY26 [11,1]) plus Iceberg tables (storage and some compute outside Snowflake, 10-Q risk factor [7]), Databricks warehousing ($1.5B, >100% growth [23]) and price-performance cuts passed through. Check: the TTM residual implied by our quarters is 6.0% of TTM product revenue at Q4 FY27, 5.2% Q4 FY28, 3.9% Q4 FY29, 3.1% Q4 FY30 (FY25-FY26 actual 2.8-3.2%, Q2 FY27 5.0%): the FY28 reported rate could run ~1-2 pt above this path at the same revenue. Variant: downside -4 pt, upside +3 pt on every forecast quarter (scenarios)."
+      },
+      {
+       "input": "driver:ps_rev",
+       "base": 211.629,
+       "years": [
+        225.554,
+        236.8317,
+        248.673285,
+        261.10695
+       ],
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "fact_ids": [],
+       "derivation": "Q3 FY27 56.0, Q4 58.0 (flat to the FY26 run-rate; FY27 225.5, +6.6%); FY28-FY30 same quarter a year earlier x 1.05. About 3.5% of revenue; non-GAAP gross margin near zero, so it barely moves EPS. Variant: flat (-5% on FY30 PS = -0.03% of revenue)."
+      },
+      {
+       "input": "shares.diluted_now (non-GAAP diluted)",
+       "value": 382.0,
+       "basis": "company_stated",
+       "source_ids": [
+        6,
+        7,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "Q3 FY27 guide 382M non-GAAP diluted shares incl. ~10M if-converted shares from the 2027/2029 notes net of capped calls [6]; Q2 FY27 actual 377.878M non-GAAP diluted vs GAAP basic 349.257M [6]. FY27 guide 380M -> Q4 ~385M.",
+       "anchor": {
+        "value": 382.0,
+        "kind": "company_stated",
+        "as_of": "2026-09-02",
+        "source_ids": [
+         6
+        ],
+        "fact_ids": [],
+        "note": "Q3 FY27 guide"
+       }
+      },
+      {
+       "input": "shares.annual_change",
+       "value": 0.015,
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6,
+        7
+       ],
+       "fact_ids": [],
+       "derivation": "Non-GAAP diluted 370.920M (Q1 FY26 [1]) -> 377.878M (Q2 FY27 [6]) = +1.9% over 5 quarters = +1.5% a year, net of $790.6M of buybacks in that window (FY26 Q1 490.6, Q3 232.9, Q4 150.0, FY27 Q1 300.0; $802.7M left under the program through March 2027 [7]). New Oct-2029/2031 notes convert at ~$500/$484 with caps at $820.30 [10]: out of the money at 290.68, no dilution assumed.",
+       "anchor": {
+        "value": 0.015,
+        "kind": "reported_history",
+        "as_of": "2026-07-31",
+        "source_ids": [
+         1,
+         6
+        ],
+        "fact_ids": [],
+        "note": "(377.878/370.920)^(4/5) - 1"
+       }
+      },
+      {
+       "input": "horizon_multiples[EV/sales].value",
+       "value": "12.62x NTM",
+       "basis": "estimate",
+       "source_ids": [
+        16,
+        36,
+        37,
+        38,
+        39,
+        6,
+        7,
+        10
+       ],
+       "fact_ids": [
+        "F6",
+        "F7"
+       ],
+       "derivation": "Round 2, per the supervisor's fact-check: one basis, NTM consensus revenue on EV (round 1 used TTM x latest y/y proxies). MDB 7.14x (FY27 revenue 3.03B [36], FY28 from the supervisor's read), DDOG 15.18x (4.47B 2026 / 5.49B 2027 [37]), NET 27.5x, DT 4.78x (FY27 guide [38]), ESTC 4.24x [39]; median of 5 = 7.14x (MDB). TDC dropped: ex-growth (+0.5% y/y), so not a similar-growth peer. Own: EV = 295.85 x 382.0 - 1,309 net cash = 111,706 / Street NTM revenue 7,678 (3/12 x FY27 6,320 + 9/12 x FY28 8,100 = 7,655 [16]) = 14.55x. k = 0.8 (METHOD.md default; no tested evidence for a different k): 7.14 x (14.55/7.14)^0.8 = 7.14 x 1.7675 = 12.62x.",
+       "confidence": "medium",
+       "variant_view": "With TDC kept the median is 5.97x and the exit 10.85x (about -$40/share, ~-12%). My round-1 extra -0.8x growth haircut (11.0x, ~$295) is dropped: a 6-peer log-growth fit is not evidence for a different k; NRR fade is already in the build's NTM revenue."
+      },
+      {
+       "input": "balance.net_debt",
+       "value": "-1,309.2 (pro forma 2026-10-01)",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        10
+       ],
+       "fact_ids": [
+        "F90",
+        "F91"
+       ],
+       "derivation": "4,329.2 + 3,700 - 383.5 - 548.3 = 7,097.4 cash; 5,788.2 principal; net cash 1,309.2.",
+       "confidence": "high",
+       "variant_view": "Greenshoe exercised: cash and principal both +~0.54B, net ~unchanged."
+      },
+      {
+       "input": "years.da_pct_rev (depreciation only)",
+       "value": 0.025,
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        9,
+        35,
+        39
+       ],
+       "fact_ids": [
+        "F36"
+       ],
+       "derivation": "FY26 D&A 220.4 / revenue 4,683.9 = 4.7% (F36) includes amortization of acquired intangibles, which non-GAAP EBIT already excludes (Q4 FY26 Ex.99.1 reconciliation [4]); adding back the full 4.7% to a non-GAAP EBIT double counts. Depreciation of PP&E and capitalized software ~2.5% of revenue (supervisor estimate, consistent with FY27 adj FCF guide 23% [6]).",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.047,
+        "kind": "reported_history",
+        "as_of": "2026-01-31",
+        "source_ids": [
+         9,
+         35
+        ],
+        "fact_ids": [
+         "F36"
+        ],
+        "note": "220.4/4,683.9 = 4.7% incl. intangible amortization; ~2.2 pt of it is acquired-intangible amortization excluded from non-GAAP EBIT"
+       },
+       "variant_view": "Full 4.7%: net cash at H +~0.5B, ~+$1.3/share"
+      },
+      {
+       "input": "years.capex_pct_rev",
+       "value": 0.015,
+       "basis": "estimate",
+       "source_ids": [
+        9,
+        7,
+        35
+       ],
+       "fact_ids": [
+        "F57",
+        "F60"
+       ],
+       "derivation": "FY26 capex 101.6 / 4,683.9 = 2.2% (F57); TTM to 2026-07-31 58.0 (F60) on TTM revenue ~5,1xx = ~1.1%; 1.5% between the two.",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.022,
+        "kind": "reported_history",
+        "as_of": "2026-01-31",
+        "source_ids": [
+         9,
+         35
+        ],
+        "fact_ids": [
+         "F57"
+        ],
+        "note": "101.6/4,683.9 = 2.2% FY26; TTM ~1.1% (F60)"
+       }
+      },
+      {
+       "input": "years.nwc_pct_incr_rev (deferred revenue)",
+       "value": -0.3,
+       "basis": "estimate",
+       "source_ids": [
+        9,
+        6,
+        35
+       ],
+       "fact_ids": [
+        "F50"
+       ],
+       "derivation": "Annual-prepaid capacity contracts make working capital negative: FY26 operating cash flow 1,221.9 (F50) vs non-GAAP operating income 489.7 [4]; after ~150 interest income and non-cash items, ~300+ of the gap is deferred-revenue and payables inflow on a revenue increase of ~1,058 (4,683.9 - 3,626.4) = ~-0.30 x the revenue increase. Cross-check: FY27 FCFF ~1,300 (20.4%) + interest ~23% = the FY27 adj FCF guide [6].",
+       "confidence": "medium",
+       "anchor": {
+        "value": -0.3,
+        "kind": "company_adjusted",
+        "as_of": "2026-01-31",
+        "source_ids": [
+         4,
+         9
+        ],
+        "fact_ids": [
+         "F50"
+        ],
+        "note": "(CFO 1,221.9 - non-GAAP op inc 489.7 - interest ~150 - other non-cash ~270) / revenue increase 1,058 ~ -0.30"
+       }
+      },
+      {
+       "input": "years.shareholder_returns (buybacks)",
+       "value": "600 / 650 / 650 / 650",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        9,
+        13,
+        35
+       ],
+       "fact_ids": [
+        "F64"
+       ],
+       "derivation": "FY26 repurchases 873.5 (F64); H1 FY27 300.0 [7]; 802.7 left on the authorization through March 2027 [7,13]; renewal assumed at a pace near H1 FY27 x 2 = 600, then 650. Buybacks offset part of SBC dilution, already inside the +1.5%/yr net share change.",
+       "confidence": "medium",
+       "variant_view": "No renewal after March 2027: net cash at H +~0.6B (+$1.5/share) but share count ~+0.5% higher; roughly neutral."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 111.2,
+     "weight": 0.0,
+     "inputs": "SBC-costed owner earnings FY33 EPS 5.97 on 388.7M x 30x, discounted 5.25y at 9.5%: cross-check only",
+     "inputs_detail": [
+      {
+       "input": "custom[owner earnings].value_per_share",
+       "value": "111.2 (weight 0)",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        7,
+        24,
+        35,
+        40
+       ],
+       "fact_ids": [
+        "F43",
+        "F46"
+       ],
+       "derivation": "12,398 x 1.17 x 1.15 x 1.13 = 18,850; x (27% - 13%) = 2,639; + 296 interest; x 0.79 = 2,319; / 388.7 = 5.97; x 30 = 179; / 1.095^5.25 = 111.2. Shares not grown for SBC because SBC is costed (supervisor: round-1 418.9M double-counted). Weight 0 per the blend-weight test [40].",
+       "confidence": "low",
+       "variant_view": "Owner margin 20% (SBC 10%, op margin 30%) and 35x: ~$170."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 0.0,
+     "weight": 0.0,
+     "inputs": "Cross-check only, not weighted: build NTM non-GAAP EPS at horizon ~3.54 (engine quarters); $283 is ~80x. Peer GAAP P/E NTM is 17.5x-1287x (peers.md) and non-GAAP peer P/E has no cited consensus page, so there is no usable median; this is where the METHOD FIT flag (GAAP losses) bites.",
+     "inputs_detail": [
+      {
+       "input": "peer GAAP P/E NTM",
+       "value": "MDB 245.8x, DDOG 232.4x, ESTC 109.9x, TDC 17.5x, NET 1286.7x, DT 38.2x",
+       "basis": "estimate",
+       "source_ids": [
+        34
+       ],
+       "fact_ids": [
+        "MDB.pe_ntm",
+        "DDOG.pe_ntm",
+        "ESTC.pe_ntm",
+        "TDC.pe_ntm",
+        "NET.pe_ntm",
+        "DT.pe_ntm"
+       ],
+       "derivation": "copied from peers.md"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 169.25,
+     "prob": null
+    },
+    "base": {
+     "price": 324.08,
+     "prob": null
+    },
+    "upside": {
+     "price": 454.25,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 324.08,
+   "reasoning": "Round 2. Supervisor findings accepted: (a) exit EV/sales on the k = 0.8 rule over a cleaned NTM-consensus-on-EV peer median (7.14x; MDB/DDOG consensus re-opened on StockAnalysis), so 12.62x instead of my 11.0x: my extra growth haircut had no tested evidence and the deceleration is already in the NTM revenue it multiplies; (b) the owner-earnings leg double-counted SBC (cost plus 418.9M shares): now 111.2 on 388.7M, weight 0 per the software blend-weight test; (c) cash roll now has depreciation 2.5% (not 4.7%, which includes acquired-intangible amortization already outside non-GAAP EBIT), capex 1.5%, deferred-revenue NWC -0.30 and buybacks 600/650: net cash at H ~3.2B vs 2.5B. Where I differ: no non-GAAP P/E leg (gap_note). Scenarios: approved driver deltas (nrr -4/+3 pt, new_cust -25%/+20%, product_gm -2/+1 pt) plus multiple -5.5x/+4.0x: P10 169 / P90 454, a fatter left tail (log spreads 0.51 / 0.26 per z) consistent with 64% realized vol and SNOW's own history.  I read the Q2 FY27 release and 10-Q, the 2026-10-01 convertible 8-K, the FY25/FY26 Q4 releases (first annual guides), the Q1 FY27 corrected call transcript, the June 2026 Investor Day deck and a summary of the Q2 call. Fetches were limited to 6 under the shared budget, and Twelve Data statistics and estimates are not on this plan. Guidance record: the quarterly product guide was beaten 10/10 (median +4.6%) and the annual first guide by +6.5% (FY25) and +4.5% (FY26). But the FY27 guide has already been raised twice (5,660 -> 6,070), and the CFO says the guide only forecasts 'observed behavior' and that ~3% is 'a very solid beat'. So I accept the approved set's smaller H2 beat (FY27 product 6,136, +1.1% over the guide, ~0.5% over the Street) and do not argue against any driver. My view against the drivers by id: nrr's rise to 128-129% is plausible (TTM lag); the risk is in the FY29-30 fade, which I would not take lower. new_cust's drop from 118 to ~70 a quarter is conservative given 692 net adds and Observe. product_gm 73.5-74.5% is fair after the 75 -> 74% guide cut. opex_pct's leverage is backed by 17 organic hires in Q1. ps_rev doesn't matter. "
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 325.39,
+   "method_text": "Approved quarterly driver build valued at the horizon: EV/NTM sales 12.62x (peer median 7.14x shrunk k=0.8 from own 14.55x, Street NTM basis, TDC dropped) on horizon NTM revenue 9,795M (w 0.8) = $324.08; non-GAAP P/E 88.2x (cited 5-peer median 44.75x shrunk from own 104.6x) on the build's horizon NTM EPS ~$3.75 (w 0.2) = $330.62; net cash at H 2.52B, 388.7M shares; blend $325.39.",
+   "methods": [
+    {
+     "name": "EV/sales",
+     "value": 324.08,
+     "weight": 0.8,
+     "inputs": "12.62x x horizon NTM revenue 9,795 (Q4 FY28-Q3 FY29) = EV ~123.6B + net cash 2,523 / 388.7M shares",
+     "inputs_detail": [
+      {
+       "input": "horizon NTM revenue",
+       "value": "9,795M",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "approved set quarters Q4 FY28 2,233.9 + Q1 FY29 2,344.0 + Q2 2,537.0 + Q3 2,680.4 (lines.prod = ly_prod x nrr + new_cust, + ps_rev)",
+       "confidence": "medium",
+       "variant_view": "downside drivers give ~8.9B (-9%)"
+      },
+      {
+       "input": "EV/NTM sales exit",
+       "value": "12.62x",
+       "basis": "estimate",
+       "source_ids": [
+        16,
+        26,
+        30,
+        31,
+        32,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+       ],
+       "fact_ids": [
+        "MDB.mcap",
+        "DDOG.mcap",
+        "ESTC.ev",
+        "NET.mcap",
+        "DT.mcap",
+        "F90",
+        "F91"
+       ],
+       "derivation": "7.14 x (14.55/7.14)^0.8; see model_inputs row",
+       "confidence": "medium",
+       "variant_view": "DDOG-level 15.2x -> ~$390; TDC kept -> ~$315"
+      },
+      {
+       "input": "net cash at horizon",
+       "value": "2,523M",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        7,
+        10,
+        37
+       ],
+       "fact_ids": [
+        "F90",
+        "F91",
+        "F64",
+        "F67"
+       ],
+       "derivation": "Pro forma net debt -1,309.2 at 2026-07-31 (7,097.4 cash and investments - 5,788.2 principal after the 2026-10-01 notes [10]) rolled by the engine with FCFF (non-GAAP NOPAT + D&A 2.5% - capex 1.5% + deferred-revenue inflow 0.30 x revenue increase) less buybacks 600/650/650/650 to 2027-11-03. FY27 FCFF 1,299.9 = 20.4% of revenue (+ interest ~2.5 pt = ~23%, the FY27 adj FCF guide [6]).",
+       "confidence": "medium"
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 330.62,
+     "weight": 0.2,
+     "inputs": "non-GAAP NTM P/E 88.2x x engine horizon NTM non-GAAP EPS ~3.75 (OI 1,851 x 0.75 + interest on net cash) / 388.7M",
+     "inputs_detail": [
+      {
+       "input": "exit P/E",
+       "value": "88.2x",
+       "basis": "estimate",
+       "source_ids": [
+        16,
+        26,
+        38,
+        39,
+        40,
+        41,
+        42,
+        36
+       ],
+       "fact_ids": [],
+       "derivation": "44.75 x (104.6/44.75)^0.8; peer median of DT 23.15, ESTC 25.17, MDB 44.75, DDOG 75.5, NET 171.9",
+       "confidence": "medium",
+       "variant_view": "4-peer ex-ESTC exit 93.6x -> leg ~$351"
+      },
+      {
+       "input": "horizon NTM non-GAAP operating income",
+       "value": "1,851M",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+       ],
+       "fact_ids": [],
+       "derivation": "set quarters 419.5 + 406.2 + 491.0 + 534.0",
+       "confidence": "medium"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 0.0,
+     "weight": 0.0,
+     "inputs": "SBC-costed check (not a valuation leg): horizon NTM FCF ~22% x 9,795 = 2,155 less SBC-related charges 2,106 (set sbc line) = ~+$0.1/share; GAAP-ish EBIT ~-255. On an SBC-costed basis the price is a bet that SBC falls from ~21% toward peer-like mid-teens % of revenue after FY29. Valued as an SBC-costed leg (horizon NTM FCF after SBC ~$0-1/share plus a terminal-style value at peer GAAP multiples) it gives ~$110 (supervisor's cross-check), so weight 0.1 would put the blend at ~$300; kept at weight 0 because these are terminal-style values and the software blend-weight test puts the intrinsic leg at 0.",
+     "inputs_detail": [
+      {
+       "input": "SBC-related charges, horizon NTM",
+       "value": "2,106M",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        6
+       ],
+       "fact_ids": [
+        "F43",
+        "F46"
+       ],
+       "derivation": "set sbc line 502.6 + 515.7 + 537.8 + 549.5",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 180.08,
+     "prob": null
+    },
+    "base": {
+     "price": 325.39,
+     "prob": null
+    },
+    "upside": {
+     "price": 472.02,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 325.7,
+   "reasoning": "Round 2. The approved quarterly driver set (nrr, new_cust, product_gm, opex_pct, ps_rev) is unchanged. Following the supervisor: (1) the P/E peer median is now built from cited StockAnalysis consensus pages for all five peers on one calendar-NTM non-GAAP basis (DT 23.2, ESTC 25.2, MDB 44.75, DDOG 75.5, NET 171.9; median 44.75x, exit 88.2x) instead of an unsourced 88.72x; I re-opened MDB, NET, ESTC and DT (MDB FY28 EPS is 7.85, not 7.53, so MDB is 44.75x not 46.2x; NET confirmed 27.5x / 171.9x). (2) EV/sales peers moved from TTM-growth proxies to EV / consensus NTM revenue and TDC was dropped: median 7.14x, own 14.55x on Street NTM, exit 12.62x. (3) The cash roll now uses depreciation only (2.5%), a -0.30 deferred-revenue inflow and buybacks 600/650/650/650, reproducing the ~23% FY27 FCF guide; net cash at H 2.52B. I keep my pro forma start (-1,309) against the supervisor's 2,029 start, which leaves out the capped calls and repurchase premium. Industry lane evidence (Databricks >$7B run-rate, >80% growth, $1.5B warehousing; hyperscaler re-acceleration; Iceberg adoption survey) still sizes the scenarios; upside multiple trimmed to +4x so the exit sits between DDOG and NET. Engine: base $325.39, P10 $180.08, P90 $472.02. 1-month ladder unchanged (no new evidence on the Dec 2 print). Not driver-linked: none. Research limited to 4 page fetches this round."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 323.77,
+   "method_text": "Approved quarterly driver build valued at the k-rule 12.62x EV/NTM sales at the horizon (NTM revenue ~9,782M, net cash ~2,476M, 388.7M non-GAAP diluted shares) less a -0.19/share litigation adjustment = 323.77 (weight 1.0); SBC-burdened earnings leg (99) and peer-median cross-check (185.86) at weight 0.",
+   "methods": [
+    {
+     "name": "EV/sales",
+     "value": 323.77,
+     "weight": 1.0,
+     "inputs": "12.62x x NTM revenue at 2027-11-03 ~9,782M + net cash at H 2,476M - litigation 75M = 125,852M / 388.7M shares",
+     "inputs_detail": [
+      {
+       "input": "horizon EV/NTM sales",
+       "value": "12.62x",
+       "basis": "estimate",
+       "source_ids": [
+        44,
+        45,
+        46,
+        47,
+        16
+       ],
+       "fact_ids": [
+        "F92"
+       ],
+       "derivation": "peer median 7.14x (EV/NTM consensus, MDB DDOG NET DT ESTC); own 14.55x; k=0.8: 7.14 x (14.55/7.14)^0.8 = 12.62x",
+       "confidence": "medium",
+       "variant_view": "11.4x (round-1 haircut): ~301/share"
+      },
+      {
+       "input": "NTM revenue at horizon",
+       "value": "~9,782M",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "engine NTM sum of Q4 FY28-Q3 FY29 from the approved drivers (FY28 8,292, FY29 10,303)",
+       "confidence": "medium",
+       "variant_view": "downside drivers (nrr -5pt, new_cust -30%) take FY29 revenue to ~9.1B"
+      },
+      {
+       "input": "net cash at horizon",
+       "value": "2,476M",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        7,
+        10,
+        26
+       ],
+       "fact_ids": [
+        "F90",
+        "F91"
+       ],
+       "derivation": "pro forma net cash 1,309 + engine FCFF to the horizon (depreciation 2.4%, capex 1.5%, NWC -0.30 x revenue increase) less buybacks 600 (FY27) / 700 (FY28)",
+       "confidence": "medium"
+      },
+      {
+       "input": "shares at horizon",
+       "value": "388.7M",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        7
+       ],
+       "fact_ids": [
+        "F33",
+        "F92"
+       ],
+       "derivation": "382.0M (Q3 FY27 non-GAAP diluted guide) x 1.015^~1.1 years",
+       "confidence": "high"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 99.0,
+     "weight": 0.0,
+     "inputs": "Answers the METHOD FIT flag (GAAP losses): values the business on earnings after SBC. FY30 revenue 12,398 (approved set) grown 17%/15%/13% to FY33 = 18,850; FY33 GAAP-basis operating margin 11% = non-GAAP 26% (set FY30 21.4% + ~1.5 pt/yr) less SBC-related charges 15% (set FY30 18% less 1 pt/yr); EBIT 2,074 + interest income ~250 = 2,324 x (1-21%) = 1,836; x 35x P/E = 64,260 / 395M shares (no further dilution: SBC is expensed) = 162.7 at 2033-01-31, discounted 5.24 years at 10% (x 1/1.648) = 98.7 at the horizon. Not driver-linked (fixed per-share value; scales only with custom_pct).",
+     "inputs_detail": [
+      {
+       "input": "FY33 GAAP-basis margin / P/E / discount",
+       "value": "11% / 35x / 10%",
+       "basis": "judgment",
+       "source_ids": [
+        6,
+        7,
+        9,
+        24
+       ],
+       "fact_ids": [
+        "F43",
+        "F46",
+        "F10",
+        "F13"
+       ],
+       "derivation": "non-GAAP margin path of the set + ~1.5pt/yr to FY33 (26%) less SBC-related charges falling 18% -> 15%; GAAP op loss TTM -1,236.8M [F13] with SBC 1,641.9M [F46] shows the gap today",
+       "confidence": "low",
+       "variant_view": "45x and 14% margin: ~160/share"
+      }
+     ]
+    },
+    {
+     "name": "EV/sales",
+     "value": 185.86,
+     "weight": 0.0,
+     "inputs": "cross-check: peer median 7.14x EV/NTM sales on the same build (no SNOW premium): (7.14 x 9,782 + 2,476 - 75) / 388.7",
+     "inputs_detail": [
+      {
+       "input": "peer median EV/sales",
+       "value": "7.14x",
+       "basis": "estimate",
+       "source_ids": [
+        44,
+        45,
+        46,
+        47
+       ],
+       "fact_ids": [],
+       "derivation": "median of MDB 7.14, DDOG 15.18, NET 27.5, DT 4.78, ESTC 4.24 (EV / NTM consensus revenue)",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 187.37,
+     "prob": null
+    },
+    "base": {
+     "price": 323.77,
+     "prob": null
+    },
+    "upside": {
+     "price": 413.58,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 323.77,
+   "reasoning": "Started from the approved quarterly driver set (kept exactly; my disagreements are in gap_note) and looked for what makes consensus wrong on the downside. Evidence found: (1) insiders sold ~$1.09B of stock May-Oct 2026 across 90 Form 4s with no open-market purchase (Slootman $731M, Dageville $175M, Speiser $85M, Kleinerman $46M, Garrett $43M) [25,30]; mostly 10b5-1 and founder/director diversification, so a weak signal on fundamentals but a steady supply overhang. (2) Credit: $3.75B 0% converts (conversion ~500/484, capped calls to 820.30, cost 383.5) plus ~286M premium to retire 261.8 of 2027 notes [10,26]; principal now 5.79B vs 7.10B cash, so the balance sheet is fine (net cash 1.31B) but the cash is no longer 'excess', and the 2027/2029 notes are in the money (~10M shares in the guide). No covenant or rating issue. (3) Litigation: four unaccrued matters (two 10b-5 suits, breach MDL with standing upheld, LLM copyright class) [7,27,32]; small in expected value (~-0.2/share). (4) Accounting/quality: GAAP operating loss TTM -1,237M [F13] with SBC 1,642M [F46]; FCF less SBC is negative (-447M TTM); the Q2 FY27 'new customer' residual jump (7.9% of product revenue) includes Observe/Natoma acquisitions and TTM lag; cRPO covers only ~69% of the set's NTM product revenue and total RPO fell 9.77B -> 9.00B since Q4 FY26 [7], so the NRR path rests on uncontracted on-demand consumption. (5) Competition: Databricks >$7B run-rate, >80% growth, SQL warehousing >$1.5B >100% [28]; Iceberg flagged by the company itself as reducing lock-in [7]. Weighed honestly: the beat record (10/10 product and margin) and AI consumption acceleration are real, and none of the bear items is a smoking gun; the downside case is mostly a multiple story. Valuation: EV/sales is the only multiple that works with GAAP losses (METHOD FIT weakens GAAP P/E and EV/EBITDA, which I do not use, and partly EV/sales because it ignores SBC), so I added a 10%-weight SBC-burdened earnings-power leg (99). Peer proxy median 6.55x (6 peers, flagged), own 14.3x, k=0.8 rule 12.2x, cut to 11.0x (judgment for Kilian, ~-9% of value). Research target (12m) 264.36 (engine), downside (P10) 142.55, upside (P90) 380.97: a fatter left tail, consistent with 64% realized vol and the 118-385 range. Consensus targets sit far above (Street mean ~$424 late Sep [26]); I am ~11% below spot. Research limits: Twelve Data analyst/insider endpoints unavailable on this plan; 6 page fetches used (budget); several lane sources (Trefis, 24/7 Wall St. margin and short-candidate pieces, Levi Korsinsky notice) are cited only for what their titles state. Lane share: 13 of 43 sources are lane-type; excluding the 23 sources inherited from the approved set (basic reported facts) and 9 data pages, 10 of 11 are in lane. Not driver-linked: the custom SBC-burdened leg. ROUND 2: the supervisor found (a) my 1.2x haircut below the k-rule had no tested evidence: now 12.62x on a cleaned EV/NTM consensus median (7.14x, TDC out); (b) the SBC leg's 0.1 weight had no support: now 0; (c) my FCF guide record was unscored: FY25 miss (29% -> 26%), FY26 inside (25% -> 25.5%). I also took depreciation-only D&A (2.4%; amortization is already outside non-GAAP EBIT), capex 1.5% and buybacks 600/700. The skeptic case stays in the distribution: downside 187 at ~6.9x, thesis break 185. Research target (12m) 264.36 -> 323.77."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 332.95,
+   "method_text": "Engine value of the approved quarterly driver set at 2027-11-03: EV/sales 12.62x on horizon NTM revenue ~9.8B (weight 0.7) = 324.45 and non-GAAP P/E 93.6x on engine NTM EPS (weight 0.3) = 352.79; net cash ~2.67B at the horizon after a full cash roll (depreciation, capex, deferred-revenue inflow, buybacks 600/yr), 388.7M non-GAAP diluted shares.",
+   "methods": [
+    {
+     "name": "EV/sales",
+     "value": 324.45,
+     "weight": 0.7,
+     "inputs": "12.62x x NTM revenue at the horizon ~9.8B (set drivers); peer median 7.14x on one EV/NTM consensus basis (TDC dropped), own 14.55x on Street NTM revenue, k 0.8",
+     "inputs_detail": [
+      {
+       "input": "horizon_multiples EV/sales",
+       "value": "12.62x NTM",
+       "basis": "judgment",
+       "source_ids": [
+        37,
+        38,
+        39,
+        29,
+        30,
+        16,
+        40
+       ],
+       "fact_ids": [
+        "DDOG.mcap",
+        "NET.mcap",
+        "MDB.mcap"
+       ],
+       "derivation": "All peers now on one basis: EV (market cap less net cash from secfacts) / calendarised NTM consensus revenue. MDB (27.12B less ~2.4B net cash = 24.7B) / 3.461B = 7.14x; DDOG 15.18x; NET 27.5x; DT 4.78x (FY27 guide); ESTC 4.24x. TDC dropped (ex-growth on-prem incumbent, revenue shrinking). Median 7.14x. SNOW own: EV = 382M x 295.89 - 1,309.2 net cash = 111,721 / Street NTM revenue 7,678 [16] = 14.55x (same consensus basis as the peers; round 1 used the set's 7,824 and got 14.28x). Exit = 7.14 x (14.55/7.14)^0.8 = 12.62x.",
+       "confidence": "medium",
+       "variant_view": "Keeping TDC makes the median 5.97x and the exit ~10.9x (about -$43/share on this leg, ~303 blended); a haircut to 11x for the build's growth fade gives ~304 blended."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 352.79,
+     "weight": 0.3,
+     "inputs": "93.6x x engine NTM non-GAAP EPS at the horizon (NOPAT + net-cash interest, / 388.7M shares); peer median 60.1x (DDOG, MDB, NET, DT), own 104.6x on Street NTM EPS 2.83, k 0.8",
+     "inputs_detail": [
+      {
+       "input": "horizon_multiples P/E (non-GAAP)",
+       "value": "93.6x NTM",
+       "basis": "judgment",
+       "source_ids": [
+        27,
+        28,
+        29,
+        39,
+        16,
+        40
+       ],
+       "fact_ids": [],
+       "derivation": "Peer NTM non-GAAP P/E: DDOG 75.5x, MDB 44.75x (336.60 / 7.5225), NET 171.9x, DT 22.9x (FY27-28 non-GAAP EPS from the company guide grown at consensus; low confidence). ESTC excluded (only a Zacks GAAP-basis EPS). Median (44.7+75.5)/2 = 60.1x. SNOW own 295.89 / Street NTM non-GAAP EPS 2.83 (FY27 2.22, FY28 3.03 [16], calendarised) = 104.6x. Exit = 60.1 x (104.6/60.1)^0.8 = 93.6x.",
+       "confidence": "low",
+       "variant_view": "Ex-DT the median is 75.5x and the exit ~107x (+~$10/share on the blend). SNOW's SBC (29.5% of revenue) is heavier than DT's or MDB's, which argues the non-GAAP P/E flatters it; hence weight 0.3 not more."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 160.0,
+     "weight": 0.0,
+     "inputs": "SBC-costed owner-earnings cross-check (see model_inputs.custom): 139-186 per share",
+     "inputs_detail": [
+      {
+       "input": "SBC % of revenue FY30 (set)",
+       "value": "18.7%",
+       "basis": "estimate",
+       "source_ids": [
+        6
+       ],
+       "fact_ids": [
+        "F43"
+       ],
+       "derivation": "set sbc_pct path; FY26 SBC 1,599.5 (F43)",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 179.44,
+     "prob": null
+    },
+    "base": {
+     "price": 332.95,
+     "prob": null
+    },
+    "upside": {
+     "price": 488.95,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 333.65,
+   "reasoning": "Round 2 on the approved quarterly driver set (kept exactly). Fixes from the supervisor: (a) peers on one basis, EV (market cap less net cash) over calendarised NTM consensus revenue: MDB 7.14x, DDOG 15.18x, NET 27.5x, DT 4.78x, ESTC 4.24x, TDC dropped (ex-growth); median 7.14x; SNOW own 14.55x on Street NTM 7,678 -> exit 12.62x by the k = 0.8 rule. Non-GAAP P/E peers DDOG/MDB/NET/DT median 60.1x (ESTC only has GAAP-basis EPS), own 104.6x -> exit 93.6x. (b) Cash roll completed: depreciation 2.4% only (round 1 4.7% double-added acquired-intangible amortization that non-GAAP EBIT already excludes; FY26 depreciation 110.3, amortization 110.1 [34]), capex 1.5%, deferred-revenue inflow 0.35 x revenue increase (FY25-26 contract-liability change 0.47-0.71 of the revenue increase; ties FY27 FCF to the 23% guide), buybacks 600/yr, FY28-30 rows filled. Net cash at H ~2.67B. (c) Alt-data: Revelio's headcount series read [35] (+11% y/y to 9,349 at Q1 2026; new postings ~400/month in 2026 vs 641 in 2025) supports the opex_pct path; I found no Q3 consumption series beyond the FUNDA partner checks, which stay low confidence and out of the numbers. Weights stay 0.7 EV/sales / 0.3 P/E (my view: the P/E leg already understates interest on gross cash, and GAAP losses argue against putting more on P/E than that); the supervisor's 0.8/0.2 would give ~330 (0.8 x 324.45 + 0.2 x 352.79). Scenarios: set driver deltas plus multiple -45/+40 (upside trimmed from +50 because the old P90 implied +75% vs SNOW's 12-month history P90 ~+44%): P10 179 / P50 333 / P90 489."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 332.34,
+   "method_text": "Engine base horizon value $332.34 on the approved quarterly driver set: EV/NTM sales 12.62x (peer median 7.14x on one NTM EV basis, shrunk at k=0.8 from own 14.55x) on ~9.8B horizon NTM revenue -> $324.08 (w 0.70); non-GAAP P/E 93.8x (4-peer median 60.85x, k=0.8 from own 104.5x) -> $351.61 (w 0.30); full cash roll (depreciation 2.5%, NWC -0.30, buybacks); SBC-costed maturity value $131 shown at weight 0.",
+   "methods": [
+    {
+     "name": "EV/sales",
+     "value": 324.08,
+     "weight": 0.7,
+     "inputs": "12.62x EV/NTM sales at 2027-11-03 on the set's NTM revenue; net cash rolled from 1,309.2 pro forma with depreciation 2.5%, capex 1.5%, NWC -0.30 x revenue increase, buybacks 600/650/650/650; 382M non-GAAP diluted shares +1.5%/yr",
+     "inputs_detail": [
+      {
+       "input": "EV/NTM sales exit",
+       "value": "12.1x",
+       "basis": "estimate",
+       "source_ids": [
+        24,
+        25,
+        26,
+        31,
+        16
+       ],
+       "fact_ids": [
+        "F92",
+        "DDOG.price",
+        "MDB.price",
+        "NET.price"
+       ],
+       "derivation": "7.8 x (13.5/7.8)^0.8 = 12.1x; peer median 7.8x of DDOG 15.3, MDB 7.8, NET 27.5, ESTC 4.9, TDC 1.6",
+       "confidence": "medium",
+       "variant_view": "growth peers only: 13.8x (+14% on the leg)"
+      },
+      {
+       "input": "NTM revenue at horizon",
+       "value": "~9,800",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        7,
+        16
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "approved set FY28 8,292 / FY29 10,303 interpolated by the engine",
+       "confidence": "medium",
+       "variant_view": "Street FY28 8.1B, FY29 10.33B: within ~1%"
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 351.61,
+     "weight": 0.3,
+     "inputs": "93.8x non-GAAP NTM P/E on the set's horizon NTM non-GAAP EPS",
+     "inputs_detail": [
+      {
+       "input": "non-GAAP P/E exit",
+       "value": "98.0x",
+       "basis": "estimate",
+       "source_ids": [
+        24,
+        25,
+        26,
+        16
+       ],
+       "fact_ids": [
+        "DDOG.price",
+        "MDB.price",
+        "NET.price"
+       ],
+       "derivation": "75.5 x (104.6/75.5)^0.8",
+       "confidence": "low",
+       "variant_view": "peer median 75.5x: leg ~$285"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 131.0,
+     "weight": 0.0,
+     "inputs": "Cross-check: FY33 owner earnings 2,364 x 35x / 382M = $216.6, / 1.10^5.25 = $131 (SBC costed once; shares not also grown)",
+     "inputs_detail": [
+      {
+       "input": "FY33 owner earnings",
+       "value": "2,364",
+       "basis": "judgment",
+       "source_ids": [
+        4,
+        6,
+        7
+       ],
+       "fact_ids": [
+        "F43"
+       ],
+       "derivation": "(5,417 - 2,515 + 250) x 0.75",
+       "confidence": "low",
+       "variant_view": "SBC 10% / 40x: ~$165; SBC 16% / 30x: ~$85"
+      },
+      {
+       "input": "mature SBC-costed P/E",
+       "value": "35x",
+       "basis": "judgment",
+       "source_ids": [
+        32
+       ],
+       "fact_ids": [
+        "DT.pe_ntm",
+        "TDC.pe_ntm"
+       ],
+       "derivation": "near DT 38.2x, above TDC 17.5x GAAP NTM P/E",
+       "confidence": "low"
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 172.21,
+     "weight": 0.0,
+     "inputs": "cross-check only: 4-peer median non-GAAP NTM P/E 60.85x x Street NTM EPS 2.83 today = $172.21",
+     "inputs_detail": [
+      {
+       "input": "Street NTM non-GAAP EPS",
+       "value": 2.83,
+       "basis": "estimate",
+       "source_ids": [
+        16
+       ],
+       "fact_ids": [],
+       "derivation": "0.25 x FY27 2.22 (EPS This Year) + 0.75 x FY28 3.03 (EPS Next Year), StockAnalysis SNOW (non-GAAP, updated 2026-10-23) = 2.83",
+       "confidence": "medium"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 302.95,
+     "weight": 0.0,
+     "inputs": "base-rate cross-check: today's price x SNOW's median 12-month return since IPO (+2.4%, 63 windows) = $302.95",
+     "inputs_detail": [
+      {
+       "input": "median 12m return",
+       "value": "+2.4%",
+       "basis": "estimate",
+       "source_ids": [
+        29
+       ],
+       "fact_ids": [],
+       "derivation": "63 overlapping 12-month windows of monthly closes Sep 2020 - Nov 2026",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 181.65,
+     "prob": null
+    },
+    "base": {
+     "price": 332.34,
+     "prob": null
+    },
+    "upside": {
+     "price": 469.09,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 332.83,
+   "reasoning": "Round 2 (lane base-rates) after the supervisor's review. Changes: (1) SBC-costed leg to weight 0 (blend-weight test: software intrinsic legs get walk-forward weight 0.00) and fixed its own double count (SBC costed and shares grown): $120 -> $131, cross-check only. (2) Peer EV/sales on one NTM EV basis: MDB 7.14x, DT 4.78x, ESTC 4.24x (EV), DDOG/NET on market cap (above the median, no effect); TDC excluded as ex-growth (-3% if kept); median 7.8x -> 7.14x, own 13.5x -> 14.55x (382M non-GAAP diluted shares instead of 352.8M basic), exit 12.1x -> 12.62x. P/E median 75.5x -> 60.85x with DT, exit 98x -> 93.8x. (3) Cash roll: depreciation 2.5% not total D&A 4.7% (intangible amortization already excluded from non-GAAP EBIT), NWC -0.30 (deferred revenue; reproduces the ~23% FY27 FCF guide), buybacks 600/650/650/650. (4) Weights 0.70 / 0.30 (my round-1 multiple weights renormalised). Engine: EV/sales $324.08, P/E $351.61 -> $332.34. Base rates [29,30]: 63 overlapping 12-month windows since IPO give P10 -43%, median +2.4%, P90 +44% (flat median, very wide); I size the cases to the own-history P10/median and P90/median ratios around my base (0.56 / 1.41): P10 $181.65, P90 $469.09, via the set's driver deltas plus -44 / +34 P/E turns. My base is above the own-history median because the approved build (and the 10/10 product beat record, median +4.6%) runs ahead of Street NTM revenue; the base-rate check says that gap usually narrows, which is why I keep k = 0.8 and no extra premium. METHOD FIT: GAAP losses weaken GAAP P/E and EV/EBITDA (not used); non-GAAP multiples ignore ~30% of revenue in SBC, so the P/E leg stays at 0.3. Driver set used exactly. Research limited: 1 search this round (Q3 date not yet announced)."
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "The print settled the near-term drivers (Q3 actuals, raised FY27 guide); the 1-month direction rests on the after-hours reaction (+7.6%) and post-print estimate revisions, not on the set.",
+  "changes": [
+   {
+    "item": "research target (12m)",
+    "from": 325.77,
+    "to": 333.4,
+    "why": "Q3 FY27 actuals and re-built forecast quarters (+; Q4 FY27 product from the consumption build), peer re-mark and k = 0.8 on EV/sales (Kilian card 2026-12-03, 'k = 0.8: 11.94x'), k = 0.9 on P/E; no FCF yield leg (Kilian's card 2026-12-03)."
+   },
+   {
+    "item": "Q3 FY27",
+    "from": "forecast (product 1,617.7, EPS 0.65)",
+    "to": "actual (product 1,681.7, EPS 0.57)",
+    "why": "Q3 FY27 Ex.99.1 [37]; 10-Q not filed, release rows flagged for re-check."
+   },
+   {
+    "item": "net debt (balance.net_debt)",
+    "from": -1309.2,
+    "to": -1223.2,
+    "why": "Reported 2026-10-31 balance [37] replaces the pro forma."
+   },
+   {
+    "item": "exit EV/sales / P/E",
+    "from": "12.62x / 88.3x",
+    "to": "11.94x / 91.21x",
+    "why": "Peers re-marked at 2026-12-02 closes; k = 0.8 on EV/sales (Kilian card 2026-12-03, 'k = 0.8: 11.94x'), k = 0.9 on P/E (Kilian card 2026-12-02 for the general rule); growth factor 0.9803."
+   },
+   {
+    "item": "leg weights",
+    "from": "0.8 / 0.2",
+    "to": "0.8 / 0.2 (no FCF yield leg)",
+    "why": "The engine's tech FCF-leg trigger added FCF yield 0.08 (P/E 0.12) at this update; Kilian removed it on his card 2026-12-03 ('No FCF yield leg (P/E 0.2)')."
+   },
+   {
+    "item": "quarter interest income",
+    "from": "3.7% x net cash (12.1 a quarter)",
+    "to": "int_inc build (84.0 Q4 FY27)",
+    "why": "Deferred structure fix (Kilian card 2026-11-25): driver_models/SNOW/nonop_1125/build.py."
+   },
+   {
+    "item": "downside (P10) / upside (P90)",
+    "from": "180.14 / 457.11",
+    "to": "205.21 / 494.94",
+    "why": "Same scenario deltas on the updated set."
+   },
+   {
+    "item": "Q4 FY27 product revenue",
+    "from": "pre-print forecast",
+    "to": "1,795.7 (consumption build: Q3 run-rate x next-12-month RPO growth +42% y/y x FY24-FY26 holiday factor)",
+    "why": "Kilian 2026-12-03 rejected the guide x usual beat, cohort and midpoint options; rebuilt from consumption evidence (Q3 FY27 1,681.7 [37], CFO Brian Robins on next-12-month RPO [53], FY24-FY26 quarters). Alternatives 1,762.2 / 1,741.8 / 1,725.3 / 1,692.6 sized; carded."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": null,
+  "median_supervisor": 317.14372232870437,
+  "summary": "Research target (12m) $333.40 (vs $298.75 close 2026-12-02: +11.60% upside) after the Q3 FY27 print: product revenue +45% and NRR 129% beat our path and the guide; FY27 product guide raised to 6,232. Q4 FY27 product revenue is built from consumption evidence (1,795.7: Q3 run-rate x the company's next-12-month RPO growth x the FY24-FY26 holiday dip); the guide is a cross-check only. Valued at 11.9x EV/NTM sales (w 0.8; k = 0.8, Kilian's card 2026-12-03) and 91x non-GAAP P/E (w 0.2); no FCF yield leg (Kilian's card 2026-12-03). Downside case $181.65, upside $467.87. Cards decided by Kilian 2026-12-03: NRR path booked (alternatives -9.08% / -5.83% / +2.35%; Exit EV/sales at k = 0.8 (Kilian's card, -7.11% on the k = 0.9 set); Q4 FY27 product revenue at the consumption build 1,795.7 (Kilian's card). CFO change (structural news): no driver change.",
+  "fair_value": {
+   "value": 317.14,
+   "reason": "Model update 2026-12-02 (update), gate round 3 fix: the Q3 FY27 beat on product revenue (1,681.7, +45%) and NRR (129%) lifts the build (FY28 revenue 8,548.0 vs 8,292 before); Q4 FY27 product revenue is built from consumption evidence (1,795.7; Kilian 2026-12-03 rejected the guide-based options); FY28 opex and product GM start from Q4 FY27 by rule (rule_drivers.py; equal steps to the decided FY29 path; Kilian 2026-12-03, 'near quarters should inform the forward path'); and there is no FCF yield leg: the engine's tech FCF-leg trigger had added one, which Kilian removed on his card 2026-12-03 ('No FCF yield leg (P/E 0.2)'). Kilian's card 2026-12-03 set the SNOW exit EV/sales at k = 0.8 (11.94x, 'k = 0.8: 11.94x'). The engine value moves up from 325.77 to 333.40. Engine base horizon value of model.reconciled_inputs (model_engine.py check OK): EV/NTM sales 11.94x (w 0.8) = 313.37; non-GAAP NTM P/E (w 0.2) = 413.49; NTM FCF yield 162.54 at weight 0 (cross-check only); net cash 1,223.2 reported at 2026-10-31; SBC-costed leg 118.1 at weight 0."
+  }
+ }
+}

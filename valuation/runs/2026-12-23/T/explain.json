@@ -1,0 +1,1985 @@
+{
+ "symbol": "T",
+ "as_of": "2026-12-23",
+ "research_as_of": "T",
+ "spot": 24.18,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 24.39,
+   "method_text": "Driver-led 3-year build (subs x ARPU for wireless and broadband, AC cost and capex drivers; EPS, FCF/share and horizon net debt linked to the drivers) valued at the horizon on NTM figures: 6.2x EV/EBITDA ($23.43, weight 0.5), 8.1x P/E on EPS $2.92 ($24.37, 0.3) and a 12.3% FCF yield on $2.89/share ($24.26, 0.2) = research target (12m) $23.88.",
+   "methods": [
+    {
+     "name": "EV/EBITDA",
+     "value": 23.43,
+     "weight": 0.5,
+     "inputs": "6.2x NTM EBITDA at the horizon (~$50.6B = 0.19 x FY2027 $48.9B + 0.81 x FY2028 $51.0B from the driver build) less net debt $147.9B, NCI $18.0B, preferred $2.95B, plus Mexico (0.9 x $3.2B), the Forged Fiber stake $3.65B and upper C-band (-$5B x 0.35), over 6,385M shares",
+     "inputs_detail": [
+      {
+       "input": "driver:pp_subs",
+       "value": "base 73.4815; [74.95, 76.28, 77.38]",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        3,
+        21
+       ],
+       "fact_ids": [],
+       "derivation": "Base: average of year-end 2024 (72,749k) and 2025 (74,214k) postpaid phone subscribers, Q4 2025 Ex.99.2; Sep-30-2026 75,283k and 9M net adds 1,105k, Q3 2026 Ex.99.2 | 2026: average of Dec-2025 74.21M and est. Dec-2026 75.68M (Sep-26 75.28M + Q4 net adds ~0.40M vs 0.42M in Q4 2025) = 74.95M. 2027: net adds 1.2M (vs 1.55M FY2025 and ~1.5M FY2026) as Verizon pushes volume and SpaceX/Starlink Mobile and cable MVNOs compete -> YE 76.88M, avg 76.28M. 2028: net adds 1.0M -> avg 77.38M.",
+       "confidence": "medium",
+       "variant_view": "Bull: AT&T keeps ~1.5M net adds a year on convergence -> avg subs ~1% higher by 2028, ~+$0.25/share. Bear: net adds halve as Starlink Mobile and cable take share -> ~-1%."
+      },
+      {
+       "input": "driver:wl_arpu",
+       "value": "base 76.4183; [77.7407, 78.9068, 79.5381]",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        3,
+        2,
+        39
+       ],
+       "fact_ids": [],
+       "derivation": "Base: FY2025 Advanced Connectivity wireless service revenue $67,384M (Q4 2025 Ex.99.4) / avg postpaid phone subs / 12. 2026: 9M wireless service $52,118M (Q3 2026 Ex.99.2) + Q4 est.; Q3 2026 call (postpaid phone ARPU +4%, new/refreshed plans, back-book pricing, promotions unchanged) | 2026: 9M $52,118M + Q4 at Q4-2025 $16,954M x 1.05 (Q3 2026 y/y growth 5.0%) = $69,920M / 74.95M / 12 = $77.74 (+1.7%). 2027 +1.5% to $78.91 (round 1: +0.6%): the Q3 call says postpaid phone ARPU grew 4% y/y from new and refreshed rate plans and back-book pricing, with promotions unchanged, and the 2026 price actions carry into H1 2027 before they lap; we stay below the supervisor's +1.75% because Verizon is buying volume and SpaceX/Starlink Mobile pricing pressure builds into its targeted end-2027 launch. 2028 +0.8% to $79.54 (round 1 +0.4%).",
+       "confidence": "medium",
+       "variant_view": "Bear: a price war (SpaceX pricing as a 4th network, Verizon promotions) takes all-in ARPU 2.5% below this path: ~-$1.8B revenue and EBIT a year, about -$1.9/share across the legs. Bull: price-ups stick (+1%), ~+$0.75/share. Supervisor reading +1.75% in 2027: ~+$0.2/share."
+      },
+      {
+       "input": "driver:conn",
+       "value": "base 11.952; [15.44, 18.2, 20.65]",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        13,
+        39
+       ],
+       "fact_ids": [],
+       "derivation": "Sep-30-2025 12,565k and Sep-30-2026 16,248k connections; Q3 2025 net adds 613k; 9M 2026 net adds 1,999k (Q3 2026 Ex.99.2) | Base = mid-2025 level as the FY2025 average: Sep-2025 12,565k less Q3-2025 net adds 613k = 11,952k. 2026: Dec-25 ~13.08M (Sep-25 + est. Q4-25 net adds ~0.52M), +~1.17M Lumen customers 2 Feb 2026 (16,248 - 1,999 - 13,080), quarter-ends 14.85/15.48/16.25M, Dec-26 ~16.95M (Q4 net adds ~0.70M) -> time-weighted average 15.44M (Lumen from 2 Feb: Q1 avg ~14.13, Q2 15.17, Q3 15.87, Q4 16.60; gate arithmetic fix of 15.55). 2027: net adds 2.5M (Q3 2026 run-rate 769k/quarter, fiber build to 60M+ locations by 2030) -> avg 18.2M; 2028: net adds 2.4M -> avg 20.65M.",
+       "confidence": "medium",
+       "variant_view": "Fiber net adds could slow as Lumen-territory penetration builds and fixed-wireless capacity fills; 10% fewer connections in 2028 is ~-$1.5B revenue, ~-$1.1/share."
+      },
+      {
+       "input": "driver:aih_arpu",
+       "value": "base 65.6097; [63.4985, 62.8635, 63.1778]",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        3,
+        39
+       ],
+       "fact_ids": [],
+       "derivation": "FY2025 advanced home internet revenue $9,410M (Q4 2025 Ex.99.4); 9M 2026 $8,700M, Q3 2026 $2,975M (Q3 2026 Ex.99.2); call: fiber ARPU -4% y/y in Q3 with similar Q4 (Lumen Quantum mix, intro pricing, convergence discounts); Q3 2026 call transcript (Q4 fiber ARPU decline similar to Q3; relatively stable ARPU over the period) | Base $9,410M / 11.952M / 12 = $65.61. 2026: 9M $8,700M + Q4 est. $3,065M = $11,765M / 15.44M / 12 = $63.50 (-3.2%; gate fix of the connection average, the -4% fiber ARPU the call cited). 2027 $62.42 (-1.0%; round 1 +0.7%): the CFO expects Q4 2026 fiber ARPU down y/y at about the Q3 rate and \"relatively stable ARPU\" over 2026-28 with growth from customer additions, not pricing, so the Q4 exit rate sits below the 2026 average and Internet Air (lower ARPU) keeps growing in the mix. 2028 $62.73 (+0.5%).",
+       "confidence": "medium",
+       "variant_view": "If the -4% fiber ARPU trend persists through 2027 (convergence discounts, intro pricing), 2028 ARPU ~$59 instead of $62.7: ~-$0.9B revenue, ~-$0.8/share. Upside: tiered intro pricing rolls to rack rate, +2%/yr."
+      },
+      {
+       "input": "driver:ac_cost",
+       "value": "base 87836; [89500, 91630, 93094]",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        4,
+        2,
+        39
+       ],
+       "fact_ids": [],
+       "derivation": "FY2025 AC revenue $112,424M and operating income $24,588M (Q4 2025 Ex.99.4); 9M 2026 AC operating income $21,826M, EBITDA $35,920M, D&A $14,094M (Q3 2026 Ex.99.3); $4B annual cost savings by end-2028 and copper retirement plan (Q3 call) | Set so AC EBIT = AC EBITDA - AC D&A. 2026: EBITDA $47,327M (+6.2% vs FY2025 $44,547M; 9M $35,920M + Q4 $11,407M), less D&A ~$18,800M = EBIT $28,527M. 2027: AC EBITDA +6.0% to $50,167M (round 1 +5.5%; the higher ARPU path adds ~$0.4B of revenue, of which we keep ~$0.24B after higher retention/marketing spend), less D&A $18,950M = $31,217M. 2028: +6.0% to $53,177M less D&A $19,350M = $33,827M. Cost = driver revenue - EBIT: $89,500M / $91,630M / $93,094M. Inside the \"mid-to-high-single-digit\" AC EBITDA guide (guidance_check).",
+       "confidence": "medium",
+       "variant_view": "If the $4B cost-out slips a year, 2028 AC cost is ~$1.5B higher: ~-$1.4/share. If the higher ARPU path all falls to EBITDA (no extra retention spend), 2027 AC EBITDA +6.4%: ~+$0.15/share."
+      },
+      {
+       "input": "driver:capex",
+       "value": "base 22023; [23400, 22700, 22600]",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        4,
+        2,
+        5
+       ],
+       "fact_ids": [
+        "F51"
+       ],
+       "derivation": "FY2025 capex $20,842M (F51) + vendor financing $1,181M (Q4 2025 Ex.99.2) = $22.0B; 9M 2026 capital investment $16,786M (Q3 2026 Ex.99.3); guide $23-24B 2026, $22-23B 2027-28 (Q3 2026 release) | 2026: 9M $16,786M + Q4 ~$6.6B = $23.4B (inside the $23-24B guide). 2027 $22.7B and 2028 $22.6B: inside the lowered $22-23B guide, upper half because the record (2024 $22.1B vs $21-22B guide) runs slightly above and fiber build plus the Lumen footprint stays heavy. See guidance_check.",
+       "confidence": "medium",
+       "variant_view": "Spectrum (upper C-band) is not capital investment: carried as a separate probability-weighted adjustment (-$5B x 0.35)."
+      },
+      {
+       "input": "EV/EBITDA NTM horizon multiple",
+       "value": "6.2x (EV including NCI and preferred)",
+       "basis": "judgment",
+       "source_ids": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        36,
+        33,
+        37,
+        38,
+        34,
+        17,
+        44
+       ],
+       "fact_ids": [],
+       "derivation": "Today on our basis: EV $305.4B (mcap $20.93 x 6,746M = $141.2B + net debt $149.8B + NCI $18.0B + preferred $2.95B - Mexico 0.9 x $3.2B - fiber stake $3.65B) / NTM EBITDA $48.8B (0.19 x FY2026 $48.2B + 0.81 x FY2027 $48.9B) = 6.26x. Peers (CY2027E, after leases): median 5.52x, 5.98x ex-DT, VZ 6.17x, TMUS 5.98x, BCE 6.27x, RCI 6.47x; AT&T 5.78x on that basis. 6.2x keeps the whole post-2026-10-08 SpaceX de-rating (pre-news ~6.8x) and a little more for the end-2027 Starlink Mobile launch and Legacy EBITDA turning negative; ~5.85x on the peers' EV basis sits inside the range between the median and the ex-DT median.",
+       "confidence": "medium",
+       "variant_view": "A revert to the pre-news 6.8x adds ~+$4.7/share on this leg; the bear 5.3x takes ~-$7.1/share."
+      },
+      {
+       "input": "net_debt_horizon (2027-10-23, driver-linked)",
+       "value": "$147,892M",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        2,
+        39,
+        12
+       ],
+       "fact_ids": [
+        "F96"
+       ],
+       "derivation": "driver_build.set: 149,819 - Q4-2026 FCF ~6,000 (call: ~$6B) - Jan-Oct 2027 FCF (FY2027 FCF less a seasonal Q4 ~6,100; = 12,837, 68% of the year) + dividends 1,880 (Q4-26) + 5,330 (three 2027 payments at $0.2775 x ~6.4B sh) + buybacks 2,700 (Q4-26, to ~$10B for 2026) + 5,600 (2027 to Oct) + NCI distributions ~1,400 = 147,892. Round 1 also added ~$650M separation cash on top: removed, because the $800M separation cash is already inside 2027 FCF (call: \"will impact cash primarily in 2027\"). Mexico, the fiber stake and spectrum are adjustments. Gate fix: 2027 FCF in the formula carries other EBIT -1,240 (was -1,580).",
+       "confidence": "medium"
+      },
+      {
+       "input": "minorities (noncontrolling + redeemable NCI)",
+       "value": "$17,985M",
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "10-Q balance sheet: noncontrolling interest $15,979M + redeemable NCI $2,006M (mostly preferred interests in subsidiaries; NCI share of income $1,113M 9M 2026)."
+      },
+      {
+       "input": "preferred stock claim",
+       "value": "$2,950M",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        8,
+        42
+       ],
+       "fact_ids": [],
+       "derivation": "Series A 48,000 and Series C 70,000 shares outstanding (10-Q) x $25,000 liquidation preference per share (depositary shares of 1/1000th at $25) = $2,950M; consistent with preferred dividends of ~$36M a quarter (10-Q). Supervisor check: Series A 48,000 and Series C 70,000 shares x $25,000 liquidation preference = $2,950M; the Sep-2026 preferred dividend declaration reconciles.",
+       "confidence": "medium"
+      },
+      {
+       "input": "shares at horizon",
+       "value": "6,385M (annual change -5.2%)",
+       "basis": "estimate",
+       "source_ids": [
+        12,
+        2,
+        16
+       ],
+       "fact_ids": [
+        "F94"
+       ],
+       "derivation": "Buybacks Q4-2026 ~$2.7B + 2027 to Oct ~$5.6B = ~$8.3B at ~$22 = ~380M shares; +~20M SBC issuance -> 6,746 - 380 + 20 = 6,386M.",
+       "confidence": "medium"
+      },
+      {
+       "input": "adjustment: Mexico sale",
+       "value": "+$3,209M x 0.9",
+       "basis": "estimate",
+       "source_ids": [
+        41,
+        15,
+        4,
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "10-Q R17: \"We expect to receive approximately $2,000 in cash at closing\" + $1,209M Mexico HFS finance leases that sit in net debt today (Ex.99.3) and leave with the business. Probability 0.9 for Mexican approval. Mexico EBITDA leaves the build after Q1 2027. Mexico HFS net assets are only ~$0.5B (R17: ~6,400 assets, ~5,900 liabilities).",
+       "confidence": "high"
+      },
+      {
+       "input": "adjustment: Forged Fiber stake",
+       "value": "+$3,652M (book $4,058M x 0.9)",
+       "basis": "estimate",
+       "source_ids": [
+        40,
+        1,
+        39
+       ],
+       "fact_ids": [],
+       "derivation": "10-Q R63 (discontinued operations, Lumen Mass Markets): total assets $4,781M - total liabilities $723M = $4,058M. Round 1 carried $2.58B by subtracting an assumed ~$2.0B Mexico net-asset figure from the combined held-for-sale totals ($11,216M - $6,636M); R63 isolates the fiber business, so that split was wrong. x 0.9: 50% is sold to GIP/CPP with Gigapower into a JV closing H1 2027 at undisclosed terms and AT&T keeps a non-controlling 50%.",
+       "confidence": "medium",
+       "variant_view": "At full book (+$406M) +$0.06/share; at the round-1 $2.58B -$0.17/share."
+      },
+      {
+       "input": "adjustment: upper C-band spectrum",
+       "value": "-$5,000M x 0.35",
+       "basis": "estimate",
+       "source_ids": [
+        45,
+        46
+       ],
+       "fact_ids": [],
+       "derivation": "Auction 115 (160 MHz, 3.98-4.14 GHz) is scheduled to begin 2027-04-27 (Jones Walker) under the 2027-07-04 statutory deadline, with AT&T, Verizon and T-Mobile expected to participate (Phillips Lytle). Judgment: AT&T wins a meaningful block for ~$5B (the 280 MHz C-band auction raised ~$81B, AT&T then ~$23B for 80 MHz; it already added EchoStar 3.45 GHz in 2025-26, so it needs less), and 0.35 that it is paid at that scale before 2027-10-23. Probability-weighted -$1.75B.",
+       "confidence": "low",
+       "variant_view": "If SpaceX bids prices up and AT&T spends ~$10B: a further -$0.5/share; if AT&T sits out, +$0.27/share."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 24.37,
+     "weight": 0.3,
+     "inputs": "8.1x NTM adjusted EPS $2.92 (driver-linked: FY2027 $2.64, FY2028 $2.98; Zacks $2.54/$2.86) + adjustments per share $0.75",
+     "inputs_detail": [
+      {
+       "input": "P/E NTM horizon multiple",
+       "value": "8.1x on driver-linked NTM EPS",
+       "basis": "judgment",
+       "source_ids": [
+        24,
+        25,
+        26,
+        28,
+        27
+       ],
+       "fact_ids": [],
+       "derivation": "Today 8.1x on our NTM EPS ($20.93 / $2.59 = 0.19 x 2026 $2.38 + 0.81 x 2027 $2.64) and 8.3x on Zacks consensus ($2.51). Round 1 used 8.5x (VZ level); the supervisor noted it was the richest of the five without new evidence, and we found none, so we hold today's multiple. The ~23% discount to the 12-peer median 10.55x is structural: ~$1.6B a year of NCI and preferred claims ahead of common, 3.1x leverage, and US incumbents trade below the European/Canadian names (VZ 8.51x, CMCSA 7.4x).",
+       "confidence": "medium",
+       "variant_view": "At 8.5x (round 1) the P/E leg is +$1.2/share; at the VZ CY2027E 8.51x the same."
+      },
+      {
+       "input": "NTM EPS at the horizon (driver-linked)",
+       "value": "$2.92",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        1,
+        24
+       ],
+       "fact_ids": [],
+       "derivation": "driver_build.set: EPS_y = ((AC EBIT_y + other EBIT_y - interest_y + other income_y) x 0.78 - NCI $1,490M - preferred $144M) / avg shares; AC EBIT from the drivers; other EBIT (Legacy + LatAm + corporate) -$1,240M / -$2,190M (gate fix: corporate D&A no longer deducted twice); other income (pension/OPEB credits) $2,300M / $2,200M; avg shares 6,460M / 6,150M. FY2027 $2.64, FY2028 $2.98; NTM = 0.19 x FY2027 + 0.81 x FY2028 = $2.92. Zacks $2.54 / $2.86 -> NTM $2.80: we are ~4% higher on faster buybacks.",
+       "confidence": "medium",
+       "variant_view": "At consensus EPS ($2.80) the P/E leg is ~-$0.95/share."
+      },
+      {
+       "input": "interest expense (EPS and FCF build)",
+       "value": "$7,650M / $8,000M / $7,900M (FY2026-28)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4,
+        39
+       ],
+       "fact_ids": [
+        "F76",
+        "F95"
+       ],
+       "derivation": "Q3 2026 interest $1,979M x 4 = $7.9B run-rate on $159.6B gross debt. 2027 and 2028 each raised $100M vs round 1 (call: higher cash interest from higher gross debt and rates; ~$10-15B a year refinanced above the ~4.95% average coupon); 2028 $7.9B, a little lower as net debt drifts down.",
+       "confidence": "medium",
+       "variant_view": "At a +50bp higher marginal rate on refinancing, 2028 interest ~+$0.1B: ~-$0.02 EPS."
+      },
+      {
+       "input": "shares at horizon",
+       "value": "6,385M (annual change -5.2%)",
+       "basis": "estimate",
+       "source_ids": [
+        12,
+        2,
+        16
+       ],
+       "fact_ids": [
+        "F94"
+       ],
+       "derivation": "Buybacks Q4-2026 ~$2.7B + 2027 to Oct ~$5.6B = ~$8.3B at ~$22 = ~380M shares; +~20M SBC issuance -> 6,746 - 380 + 20 = 6,386M.",
+       "confidence": "medium"
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 24.26,
+     "weight": 0.2,
+     "inputs": "12.3% yield on NTM FCF/share $2.89 (driver-linked: FCF $18.9B FY2027 / $20.2B FY2028 after vendor financing, less NCI distributions and preferred dividends) + adjustments per share $0.75",
+     "inputs_detail": [
+      {
+       "input": "FCF yield horizon multiple",
+       "value": "12.3% on driver-linked NTM FCF/share",
+       "basis": "judgment",
+       "source_ids": [
+        2,
+        25,
+        35,
+        39
+       ],
+       "fact_ids": [],
+       "derivation": "Today 12.3% on our NTM FCF to common ((0.19 x FY2026 $18.1B + 0.81 x FY2027 $18.9B - $1.45B NCI/preferred) / 6,746M = $2.57 / $20.93). Round 1 used 12.0% (a slight re-rating); held at today's 12.3% instead (supervisor finding; no new evidence for a re-rating).",
+       "confidence": "medium",
+       "variant_view": "At 12.0% the FCF leg is +$0.6/share; at the bear ~13.8%, about -$2.6/share."
+      },
+      {
+       "input": "NTM FCF per share at the horizon (driver-linked)",
+       "value": "$2.89",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        4,
+        39,
+        20
+       ],
+       "fact_ids": [],
+       "derivation": "driver_build.set: FCF_y = adj. EBITDA_y - capital investment_y - K_y, EBITDA = AC EBIT (drivers) + other EBIT + D&A ($18,040M / $17,490M for the non-AC EBIT plus total D&A, after the gate fix of corporate EBIT), K = $7,280M (2027) and $8,226M (2028): cash interest, cash taxes (OBBBA benefit fades after 2027: ~+$0.95B in 2028), the ~$800M separation cash mainly in 2027 (call), device working capital and pension. FCF $18,937M / $20,151M; NTM = 0.19 x 2027 + 0.81 x 2028 - NCI distributions $1,310M - preferred dividends $144M = $18,466M / 6,385M shares = $2.89.",
+       "confidence": "medium",
+       "variant_view": "At the guide floors ($19B / $21B) FCF/share is ~$3.00: +$0.2/share on the FCF leg."
+      },
+      {
+       "input": "shares at horizon",
+       "value": "6,385M (annual change -5.2%)",
+       "basis": "estimate",
+       "source_ids": [
+        12,
+        2,
+        16
+       ],
+       "fact_ids": [
+        "F94"
+       ],
+       "derivation": "Buybacks Q4-2026 ~$2.7B + 2027 to Oct ~$5.6B = ~$8.3B at ~$22 = ~380M shares; +~20M SBC issuance -> 6,746 - 380 + 20 = 6,386M.",
+       "confidence": "medium"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 20.18,
+     "weight": 0.0,
+     "inputs": "Cross-check only: dividend $1.11/share (maintained, Q3 release) at a 5.5% yield = $20.2; at 5.0% = $22.2. The dividend alone supports roughly today's price.",
+     "inputs_detail": [
+      {
+       "input": "dividend per share",
+       "value": "$1.11 annualised",
+       "basis": "reported",
+       "source_ids": [
+        2,
+        42
+       ],
+       "fact_ids": [],
+       "derivation": "Quarterly $0.2775 x 4 (declaration of 2026-09-24)."
+      },
+      {
+       "input": "dividend yield",
+       "value": "5.5%",
+       "basis": "judgment",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "AT&T yields 5.3% today ($1.11 / $20.93); 5.5% assumes a slightly higher dividend-risk premium at 3.1x leverage.",
+       "confidence": "medium"
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 29.54,
+     "weight": 0.0,
+     "inputs": "Cross-check only: 12-peer CY2027E median P/E 10.55x x consensus NTM EPS $2.80 (Zacks blend) = $29.5. Not used: the median is lifted by European/Canadian names with lower leverage and no NCI/preferred claims; AT&T has not traded at the peer median in the past decade.",
+     "inputs_detail": [
+      {
+       "input": "peer median P/E CY2027E",
+       "value": "10.55x",
+       "basis": "estimate",
+       "source_ids": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        36,
+        33,
+        37,
+        38,
+        34
+       ],
+       "fact_ids": [],
+       "derivation": "Median of the 12 comps' CY2027E P/Es (10.5x TMUS and 10.6x BCE straddle it). Indicative only: MarketScreener does not state GAAP vs adjusted EPS for the set (gate mixed_basis); not used to set the P/E multiple.",
+       "confidence": "medium",
+       "basis_note": "indicative"
+      },
+      {
+       "input": "consensus NTM EPS at horizon",
+       "value": "$2.80",
+       "basis": "consensus",
+       "source_ids": [
+        24
+       ],
+       "fact_ids": [],
+       "derivation": "Zacks consensus via the Nasdaq API: 0.19 x FY2027 $2.54 + 0.81 x FY2028 $2.86 = $2.80.",
+       "confidence": "high"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 15.15,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 23.88,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 29.23,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.415,
+   "median": 22.82,
+   "reasoning": "Round 2 (supervisor fact-checks plus a direct read of the AT&T Q3 call transcript, 10-Q R63/R17 and FCC auction notes). Evidence: Q3 2026 revenue $32.3B (+5.3%), adj. EBITDA $12.5B (+5.4%), adj. EPS $0.65, FCF ~$5.0B; 379k postpaid phone adds, churn 0.92%; postpaid phone ARPU +4% from new/refreshed plans and back-book pricing with promotions unchanged (call); fiber ARPU -4% with Q4 similar and \"relatively stable ARPU\" over 2026-28 (CFO). GAAP EPS $0.12-0.13 carries a $2.6B Mexico impairment and an ~$800M separation charge whose cash lands mainly in 2027. Guides: 2026 EPS ~$2.40, AC EBITDA mid-to-high single digits, consolidated EBITDA 5%+ in 2028, FCF $18B+/$19B+/$21B+, capital investment $22-23B in 2027-28, $24B+ buybacks, 2.5x leverage in 2029. Price moves: Oct 9 (-10.8%) = SpaceX buying Grain's 800 MHz licences (no ex-dividend effect: ex-date Oct 12); Oct 21 (-6.4%) = results day (phone-add miss, capex/working-capital framing), a small earnings-path change; Oct 23 (-8.0%) = Bloomberg report of SpaceX seeking 80,000+ sites, a multiple effect. What changed from round 1: Forged Fiber stake $4,058M x 0.9 (R63) instead of $2.58B; separation cash no longer double-counted in net debt (horizon $147.9B, now linked to driver FCF); wireless ARPU +1.5%/+0.8% (was +0.6%/+0.4%); fiber ARPU -1.0%/+0.5% (was +0.7%/+1.6%); AC EBITDA +6.0%/+6.0%; interest +$0.1B; upper C-band -$5B x 0.35; P/E 8.1x and FCF yield 12.3% held at today's levels (were 8.5x / 12.0%); EPS, FCF/share and horizon net debt are now computed from the drivers through driver_build.set. Peers: Kilian's 12 incumbents on CY2027E, after leases: EV/EBITDA median 5.52x (5.98x ex-DT), P/E 10.55x; AT&T 5.78x / 7.98x on that basis. Result: research target (12m) $23.88 (EV/EBITDA $23.43, P/E $24.37, FCF $24.26); bear $15.15 (price war, 5.3x), bull $29.23 (6.9x). Guidance record: EPS first guides met or beaten 3 of 3 (median +2.7%), FCF floors 3 of 3 (+3.75%); we sit just below the 2027 FCF floor ($18.9B) and the 2028 EBITDA 5% (4.7% ex-Mexico) because of Legacy and fiber ARPU, and above the 2028 EPS floor on buybacks. Ladder: 60% the scenario mixture (lognormal, 15% within-scenario vol), 40% a neutral 28%-vol distribution centred near spot, because the October de-rating came from SpaceX headlines that may continue and momentum is negative; median ~$22.8, P(>= $21) 0.605. All value legs are driver-linked; the dividend and peer-median cross-checks carry zero weight."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 22.24,
+   "method_text": "Research target (12m) $22.24 = engine base horizon value of our driver-led set: 6.0x NTM EBITDA $50.4B (w0.5) $21.60, 8.0x driver-linked NTM adjusted EPS $2.81 (w0.35) $22.80, 12.5% yield on $2.85 NTM FCF per horizon share (w0.15) $23.09; net debt at horizon $145.4B, NCI $18.0B, preferred $2.95B, fiber stake +$3.65B, expected C-band -$1.75B, 6,385M shares.",
+   "methods": [
+    {
+     "name": "EV/EBITDA",
+     "value": 21.6,
+     "weight": 0.5,
+     "inputs": "6.0x NTM EBITDA at 2027-10-23 of $50.4B (0.189 x FY27 49.1B + 0.811 x FY28 50.7B from the driver build) = EV 302.4B - net debt 145.4B - NCI 18.0B - preferred 2.95B + fiber stake 3.65B - C-band 1.75B = 137.9B / 6,385M",
+     "inputs_detail": [
+      {
+       "input": "driver:postpaid_phones",
+       "value": "base 73.4815; FY26-28 [74.9385, 76.163, 76.963] M",
+       "basis": "estimate",
+       "source_ids": [
+        48,
+        3,
+        10,
+        47,
+        22
+       ],
+       "fact_ids": [],
+       "derivation": "FY25 avg (72.749+74.214)/2 = 73.4815. Dec-26 = 75.283 + Q4 adds 0.38 = 75.663; FY26 avg (74.214+75.663)/2 = 74.9385. FY27 adds 1.0M (FY26 ~1.45M; Q3 slowed to 379k; Verizon steers to the top of 750k-1M phone adds and positive phone net accounts; cable adds ~850k mobile lines a quarter) -> Dec-27 76.663, avg 76.163. FY28 adds 0.6M (Starlink Mobile service start targeted end-2027) -> Dec-28 77.263, avg 76.963.",
+       "confidence": "medium",
+       "variant_view": "Starlink and Verizon take share faster: FY28 adds ~0 (avg -0.4%), about -$0.2/share."
+      },
+      {
+       "input": "driver:wireless_arpu",
+       "value": "base 76.4183; FY26-28 [77.7523, 78.9963, 79.5888] $/month",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        3,
+        10,
+        25,
+        47
+       ],
+       "fact_ids": [],
+       "derivation": "Base 67,384/73.4815/12 = $76.42. FY26 (52,118 + 16,954 x 1.05) = 69,920 / 74.9385 / 12 = $77.75 (+1.7%). FY27 +1.6% = $79.00: April and June 2026 legacy-plan price rises annualise in H1 2027, offset by unchanged promotions, Verizon's volume push and cable MVNO pricing (moved down from +2.0% after the supervisor's +1.75% finding; we sit below it on the industry evidence). FY28 +0.75% = $79.59 (competitive response to Starlink Mobile).",
+       "confidence": "medium",
+       "variant_view": "Price rises stick (+2.5%/yr): ~+$1.0/share; price war (flat): ~-$1.1/share."
+      },
+      {
+       "input": "driver:ahi_conns",
+       "value": "base 10.928; FY26-28 [14.06, 16.49, 18.59] M",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        48,
+        2,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "FY25 avg (9.953+11.903)/2 = 10.928. FY26 time-weighted: Mar-26 ~13.54 (11.903 + 1.12 Lumen + ~0.52 adds), Jun-26 14.095, Sep-26 14.791, Dec-26 15.391 (Q4 adds 0.60); quarter averages ~12.9/13.82/14.44/15.09 -> 14.06 (round 1 used a simple year-end average, 13.65, that under-weights Lumen). FY27 adds 2.2M -> Dec-27 17.591, avg 16.49; FY28 adds 2.0M -> Dec-28 19.591, avg 18.59.",
+       "confidence": "medium",
+       "variant_view": "Cable price response ($30-40 gig per Comcast) and SpaceX at the value end cut adds to ~1.7M/yr: about -$0.3/share."
+      },
+      {
+       "input": "driver:ahi_arpu",
+       "value": "base 71.7576; FY26-28 [69.5235, 67.30, 67.6365] $/month",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        3,
+        10,
+        21
+       ],
+       "fact_ids": [],
+       "derivation": "Base 9,410/10.928/12 = $71.76. FY26 (8,700 + Q4 ~3,030) = 11,730 / 14.06 / 12 = $69.52 (-3.1%). Q4-26 exit rate 3,030/15.09/3 = $66.9. FY27 $67.30 (+0.5% on the exit rate: AIA and Lumen value-tier mix, convergence discounts, cable price war; -3.2% y/y). FY28 +0.5% = $67.64.",
+       "confidence": "medium",
+       "variant_view": "Exit-rate erosion continues at -4%/yr: about -$0.2/share."
+      },
+      {
+       "input": "driver:ac_ebitda_margin",
+       "value": "base 0.3962; FY26-28 [0.4034, 0.4132, 0.4234]",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        3,
+        2,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "Path set so AC EBITDA = 47,420 in FY26 (35,920 + Q4 ~11,500 = Q4-25 10,968 x 1.05, Q4 carries Lumen integration costs; +6.45%), +6.0% in FY27 (50,265) and +5.25% in FY28 (52,904), divided by driven AC revenue 117,540 / 121,661 / 124,949 (AC W&H from the other drivers + AC Business 12,612 / 12,486 / 12,448). AC EBIT margin = this - 16.0% AC D&A (9M 2026 14,094/86,567 = 16.3%, Q3 16.0%).",
+       "confidence": "medium",
+       "variant_view": "Consensus-like +6.5%/+6.5% (margin +0.4pt by FY28): ~+$0.8/share; bear -1pt: ~-$1.2/share."
+      },
+      {
+       "input": "balance.net_debt_horizon",
+       "value": "$145,400M at 2027-10-23",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        10,
+        2,
+        50,
+        61
+       ],
+       "fact_ids": [
+        "F61",
+        "F68"
+       ],
+       "derivation": "Dec-26: 149,819 - Q4 FCF ~6,000 + dividends ~1,870 + buybacks ~2,500 + NCI/preferred ~410 = 148,600. To 2027-10-23: - 68% of FY27 FCF (12,747; 9M 2026 was 67% of the year) + three common dividends 0.2775 x ~6,500 x 3 = 5,411 + buybacks 0.81 x 7,000 = 5,670 + NCI/preferred 0.81 x 1,640 = 1,328 - Mexico 0.9 x (2,000 cash + 1,209 leases) = 2,888 -> 145,375 ~ 145,400. Fiber stake and C-band are adjustments.",
+       "confidence": "medium",
+       "variant_view": "Mexico slips past the horizon: +$2.9B net debt, -$0.45/share."
+      },
+      {
+       "input": "adjustments: fiber stake",
+       "value": "+4,058 x 0.9 = +3,652",
+       "basis": "estimate",
+       "source_ids": [
+        49,
+        50,
+        24
+       ],
+       "fact_ids": [],
+       "derivation": "R63: assets 4,781 - liabilities 723 = 4,058; R17: 50% of Composite Fiber 37 sold to GIP/CPP as equity into the JV, close H1 2027; p 0.9.",
+       "confidence": "medium",
+       "variant_view": "Round 1 put ~$1.7B in net debt (undisclosed proceeds); book value is the supervisor's, verified at R63."
+      },
+      {
+       "input": "adjustments: upper C-band",
+       "value": "-5,000 x 0.35 = -1,750",
+       "basis": "estimate",
+       "source_ids": [
+        43,
+        44,
+        45,
+        10,
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "FCC rules (2026-07-22): 160 MHz, auction to close by July 2027, 'tens of billions' expected; AT&T ~$5B if it bids; p 0.35 (below the supervisor's 0.4) because AT&T added EchoStar 3.45 GHz/600 MHz spectrum in 2026 and service on the new band starts only Dec-2030.",
+       "confidence": "low",
+       "variant_view": "AT&T bids $8B+: -$1.25/share; sits out: +$0.27/share vs this."
+      },
+      {
+       "input": "EV/EBITDA horizon multiple",
+       "value": "6.0x NTM on our EV (~5.58x on the peers' basis)",
+       "basis": "judgment",
+       "source_ids": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        60,
+        51,
+        52,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        29
+       ],
+       "fact_ids": [],
+       "derivation": "Reconciled 12-peer CY2027E median 5.52x (5.98x ex-DT); 6.0 x 50,397 = 302.4B; less 21.0B NCI/preferred = 281.4B / 50.4B = 5.58x on the peers' basis: +1% vs the median, -7% vs ex-DT; AT&T today 5.78x on that basis (141.0 + 146.6 / 49.75). Slight de-rating kept for Legacy turning negative and Starlink Mobile service start at the horizon.",
+       "confidence": "medium",
+       "variant_view": "Revert to pre-SpaceX ~6.8x our basis: +$5.6/share on this leg."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 22.8,
+     "weight": 0.35,
+     "inputs": "8.0x driver-linked NTM adjusted EPS $2.81 (FY27 $2.60, FY28 $2.86) + adjustments $0.30/share",
+     "inputs_detail": [
+      {
+       "input": "NTM adjusted EPS at horizon (driver-linked)",
+       "value": "$2.81 (FY27 $2.60, FY28 $2.86)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        4,
+        10,
+        1,
+        30
+       ],
+       "fact_ids": [
+        "F75",
+        "F76"
+       ],
+       "derivation": "EPS = ((adj EBITDA - D&A + other income - interest) x 0.78 - NCI/preferred 1,640) / avg shares. FY26 check: (48,226 - 19,701 + 2,400 - 7,630) x 0.78 - 1,640 = 16,532 / 6,880 = $2.40 (guide ~$2.40; other income 2,400 calibrated). FY27: EBITDA 49,146, D&A 19,766, other 2,300, interest 8,000 (Q3 1,979 x 4), shares 6,465 -> $2.60; FY28: 50,688, 20,292, 2,200, 7,900, 6,160 -> $2.86. NTM = 0.189 x 2.60 + 0.811 x 2.86 = $2.81 (Zacks 2.54/2.86). 3-year CAGR from $2.12 = 10.5% (guide: double digit).",
+       "confidence": "medium",
+       "variant_view": "Pension credit fades faster (other income -0.5B): -$0.06 EPS, -$0.5/share on the P/E leg."
+      },
+      {
+       "input": "P/E horizon multiple",
+       "value": "8.0x NTM adjusted EPS",
+       "basis": "judgment",
+       "source_ids": [
+        31,
+        33,
+        29,
+        30,
+        42
+       ],
+       "fact_ids": [],
+       "derivation": "12-peer median 10.55x; US incumbents VZ 8.51x, CMCSA 7.4x; AT&T today 7.98x (20.93 / MarketScreener 2027E 2.621). Discount to the median is structural: $1.6B/yr NCI and preferred ahead of common, 3.1x leverage, Legacy run-off.",
+       "confidence": "medium",
+       "variant_view": "8.75x: +$2.1/share on this leg."
+      },
+      {
+       "input": "NCI and preferred claim",
+       "value": "$1,640M/yr",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        61,
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "Preferred dividends 35.8M/qtr (48,000 x $312.50 + 70,000 x $296.875) = $143M/yr + NCI (subsidiary preferred interests, ~$1.5B/yr per 10-Q income attributable to NCI).",
+       "confidence": "medium",
+       "variant_view": ""
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 23.09,
+     "weight": 0.15,
+     "inputs": "$2.85 NTM FCF per horizon share after NCI/preferred (FY27 18.7B, FY28 20.1B) at 12.5% + adjustments $0.30/share",
+     "inputs_detail": [
+      {
+       "input": "NTM FCF per share at horizon (driver-linked)",
+       "value": "$2.85",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        4,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "FCF = adj EBITDA - capital investment - other cash items (interest, cash taxes, separation, working capital): FY27 49,146 - 22,800 - 7,600 = 18,746 (2026 cash taxes ~$750M, separation cash mostly 2027); FY28 50,688 - 22,700 - 7,900 = 20,088 (+~$1B cash tax as the 2025 tax-law benefit fades, no separation cost). NTM 0.189 x 18,746 + 0.811 x 20,088 = 19,834 - NCI distributions and preferred dividends 1,640 = 18,194 / 6,385 horizon shares (supervisor: buybacks are funded from this FCF) = $2.85.",
+       "confidence": "medium",
+       "variant_view": "FCF meets the $19B+/$21B+ floors (record +3.75%): $2.98/share, +$1.0/share on that leg."
+      },
+      {
+       "input": "FCF yield horizon",
+       "value": "12.5%",
+       "basis": "judgment",
+       "source_ids": [
+        42,
+        29
+       ],
+       "fact_ids": [
+        "VZ.ev_ebitda_ttm",
+        "CMCSA.ev_ebitda_ttm",
+        "CHTR.ev_ebitda_ttm"
+       ],
+       "derivation": "T TTM 12.7% (F98 17,865 / 141.0B), TMUS 11.7%, cable 24-33% (distressed); 12.5% for leverage and the SpaceX overhang.",
+       "confidence": "medium",
+       "variant_view": ""
+      },
+      {
+       "input": "driver:capital_investment",
+       "value": "base 22023; FY26-28 [23400, 22800, 22700] $M",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        4,
+        2,
+        10,
+        26
+       ],
+       "fact_ids": [
+        "F51"
+       ],
+       "derivation": "FY26 16,786 + Q4 ~6,600 = 23,400; FY27 22,800 and FY28 22,700, upper half of the cut range (record: spend at or slightly above the first guide; Corning supply deal and 60M+ fiber target keep the build pace).",
+       "confidence": "medium",
+       "variant_view": "$22B low end: +$0.8B FCF/yr, ~+$0.15/share on the FCF leg."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 16.31,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 22.24,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 27.51,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.33,
+   "median": 21.67,
+   "reasoning": "Round 2 rebuild after the supervisor's review. Facts fixed: fiber stake now +4,058 x 0.9 as an equity adjustment (R63; round 1 had ~$1.7B in net debt); net debt at the horizon re-derived at 145.4B (Q4 FCF ~6B, 68% of FY27 FCF by Oct-23, three dividends, ~$7B/yr buybacks, NCI/preferred, Mexico x0.9); FCF per share on horizon shares (6,385M); postpaid phone base on reported year-end counts (73.4815M); home-internet FY26 average time-weighted for the Lumen subscribers (14.06M), which lowers fiber ARPU to the -4% the company reports. Model deepened: a sixth driver, the AC EBITDA margin, now sets segment EBIT, and the P/E and FCF legs read EPS and FCF computed from the drivers; Legacy is a plain run-off segment (driven revenue 81%). Industry follow-ups (8 searches/fetches): Verizon steering to the top of its 750k-1M phone-add guide with no free phones (TIKR), Comcast blaming fiber's $30-40 gig pricing for its losses, SpaceX's own plan of rooftop small cells rather than macro towers (Wireless Estimator), and FCC rules forcing the upper C-band auction to close by July 2027 (Light Reading). So we moved 2027 wireless ARPU to +1.6% (from +2.0%, a little below the supervisor's +1.75%), 2027 adds to 1.0M, AC EBITDA to +6.0%/+5.25% (inside the guide, below the 9M +7.0% that Lumen flatters), FCF to $18.7B/$20.1B (just under the floors), and added -$5B x 0.35 for C-band. Peers are the supervisor's 12 incumbents on one CY2027E after-lease basis (median 5.52x, 5.98x ex-DT; P/E 10.55x); our 6.0x on our EV is ~5.58x on that basis and 8.0x P/E matches AT&T today. Research target (12m) $22.24 (round 1 $22.31; supervisor $23.29: we are lower on EBITDA and multiples). Scenarios bear $16.31 / base $22.24 / bull $27.51 at 25/50/25 with 17% within-scenario spread; the ladder shrinks the engine's median (~$22.0) toward spot for post-shock momentum and the SpaceX headline skew, median ~$21.6. Not driver-linked: none (all legs read the drivers); constants in the EPS/FCF expressions are listed in inputs_detail."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 22.46,
+   "method_text": "Research target (12m) = engine base horizon value of the driver set: 6.0x NTM EBITDA ($50.3B) -> $21.43, 8.0x NTM adjusted EPS ($2.86) -> $23.10, 12% FCF yield on $2.81 -> $23.64, weighted 45/35/20 = $22.46 (net debt $145.5B, fiber stake at book x 0.9, upper C-band -$5B x 0.45).",
+   "methods": [
+    {
+     "name": "EV/EBITDA",
+     "value": 21.43,
+     "weight": 0.45,
+     "inputs": "6.0x NTM (Q4'27-Q3'28) EBITDA $50.3B from the driver build -> EV $301.8B, less net debt $145.5B, NCI $18.0B, preferred $2.95B, plus fiber stake $3.65B and upper C-band -$2.25B, / 6,382M shares",
+     "inputs_detail": [
+      {
+       "input": "Net debt at horizon (Oct 2027)",
+       "value": "145,530",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        1,
+        4,
+        11,
+        52,
+        59
+       ],
+       "fact_ids": [
+        "F96"
+       ],
+       "derivation": "149,819 (company net debt 2026-09-30, incl. 1,209 Mexico HFS finance leases) - Q4'26 FCF ~6,000 (call; 9M 12,129) - 0.68 x 2027 FCF 18,500 = 12,580 (9M 2026 FCF was 67% of the year, so ~68% of 2027 is earned by Oct-23; round 1 used 79%) + common dividends 7,330 (Nov-26, Feb, May, Aug-27: $0.2775 x 6,736/6,650/6,560/6,470M) + preferred ~155 + NCI distributions ~1,590 + buybacks ~8,100 (Q4'26 ~2,500 + 2027 to Oct ~5,600) - Mexico 0.9 x (2,000 cash + 1,209 leases) = 2,888 = 145,526. Fiber stake and upper C-band carried as adjustments.",
+       "confidence": "medium",
+       "variant_view": "At 79% of 2027 FCF (round 1) net debt is ~2.0B lower: +$0.31/share."
+      },
+      {
+       "input": "Minorities (NCI incl. redeemable)",
+       "value": "17,985",
+       "basis": "reported",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "Balance sheet 2026-09-30: noncontrolling interest 15,979 + redeemable NCI 2,006 (mostly subsidiary preferred interests)."
+      },
+      {
+       "input": "Preferred stock",
+       "value": "2,950",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        72,
+        73
+       ],
+       "fact_ids": [],
+       "derivation": "Derived: Series A 48,000 and Series C 70,000 shares outstanding at 2026-09-30 (10-Q R6) x $25,000 per share liquidation preference (10-K FY2025 R26) = 1,200 + 1,750 = 2,950.",
+       "confidence": "high"
+      },
+      {
+       "input": "Shares at horizon",
+       "value": "6,382M",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        4
+       ],
+       "fact_ids": [
+        "F94",
+        "F61"
+       ],
+       "derivation": "6,736.5 - Q4'26 buybacks ~2,500/~21 (119M) - 2027 buybacks to October ~5,600/~22 (255M) + ~20M stock-plan issuance = ~6,382 (-5.3%).",
+       "confidence": "medium",
+       "variant_view": "Higher share price or slower buybacks (rating pressure) leave ~6,450M."
+      },
+      {
+       "input": "EV/EBITDA horizon multiple",
+       "value": "6.0x NTM (our EV incl. NCI and preferred)",
+       "basis": "judgment",
+       "source_ids": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        30,
+        13,
+        15,
+        16,
+        61
+       ],
+       "fact_ids": [],
+       "derivation": "Reconciled 12-peer CY2027E median 5.52x (5.98x ex-DT; range 4.38x CHTR - 7.41x SCMN). On the peers' EV basis AT&T trades 5.78x today (EV 287.6B / 2027E EBITDA 49.75B); adding NCI 17,985 + preferred 2,950 gives ~6.20x on the engine's EV. 6.0x on our basis = 6.0 - 20,935/50,306 = ~5.58x on the peer basis: +1% to the 12-peer median, -7% to ex-DT, -11% to the wireless-led North American four (VZ 6.17x, TMUS 5.98x, BCE 6.27x, RCI 6.47x). Kept ~0.2x below today: the NTM window (Q4'27-Q3'28) starts with Legacy EBITDA turning negative and Starlink Mobile's targeted end-2027 launch.",
+       "confidence": "medium",
+       "variant_view": "6.1x (supervisor) +$0.35/share; pre-SpaceX ~6.8x +$2.8/share."
+      },
+      {
+       "input": "Composite Fiber 37 stake adjustment",
+       "value": "4,058 x 0.9 = 3,652",
+       "basis": "estimate",
+       "source_ids": [
+        53,
+        4
+       ],
+       "fact_ids": [],
+       "derivation": "10-Q R63: discontinued-operations assets 4,781 - liabilities 723 = 4,058 book. 10% haircut for governance (50/50 JV, investor tie-break on CEO/CFO) and undisclosed terms; no close-risk haircut because AT&T keeps the whole business if the GIP/CPP sale fails.",
+       "confidence": "medium",
+       "variant_view": "At full book +$0.06/share; at round 1's 4,000 -$0.01."
+      },
+      {
+       "input": "Upper C-band spend adjustment",
+       "value": "-5,000 x 0.45 = -2,250",
+       "basis": "estimate",
+       "source_ids": [
+        55,
+        56,
+        24
+       ],
+       "fact_ids": [],
+       "derivation": "FCC DA 26-769: Auction 115 (160 MHz, 3.98-4.14 GHz) bidding from 2027-04-27, statutory completion by 2027-07-04, so payment likely before the horizon. AT&T spent >$23B in the 2021 C-band auction; CFO said in June 2025 there is no immediate need. Spend if it wins ~40 MHz x ~330M pops x ~$0.38/MHz-pop = ~$5.0B; probability 45% (a SpaceX bid raises defensive need).",
+       "confidence": "low",
+       "variant_view": "No participation +$0.35/share; a 2021-style $10B+ spend -$0.8/share more."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 23.1,
+     "weight": 0.35,
+     "inputs": "8.0x NTM adjusted EPS $2.86 + net adjustments $0.22/share (fiber stake 3,652 - C-band 2,250 over 6,382M)",
+     "inputs_detail": [
+      {
+       "input": "P/E horizon multiple",
+       "value": "8.0x NTM adjusted EPS",
+       "basis": "judgment",
+       "source_ids": [
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        30,
+        17
+       ],
+       "fact_ids": [],
+       "derivation": "Reconciled 12-peer CY2027E P/E median 10.55x (10.6x ex-DT); AT&T 7.98x today ($20.93 / $2.621). 8.0x holds today's multiple: 24% below the median, close to VZ 8.51x and above CMCSA 7.4x; the discount is structural (equity ~45% of EV, so the same EV/EBITDA maps to a lower P/E; ~$1.6B a year of NCI and preferred claims; most direct SpaceX exposure per the TD Cowen survey). AT&T's own 5-year NTM average ~9.1x (TIKR) predates the SpaceX entry.",
+       "confidence": "medium",
+       "variant_view": "8.2x (supervisor) +$0.57/share on this leg; 9x +$2.9."
+      },
+      {
+       "input": "NTM adjusted EPS at horizon",
+       "value": "$2.86",
+       "basis": "estimate",
+       "source_ids": [
+        20,
+        3,
+        2,
+        5,
+        30
+       ],
+       "fact_ids": [
+        "F99"
+       ],
+       "derivation": "0.19 x FY2027 $2.66 + 0.81 x FY2028 $2.90 from this build: (EBIT 30,272 / 31,350 - interest 8,100 / 8,100 + adjusted other income 2,000 / 1,900) x (1 - 22%) - NCI 1,500 - preferred 144, over average shares 6,470M / 6,190M. Consensus FY2027 $2.62 (MarketScreener 2027E) / $2.59 (Alpha Vantage); management FY2028 floor ~$2.82.",
+       "confidence": "medium",
+       "variant_view": "Interest at 8.5B (refinancing at higher rates) -$0.05; EBITDA at the guide midpoint +$0.11."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 23.64,
+     "weight": 0.2,
+     "inputs": "NTM FCF to common $2.81/share at a 12% yield + net adjustments $0.22/share",
+     "inputs_detail": [
+      {
+       "input": "FCF yield horizon multiple",
+       "value": "12%",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        30
+       ],
+       "fact_ids": [
+        "F98"
+       ],
+       "derivation": "AT&T today: (my 2027 FCF 18,500 - NCI/preferred 1,650) / market cap 141,000 (6,736.5M x $20.93) = 11.95%; held at 12% (no re-rating, SpaceX overhang kept).",
+       "confidence": "medium"
+      },
+      {
+       "input": "NTM FCF per share at horizon",
+       "value": "$2.81",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        5,
+        11,
+        57
+       ],
+       "fact_ids": [],
+       "derivation": "(0.19 x 2027 FCF 18,500 + 0.81 x 2028 FCF 19,800 - NCI/preferred 1,650) / 6,382M = (3,515 + 16,038 - 1,650) / 6,382 = $2.81. 2028 = 18,500 + EBITDA +1,277 + capital investment +100 - cash tax ~+800 as the OBBBA benefit ($2.5-3.0B a year in 2026-27, Q2 2025 release) fades + non-recurring 2027 separation cash ~+700 = ~19,800, below the $21B+ guide.",
+       "confidence": "medium",
+       "variant_view": "Guide $21B+ in 2028: +$0.15/share FCF, +$1.3/share on this leg."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 22.2,
+     "weight": 0.0,
+     "inputs": "Dividend-yield cross-check: $1.11 held flat (company plan) at a 5.0% yield (AT&T 5.3% at $20.93; VZ ~6.2%)",
+     "inputs_detail": [
+      {
+       "input": "Dividend per share",
+       "value": "$1.11",
+       "basis": "guidance",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [],
+       "derivation": ""
+      },
+      {
+       "input": "Cross-check yield",
+       "value": "5.0%",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        27
+       ],
+       "fact_ids": [
+        "VZ.price"
+       ],
+       "derivation": "Current AT&T yield 1.11/20.93 = 5.3%; a modest re-rating to 5.0% as leverage falls."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 16.68,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 22.46,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 27.54,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.34,
+   "median": 21.76,
+   "reasoning": "Skeptic lane, revision round. Supervisor findings taken in: (1) net debt bridge now counts 68% of 2027 FCF by Oct-23 (9M26 FCF was 67% of the year), not 79%: horizon net debt 145.5B (was 143.0B, -$0.39/share); (2) peers replaced by Kilian's reconciled 12 incumbents on one CY2027E after-lease basis (median 5.52x / 10.55x; my round-1 5.6x was trailing GAAP and 7.5x P/E included CHTR 2.5x among four names); 6.0x / 8.0x re-argued against them (EV basis difference of ~0.42x for NCI and preferred made explicit); (3) fiber stake at book 4,058 with a 10% governance haircut argued separately from close risk; (4) upper C-band spend added (-5B x 0.45; FCC DA 26-769 sets bidding from 2027-04-27); (5) wireless ARPU 2027 +1.5% (was +1.0%) on the call's annualisation evidence, short of the supervisor's +1.75%; (6) AC EBITDA +5.5% / +5.0% (was ~+4%), the low end of the mid-to-high-single-digit guide, after the supervisor showed 9M26 AC EBITDA +7.0%; (7) OBBBA cash-tax fade put into 2028 FCF ($19.8B); (8) credit ratings now from AT&T's July 2026 prospectus (Fitch BBB+ Negative Outlook, Moody's Baa2 stable, S&P BBB stable) instead of the 2025 Finviz relay, and the unsourced Moody's 3.5x tolerance dropped; (9) Oct-9 drop is SpaceX only (record/ex-date Oct 12). Driver build: EBITDA $48.4B / $49.3B / $50.5B (2027 1% under the 49.75B consensus; 2028 +2.6% vs the 5%+ guide because Legacy turns negative), EPS $2.66 / $2.90, FCF $18.5B / $19.8B (just under the floors despite a 3-of-3 record, for interest +16% y/y, separation cash and the call's working-capital reallocation). Valuation at the horizon: 6.0x NTM EBITDA -> $21.43, 8.0x EPS -> $23.10, 12% FCF yield -> $23.64; research target (12m) $22.46 (round 1 $22.82; supervisor $23.29: I am lower on multiples, AC EBITDA and C-band odds). Weighing honestly: the bear case is the multiple and post-2027 wireless pricing, not near-term cash flow; ~12% FCF yield and ~5% annual buybacks cushion the downside, and euro bonds priced at +65-175bp over mid-swaps in July 2026 show no credit stress. Ladder: 55% engine scenario mixture (bear $16.7 / base $22.5 / bull $27.5 at 25/50/25, 12% within-scenario vol) + 45% lognormal around ~$21.2 (spot plus a small price drift net of the 5.3% dividend) at sigma 0.28, left tail fattened slightly; median ~$21.7. Not driver-linked: Legacy, Latin America, AC Other and Corporate segments and both adjustments. Lane share: 24 of 62 sources are skeptic-lane; the 22 peer-basis and lease sources were mandated for the reconciled comps, and without them the share is 24 of 40 (60%)."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 23.48,
+   "method_text": "Research target (12m) $23.37 = engine base horizon value of the driver-led set: EV/NTM adj. EBITDA 6.2x on $50.3B ($23.2, w0.45), 8.0x driver-linked NTM EPS $2.91 ($23.5, w0.40) and a 12.4% FCF yield on driver-linked $2.88/share ($23.5, w0.15), with net debt $144.7B (Mexico $2.0B cash + $1.2B leases x 0.9), NCI $18.0B, preferred $2.95B, fiber stake +$3.65B and expected C-band spend -$2.1B, over 6,385M shares.",
+   "methods": [
+    {
+     "name": "EV/EBITDA",
+     "value": 23.2,
+     "weight": 0.45,
+     "inputs": "NTM (Oct-27 to Oct-28) adj. EBITDA $50,335M x 6.2x = EV $312.1B - net debt $144.7B - NCI $18.0B - preferred $2.95B + fiber stake $3.65B - C-band $2.1B = $148.2B / 6,385M sh",
+     "inputs_detail": [
+      {
+       "input": "driver:pp_subs",
+       "value": "base 73.48; [74.96, 76.2, 77.05]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "fact_ids": [],
+       "derivation": "Base 2025 = (72.749+74.214)/2 = 73.48M. 2026: YE = 75.283M (9/30/26) + Q4 net adds ~0.42M (Q4 is seasonally the strongest; 3Q26 379K, 2Q26 432K) = 75.70M, avg (74.21+75.70)/2 = 74.96M. 2027 net adds 1.0M (vs ~1.5M in 2026): Verizon and T-Mobile promotions, slowing 3Q adds and a 4th-carrier threat (SpaceX tower talks) -> YE 76.70M, avg 76.20M. 2028 net adds 0.7M -> avg 77.05M.",
+       "confidence": "medium",
+       "variant_view": "AT&T kept adding ~1.5M a year in 2024-26; holding that pace adds ~0.5M avg subs in 2027 = +$0.5B wireless service revenue (~+$0.25/share at the horizon multiple); a SpaceX launch in 2027-28 could halve 2028 adds."
+      },
+      {
+       "input": "driver:ws_arpu",
+       "value": "base 76.4199; [77.7215, 79.1204, 79.9116]",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        1,
+        26,
+        27,
+        18
+       ],
+       "fact_ids": [],
+       "derivation": "Base = 67,384 / 73.48M / 12 = $76.42 (wireless service incl. business wireless, per avg postpaid phone sub). 2026 = (52,118 + Q4 est 17,794 [3Q26 x 1.0017, the 3Q25->4Q25 step]) / 74.96 / 12 = $77.72 (+1.7%). 2027 +1.8% (was +2.0% in round 1): carry-over of the Apr-2026 legacy-plan hikes ($5-10/line) and Aug-2026 fee +$1/line that lifted 3Q26 postpaid phone ARPU 4% YoY annualises in H1 2027, net of switcher promotions; 2028 +1.0% as competition for the 4th-carrier threat caps price.",
+       "confidence": "medium",
+       "variant_view": "Supervisor reconciled +1.75%; agents ranged +0.6% to +2.0%. If the 4% 3Q26 run-rate held (+3% FY2027) wireless service +$0.8B; in a price war (bear) -3% vs path removes ~$2.2B revenue."
+      },
+      {
+       "input": "driver:hi_subs",
+       "value": "base 10.928; [14.07, 16.621, 18.771]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6,
+        28
+       ],
+       "fact_ids": [],
+       "derivation": "Consumer AT&T Fiber + Internet Air connections. YE2024 9.331+0.622 (AIA = 1.276 at 9/30/25 less 9M25 adds 0.654), YE2025 10.406+1.497 (AIA 2.231 less 9M26 adds 0.734) -> avg 2025 10.928M. 2026: YE 15.47M (9/30/26 14.79M + Q4 adds ~0.68M at the 3Q26 consumer pace of 696K); avg 14.07M including the 1.12M Lumen subs from Feb (quarter averages ~12.9 / 13.82 / 14.44 / 15.13; gate arithmetic fix of 14.25). 2027 adds 2.3M (3Q26 annualised 2.8M, slowed for AIA cannibalisation by fiber and Lumen market ramp) -> avg 16.62M; 2028 adds 2.0M -> avg 18.77M.",
+       "confidence": "high",
+       "variant_view": "Footprint >40M fiber locations by YE26 and 60M by 2030 (release) could support 2.6M+ adds a year; +0.3M avg subs = +$0.25B revenue."
+      },
+      {
+       "input": "driver:hi_arpu",
+       "value": "base 71.7576; [69.6517, 68.6069, 69.293]",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        1,
+        18
+       ],
+       "fact_ids": [],
+       "derivation": "Base = 9,410 / 10.928 / 12 = $71.76. 2026 = (8,700 + Q4 est 3,060) / 14.07 / 12 = $69.65 (-2.9% blended; fiber alone -4% reported, Internet Air mix offsets; gate fix of the subscriber average). 2027 -1.5% (convergence discounts and AIA mix continue, intro pricing partly rolls off); 2028 +1.0% (was +1.5%; price-ups on maturing cohorts offset by cable/FWA price competition).",
+       "confidence": "medium",
+       "variant_view": "Supervisor -1.0% in 2027. If ARPU stays -4% in 2027, home internet revenue -$0.35B; bear -3% vs path."
+      },
+      {
+       "input": "driver:legacy_ret",
+       "value": "base 1.0; [0.7459, 0.5445, 0.3811]",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        1,
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "2026 = (4,919 + Q4 est 1,400) / 8,472 = 0.746 (-25.4%). 2027 x0.73 (-27%), 2028 x0.70 (-30%): copper decommissioning accelerates toward 'immaterial by 2029'.",
+       "confidence": "high",
+       "variant_view": "Slower FCC approvals (release footnote 5) would slow the revenue decline but keep fixed copper costs longer (EBITDA lower)."
+      },
+      {
+       "input": "driver:cap_inv",
+       "value": "base 22000.0; [23300.0, 22500.0, 22300.0]",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        5
+       ],
+       "fact_ids": [],
+       "derivation": "2026 = 16,786 + Q4 ~6.5B = $23.3B (low end); 2027 $22.5B and 2028 $22.3B: mid/low of the lowered range, consistent with the 2024-25 record of landing inside or just above the guide (guidance_check).",
+       "confidence": "high",
+       "variant_view": "Higher fiber build or spectrum deployment could push back to the old $23-24B range (-$1B FCF, ~-$0.12/share on the FCF-yield leg and ~-$0.11 via net debt)."
+      },
+      {
+       "input": "Advanced Connectivity EBITDA path",
+       "value": "2025 44,547; 2026 47,320 (+6.2%); 2027 50,159 (+6.0%); 2028 52,918 (+5.5%)",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        3,
+        2,
+        38
+       ],
+       "fact_ids": [],
+       "derivation": "FY2025 AC EBITDA 44,547 (Ex.99.4); 9M26 35,920 (+7.0% vs 33,579, Ex.99.3); Q4 11,400 = Q4'25 10,968 x 1.039 (call: Q4 vendor settlements and acquisition costs); 2027/28 in the low half of the 'mid-to-high-single-digit annually' guide (guidance_check AC EBITDA) as ARPU growth slows to 1.8%/1.0% and fiber ARPU keeps falling.",
+       "confidence": "medium",
+       "variant_view": "Supervisor +6.25%/+6.0%; at the guide midpoint (+6.5%/yr) 2028 AC EBITDA +$1.0B = ~+$0.8/share."
+      },
+      {
+       "input": "segment EBIT margins",
+       "value": "AC W&H 27.5%/28.5%/29.7% (AC EBITDA - AC D&A 18,744/18,900/19,100 - Business Wireline EBIT, over driven W&H revenue); AC Business Wireline -2%/0%/+2%; Legacy 32.2%/15%/-6%; LatAm 6.9%/19%/-; corporate_ebit -2,150/-2,100/-2,050",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        1,
+        2,
+        3
+       ],
+       "fact_ids": [],
+       "derivation": "AC D&A 9M26 14,094 + Q4 ~4,650 (3Q26 4,702); flat-to-rising after 2027 as capex (22.3-22.5B) exceeds D&A. Legacy 2026 = (9M 1,633 + Q4 ~400)/6,319; 2027 15% and 2028 -6% per 'Legacy EBITDA negative after 2027'. LatAm 2026 EBITDA 920 (9M 683) less D&A 580 (none after HFS classification); 2027 one quarter at ~19% EBITDA margin. Corporate: 9M26 adjusted EBITDA 36,638 less segments 38,236 = -1,598, annualised ~-2.15B.",
+       "confidence": "medium",
+       "variant_view": "If AC margin expansion stalls at 2026 levels, 2028 EBIT -$2.5B (~-$2.4/share)."
+      },
+      {
+       "input": "balance.minorities",
+       "value": "17,985",
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "noncontrolling interest 15,979 + redeemable noncontrolling interest 2,006 (balance sheet 9/30/26)"
+      },
+      {
+       "input": "balance.preferred",
+       "value": "2,950",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        10,
+        33,
+        64,
+        65
+       ],
+       "fact_ids": [],
+       "derivation": "Derived: Series A 48,000 and Series C 70,000 shares outstanding at 2026-09-30 (10-Q R6) x $25,000 per share liquidation preference (10-K FY2025 R26) = 1,200 + 1,750 = 2,950.",
+       "confidence": "high"
+      },
+      {
+       "input": "balance.net_debt_horizon",
+       "value": "driver-linked (0.75 of 2027 FCF)",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        38,
+        2,
+        31,
+        33
+       ],
+       "fact_ids": [],
+       "derivation": "149,819 - Q4'26 FCF 6,000 (call) - 0.75 x 2027 FCF (9M share of the year 0.67 in 2026 + 23/92 of Q4's ~0.33 = 0.75; gate arithmetic fix of 0.72) + common dividends 0.2775 x (6.70+6.62+6.53+6.45)B sh = 7,300 + preferred 150 + buybacks 8,100 (2,500 Q4'26 + 5,600 Jan-Oct 2027 at ~$7B/yr) + NCI distributions 1,600 - Mexico (2,000 cash at closing [R17] + 1,209 HFS finance leases leaving) x 0.9 = 144,668",
+       "confidence": "medium",
+       "variant_view": "At 0.68 of 2027 FCF (supervisor) net debt is 145.4B (-$0.11/share)."
+      },
+      {
+       "input": "shares.diluted_now / horizon",
+       "value": "6,746M now; 6,385M at 2027-10-23 (annual_change -5.4%)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "fact_ids": [
+        "F94",
+        "F33"
+       ],
+       "derivation": "Cover 6,736.5M (10/15/26) + ~9M dilution; buybacks ~$2.5B Q4'26 at ~$21.5 = 116M and ~$5.6B Jan-Oct 2027 at ~$22 = 255M, + ~10M SBC issuance -> 6,385M",
+       "confidence": "medium"
+      },
+      {
+       "input": "horizon multiple EV/EBITDA (NTM)",
+       "value": "6.2x on NTM adj. EBITDA 50,335",
+       "basis": "judgment",
+       "source_ids": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        15,
+        16
+       ],
+       "fact_ids": [],
+       "derivation": "12-peer CY2027E after-lease median 5.52x (5.98x ex-DT; range 4.38x CHTR - 7.41x SCMN; supervisor comps_review). AT&T today: 5.78x on the peers' EV basis (MarketScreener, EV 287.6B / 49.75B) and ~6.3x on our EV (incl. NCI 18.0B, preferred 2.95B, less the fiber stake). 6.2x on our EV = ~5.8x on the peers' basis: +5% to the 12-peer median, -3% to the ex-DT median, i.e. today's de-rated level with no rebound. Pre-Oct-9 (24.87) it was ~6.9x; 6.8x on Oct-11 (TIKR).",
+       "confidence": "medium",
+       "variant_view": "If the SpaceX threat fades, 6.8x adds ~$4.7/share; a signed 80,000-site lease and a 2027 launch could take it to ~5.5x (-$5.5)."
+      },
+      {
+       "input": "adjustments: Forged Fiber / Composite Fiber 37 stake",
+       "value": "+4,058 x 0.9 = +3,652",
+       "basis": "estimate",
+       "source_ids": [
+        32,
+        31
+       ],
+       "fact_ids": [],
+       "derivation": "10-Q R63: assets of discontinued operations 4,781 less liabilities 723 = 4,058 at book; 50% to GIP/CPP, close H1 2027; 0.9 closing risk",
+       "confidence": "medium"
+      },
+      {
+       "input": "adjustments: upper C-band auction payment",
+       "value": "-6,000 x 0.35 = -2,100",
+       "basis": "estimate",
+       "source_ids": [
+        35,
+        36,
+        37
+       ],
+       "fact_ids": [],
+       "derivation": "FCC rules 2026-07-22 for 160 MHz by July 2027, proceeds 'tens of billions' (TV Technology); SpaceX may bid prices up (Wccftech). AT&T ~20% of ~$30B = ~$6B; P = 0.5 (auction ends and payment due before 2027-10-23) x 0.7 (AT&T wins material spectrum)",
+       "confidence": "low",
+       "variant_view": "No bid or a post-horizon payment: +$0.33/share; a SpaceX-driven bidding war at $10B: -$0.22 more."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 23.5,
+     "weight": 0.4,
+     "inputs": "NTM EPS $2.907 (driver-linked; consensus-equivalent ~$2.80) x 8.0x = $23.26 + fiber stake and C-band net $0.24/share",
+     "inputs_detail": [
+      {
+       "input": "horizon multiple P/E (NTM) and stated EPS",
+       "value": "8.0x on NTM EPS $2.907 (driver-linked)",
+       "basis": "judgment",
+       "source_ids": [
+        11,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        15
+       ],
+       "fact_ids": [
+        "VZ.pe_ntm",
+        "TMUS.pe_ntm",
+        "CMCSA.pe_ntm",
+        "CHTR.pe_ntm"
+       ],
+       "derivation": "NTM EPS = 0.2 x FY2027 $2.658 + 0.8 x FY2028 $2.970: EBIT 30,079/31,574 - interest 8,050/7,900 + other income 2,000/1,800, taxed 21.5%, less NCI 1,500 and preferred 144, over avg diluted shares 6,478M/6,180M; vs consensus FY2027 $2.54 (Zacks) / $2.621 (MarketScreener) and FY2028 $2.86 (Zacks): +1-5% / +4% (buybacks at today's price). 8.0x = AT&T today on 2027E (7.98x); 12-peer median 10.55x, US four median 7.95x.",
+       "confidence": "medium",
+       "variant_view": "At consensus FY2028 $2.86 the NTM EPS is ~$2.80 and the leg -$0.85."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 23.5,
+     "weight": 0.15,
+     "inputs": "NTM FCF to common $2.884/share (driver-linked) / 12.4% = $23.26 + $0.24/share adjustments",
+     "inputs_detail": [
+      {
+       "input": "horizon FCF yield and stated FCF/share",
+       "value": "12.4% on NTM FCF to common $2.884/share (driver-linked)",
+       "basis": "judgment",
+       "source_ids": [
+        3,
+        2,
+        38,
+        39
+       ],
+       "fact_ids": [
+        "T.fcf_yield"
+       ],
+       "derivation": "FCF = adj. EBITDA - capital investment - interest 8,050/7,900 - cash taxes 1,000/1,600 + other CFO items 1,200/1,000 = 18,629 / 19,874 (2026 calibration: 48,124 - 23,300 - 7,650 - 750 + 1,675 = 18,098 vs 9M 12,129 + Q4 ~6.0B); less NCI distributions 1,500 and preferred 144; over 6,478M / 6,180M; NTM 0.2/0.8. Yield 12.4% = today's level on the 2027 guide (17.4B / 6,746M / $20.93 = 12.3%); trailing 12.7%.",
+       "confidence": "medium",
+       "variant_view": "At the $19B+/$21B+ guides FCF/share is ~$3.07 and the leg ~$25.0."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 22.2,
+     "weight": 0.0,
+     "inputs": "Dividend-yield cross-check: $1.11 annual dividend (maintained, release) / 5.0% = $22.2; yield 4.6% in Aug-2026 (Insider Monkey), 5.3% at $20.93",
+     "inputs_detail": [
+      {
+       "input": "dividend per share",
+       "value": "$1.11",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "'maintain its current annualized common stock dividend of $1.11 per share'"
+      },
+      {
+       "input": "dividend yield",
+       "value": "5.0%",
+       "basis": "judgment",
+       "source_ids": [
+        29,
+        12
+       ],
+       "fact_ids": [],
+       "derivation": "between the 4.6% of Aug-2026 (Insider Monkey) and 5.3% today (1.11/20.93)",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 15.82,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 23.37,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 28.91,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.409,
+   "median": 22.86,
+   "reasoning": "Round 2 after the supervisor's fact-checks. Facts: FY2025 revenue $125.6B, adj. EBITDA $46.4B, adj. EPS $2.12; 3Q26 adj. EPS $0.65 (GAAP $0.12 after a $2.6B Mexico impairment and separation charges), FY26 guide 'the $2.40 range'; net debt $149.8B (3.13x) after the EchoStar spectrum; Mexico (~$2.0B cash at closing, R17) and Forged Fiber ($4.06B net assets, R63) held for sale. Price moves: Oct-9 -10.8% = SpaceX agreeing to buy Grain's nationwide 800 MHz licences for Starlink Mobile (multiple only; corrected: no ex-dividend that day, the record and ex-date was Oct-12 under T+1). Oct-21 -6.4% = results day: adds slowed to 379K, fiber ARPU -4%, Q4 EBITDA headwinds, leverage target pushed to 2029: a small change to the earnings path carried in the fiber ARPU driver. Oct-23 -8.0% = Bloomberg report that SpaceX seeks >=80,000 US cell sites (relayed by Motley Fool / 24/7 Wall St.): multiple only. Alternative-lane evidence: Polymarket 13% (mid-2027) / 34.5% (end-2027) that SpaceX becomes a US carrier (thin ~$15k volume: low confidence, a cross-check only); SpaceX Starlink Mobile job postings are mostly satellite D2D RAN roles; TD Cowen's survey says AT&T customers are the most willing to try Starlink Mobile; Wccftech flags SpaceX as a likely bidder in the upper C-band auction. Changes: FCF rebuilt from the cash-flow bridge ($18.6B/$19.9B vs $17.2B/$18.2B), Mexico cash $2.0B, fiber stake at R63 book, an expected C-band payment, AC EBITDA set inside the guide (+6.0%/+5.5%), ARPU +1.8%, peers replaced by Kilian's 12 on CY2027E (5.52x / 10.55x), EPS, FCF/share and horizon net debt driver-linked. Multiples held at today's de-rated levels (6.2x / 8.0x / 12.4%), so the SpaceX risk sits in the multiple once, not also as a deduction. Research target (12m) $23.37. Ladder: mixture of the engine's scenarios (bear $15.82 25%, base $23.37 50%, bull $28.91 25%; 15%/13%/13% within-scenario vol) blended 75/25 with a 30%-vol random walk around $20.93 (+3% drift) for momentum and base rates; median ~$22.9, P(>=21) 62%. Source mix: 19 of 53 sources are in-lane (36%), below the 60% guide only because the mandated 12-peer CY2027E pages and the filing fact-checks add 23 out-of-lane sources; 18 of my 30 round-1 research sources were in-lane. All legs are driver-linked; no custom legs."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 22.83,
+   "method_text": "Driver-led 3-year build valued at the horizon: 6.1x NTM adjusted EBITDA (~$50.5bn; EV incl. $18.0bn NCI and $2.95bn preferred; net debt $145.4bn; fiber stake +$3.45bn; expected Auction 115 spend -$3.0bn; 6,400M shares) = $22.20 (w 0.5), 8.2x NTM adjusted EPS $2.82 = $23.19 (w 0.35), 12% FCF yield on $2.88 = $24.07 (w 0.15); blended research target (12m) $22.83.",
+   "methods": [
+    {
+     "name": "EV/EBITDA",
+     "value": 22.2,
+     "weight": 0.5,
+     "inputs": "6.1x NTM (Oct 2027-Oct 2028) adjusted EBITDA $50.5bn from the driver build (FY2027 49.5bn, FY2028 50.7bn) = EV $308bn; less net debt at horizon $145.4bn, NCI $18.0bn and preferred $2.95bn; plus fiber stake $3.45bn and expected spectrum -$3.0bn; / 6,400M shares",
+     "inputs_detail": [
+      {
+       "input": "driver:pp_subs",
+       "value": "base 73.436; years [74.903, 76.18, 77.18] (million)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        6,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "Base = average of five quarter-end counts (half weight on the ends) = 73.44M. 2026: Q1 74.50M, Q2 ~74.90M, Q3 75.28M (reported), Q4 est 75.63M (+350k, below the 379k-432k run-rate of Q2-Q3) -> average 74.90M (+2.0%). 2027: +1.1M net adds (vs ~1.45M in 2026 and 1.55M in 2025, reported) -> avg 76.18M; 2028: +0.9M -> avg 77.18M. Slower adds reflect the base rate after new-entrant and price-war episodes (Free Mobile 2012, Jio 2016) and Verizon/cable share gains.",
+       "confidence": "medium",
+       "variant_view": "If Starlink/cable/Verizon take share faster (net adds 0.5M/yr in 2027-28), 2028 avg subs ~76.4M (-1%): -$0.7bn wireless revenue, ~-$0.3bn EBITDA, ~-$0.25/share at 6.1x."
+      },
+      {
+       "input": "driver:wsr_pp",
+       "value": "base 76.47; years [77.79, 78.96, 79.59] ($/month)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        45,
+        48,
+        42,
+        43
+       ],
+       "fact_ids": [],
+       "derivation": "Base = 67,384 / (73.436 x 12) = $76.47 (blended: wireless service revenue per average postpaid phone). 2026: 52,118 + Q4 est 17,800 = 69,918 / (74.903 x 12) = $77.79 (+1.7%). 2027 +1.5% = $78.96 (April/June 2026 price actions annualise in H1 2027, so H1 runs ~+3% and H2 ~0%), 2028 +0.8% = $79.59 (management: growth from adds, not pricing; base rate of new-entrant episodes: France 2012 prices -11.4%, India post-Jio ARPU -32%, US Dish negligible -> no decline, but no further price-led growth).",
+       "confidence": "medium",
+       "variant_view": "Supervisor reading +1.75% in 2027 (+$0.2bn revenue, ~+$0.1/share); price-war reading (-2%/yr): ~-$1.2/share."
+      },
+      {
+       "input": "driver:inet",
+       "value": "base 12.014; years [15.41, 18.35, 21.05] (million)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "Base: quarter-ends 10.94M (12/24 est = 11.44M - Q1 2025 adds ~0.5M), 11.44, 11.97, 12.57, 13.22M (12/25 est = 12.57 + ~0.65M Q4 adds) -> average 12.01M. 2026: 13.22, 14.83, 15.48, 16.25, 16.95 (Q4 est +0.70M) -> 15.41M. 2027: +2.8M organic net adds (2026 run-rate ~2.7M) -> avg 18.35M; 2028 +2.6M -> 21.05M.",
+       "confidence": "medium",
+       "variant_view": "Fiber build slower than the 40M+ locations target or AIA growth stalls: 2.0M/yr net adds instead of 2.7M -> 2028 avg 19.6M, broadband revenue -$1.7bn, ~-$0.5/share."
+      },
+      {
+       "input": "driver:bb_arpu",
+       "value": "base 115.35; years [105.67, 103.03, 101.48] ($/month)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        45,
+        48
+       ],
+       "fact_ids": [],
+       "derivation": "Base: 16,653 reported / 12 / 12.014M avg connections = $115.51; driver base 115.35 reproduces 16,630 (-0.14%). 2026: 8,700 + 3,020 + 5,820 + 2,000 = 19,540 / (15.41 x 12) = $105.67 (-8.4%: Internet Air mix and business revenue that does not scale with connections). 2027 -2.5%, 2028 -1.5%: fiber ARPU roughly stable per the CFO, so the decline is mix only (fixed wireless growing faster than fiber, business revenue flat). Round 1 had -4%/-3%.",
+       "confidence": "medium",
+       "variant_view": "Fiber ARPU keeps falling 4%/yr (intro pricing, convergence discounts): 2028 broadband revenue ~-$0.8bn, ~-$0.25/share; flat blended ARPU: ~+$0.5/share."
+      },
+      {
+       "input": "driver:ac_m",
+       "value": "base 0.3962; years [0.4033, 0.4094, 0.4175] (fraction)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        45,
+        48
+       ],
+       "fact_ids": [],
+       "derivation": "Base 44,547 / 112,424 = 39.62% (reported recast; round 1 estimated 44,525). 2026: 35,920 + Q4 est 11,480 = 47,400 (+6.4%). 2027 +6.0% = 50,244 and 2028 +5.5% = 53,007, inside the mid-to-high single digit outlook (guidance_check); margin = EBITDA / modelled AC revenue (117,532 / 122,722 / 126,976).",
+       "confidence": "medium",
+       "variant_view": "Supervisor path (+6.25%/+6.0%): +$0.4bn 2028 EBITDA, ~+$0.4/share; bear (2%/yr): ~-$2.5/share."
+      },
+      {
+       "input": "segment base revenues FY2025 (new segment basis)",
+       "value": "Wireless 90,210; Broadband 16,653; AC transitional and other 5,561; Legacy 8,472; Latin America 4,379; Corporate and other 373 (sum 125,648)",
+       "basis": "reported",
+       "source_ids": [
+        45,
+        11
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "Ex.99.4 recast: wireless service 67,384 + equipment 22,826 = 90,210; advanced home internet 9,410 + business fiber/AC 7,243 = 16,653; business transitional 4,911 + other service 650 = 5,561; AC total 112,424; Legacy 8,472. Latin America 4,379 and Corporate 373 = 125,648 - 112,424 - 8,472 - 4,379 (10-K total). Round 1 estimated this split; the recast replaces it.",
+       "confidence": "high",
+       "variant_view": "AT&T has not published a full-year 2025 recast on the new segments; a Q4 split off by +-$0.3bn moves the base mix, not the projected totals."
+      },
+      {
+       "input": "EV/EBITDA horizon multiple",
+       "value": "6.1x NTM adjusted EBITDA on EV incl. NCI and preferred (= 5.69x on the peers' EV basis)",
+       "basis": "judgment",
+       "source_ids": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        13,
+        35
+       ],
+       "fact_ids": [],
+       "derivation": "12-incumbent CY2027E set (supervisor comps_review; MarketScreener pages; IFRS 16 names after leases): median 5.52x, 5.98x ex-DT, range 4.38-7.41x. T on that basis 5.78x today ((141.0 + 146.6)/49.75); with NCI 17,985 and preferred 2,950 in EV ~6.2x. Horizon 6.1x on my EV = (6.1 x 50,484 - 20,935)/50,484 = 5.69x peer basis: between the median and the ex-DT median, ~2% below today. T's 2016-2025 year-end median ~6.15x (Tickerleague). I keep the October de-rating (Grain spectrum, 80,000-site talks) rather than assume it reverts.",
+       "confidence": "medium",
+       "variant_view": "Revert to the pre-news ~6.8x (+$5.5/share); Comcast/Charter-like 5.3x if SpaceX launches nationally (-$6.3/share)."
+      },
+      {
+       "input": "net debt at horizon (2027-10-23)",
+       "value": "$145,360M",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        48,
+        1,
+        5,
+        46,
+        13
+       ],
+       "fact_ids": [],
+       "derivation": "149,819 - Q4 2026 FCF 6,000 (call: ~$6B) + Q4 dividends 1,950 + Q4 buybacks 2,530 - 2027 FCF to 10/23 12,716 (68% of 18.7bn; 9M 2026 was 67% of the year) + 2027 dividends 5,450 + 2027 buybacks 5,600 (~7bn/yr) + NCI distributions 1,510 + preferred dividends 110 - Mexico ($2,000 cash + 1,209 HFS leases) x 0.9 = -2,890 -> 145,363. Spectrum and the fiber stake are carried as adjustments (round 1 had +2,000 spectrum inside net debt). Cross-check: MarketScreener end-2027 consensus 146,571.",
+       "confidence": "medium",
+       "variant_view": "If AT&T sits out Auction 115 and Forged Fiber 37 sale proceeds arrive, net debt could be ~$4-6bn lower (+$0.6-0.9/share)."
+      },
+      {
+       "input": "minorities (noncontrolling and redeemable noncontrolling interests)",
+       "value": "$17,985M",
+       "basis": "reported",
+       "source_ids": [
+        2,
+        4
+       ],
+       "fact_ids": [],
+       "derivation": "Balance sheet 2026-09-30: noncontrolling interest 15,979 + redeemable noncontrolling interest 2,006 (mostly preferred interests in subsidiaries; NCI income 1,113 in 9M 2026). Deducted on EV legs only; the P/E leg uses EPS after NCI."
+      },
+      {
+       "input": "preferred stock claim",
+       "value": "$2,950M",
+       "basis": "reported",
+       "source_ids": [
+        4,
+        11,
+        49
+       ],
+       "fact_ids": [],
+       "derivation": "Series A 48,000 and Series C 70,000 shares outstanding (10-Q / 10-K) x $25,000 liquidation preference = 1,200 + 1,750 = 2,950; quarterly dividends $312.50 and $296.875 per share (Sep-2026 declaration) = 15.0 + 20.8 = $35.8M/qtr, consistent. Deducted on EV legs (balance.preferred); the P/E EPS and FCF/share are after preferred dividends. Round 1 left it out (supervisor finding).",
+       "confidence": "high"
+      },
+      {
+       "input": "adjustment: Composite Fiber 37 / Forged Fiber stake",
+       "value": "+$3,450M (equity level, every leg)",
+       "basis": "estimate",
+       "source_ids": [
+        47,
+        46,
+        68
+       ],
+       "fact_ids": [],
+       "derivation": "Lumen Mass Markets held as discontinued operations: assets 4,781 - liabilities 723 = 4,058 net at book (R63); AT&T sells 50% of the parent Composite Fiber 37 to GIP/CPP and keeps 50% under the equity method, close H1 2027 (R17); its EBITDA is outside continuing adjusted EBITDA, so no multiple leg counts it. 4,058 x 0.85 = 3,450: 15% haircut for a non-controlling, illiquid JV stake (Berger-Ofek 13-15% discount for diversified holdings) and deal risk. Supervisor: 4,058 x 0.9 = 3,652.",
+       "confidence": "medium",
+       "variant_view": "Full book value (4,058): +$0.10/share; proceeds below book or a capital call for the build: -$0.2/share."
+      },
+      {
+       "input": "adjustment: upper C-band (Auction 115) spectrum before the horizon",
+       "value": "-$6,000M x 0.5 = -$3,000M",
+       "basis": "estimate",
+       "source_ids": [
+        51,
+        52,
+        53,
+        54,
+        46
+       ],
+       "fact_ids": [],
+       "derivation": "Auction 115 (160 MHz, 3.98-4.14 GHz) is scheduled to begin 2027-04-27 (Jones Walker) and the FCC says it is on track to close by July 2027, so winning-bid payments fall before 2027-10-23. Size: Auction 107 (280 MHz) grossed $81.17B ($0.88/MHz-pop on ~330M pops), AT&T $23.41B (28.8%); upper C-band clears later (2030-31) and AWS-3 just raised only $3.5B, so I take ~$0.40/MHz-pop: 160 x 340M x 0.40 = ~$21.8B gross; AT&T ~28% = ~$6.0B if it bids as in 2021. P = 0.5 because it already bought EchoStar's 3.45 GHz and 600 MHz licences for $22,650M (R17) and is at 3.1x leverage. Expected -$3.0B (-$0.47/share).",
+       "confidence": "low",
+       "variant_view": "AT&T sits out: +$0.47/share; buys ~$10B (2021-like pricing): -$1.1/share before any credit for the spectrum's long-run value."
+      },
+      {
+       "input": "shares at horizon",
+       "value": "6,400M diluted",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        2,
+        5
+       ],
+       "fact_ids": [],
+       "derivation": "6,736.5M outstanding 2026-10-15 + ~9M dilutive = 6,745.5M; less Q4 2026 buybacks 2,530 at ~$21.5 (118M) and 2027 buybacks to 10/23 5,600 at ~$22 (255M), plus ~25M SBC issuance -> 6,398M. Round 1 used 2.0bn of Q4 buybacks here but 2.53bn in net debt; now consistent.",
+       "confidence": "medium"
+      },
+      {
+       "input": "adjusted EBITDA addback",
+       "value": "0.31% of revenue (~$400M recurring restructuring added back for the EV/EBITDA leg, so the multiple sits on the same adjusted basis as peer consensus EBITDA)",
+       "basis": "judgment",
+       "source_ids": [
+        3,
+        13
+       ],
+       "fact_ids": [],
+       "derivation": "Consensus EBITDA (MarketScreener) is on AT&T's adjusted basis, which excludes restructuring."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 23.19,
+     "weight": 0.35,
+     "inputs": "8.2x x NTM adjusted EPS $2.82 (FY2027 $2.63, FY2028 $2.86; consensus 2.54-2.62 / 2.86) + net adjustments $0.07/share",
+     "inputs_detail": [
+      {
+       "input": "P/E horizon multiple",
+       "value": "8.2x NTM adjusted EPS",
+       "basis": "judgment",
+       "source_ids": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        12,
+        24,
+        36,
+        34
+       ],
+       "fact_ids": [
+        "VZ.pe_ntm",
+        "TMUS.pe_ntm",
+        "CMCSA.pe_ntm"
+       ],
+       "derivation": "12-peer CY2027E median 10.55x (range 2.43-23.7x); US names VZ 8.51x, CMCSA 7.4x below the European/Canadian ones. T today 7.98x on MarketScreener 2027E ($20.93/$2.621) and ~8.1x on my NTM EPS (0.19 x 2.40 + 0.81 x 2.63 = 2.59); 5-year NTM average 9.11x (TIKR). 8.2x = today's NTM multiple: my base-rate study (T after similar setups: median -5.4%, pooled telcos +5.4%) gives no case for re-rating toward the average. Round 1: 8.3x.",
+       "confidence": "medium"
+      },
+      {
+       "input": "NTM adjusted EPS at horizon (P/E leg, stated)",
+       "value": "$2.82",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        12,
+        13,
+        48
+       ],
+       "fact_ids": [
+        "F33"
+       ],
+       "derivation": "FY2027: (engine EBIT 29180 + amortisation 300 + restructuring 400 + other income ~1,800 (pension credit) - interest 7,900) x (1-0.215) - NCI 1,490 - preferred 144 = 17034 / 6,470M avg shares = $2.63. FY2028: (29955 + 700 + 1,700 - 7,750) x 0.785 - 1,634 = 17681 / 6,185M = $2.86. NTM at 2027-10-23 = 0.19 x 2.63 + 0.81 x 2.86 = $2.82. Consensus: Zacks 2027 $2.54 / 2028 $2.86; MarketScreener 2027 $2.621. Not driver-linked inside the engine (computed off the driver build).",
+       "confidence": "medium",
+       "variant_view": "Buybacks short of ~7bn/yr or a lower pension credit: EPS ~$2.70, -$1.0/share on the P/E leg."
+      },
+      {
+       "input": "tax rate",
+       "value": "21.5%",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3
+       ],
+       "fact_ids": [],
+       "derivation": "Adjusted 9M 2026: adjusted pretax 13,916 + 4,087 = 18,003; adjusted income from continuing ops 10,563 + 3,616 = 14,179 -> 21.2% effective (exhibits 99.2/99.3).",
+       "confidence": "high"
+      },
+      {
+       "input": "adjustment: Composite Fiber 37 / Forged Fiber stake",
+       "value": "+$3,450M (equity level, every leg)",
+       "basis": "estimate",
+       "source_ids": [
+        47,
+        46,
+        68
+       ],
+       "fact_ids": [],
+       "derivation": "Lumen Mass Markets held as discontinued operations: assets 4,781 - liabilities 723 = 4,058 net at book (R63); AT&T sells 50% of the parent Composite Fiber 37 to GIP/CPP and keeps 50% under the equity method, close H1 2027 (R17); its EBITDA is outside continuing adjusted EBITDA, so no multiple leg counts it. 4,058 x 0.85 = 3,450: 15% haircut for a non-controlling, illiquid JV stake (Berger-Ofek 13-15% discount for diversified holdings) and deal risk. Supervisor: 4,058 x 0.9 = 3,652.",
+       "confidence": "medium",
+       "variant_view": "Full book value (4,058): +$0.10/share; proceeds below book or a capital call for the build: -$0.2/share."
+      },
+      {
+       "input": "adjustment: upper C-band (Auction 115) spectrum before the horizon",
+       "value": "-$6,000M x 0.5 = -$3,000M",
+       "basis": "estimate",
+       "source_ids": [
+        51,
+        52,
+        53,
+        54,
+        46
+       ],
+       "fact_ids": [],
+       "derivation": "Auction 115 (160 MHz, 3.98-4.14 GHz) is scheduled to begin 2027-04-27 (Jones Walker) and the FCC says it is on track to close by July 2027, so winning-bid payments fall before 2027-10-23. Size: Auction 107 (280 MHz) grossed $81.17B ($0.88/MHz-pop on ~330M pops), AT&T $23.41B (28.8%); upper C-band clears later (2030-31) and AWS-3 just raised only $3.5B, so I take ~$0.40/MHz-pop: 160 x 340M x 0.40 = ~$21.8B gross; AT&T ~28% = ~$6.0B if it bids as in 2021. P = 0.5 because it already bought EchoStar's 3.45 GHz and 600 MHz licences for $22,650M (R17) and is at 3.1x leverage. Expected -$3.0B (-$0.47/share).",
+       "confidence": "low",
+       "variant_view": "AT&T sits out: +$0.47/share; buys ~$10B (2021-like pricing): -$1.1/share before any credit for the spectrum's long-run value."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 24.07,
+     "weight": 0.15,
+     "inputs": "NTM FCF after NCI distributions and preferred dividends $18.4bn / 6,400M = $2.88 per share at a 12.0% yield, + $0.07 adjustments",
+     "inputs_detail": [
+      {
+       "input": "FCF yield horizon multiple and FCF/share",
+       "value": "12.0% on $2.88 NTM FCF per share after NCI distributions and preferred dividends",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        5,
+        13,
+        48
+       ],
+       "fact_ids": [],
+       "derivation": "FCF 2027 18.7bn and 2028 20.4bn (guidance_check) -> NTM 0.19 x 18.7 + 0.81 x 20.4 = 20.08bn - NCI distributions 1.50 - preferred dividends 0.143 = 18.43bn / 6,400M = $2.88. Yield 12% vs today's 12.5% on 2027 consensus FCF ((19,239 - 1,500 - 143) / $141.0bn). Not driver-linked inside the engine.",
+       "confidence": "medium"
+      },
+      {
+       "input": "FCF FY2027 / FY2028",
+       "value": "$18.7bn / $20.4bn",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        5,
+        48,
+        7,
+        8,
+        9
+       ],
+       "fact_ids": [],
+       "derivation": "Identity: adjusted EBITDA - capital investment - cash interest - cash taxes - separation cash, plus half the 2026 residual (2026: 48.2 - 23.4 - 7.7 - 0.75 = 16.35 vs ~18.1 implied by 9M 12.1 + Q4 ~6.0 -> +1.75): 2027 49.46 - 22.8 - 7.9 - 1.0 - 0.8 + 0.9 = 17.9; 2028 50.72 - 22.8 - 7.75 - 1.75 (OBBBA benefit fading: 2026 cash tax $750M vs $1-1.5B pre-law outlook) + 0.9 = 19.3. Blend 0.55 identity / 0.45 record-adjusted guide (19.71; 21.79): 18.7 and 20.4.",
+       "confidence": "medium",
+       "variant_view": "Record holds and the floors are met (19.0 / 21.0): +$0.1/share via net debt and +$0.5/share on the FCF leg x 0.15 weight."
+      },
+      {
+       "input": "driver:capex",
+       "value": "base 22000; years [23400, 22800, 22800] ($M)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        5,
+        7,
+        8,
+        9,
+        48
+       ],
+       "fact_ids": [],
+       "derivation": "2026: 16,786 + Q4 est 6,600 (Q4 2025 was 7.1B) = 23.4B (inside guide). 2027-28: 22.8B, upper half of the lowered 22-23B guide: track record on capital investment is on-guide (median 0%), and competitive pressure argues against the low end.",
+       "confidence": "medium",
+       "variant_view": "Low end of guide ($22bn): +$0.8bn FCF/yr, ~+$0.15/share via net debt and the FCF-yield leg; a Starlink response or fiber acceleration could push it back to $24bn."
+      },
+      {
+       "input": "adjustment: Composite Fiber 37 / Forged Fiber stake",
+       "value": "+$3,450M (equity level, every leg)",
+       "basis": "estimate",
+       "source_ids": [
+        47,
+        46,
+        68
+       ],
+       "fact_ids": [],
+       "derivation": "Lumen Mass Markets held as discontinued operations: assets 4,781 - liabilities 723 = 4,058 net at book (R63); AT&T sells 50% of the parent Composite Fiber 37 to GIP/CPP and keeps 50% under the equity method, close H1 2027 (R17); its EBITDA is outside continuing adjusted EBITDA, so no multiple leg counts it. 4,058 x 0.85 = 3,450: 15% haircut for a non-controlling, illiquid JV stake (Berger-Ofek 13-15% discount for diversified holdings) and deal risk. Supervisor: 4,058 x 0.9 = 3,652.",
+       "confidence": "medium",
+       "variant_view": "Full book value (4,058): +$0.10/share; proceeds below book or a capital call for the build: -$0.2/share."
+      },
+      {
+       "input": "adjustment: upper C-band (Auction 115) spectrum before the horizon",
+       "value": "-$6,000M x 0.5 = -$3,000M",
+       "basis": "estimate",
+       "source_ids": [
+        51,
+        52,
+        53,
+        54,
+        46
+       ],
+       "fact_ids": [],
+       "derivation": "Auction 115 (160 MHz, 3.98-4.14 GHz) is scheduled to begin 2027-04-27 (Jones Walker) and the FCC says it is on track to close by July 2027, so winning-bid payments fall before 2027-10-23. Size: Auction 107 (280 MHz) grossed $81.17B ($0.88/MHz-pop on ~330M pops), AT&T $23.41B (28.8%); upper C-band clears later (2030-31) and AWS-3 just raised only $3.5B, so I take ~$0.40/MHz-pop: 160 x 340M x 0.40 = ~$21.8B gross; AT&T ~28% = ~$6.0B if it bids as in 2021. P = 0.5 because it already bought EchoStar's 3.45 GHz and 600 MHz licences for $22,650M (R17) and is at 3.1x leverage. Expected -$3.0B (-$0.47/share).",
+       "confidence": "low",
+       "variant_view": "AT&T sits out: +$0.47/share; buys ~$10B (2021-like pricing): -$1.1/share before any credit for the spectrum's long-run value."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 22.2,
+     "weight": 0.0,
+     "inputs": "Cross-check: dividend $1.11 (held flat, Q3 release) capitalised at a 5.0% yield, ~the 10-year Treasury (4.96% on 2026-10-22, FRED); T yields 5.3% today",
+     "inputs_detail": [
+      {
+       "input": "dividend yield cross-check",
+       "value": "$1.11 / 5.0% = $22.20",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        34
+       ],
+       "fact_ids": [],
+       "derivation": "1.11 / 0.05 = 22.2; yield set at the 10-year Treasury level, as telecom yields have tracked it.",
+       "confidence": "low"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 15.39,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 22.83,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 28.69,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.367,
+   "median": 22.18,
+   "reasoning": "1) Facts: Q3 2026 adjusted EPS $0.65; GAAP $0.12 carries a $2.56bn non-cash impairment on held-for-sale Mexico and an ~$800M separation charge (cash mainly 2027). Outlook: 2026 EPS ~$2.40, capital investment $22-23bn for 2027-28, FCF $18B+/$19B+/$21B+, Q4 FCF ~$6B, 2026 cash taxes ~$750M under OBBBA (call). 2) October drops: Oct 9 (-10.8%) = Grain's sale of its 800 MHz licences to SpaceX (no ex-dividend that day: record/ex-date was Oct 12; round-1 error corrected); Oct 21 (-6.4%) = results day, slower adds (379k) and fiber ARPU -4%; Oct 23 (-8.0%) = Bloomberg report of SpaceX talks for 80,000+ sites. All three move the multiple more than 2026-27 earnings; I keep the de-rating. 3) Revisions from the supervisor: preferred $2,950M now deducted (-$0.46/share); the Composite Fiber 37 / Lumen Mass Markets stake added at book 4,058 less 15% (+$0.54); Auction 115 re-timed with its 2027-04-27 start and sized from Auction 107 (-$6bn x 0.5 = -$0.47, vs -$0.31 round 1); FY2025 segment base replaced with the Ex.99.4 recast; peers replaced with the 12-incumbent CY2027E after-lease set (5.52x / 10.55x). 4) Driver build: postpaid phones 74.9/76.2/77.2M avg, wireless revenue per phone +1.7/+1.5/+0.8% (from +1.0/+0.8; supervisor +1.75%: I stay lower because the CFO says growth comes from adds, not pricing), connections 15.4/18.4/21.1M, blended broadband ARPU -8.4/-2.5/-1.5% (CFO: fiber ARPU stable), AC EBITDA +6.4/+6.0/+5.5% (inside the mid-to-high single-digit guide; supervisor +6.25/+6.0), capital investment 23.4/22.8/22.8bn -> adjusted EBITDA 48.2/49.5/50.7bn (consensus 2027 49.75bn, 2028 52.0bn), EPS 2.41/2.63/2.86 (Zacks 2.38/2.54/2.86), FCF ~18.1/18.7/20.4bn (below the 19+/21+ floors; record of three floors met carries 45% weight). Net debt at the horizon $145.4bn, 6,400M shares. 5) Valuation: EV/EBITDA 6.1x = $22.20 (w 0.5), P/E 8.2x = $23.19 (w 0.35), FCF yield 12% = $24.07 (w 0.15) -> research target (12m) $22.83 (+9.1%, plus $1.11 dividends); round 1 $22.44. The P/E EPS and FCF/share are stated (not driver-linked inside the engine). 6) Base rates (my lane) and how they enter: T's 12-month price change after similar setups (down >12% over a year, within 6% of the 52-week low; weekly samples since 1991 ex-WarnerMedia spin) median -5.4%, 37% positive (n=103 overlapping, few independent episodes); pooled six telcos (n=578) median +5.4%, p10 -28%, p90 +41%. They enter the ladder as a separate component, not through the scenarios: a lognormal with median $21.13 (20.93 x exp(0.4 x ln 0.946 + 0.6 x ln 1.054) = 20.93 x 1.0094) and sigma 0.262 (pooled p10/p90 spread / 2.563), weight 0.30. The other 0.70 is the engine's scenario mix (bear $15.39 / base $22.83 / bull $28.69 at 25/50/25%, within-scenario vol 0.14). Result: median ~$22.20, below the research target; P(>=21) 0.582, P(>=25) 0.315, P(>=16.74) 0.812. Event odds: Polymarket SpaceX US carrier 13% by mid-2027 / 34.5% by end-2027 (thin, ~$15k, cross-check only); Fed cut by March 2027 14%. 7) Sources: ~half are company filings/releases and the brief-mandated peer pages (data); the discretionary ones are mostly in lane (Yahoo base-rate studies, Polymarket, FRED, FCC/Auction 107/AWS-3 history, new-entrant precedents). Research limited to 8 follow-up queries this round."
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "The research target (12m) ($22.99) is the engine value of the driver set rebuilt 2026-11-10 from filings and outside evidence, $0.16 below the $23.15 before the rebuild. None of the evidence-based alternatives sized by the engine moves it more than 5% except three, all carded (the multiple revert and the 2024 flow-through, both decided, and management's 20%+ home internet revenue pace, open).",
+  "changes": [
+   {
+    "item": "research target (12m)",
+    "from": 23.15,
+    "to": 22.75,
+    "why": "Full driver rebuild (Kilian's cards 2026-11-10): other income -2.4% (retiree credit runs off), SpaceX share loss, cause-based ARPU, Internet Air fade, FCF bridge from parts; offset by the AC margin flow-through build and the corporate D&A fix (+0.5%)."
+   },
+   {
+    "item": "other income FY2027-29",
+    "from": "2,250 / 2,150 / 2,150",
+    "to": "1,189 / 551 / 551",
+    "why": "OPEB prior-service credit balance (10-K Note 14) runs out in 2027; 0.5pt lower expected return (Kilian's pick)."
+   },
+   {
+    "item": "corporate D&A in the EPS bridge",
+    "from": 315,
+    "to": 20,
+    "why": "It was intangible amortization (9M corporate D&A 236 vs amortization 221, Ex.99.3), which adjusted EPS excludes."
+   },
+   {
+    "item": "FCF bridge K FY2027-29",
+    "from": "7,918 / 8,068 / 8,068",
+    "to": "8,574 / 7,929 / 7,779",
+    "why": "Built from cash interest, cash taxes, retiree cash, working capital (+650, CFO), separation cash and a residual."
+   },
+   {
+    "item": "AC EBITDA FY2027-29",
+    "from": "50,244 / 53,007 / 55,128",
+    "to": "50,288 / 53,051 / 54,929",
+    "why": "Flow-through 0.84 on AC service revenue replaces the back-solved +6.0%/+5.5% path."
+   },
+   {
+    "item": "exit-multiple growth term",
+    "from": 1.0026,
+    "to": 1.0022,
+    "why": "exit_growth.py rerun on the rebuilt path."
+   },
+   {
+    "item": "research target (12m)",
+    "from": 22.96,
+    "to": 23.04,
+    "why": "Engine value of the reconciled driver set replaces the mean of the five targets; it sits $0.08 above the mean because 2027-28 EPS is higher on the lower AC D&A run rate, net of lower FCF and the 6.1x multiple."
+   },
+   {
+    "item": "EV/EBITDA horizon multiple (agents 1 and 4)",
+    "from": 6.2,
+    "to": 6.1,
+    "why": "Kilian decided on 2026-10-26 05:23Z to keep the post-SpaceX ~6.1x (no revert)."
+   },
+   {
+    "item": "EV/EBITDA horizon multiple (agents 2 and 3)",
+    "from": 6.0,
+    "to": 6.1,
+    "why": "Same decision; 6.1x = 5.69x on the peers' basis, -5% to the ex-DT peer benchmark 5.98x."
+   },
+   {
+    "item": "P/E horizon multiple (agents 2, 3, 4 at 8.0x; agent_5 8.2x)",
+    "from": 8.0,
+    "to": 8.3,
+    "why": "AT&T's level today on Zacks consensus NTM EPS ($20.93 / $2.509 = 8.34x; FY2026 2.38, FY2027 2.54, Nasdaq API), corrected in the gate fix from 8.13x (mixed sources)."
+   },
+   {
+    "item": "a fact: FY2027 adjusted EPS (agent median)",
+    "from": 2.64,
+    "to": 2.7,
+    "why": "AC D&A ~15.95% of AC revenue in Q3 2026 vs 17.75% in FY2025 (Ex.99.3, Ex.99.4) and Mexico D&A stopped; other income calibrated to the 2026 guide."
+   },
+   {
+    "item": "a fact: FY2027 free cash flow ($M, agent median)",
+    "from": 18700,
+    "to": 18500,
+    "why": "Identity calibrated on FY2026 (48,264 - 23,400 - 18,129) plus interest, cash-tax and separation-cash steps from the call."
+   },
+   {
+    "item": "a fact: FY2028 free cash flow ($M, agent median)",
+    "from": 20100,
+    "to": 19977,
+    "why": "Same bridge: separation cash gone, cash taxes +0.9B as the catch-up deductions run off."
+   },
+   {
+    "item": "a fact: AC EBITDA growth FY2028 (agents 1 at 6.0%, 2 at 5.25%, 3 at 5.0%)",
+    "from": 0.06,
+    "to": 0.055,
+    "why": "AC service revenue slows to +3.3% in 2028 on the driver path; ~1pt of margin from cost removal gives +5.5%."
+   },
+   {
+    "item": "a fact: net debt at horizon ($M, agent median)",
+    "from": 145400,
+    "to": 144260.0,
+    "why": "0.752 of 2027 FCF earned by 2027-10-23 (9M share 66.9% plus 23/92 of Q4's 33.1%; gate arithmetic fix of the 0.71 first used) instead of 0.68."
+   },
+   {
+    "item": "a fact: expected upper C-band spend ($M, agent median)",
+    "from": -2100,
+    "to": -2000,
+    "why": "-$5B x 0.4: DA 26-769 schedule puts payment before the horizon; no source sizes AT&T above ~$5B."
+   },
+   {
+    "item": "a fact: wireless ARPU growth FY2027 (agent_4)",
+    "from": 0.018,
+    "to": 0.016,
+    "why": "Q3 2026 run rate $78.86 already contains the 2026 price actions (Ex.99.2)."
+   },
+   {
+    "item": "a fact: fiber stake probability (agent_5)",
+    "from": 0.85,
+    "to": 0.9,
+    "why": "R17 governance and close terms; no holdco discount on a single-asset JV."
+   },
+   {
+    "item": "a fact: AC service revenue growth FY2028 position (no agent scored it)",
+    "from": null,
+    "to": 0.0333,
+    "why": "Below the mid-single-digit guide on the driver path; a +2% 2028 price action would put it inside (+$0.4/sh)."
+   },
+   {
+    "what": "thesis break price replaced by thesis_triggers (2026-11-09 update brief)"
+   },
+   {
+    "item": "gate fix 2026-11-10: research target (12m)",
+    "from": 22.75,
+    "to": 22.99,
+    "why": "Q4 2026 AC EBITDA base built from its parts (11,480 -> 11,696, +1.1%), horizon net debt +493 for the rebuilt 2027 K, growth term 1.0022 -> 1.0023 (22.97), then quarter shapes from three filed years (+0.1%)."
+   },
+   {
+    "item": "gate fix 2026-11-10: AC EBITDA FY2027-29",
+    "from": "50,288 / 53,051 / 54,929",
+    "to": "50,501 / 53,287 / 55,188",
+    "why": "Q4 2026 base 11,696 (FY2026 47,616) and the 2023-25 quarter shapes feed the 0.844 flow-through."
+   },
+   {
+    "item": "gate fix 2026-11-10: postpaid phone quarter shape and Q4 2026 adds",
+    "from": "2025-26 mean shares 20.2/27.3/25.6/26.9%; Q4 2026 400k (Dec-26 75.683M)",
+    "to": "2023-25 mean shares 22.1/23.3/25.8/28.8%; Q4 2026 447k (Dec-26 75.730M)",
+    "why": "Rule 9: shapes from >=3 filed years (Ex.99.2 2023-25)."
+   },
+   {
+    "item": "gate fix 2026-11-10: home internet quarter shape, Q4 2026 and yearly adds",
+    "from": "2025-26 shares 22.0/23.1/28.8/26.1%; Q4 2026 629k; adds 2.05 / 1.75 / 1.45M",
+    "to": "fiber 2023-25 shares 24.6/23.0/25.3/27.1%; Q4 2026 657k (Dec-26 15.448M); adds 2.09 / 1.79 / 1.49M",
+    "why": "Rule 9 shape; the booked fiber pace is the 2026 organic total, which the Q4 shape lifts to ~1.42M."
+   },
+   {
+    "item": "gate fix 2026-11-10: wireless ARPU quarter index",
+    "from": "FY2025 0.996/1.003/1.002/0.999 (exit $78.65)",
+    "to": "2023-25 0.9945/1.0021/1.0042/0.9992 (exit $78.56)",
+    "why": "Rule 9: Mobility service revenue per average postpaid phone 2023-25 (the same metric as the AC line)."
+   },
+   {
+    "item": "gate fix 2026-11-10: net debt at horizon",
+    "from": 144260,
+    "to": 144753,
+    "why": "Rebuilt 2027 K +656 x the 0.752 share of 2027 inside the span."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": 22.22,
+  "median_supervisor": 22.22,
+  "summary": "AT&T's research target (12m) is $23.42, the engine value of the driver set after the 2026-11-17 carry-forward rebuild, the 2026-11-18 citation-gate fix and the 2026-11-24 rebuild of interest, other income and NCI in the quarter EPS (FY2027-29 $2.62 / $2.90 / $3.36 vs Zacks $2.57 / $2.84 / $3.15). The retiree health plan's prior-service credit, which props up adjusted EPS, runs out during 2027 (other income ~2,290 in 2026 -> ~1,189 in 2027 and ~551 after; 1,166 after tax left at mid-2026, Q2 10-Q), and SpaceX's mobile entry takes about 0.44M / 0.67M of AT&T's 2028-29 phone adds on top of the post-SpaceX 6.1x multiple Kilian kept. Revenue per phone is built from price actions, fiber adds from a 5.5% take rate on unconnected fiber locations, Internet Air adds fade, and AC EBITDA follows a 0.844 flow-through on service revenue from a Q4 2026 base of 11,699 built from its causes; AC D&A comes from the dep_engine.py vintage book. The result sits below management and consensus on cash: 2028 adjusted EPS $2.90 vs the $2.82 floor, FCF $17.7B / $20.0B vs $19B+ / $21B+, consolidated EBITDA 1.5% under consensus in 2028 (51,145 vs 51,933, MarketScreener 2026-11-24). Kilian kept the driver-built EBITDA path and the booked Q4 2026 capex, Internet Air and Legacy paths (cards 2026-11-18/19).",
+  "fair_value": {
+   "value": 24.94,
+   "reason": "Non-operating rebuild 2026-11-24 (Street check; RULES 29/42): interest from the debt (Q3 2026 effective rate 5.07%, the $14.5B EchoStar term loans, maturities refinanced at 5.73%, debt repaid from free cash after returns): 7,908 / 7,871 / 7,648 (FY2027-29); other income and NCI + preferred carried into the quarter EPS, which now sums to $2.62 / $2.90 / $3.36 against Zacks $2.57 / $2.84 / $3.15. The P/E multiple is re-measured on the live Zacks feed (8.23x, was 8.32x on the 2026-10-25 feed). Research target (12m) $23.42 (engine: EV/EBITDA 6.11x $22.86, P/E 8.23x $24.02, FCF yield 12.27% $23.93, weighted 0.5/0.35/0.15). Citation-gate fix 2026-11-18: the Q4 2026 AC EBITDA base rebuilt from its causes (11,699 = Q4 2025 10,968 + the 9M 2026 incremental margin 0.705 x Q4 service-revenue growth 1,312 - ~194 for the CFO's named Q4 marketing and acquisition costs; was 11,696 from a past growth ratio that misread 9M 2025 growth) and FY2027-29 AC EBITDA re-run at the 0.844 flow-through (50,482 / 53,437 / 55,626); Q4 2026 fiber adds from the take rate (368k; Internet Air 273k carded); FY2027-29 capital investment 23,273 (FY2026 24,273 less 350 and 650); stale figures corrected. Kilian picked 'Keep our driver build' and 'Keep all three as booked' on the four cards (2026-11-18/19). Model update 2026-11-16 (update): carry-forward fixes (Kilian 2026-11-17: every forecast period from its economic drivers). AC D&A now comes from the dep_engine.py vintage book instead of a flat 15.6% of revenue (FY2028 18,657 vs 19,513: EPS +$0.10), fiber adds from a 5.5% take rate on unconnected fiber locations on AT&T's 5M-a-year build (1.58 / 1.77 / 1.94M vs a flat 1.42M), and the equipment quarter shape, Q4 2026 phone adds and ARPU, Q4 vendor financing and FY2029 capital investment rebuilt; research target (12m) $23.48 (+2.1%: depreciation +1.2%, fiber adds and the rest +0.6%, the roll to 2026-11-16 +0.2%). Model update 2026-11-05, finished 2026-11-10 after a full driver rebuild (Kilian's seven cards) and the citation-gate fix: subscriber, ARPU, AC margin, other income and FCF-bridge paths rebuilt from filings and outside evidence; capital investment and FY2026 EPS as rebuilt 2026-11-09; gate fix: Q4 2026 AC EBITDA base built from its parts (11,696), horizon net debt +493 for the rebuilt 2027 K, quarter shapes from three filed years (2023-25). Research target (12m) = the engine's base horizon value of model.reconciled_inputs (incl. the exit-multiple growth term x1.0023), legs as above."
+  }
+ }
+}

@@ -1,0 +1,511 @@
+{
+ "symbol": "INTC",
+ "update_date": "2026-11-24",
+ "base": "2026-11-23",
+ "mode": "update",
+ "mode_reason": "set by hand: supervisor pass over the five 11-23 forecaster reruns (Kilian 11-24 04:56Z/04:58Z: always let the five forecasters finish and run the supervisor; \"just do it in a new thread now\"); update.json written by hand because start needs priors/2026-11-24 (before the 11-24 close)",
+ "trigger": "Kilian 11-24: full forecaster flow (supervisor r1, revision round, supervisor r2, model_assumptions) over the 11-23 forecaster reruns; base 11-23 set RT 91.58 unpublished",
+ "playbook": "semis",
+ "base_fair_value": 91.58078522080146,
+ "base_fair_value_source": "driver model",
+ "filings_since_base": [],
+ "created_utc": "2026-11-24T05:28Z",
+ "changed_inputs": [
+  "driver:dcai_rev",
+  "driver:dcai_margin"
+ ],
+ "what_changed": "Supervisor pass over the five 11-23 forecaster reruns (round 1, revision round, round 2, model_assumptions), gate clean. Kilian's cards 2026-11-24: dcai_rev = median of the five revised forecasters 36,000 / 40,991 FY27/FY28 (was 37,178 / 47,936; card cmsg_01HdhANNPxz1f5xqDwR22cfLFzsG6GiNiCEnTZngJoQmX1); dcai_margin FY28-29 re-chained on the kept 40% fall-through (card cmsg_01HdhANNPxz1f5xqDwR22cfLUsCc6RnFSwH3YJMmV4yvH6); medians row by row and no mid-cycle leg kept booked.",
+ "driver_model": true,
+ "flags": [
+  "priors/2026-11-24/INTC.json is a stand-in copy of the 11-23 close chain (Kilian 'do it now' 01:17 ET); rerun market_dist.py INTC after the 11-24 close",
+  "update.json written by hand (start needs priors/2026-11-24); 8 base lint overrides carried from 11-23 on unchanged rows"
+ ],
+ "thread": "cmsg_01HdhANNPxz1f5xqDwR22cfLDQ9mCmATyeFp5kVLUrCUzz",
+ "gate_rounds": [
+  {
+   "utc": "2026-11-24T05:33Z",
+   "why": "first round"
+  },
+  {
+   "utc": "2026-11-24T05:45Z",
+   "why": "trigger: gate fix round 1 changed judgment_calls_for_kilian[9] (dcai_rev card: src 87 -> new src 92 TrendForce 2026-10-20 Unimicron; agent_4 option removed; recommendation now agent_1 path -10.68%), judgment_calls_for_kilian[12] (mid-cycle card relabelled, new +6.80% option), judgment_alternatives dcai_rev/dcai_margin/mid-cycle, sources[92], fair_value.reason, summary, model.reasoning; reason: these are new claims and a new source written by the fix agent, which may not certify itself (RULES 24); an independent re-check is needed before they go on cards, since carding them unverified would put unchecked evidence in front of Kilian and gate_accept is only for his own decisions",
+   "trigger": "gate fix round 1 changed judgment_calls_for_kilian[9] (dcai_rev card: src 87 -> new src 92 TrendForce 2026-10-20 Unimicron; agent_4 option removed; recommendation now agent_1 path -10.68%), judgment_calls_for_kilian[12] (mid-cycle card relabelled, new +6.80% option), judgment_alternatives dcai_rev/dcai_margin/mid-cycle, sources[92], fair_value.reason, summary, model.reasoning",
+   "reason": "these are new claims and a new source written by the fix agent, which may not certify itself (RULES 24); an independent re-check is needed before they go on cards, since carding them unverified would put unchecked evidence in front of Kilian and gate_accept is only for his own decisions",
+   "changed": [
+    "model.reasoning",
+    "model.set_review",
+    "supervisor.json changes",
+    "supervisor.json disagreements",
+    "supervisor.json fair_value",
+    "supervisor.json long_dated_review",
+    "supervisor.json sizing",
+    "supervisor.json summary",
+    "judgment_alternatives ccpg_rev",
+    "judgment_alternatives int_inc / int_exp",
+    "judgment_alternatives growth_term",
+    "judgment_alternatives Tax rate (non-GAAP)",
+    "judgment_alternatives forecaster medians (all drivers)",
+    "judgment_alternatives Mid-cycle normalized-earnings leg",
+    "judgment_alternatives Diluted shares (fully counted) 2026-10-30",
+    "judgment_alternatives dcai_rev",
+    "judgment_alternatives ccpg_margin",
+    "judgment_alternatives dcai_margin",
+    "judgment_alternatives foundry_oi",
+    "judgment_alternatives capex",
+    "judgment_alternatives SOTP parts",
+    "judgment_alternatives dc_mor",
+    "judgment_alternatives hs_self_funded",
+    "judgment_alternatives da_c",
+    "judgment_calls_for_kilian #12 (Mid-cycle normalized-earnings leg)",
+    "judgment_calls_for_kilian #9 (dcai_rev)"
+   ]
+  },
+  {
+   "utc": "2026-11-24T05:49Z",
+   "why": "trigger: gate round 2 failed 3 arithmetic items on one figure; the fix changed fair_value.reason and judgment_calls_for_kilian[12] (option 'Leg 0.25 at the 40.1x exit' research_target and why) from 97.89 to 97.81 (91.58 x 1.068); reason: the fix was written by the thread itself, which may not certify its own fix (RULES 24), and an arithmetic label is not a must-card item, so carding it would ask Kilian to rule on a rounding, not a judgment; the re-check covers only these three changed parts",
+   "trigger": "gate round 2 failed 3 arithmetic items on one figure; the fix changed fair_value.reason and judgment_calls_for_kilian[12] (option 'Leg 0.25 at the 40.1x exit' research_target and why) from 97.89 to 97.81 (91.58 x 1.068)",
+   "reason": "the fix was written by the thread itself, which may not certify its own fix (RULES 24), and an arithmetic label is not a must-card item, so carding it would ask Kilian to rule on a rounding, not a judgment; the re-check covers only these three changed parts",
+   "changed": [
+    "supervisor.json fair_value",
+    "judgment_calls_for_kilian #12 (Mid-cycle normalized-earnings leg)"
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "utc": "2026-12-16T09:17Z",
+   "build": "runs/2026-11-24/INTC/fix_batches/batch_20261216T0916Z.py",
+   "touched": {
+    "paths": [
+     "drivers.ccpg_rev.derivation",
+     "drivers.ccpg_rev.quarters.12",
+     "drivers.ccpg_rev.quarters.13",
+     "drivers.ccpg_rev.quarters.14",
+     "drivers.ccpg_rev.quarters.15",
+     "drivers.ccpg_rev.quarters.16",
+     "drivers.ccpg_rev.quarters.17",
+     "drivers.ccpg_rev.quarters.18",
+     "drivers.ccpg_rev.quarters.19",
+     "drivers.ccpg_rev.source",
+     "drivers.ccpg_rev.source_ids.22",
+     "drivers.ccpg_rev.years.2",
+     "drivers.ccpg_rev.years.3",
+     "drivers.dcai_margin.derivation",
+     "drivers.dcai_margin.quarters.12",
+     "drivers.dcai_margin.quarters.13",
+     "drivers.dcai_margin.quarters.15",
+     "drivers.dcai_margin.quarters.16",
+     "drivers.dcai_margin.quarters.17",
+     "drivers.dcai_margin.quarters.18",
+     "drivers.dcai_margin.quarters.19",
+     "drivers.dcai_margin.years.1",
+     "drivers.dcai_margin.years.2",
+     "drivers.dcai_margin.years.3",
+     "drivers.dcai_rev.derivation",
+     "drivers.dcai_rev.quarter_derivation",
+     "drivers.dcai_rev.quarters.10",
+     "drivers.dcai_rev.quarters.11",
+     "drivers.dcai_rev.quarters.12",
+     "drivers.dcai_rev.quarters.13",
+     "drivers.dcai_rev.quarters.14",
+     "drivers.dcai_rev.quarters.15",
+     "drivers.dcai_rev.quarters.16",
+     "drivers.dcai_rev.quarters.17",
+     "drivers.dcai_rev.quarters.18",
+     "drivers.dcai_rev.quarters.19",
+     "drivers.dcai_rev.quarters.8",
+     "drivers.dcai_rev.quarters.9",
+     "inputs_detail.Diluted shares (fully counted) 2026-10-30.derivation",
+     "inputs_detail.driver:ccpg_rev.derivation"
+    ],
+    "n_paths": 113,
+    "rows": [
+     "Diluted shares (fully counted) 2026-10-30",
+     "driver:ccpg_rev",
+     "driver:dcai_margin",
+     "driver:dcai_rev"
+    ],
+    "drivers": [
+     "ccpg_rev",
+     "dcai_margin",
+     "dcai_rev"
+    ],
+    "items": [
+     "Diluted shares (fully counted) 2026-10-30",
+     "ccpg_rev",
+     "dcai_margin",
+     "dcai_rev",
+     "forecaster medians (all drivers)"
+    ],
+    "cards": [
+     0,
+     1,
+     4,
+     6,
+     7,
+     9,
+     10,
+     11,
+     13
+    ],
+    "sources": [
+     11,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     42,
+     53,
+     58,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     83,
+     84,
+     85,
+     86,
+     88,
+     89,
+     90,
+     92,
+     93,
+     94,
+     95
+    ],
+    "top": [
+     "key_drivers",
+     "reasoning",
+     "source_trace"
+    ]
+   },
+   "open_before": 9,
+   "model_value_before": 79.52744307540402
+  },
+  {
+   "utc": "2026-12-22T17:37Z",
+   "build": "../../attach/project-files/valuation/adhoc/derived_lines_1222/refresh.py",
+   "touched": {
+    "paths": [
+     "derived_lines.constant int_inc.args.opening",
+     "derived_lines.constant int_inc.args.quarter_yield",
+     "derived_lines.constant int_inc.args.repaid.Q1 FY2027",
+     "derived_lines.constant int_inc.args.repaid.Q1 FY2028",
+     "derived_lines.constant int_inc.args.repaid.Q1 FY2029",
+     "derived_lines.constant int_inc.args.repaid.Q2 FY2027",
+     "derived_lines.constant int_inc.args.repaid.Q2 FY2028",
+     "derived_lines.constant int_inc.args.repaid.Q2 FY2029",
+     "derived_lines.constant int_inc.args.repaid.Q3 FY2027",
+     "derived_lines.constant int_inc.args.repaid.Q3 FY2028",
+     "derived_lines.constant int_inc.args.repaid.Q3 FY2029",
+     "derived_lines.constant int_inc.args.repaid.Q4 FY2026",
+     "derived_lines.constant int_inc.args.repaid.Q4 FY2028",
+     "derived_lines.constant int_inc.args.repaid.Q4 FY2029",
+     "derived_lines.constant int_inc.args.tax",
+     "derived_lines.constant int_inc.booked.Q1 FY2027",
+     "derived_lines.constant int_inc.booked.Q1 FY2028",
+     "derived_lines.constant int_inc.booked.Q1 FY2029",
+     "derived_lines.constant int_inc.booked.Q2 FY2027",
+     "derived_lines.constant int_inc.booked.Q2 FY2028",
+     "derived_lines.constant int_inc.booked.Q2 FY2029",
+     "derived_lines.constant int_inc.booked.Q3 FY2027",
+     "derived_lines.constant int_inc.booked.Q3 FY2028",
+     "derived_lines.constant int_inc.booked.Q3 FY2029",
+     "derived_lines.constant int_inc.booked.Q4 FY2026",
+     "derived_lines.constant int_inc.booked.Q4 FY2027",
+     "derived_lines.constant int_inc.booked.Q4 FY2028",
+     "derived_lines.constant int_inc.booked.Q4 FY2029",
+     "derived_lines.constant int_inc.recipe",
+     "derived_lines.constant int_inc.row",
+     "derived_lines.driver ccpg_margin.args.deduct.FY2027",
+     "derived_lines.driver ccpg_margin.args.deduct.FY2028",
+     "derived_lines.driver ccpg_margin.args.deduct.FY2029",
+     "derived_lines.driver ccpg_margin.args.fixed",
+     "derived_lines.driver ccpg_margin.args.incremental",
+     "derived_lines.driver ccpg_margin.args.revenue",
+     "derived_lines.driver ccpg_margin.args.start",
+     "derived_lines.driver ccpg_margin.booked.Q1 FY2027",
+     "derived_lines.driver ccpg_margin.booked.Q1 FY2028",
+     "derived_lines.driver ccpg_margin.booked.Q1 FY2029"
+    ],
+    "n_paths": 95,
+    "rows": [
+     "Non-operating lines: interest income (other_income = int_inc) and interest expense (interest = int_exp)",
+     "driver:ccpg_margin"
+    ],
+    "drivers": [
+     "ccpg_margin"
+    ],
+    "items": [
+     "ccpg_margin",
+     "int_inc / int_exp"
+    ],
+    "cards": [],
+    "sources": [
+     11,
+     13,
+     14,
+     15,
+     16,
+     17,
+     42,
+     82
+    ],
+    "top": [
+     "key_drivers"
+    ]
+   },
+   "open_before": 2,
+   "model_value_before": 82.3241589739213
+  },
+  {
+   "utc": "2026-12-22T21:49Z",
+   "build": "../../attach/project-files/valuation/driver_models/INTC/fab28_1222/build.py",
+   "touched": {
+    "paths": [
+     "derived_lines.constant int_inc.booked.Q1 FY2028",
+     "derived_lines.constant int_inc.booked.Q1 FY2029",
+     "derived_lines.constant int_inc.booked.Q2 FY2027",
+     "derived_lines.constant int_inc.booked.Q2 FY2028",
+     "derived_lines.constant int_inc.booked.Q2 FY2029",
+     "derived_lines.constant int_inc.booked.Q3 FY2027",
+     "derived_lines.constant int_inc.booked.Q3 FY2028",
+     "derived_lines.constant int_inc.booked.Q3 FY2029",
+     "derived_lines.constant int_inc.booked.Q4 FY2027",
+     "derived_lines.constant int_inc.booked.Q4 FY2028",
+     "derived_lines.constant int_inc.booked.Q4 FY2029",
+     "derived_lines.driver dcai_margin.args.base",
+     "derived_lines.driver dcai_margin.args.incremental",
+     "derived_lines.driver dcai_margin.args.margin",
+     "derived_lines.driver dcai_margin.args.revenue",
+     "derived_lines.driver dcai_margin.booked.Q1 FY2028",
+     "derived_lines.driver dcai_margin.booked.Q1 FY2029",
+     "derived_lines.driver dcai_margin.booked.Q2 FY2028",
+     "derived_lines.driver dcai_margin.booked.Q2 FY2029",
+     "derived_lines.driver dcai_margin.booked.Q3 FY2028",
+     "derived_lines.driver dcai_margin.booked.Q3 FY2029",
+     "derived_lines.driver dcai_margin.booked.Q4 FY2028",
+     "derived_lines.driver dcai_margin.booked.Q4 FY2029",
+     "derived_lines.driver dcai_margin.recipe",
+     "driver_build.quarters.constants.int_inc.10",
+     "driver_build.quarters.constants.int_inc.11",
+     "driver_build.quarters.constants.int_inc.12",
+     "driver_build.quarters.constants.int_inc.13",
+     "driver_build.quarters.constants.int_inc.14",
+     "driver_build.quarters.constants.int_inc.15",
+     "driver_build.quarters.constants.int_inc.16",
+     "driver_build.quarters.constants.int_inc.17",
+     "driver_build.quarters.constants.int_inc.18",
+     "driver_build.quarters.constants.int_inc.19",
+     "driver_build.quarters.constants.int_inc.9",
+     "drivers.dcai_margin.derivation",
+     "drivers.dcai_margin.quarters.12",
+     "drivers.dcai_margin.quarters.13",
+     "drivers.dcai_margin.quarters.14",
+     "drivers.dcai_margin.quarters.15"
+    ],
+    "n_paths": 62,
+    "rows": [
+     "Non-operating lines: interest income (other_income = int_inc) and interest expense (interest = int_exp)",
+     "driver:dcai_margin"
+    ],
+    "drivers": [
+     "dcai_margin",
+     "dcai_rev"
+    ],
+    "items": [
+     "ccpg_margin",
+     "dcai_margin",
+     "dcai_rev",
+     "int_inc / int_exp"
+    ],
+    "cards": [
+     0,
+     1,
+     4,
+     6,
+     9,
+     10,
+     13
+    ],
+    "sources": [
+     11,
+     13,
+     14,
+     15,
+     16,
+     17,
+     23,
+     24,
+     42,
+     58,
+     82,
+     83,
+     84,
+     88,
+     89,
+     90,
+     92
+    ],
+    "top": [
+     "key_drivers"
+    ]
+   },
+   "open_before": 3,
+   "model_value_before": 82.53076416502745
+  },
+  {
+   "utc": "2026-12-22T23:39Z",
+   "build": "../../attach/project-files/valuation/driver_models/INTC/foundry_options_1222/build.py",
+   "touched": {
+    "paths": [],
+    "n_paths": 0,
+    "rows": [],
+    "drivers": [],
+    "items": [
+     "ccpg_margin",
+     "foundry_oi",
+     "int_inc / int_exp"
+    ],
+    "cards": [
+     2,
+     5,
+     14
+    ],
+    "sources": [
+     4,
+     13,
+     17,
+     42,
+     47,
+     59,
+     82
+    ],
+    "top": []
+   },
+   "open_before": 2,
+   "model_value_before": 80.84990793354471
+  },
+  {
+   "utc": "2026-12-23T03:52Z",
+   "build": "../../attach/project-files/valuation/driver_models/INTC/foundry_costs_1222/build.py",
+   "touched": {
+    "paths": [],
+    "n_paths": 0,
+    "rows": [],
+    "drivers": [],
+    "items": [
+     "ccpg_margin",
+     "foundry_oi",
+     "int_inc / int_exp"
+    ],
+    "cards": [
+     2,
+     5,
+     14
+    ],
+    "sources": [
+     4,
+     13,
+     17,
+     42,
+     47,
+     59,
+     82
+    ],
+    "top": []
+   },
+   "open_before": 2,
+   "model_value_before": 80.84990793354471
+  },
+  {
+   "utc": "2026-12-23T07:25Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-24/INTC/fixes/capint_1223.py",
+   "touched": {
+    "paths": [
+     "derived_lines.constant int_exp.args.build",
+     "derived_lines.constant int_exp.booked.Q1 FY2027",
+     "derived_lines.constant int_exp.booked.Q1 FY2028",
+     "derived_lines.constant int_exp.booked.Q1 FY2029",
+     "derived_lines.constant int_exp.booked.Q2 FY2027",
+     "derived_lines.constant int_exp.booked.Q2 FY2028",
+     "derived_lines.constant int_exp.booked.Q2 FY2029",
+     "derived_lines.constant int_exp.booked.Q3 FY2027",
+     "derived_lines.constant int_exp.booked.Q3 FY2028",
+     "derived_lines.constant int_exp.booked.Q3 FY2029",
+     "derived_lines.constant int_exp.booked.Q4 FY2026",
+     "derived_lines.constant int_exp.booked.Q4 FY2027",
+     "derived_lines.constant int_exp.booked.Q4 FY2028",
+     "derived_lines.constant int_exp.booked.Q4 FY2029",
+     "derived_lines.constant int_exp.recipe",
+     "derived_lines.constant int_exp.row",
+     "derived_lines.constant int_inc.booked.Q1 FY2027",
+     "derived_lines.constant int_inc.booked.Q1 FY2028",
+     "derived_lines.constant int_inc.booked.Q1 FY2029",
+     "derived_lines.constant int_inc.booked.Q2 FY2027",
+     "derived_lines.constant int_inc.booked.Q2 FY2028",
+     "derived_lines.constant int_inc.booked.Q2 FY2029",
+     "derived_lines.constant int_inc.booked.Q3 FY2027",
+     "derived_lines.constant int_inc.booked.Q3 FY2028",
+     "derived_lines.constant int_inc.booked.Q3 FY2029",
+     "derived_lines.constant int_inc.booked.Q4 FY2026",
+     "derived_lines.constant int_inc.booked.Q4 FY2027",
+     "derived_lines.constant int_inc.booked.Q4 FY2028",
+     "derived_lines.constant int_inc.booked.Q4 FY2029",
+     "driver_build.quarters.constants.int_exp.10",
+     "driver_build.quarters.constants.int_exp.11",
+     "driver_build.quarters.constants.int_exp.12",
+     "driver_build.quarters.constants.int_exp.13",
+     "driver_build.quarters.constants.int_exp.14",
+     "driver_build.quarters.constants.int_exp.15",
+     "driver_build.quarters.constants.int_exp.16",
+     "driver_build.quarters.constants.int_exp.17",
+     "driver_build.quarters.constants.int_exp.18",
+     "driver_build.quarters.constants.int_exp.19",
+     "driver_build.quarters.constants.int_exp.7"
+    ],
+    "n_paths": 66,
+    "rows": [
+     "Non-operating lines: interest income (other_income = int_inc) and interest expense (interest = int_exp)"
+    ],
+    "drivers": [],
+    "items": [
+     "ccpg_margin",
+     "int_inc / int_exp"
+    ],
+    "cards": [],
+    "sources": [
+     11,
+     13,
+     14,
+     17,
+     33,
+     42,
+     82,
+     96,
+     97
+    ],
+    "top": [
+     "key_drivers"
+    ]
+   },
+   "open_before": 2,
+   "model_value_before": 80.84990793354471
+  }
+ ]
+}

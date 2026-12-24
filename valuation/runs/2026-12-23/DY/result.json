@@ -1,0 +1,387 @@
+{
+ "symbol": "DY",
+ "as_of": "2026-12-23",
+ "horizon": "2027-12-23",
+ "spot": 179.83,
+ "target": 193.5343,
+ "expected": 216.2418,
+ "exp_return": 0.2025,
+ "mean_parts": {
+  "market": 203.305,
+  "research": 233.4242,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": -0.009769,
+  "ladder_integral": 216.8671
+ },
+ "p_gain": 0.5451,
+ "take_profit": 276.0656,
+ "stop_loss": 82.755,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.464,
+ "p_touch_sl": 0.212,
+ "reward_risk": 0.99,
+ "quantiles": {
+  "q5": 63.9475,
+  "q10": 82.755,
+  "q15": 97.854,
+  "q25": 124.6154,
+  "q50": 193.5343,
+  "q75": 276.0656,
+  "q85": 326.9451,
+  "q90": 368.4128,
+  "q95": 444.4237
+ },
+ "analysts": {
+  "mean": 520.91,
+  "median": 525.0,
+  "low": 375.0,
+  "high": 625.0,
+  "n": 11,
+  "rating": "Strong Buy",
+  "as_of": "2026-10-09",
+  "source": "https://stockanalysis.com/stocks/dy/forecast/",
+  "method": "flat",
+  "weight": 0.0,
+  "target_ex_analysts": 195.4342
+ },
+ "market_only": {
+  "target": 170.2416,
+  "q15": 91.8091,
+  "q75": 254.4437,
+  "p_gain": 0.4634
+ },
+ "llm_only": {
+  "target": 228.116,
+  "q15": 110.4546,
+  "q75": 294.06,
+  "p_gain": 0.6387
+ },
+ "agents": 5,
+ "agent_targets": [],
+ "research_as_of": "2026-11-24",
+ "agents_horizon": "2027-11-24",
+ "fair_values": [
+  235.93,
+  250.21,
+  229.38,
+  223.83,
+  237.18
+ ],
+ "fair_value_agents": 235.93,
+ "fair_value_median": 228.116,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 228.12",
+ "fair_value_gap": 0.2685,
+ "fair_value_range": [
+  223.83,
+  250.21
+ ],
+ "thesis_triggers": [
+  {
+   "event": "A top carrier cuts or re-sources a fiber program, or FTTH revenue falls below its FY2026 level",
+   "check": "Q4 FY27 call (March 2027) FY28 FTTH outlook; carriers' 2027 capex guides (AT&T, Verizon incl. Frontier, Lumen); 10-Q customer table",
+   "status": "PARTLY HIT 2026-11-24: several unnamed large customers will moderate FTTH builds in FY2028; the company expects FY28 FTTH revenue down vs FY27 but above FY26, customers keep their total plans (CEO, src 89). Reflected: comms_ntm_backlog FY28-30 rebuilt with FTTH -10% in FY28 (alternatives -5% / -25% sized).",
+   "source_ids": [
+    89,
+    11,
+    87
+   ]
+  },
+  {
+   "event": "Communications book-to-bill below 1.0x for two straight quarters, or the Communications NTM backlog falls year over year",
+   "check": "Backlog table in each Ex.99.1 release",
+   "status": "Not hit: Q3 FY27 total book-to-bill 1.3x (CEO Dan Peyovich, Q3 call, src 89); Communications NTM backlog 5,421 vs 4,994 (+8.6% y/y), total Communications backlog +36% (src 87).",
+   "source_ids": [
+    87,
+    89
+   ]
+  },
+  {
+   "event": "Long-haul / data-center interconnect backlog fails to convert: Communications FY28 formal guide below low-single-digit growth",
+   "check": "Q4 FY27 release and call (formal FY28 guidance)",
+   "status": "Open: contracted long-haul/DCI backlog > $2B, the leading FY28 growth driver (CEO, src 89).",
+   "source_ids": [
+    89
+   ]
+  },
+  {
+   "event": "Building Systems growth stalls: FY28 revenue growth under 15% or adjusted EBITDA margin under mid-teens, or a data-center moratorium reaches the DMV",
+   "check": "Quarterly segment tables; shared dc_mor file; Virginia / PJM permitting news",
+   "status": "Not hit: Q3 FY27 441.7 at 23.8%, Power Solutions tracking ~40% growth, no change in customer plan scope from permitting uncertainty (CEO, src 89).",
+   "source_ids": [
+    87,
+    89,
+    34
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "Research target (12m) $231.93 (+30% from $179.01) after Kilian's 2026-11-25 card picks: quarterly driver build on 10.99x NTM P/E (peers and DY repriced at the 2026-11-24 closes) and 10.21x LTM EV/EBITDA, downside case $93.81, upside case $377.67. The picks hold Communications margin at the FY27 quarter levels (no FY28-30 recovery, -14.1) and refresh the P/E exit to 10.93x (-28.5), 10.99x after the rule's growth term is refreshed on the picked set (+0.8); Building Systems margin 18%, crews +20% FY28 / +15% after and the program-build backlog stay as booked. Q3 FY27 beat (revenue 2,056.3, adjusted EPS 5.23 vs the Street's 4.33) but the stock fell ~18% on the FY28 Communications outlook (FTTH moderating). Open card: leg weights (equal weights +7.5%).",
+ "key_drivers": [
+  "Communications next-12-month backlog (quarter end): Q3 FY27 5,421 (filed) -> FY27-FY30 year ends 5,421.5 / 5,612.0 / 5,786.1 / 5,959.7 (estimate; program build: FTTH -10% in FY28, long-haul/DCI +300, copper +75, wireless +150)",
+  "Communications revenue / prior quarter-end NTM backlog: Q3 FY27 0.3011 (filed), Q4 FY27 0.2360, FY28-30 0.2901 / 0.3010 / 0.3168 / 0.2482 (estimate; seasonal conversion)",
+  "Communications adjusted EBITDA margin: Q3 FY27 12.78% (filed), Q4 FY27 9.62%, FY28-30 12.26 / 13.57 / 12.78 / 9.62% (Kilian's card pick 2026-11-25: no FY28-30 recovery)",
+  "Building Systems revenue / US data center construction: revenue Q3 FY27 441.7 (filed), Q4 470.4, crews +20% FY28 and +15% FY29-30 (estimate; FY28 2,022.4 after the moratorium haircut)",
+  "Building Systems adjusted EBITDA margin: Q3 FY27 23.8% (filed), Q4 21.0%, FY28-30 18.0% (estimate; Kilian 2026-11-17; card on the new FY28 band)",
+  "AI/data-center revenue lost to US data-center moratoria (dc_mor): 0 through Q1 FY28 -> FY28 quarters 0 / 0.004 / 0.208 / 0.212, FY29 0.220 / 0.090 / 0.024 / 0.012 (estimate; shared file driver_models/shared/dc_mor.json)",
+  "Share of exposed revenue from self-funding hyperscalers (hs_self_funded): 0.62 all years (estimate; Big-4 facility share from the standing AI capex file)"
+ ],
+ "iv30": 0.5958,
+ "iv30_date": null,
+ "atm_iv_1y": 0.5958,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 44.9575,
+   "market": 0.9873,
+   "llm_mean": 0.9778,
+   "llm_sd": 0.0,
+   "llm_used": 0.9777,
+   "llm_platt": 0.9777,
+   "final": 0.982
+  },
+  {
+   "K": 71.932,
+   "market": 0.9259,
+   "llm_mean": 0.9393,
+   "llm_sd": 0.0,
+   "llm_used": 0.9393,
+   "llm_platt": 0.9393,
+   "final": 0.9308
+  },
+  {
+   "K": 89.915,
+   "market": 0.858,
+   "llm_mean": 0.9021,
+   "llm_sd": 0.0,
+   "llm_used": 0.9021,
+   "llm_platt": 0.9021,
+   "final": 0.8772
+  },
+  {
+   "K": 107.898,
+   "market": 0.778,
+   "llm_mean": 0.857,
+   "llm_sd": 0.0,
+   "llm_used": 0.8569,
+   "llm_platt": 0.8569,
+   "final": 0.8136
+  },
+  {
+   "K": 125.881,
+   "market": 0.6938,
+   "llm_mean": 0.8059,
+   "llm_sd": 0.0,
+   "llm_used": 0.8059,
+   "llm_platt": 0.8059,
+   "final": 0.7451
+  },
+  {
+   "K": 143.864,
+   "market": 0.6112,
+   "llm_mean": 0.7511,
+   "llm_sd": 0.0,
+   "llm_used": 0.7511,
+   "llm_platt": 0.7511,
+   "final": 0.6758
+  },
+  {
+   "K": 161.847,
+   "market": 0.5338,
+   "llm_mean": 0.6947,
+   "llm_sd": 0.0,
+   "llm_used": 0.6947,
+   "llm_platt": 0.6947,
+   "final": 0.6085
+  },
+  {
+   "K": 179.83,
+   "market": 0.4634,
+   "llm_mean": 0.6388,
+   "llm_sd": 0.0,
+   "llm_used": 0.6387,
+   "llm_platt": 0.6387,
+   "final": 0.5451
+  },
+  {
+   "K": 197.813,
+   "market": 0.4006,
+   "llm_mean": 0.5845,
+   "llm_sd": 0.0,
+   "llm_used": 0.5846,
+   "llm_platt": 0.5846,
+   "final": 0.4865
+  },
+  {
+   "K": 215.796,
+   "market": 0.3453,
+   "llm_mean": 0.5321,
+   "llm_sd": 0.0,
+   "llm_used": 0.5332,
+   "llm_platt": 0.5332,
+   "final": 0.4333
+  },
+  {
+   "K": 242.7705,
+   "market": 0.2757,
+   "llm_mean": 0.4333,
+   "llm_sd": 0.0,
+   "llm_used": 0.4334,
+   "llm_platt": 0.4334,
+   "final": 0.3467
+  },
+  {
+   "K": 269.745,
+   "market": 0.2199,
+   "llm_mean": 0.3267,
+   "llm_sd": 0.0,
+   "llm_used": 0.3267,
+   "llm_platt": 0.3267,
+   "final": 0.2663
+  },
+  {
+   "K": 314.7025,
+   "market": 0.1512,
+   "llm_mean": 0.1984,
+   "llm_sd": 0.0,
+   "llm_used": 0.1984,
+   "llm_platt": 0.1984,
+   "final": 0.1695
+  },
+  {
+   "K": 359.66,
+   "market": 0.1047,
+   "llm_mean": 0.1204,
+   "llm_sd": 0.0,
+   "llm_used": 0.1204,
+   "llm_platt": 0.1204,
+   "final": 0.1088
+  },
+  {
+   "K": 449.575,
+   "market": 0.0516,
+   "llm_mean": 0.0478,
+   "llm_sd": 0.0,
+   "llm_used": 0.0478,
+   "llm_platt": 0.0478,
+   "final": 0.0478
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 203.30501394,
+   "vol": 0.5958,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 228.11600867545485,
+    "side_vol": {
+     "down": 0.7187549075571174,
+     "up": 0.3916016902659266
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-11-24",
+     "horizon_value": 228.11600867545485
+    }
+   },
+   "log_shift": 1.3454247847463392e-08
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": -0.009769
+ },
+ "platt": {
+  "p_up_raw": 0.6387,
+  "p_up_platt": 0.6387,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-11-24",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": null,
+  "bucket": "not in snapshot",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 1.773,
+  "pct": 0.0647,
+  "quintile": 1,
+  "log_shift": 0.02069,
+  "settle_date": "2026-11-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.0209
+ },
+ "momentum": {
+  "mom": -0.3709,
+  "pct": 0.046,
+  "bottom_fifth": true,
+  "log_shift": -0.030459,
+  "as_of": "2026-12-23",
+  "cutoff": -0.1077
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 5282250412.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-11-24",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 228.11600867545485,
+  "model_fair_value": 228.11600867545485,
+  "quantiles": {
+   "q10": 90.80667830452475,
+   "q25": 144.20592204665385,
+   "q75": 294.0600227001203,
+   "q90": 376.79906782154126
+  },
+  "model_mean": 233.42421360030767,
+  "model_median": 228.11600867545485,
+  "engine_md5": "f17449935d785b830e56eed6371fc26d",
+  "file": "runs/2026-11-24/DY/model_engine.json",
+  "set_file": "runs/2026-11-24/DY/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 228.116,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.5552
+ }
+}
