@@ -44,6 +44,7 @@ LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 CAP = 30000                     # characters kept per string field (sizes are kept in `chars`)
 GIVE_UP = 2                     # turns asked with no wake ever logged -> stop asking this session
 USAGE_EVERY_S = int(os.environ.get('THREAD_GUARD_USAGE_EVERY_S', '120'))
+BATCH_WAIT_S = float(os.environ.get('THREAD_GUARD_BATCH_WAIT_S', '0.2'))   # wake_needed waits up to 8 times this for a call beside it; the tests have none
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAKE_CMD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*)\n[ \t]*\2\s*\Z", re.S)
 # the wake log as the start of a longer command (the turn's other first calls chained after it, as the startup note invites);
@@ -438,7 +439,7 @@ def wake_needed(ev):
     if e['wake'] or e['asked'] or _gave_up(ev):
         return None
     for _ in range(8):  # a wake-log call earlier in the same batch may be writing its line now (up to ~1.6 s)
-        time.sleep(0.2)
+        time.sleep(BATCH_WAIT_S)
         e = _turns(ev)
         if e['wake'] or e['asked']:
             return None

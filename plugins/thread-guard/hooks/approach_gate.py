@@ -17,38 +17,22 @@ Guarded files (a Write, Edit, MultiEdit, NotebookEdit, or a Bash command that wr
   - valuation/data/method_factors.json (the method factors).
 Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design they test is.
 
-1. DESIGN REVIEW, before writing. An edit to a guarded file goes through once this session's record holds a reviewer report
-   ending "Approach verdict: sound" for a design that names the file (its file name), built by `approach_gate.py brief
-   DESIGN.md` and run by an Agent call with subagent_type "thread-guard:approach-reviewer" (a fresh agent; never a fork). A
-   report ending "Approach verdict: rework" covers nothing, and after one only a re-review that carries the earlier report
-   (--prior OLD_DESIGN.md OLD_REPORT.md) counts, so a reworded design cannot be resubmitted until one passes.
-2. BUILD REVIEW, before the work counts: a commit (git commit, safe_commit.py, vgit.sh commit) that holds a guarded file, or a
-   run of a study script, goes through only when a sound review came after the file's last edit in the record. Otherwise
-   `approach_gate.py build FILE ...` builds a brief with the passed design, the file's actual changes, every failed run and
-   study result and every message from Kilian since the design review; the reviewer judges whether the code does what the
-   design says, number by number, and whether anything was bent to a failing case or a result (the incident: the window moved
-   from 180 to 90 days right after a test failed). A study re-run after a disappointing result and an edit needs a new build
-   review, which sees that result.
-3. A REVIEW IS PAID FOR ONCE (Kilian 2026-12-23, on work changed after its reviews had started: "that has to be hard blocked"):
+1. ONE REVIEW FOR EVERY BUILD (Kilian 2026-12-24, on three for studies and models: "no. one review, all cases, reviewer must be thorough and tell me what was flagged and what
+   should be fixed, all fixes are to be made in one go"; before it, on a check that went through seven: "this has taken an hour stop taking so long"). The work is finished in a
+   scratch copy and run (`approach_gate.py try`), then `approach_gate.py fix DESIGN.md LIVE=COPY...` gives design, code and trial together to one Agent call with subagent_type
+   "thread-guard:approach-reviewer" (a fresh agent; never a fork). No file goes in, and no commit or study run counts, without it.
+2. THEN HE IS TOLD, THEN THE FIXES GO IN. The same `fix` command puts the work in once a post has told him everything the review flagged and what gets fixed (told_him); when the
+   review found faults, they are all fixed and tried first, and the corrected text goes in unread (corrected). `brief` starts no review: a plan alone gets none.
+   Another review comes only for new work: a new ask of his, or a different plan after a review that said the work may not go this way.
+3. WHAT ELSE HOLDS:
    - work under review cannot be written while the review runs, and after it only what the review raised, his own words, a crash, or an error
      an independent reader confirms opens it (`approach_gate.py change`), until it is saved; an addition waits;
-   - `build` takes only code that a trial (`approach_gate.py try`) has run to its end; the first code review reads all of it and reports
-     everything, a later one gets the earlier reports and what changed since;
    - an option put into a round, or rewritten, after a reading needs a cause; no reading starts on figures whose code is not reviewed;
-   - `approach_gate.py fix` gives a small fix of existing code, or a check (new or changed), one review of design, code and trial together;
-     `apply` puts it in place;
-   - a check is reviewed ONCE, whatever the review finds (Kilian 2026-12-24, on a check that went through seven: "this has taken an hour stop taking so long i know you're
-     wasting time and tokens", "if i'm right then fix the issue"): its faults are fixed and tried, and the same `fix` command then puts it in place unread (corrected). Another review
-     comes only for a new ask of his, a file the review did not read, or work the review said may not go this way. `brief` refuses a design of checks alone, so there is no longer way round;
-   - every other build has LAST reviews of its plan and LAST of its code, then none (Kilian 2026-12-24: "Nothing limited how many review rounds a build goes through I ALREADY ASKED YOU TO
-     FIX THIS!!!!"): the next `brief`, `build` or `fix` counts as passed without a reader, once a
-     post told him so and what stays open (past_last). A new name for the design or --new-approach goes on with the same count;
-   - his order ends the reviews at once ("this is UNACCEPTABLE IF I TELL YOU TO STOP WORK YOU STOP!!!!!!!!", to a thread that ran one more because a check could not be saved without it):
-     --his-stop "HIS WORDS", from a message he wrote after this work's last review began, on `brief`, `build` or `fix` passes the work as it stands, with no reader;
-   - a second or third review does not start before a post has told him that the work is held for it ("at the very least directly told me");
+   - his order ends the review at once ("this is UNACCEPTABLE IF I TELL YOU TO STOP WORK YOU STOP!!!!!!!!"): --his-stop "HIS WORDS", from a message he wrote after the review began,
+     passes the work as it stands;
    - a new check that no message or hand-off asked this session for is sent back as separate work (INSTR 0; 2026-12-24: a thread designed,
      reviewed and built a check of its own while the page update Kilian asked for waited).
-Both briefs carry what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
+The brief carries what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
    gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
    (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
    A study's code is not written or run, scratch copies and trials included, until `approach_gate.py scope DESIGN.md` has recorded a design that says which
@@ -148,14 +132,7 @@ INSTR = (
     'Report each problem as "- <quote from the design>: <why it fails, with a case it gets wrong>; better: <the approach that '
     'follows what decides the outcome>". End with exactly one line: "Approach verdict: sound" if there are no problems, else '
     '"Approach verdict: rework".')
-BUILD = (
-    'BUILD REVIEW. The design under === PASSED DESIGN === was reviewed sound earlier in this session; the files under === THE '
-    'CHANGES === are what was actually written, and === SINCE THE DESIGN REVIEW === lists every failed run, study result and '
-    'message from Kilian after it. Judge: does the code do what the design says, number by number (a number the design sourced '
-    'that the code hard-codes or changes is a problem)? Did anything in the code move after a failure, a result or a message in '
-    'a way that bends the method to that case (a moved number, an added exception, a widened or narrowed pattern, a '
-    'special-cased input) instead of following what decides the outcome? A real bug fixed in carrying out the design, or a '
-    'change Kilian\'s message sets, is sound. If the failures show the approach itself is wrong, that is rework: a new design.\n'
+ACTS = (
     'DOES WHAT IT TESTS ACT? For a study: for each thing it varies or compares (a setting, a rule, a method), does its output show, at each value, '
     'how many decisions (trades, picks, sizes, forecasts, rows) came out different from the run with it off, at its live value or at the next value? '
     'The number of decisions there were is not that count. Without it nobody can tell "it makes no difference" from "a bug kept it from acting" '
@@ -166,6 +143,14 @@ BUILD = (
     'Then, before your verdict, one line of its own: "Findings: yes" when this code prints figures or statements that somebody will read as a '
     'result (a study, a test on past data, a replay, a case worked out, a measurement), "Findings: none" when it does not (a data pull, plumbing, a '
     'check, a tool whose output has a review or check of its own). On "yes" its results get their own review after the run.')
+BUILD = (
+    'BUILD REVIEW. The design under === PASSED DESIGN === was reviewed sound earlier in this session; the files under === THE '
+    'CHANGES === are what was actually written, and === SINCE THE DESIGN REVIEW === lists every failed run, study result and '
+    'message from Kilian after it. Judge: does the code do what the design says, number by number (a number the design sourced '
+    'that the code hard-codes or changes is a problem)? Did anything in the code move after a failure, a result or a message in '
+    'a way that bends the method to that case (a moved number, an added exception, a widened or narrowed pattern, a '
+    'special-cased input) instead of following what decides the outcome? A real bug fixed in carrying out the design, or a '
+    'change Kilian\'s message sets, is sound. If the failures show the approach itself is wrong, that is rework: a new design.\n')
 FIRST_READING = (
     'FIRST FULL READING. This is meant to be the one full reading of this code, and every problem you leave out costs the session another whole '
     'review. So be complete, not brief:\n'
@@ -180,19 +165,6 @@ NEW_WORK = (
     'The last review of these files was sound and that text has been saved, so what changed in them since is new work: it needs no recorded '
     'reason, and being an addition is no problem in itself. Read it in full as new code, against the design and what came after it. What the '
     'earlier reports asked for and the saved code does is settled, unless a fact in the code, data or filings that you quote shows it wrong.')
-CODE_AGAIN = (
-    'CODE RE-REVIEW. Earlier reviewers read this same code against this same design. Their reports are under === EARLIER REPORTS ON THIS CODE '
-    '===, oldest first; what was changed after the last of them is under === CHANGED SINCE THE LAST REVIEW ===, and why under === WHY IT WAS '
-    'CHANGED ===.\n'
-    '1. Go through each problem of the last report that said rework: solved or not, with the line that shows it, each written as '
-    'a line "Earlier N: ..."; bullets are for the problems that stand now. One not solved is rework.\n'
-    '2. Read what changed, and everything it touches, for new problems. A change that none of the reasons covers (an addition, a finer split, '
-    'another method) is rework: say to take it out; it is new work for after this is saved. For his words, check the change is what he asked.\n'
-    '3. What an earlier report asked for and the code now does is settled. Do not ask for the opposite. If you find that an earlier report was '
-    'wrong, name it and quote the fact in the code, data or filings that shows it; without such a fact the earlier ruling stands. Where two '
-    'earlier reports asked for opposite things, say which one holds and why, so that it is settled for good.\n'
-    '4. A problem in code the earlier reviewers read and passed over is still rework when it gives a wrong figure or a false statement on a case '
-    'that occurs. Then look through the rest of the code for others like it and report them all at once, in this report.')
 LIVE = '''DOES IT TEST WHAT IS LIVE? When this work tests or measures something in order to choose or support something live (a size, a rule, a limit, a target method, a score), the thing it tests must act in the test as it acts live. Read the live code, find what decides the outcome of the tested choice there, and ask:
 - Does the tested thing have its live strength against what it acts on, and does it act as often as live does, as far as daily data allow?
 - Is every live rule that enters the same decision in the test too (the same formula, the same buy or sell test, the tax or limit applied to the same trade)?
@@ -221,52 +193,24 @@ When the design has no result yet there is no winner: then it is complete when i
 A yes is rework when the missing values can be tried on data the design has and the design gives no reason that rules them out. "The project's default", "looks reasonable", "nobody asked" and a better score than one rival are no reasons. In the fix, write out the values to try for all such settings together.
 No problem: a setting Kilian chose, as 0 shows it; one fixed by a filing, a law, a mechanism, or by the live rule under test; one whose effect on the answer the design or your arithmetic shows to be small; a range that goes past the winner on both sides, or to its natural end (0% and 100%), with neighbours that score alike. A setting is a value inside the approach the design takes: another estimator, one more correction, a finer score or a wider sample is none, questions 2 and 5 judge those by their own bar. Do not ask for every combination. What is picked from many must be scored on data not used to pick it.
 Write A as one line per part, "Size <part>: ...", and B as one line per setting that carries the answer, "Setting <name>: tried <values>, won <value>; missing <values, or none>, or ruled out: <reason>", before your problems. These lines are no bullets; what is rework among them goes into the problems as well, once. In a re-review, raise under A and B only what an earlier problem asked for or what changed since. A design with no sample and no such setting: write "Size and settings: do not apply".'''
-LAST_CHECK = (
-    'SHORT CHECK OF A LIST. This work has been read in full twice. Kilian (2026-12-23), after seven full readings of one piece of code: "dude why are you '
-    'doing seven rounds of code review". So this is not another full reading: do not read the work again for more.\n'
-    '1. For each numbered item under === THE LIST ===, one line: "Item N: solved" or "Item N: not solved", with the line of the work or the figure that shows '
-    'it, looked up by yourself. Solved means that its cause is gone for every case of its kind, in whatever correct way. A change that fits only the case '
-    'reported (a window moved, one more name on a list, a number picked so that it passes) is not solved: say what other case still goes wrong or what the number '
-    'rests on. Judge that on the lines changed for the item. An item about a file that is not in this review: say so, it '
-    'waits for that file\'s own check.\n'
-    '2. Read the lines under === WHAT WAS CHANGED === and what they touch: does a change break something? A change that serves no item (an addition, a finer '
-    'split, another method) is a problem: say to take it out.\n'
-    '3. If you come across another fault, it is a problem only when you show, with a quoted fact, that it makes a figure, a statement or an outcome of the '
-    'work wrong. Look-ahead is one. A difference from live is one only where the question DOES IT TEST WHAT IS LIVE, printed below, calls it rework.\n'
-    'Then list under "Problems:", each as a bullet at the left margin, only the items not solved, each with its fault told again in full (the next check sees '
-    'nothing else of it), and the problems from 2 and 3; never a solved one; if there are none, write '
-    '"Problems: none". Everything else you noticed goes under a line "Left open (not blocking):", in a few words each, so that the session can tell Kilian.\n'
-    'You may Read and Grep the work, the record and the data. End with exactly one line: "Approach verdict: sound" when there is no problem, "Approach '
-    'verdict: rework" when there is one.')
-AGREED_NEW = (
-    'A NEW APPROACH, SAYS THE SESSION. The earlier design and its last report are below. If the design is a new approach, read it in full as a first review '
-    'and leave the old report aside. If it is the earlier approach repaired, say so and judge only whether the problems of that report are solved.')
-HE_ASKED = (
-    'KILIAN ASKED FOR SOMETHING ELSE since the last review; his words are in what he wrote, below. Read this in full as a first review. The earlier design and '
-    'report are there to look things up in.')
-SAVED_SINCE = (
-    'NEW WORK. The earlier design passed and its work was saved; this is what the session wants to do next. Read it in full as a first review. The earlier '
-    'design and report are there to look things up in.')
-MIXED = (
-    'TWO KINDS OF FILES. These have been read in full twice already: {old}. For them do only this: say for each item under === THE LIST === whether it is '
-    'solved (its cause gone for every case of its kind, not only the case reported), with the line that shows it, and whether the lines changed since the last '
-    'review break something; another fault in them counts only when a quoted fact shows that it makes a figure, a statement or an outcome wrong. Everything '
-    'above is for the others, which are read in full: {young}. Put every problem of both kinds under one line "Problems:", each as a bullet at the left margin; an '
-    'item not solved is one of them, with its fault told again in full, and a solved one never is.')
 NOT_THIS_WAY = re.compile(r'^[\s*_>`-]*Not this way\b', re.I | re.M)
-ONLY_ONE = ('\n5. THIS IS THE ONLY REVIEW of this check. After rework the session fixes what you list, tries it and saves it; nobody reads it again. So look for every fault now, and give '
-            'with each one the change that solves it, exactly enough to be made without asking you. When fixing cannot help, because point 1 rules this way out or because it is a new check '
-            'that nobody asked this session for, also write a line that starts "Not this way:" with the reason; then nothing is saved.')
-SMALL_FIX = (
-    'ONE REVIEW FOR A SMALL FIX OR A CHECK. The design, the finished code (a scratch copy, not live yet) and its trial are all below, and this one review '
-    'stands for both the design review and the code review. On a sound verdict exactly this text goes live; on rework nothing does.\n'
-    '1. First decide whether it may go this way: a check, new or changed (code that judges posts, files or steps), or one fault corrected in '
-    'code that already exists; either way with no new study or forecast method and no new input to a forecast. If it is more than that, say "not a small fix", say why, and end with rework: it then takes the full way, design first.\n'
-    '2. Judge the design as the questions above ask, from the outcome down.\n'
-    '3. Read the code as printed, every line of the change and what it touches, against the design, and the trial\'s own output against what the '
-    'design says it showed. Read the lines the fix leaves alone too: does the part being fixed do what it is there for, and what Kilian '
-    'approved where he did?\n'
-    '4. Report every problem that meets the bar for rework in this one report. The bar is unchanged.')
+ONE_REVIEW = (
+    'THE ONLY REVIEW. The design, the finished code (a scratch copy, not live yet) and what its trial printed are all below. Kilian, 2026-12-24: "one review, all cases, reviewer '
+    'must be thorough and tell me what was flagged and what should be fixed, all fixes are to be made in one go". After it the session makes every fix at once, tries the result and puts it in; '
+    'nobody reads it again, so a fault you leave out goes live. Be complete, not brief.\n'
+    '1. Judge the design as the questions above ask, from the outcome down.\n'
+    '2. Read the code as printed, every line of the change and what it touches, against the design, and the trial\'s own output against what the design says it showed. One line for each step of the '
+    'design, "Step N: ...": where the code does it, or that it does not. Read the lines the change leaves alone too: does the part do what it is there for, and what Kilian approved where he did? '
+    'A number the design sourced that the code changes, or a number, exception or special-cased input that bends the method to a failing case, is a problem.\n'
+    '3. ALL CASES. Go through every function and every input it reads, in order, and write one line for each kind of case the work can meet, "Case <kind>: ...": what the code does with it, with the '
+    'line, and right or flagged. Cover the cases the design names and those it leaves out: a value missing, partial, empty, doubled, late, of the other sign or in another layout; two of them at once; '
+    'the step run twice or stopped half way. A case that has not happened yet belongs in the list too, and you say that it has not.\n'
+    '4. Tell every flag, all of them now, in plain words that Kilian can follow, because he is told each one. Two lists, each flag a bullet at the left margin:\n'
+    '   "Problems:" what should be fixed: whatever meets the bar for rework, in the design or the code. With each one the change that solves it for its whole class, exact enough to be made without asking you.\n'
+    '   "Notes (not blocking):" everything else you flagged: a case that has never happened and would neither delete forecast data nor put a wrong live number or claim in front of Kilian, a refinement, a risk. '
+    'With each one whether you would fix it along with the rest or leave it, and why.\n'
+    '5. When fixing cannot help, because this is a new check that nobody asked this session for, or because the work cannot do what it is for however it is repaired (a study whose data cannot decide its question), also write a '
+    'line that starts "Not this way:" with the reason; then nothing is put in.')
 ERROR_ASK = (
     'ONE QUESTION. The work named below was reviewed, and the session now wants to change it for a reason no review raised. Kilian '
     '(2026-12-23), on work changed after its reviews had started: "uhh don\'t ever do that wtf", "that has to be hard blocked". Decide only '
@@ -277,9 +221,6 @@ ERROR_ASK = (
     'never occur. Those are new work, for after this is saved. A thing the reviewed design named as its limit is NO.\n'
     'You may Read and Grep the work, the record and the data. Where several reasons are listed, every one must be a YES. Answer in a few lines, '
     'then exactly one line: "Approach verdict: sound" for YES (the change is needed), "Approach verdict: rework" for NO (it waits).')
-REREVIEW = (
-    'RE-REVIEW. The earlier design and your earlier report are below. Check that each earlier problem is solved by a change of '
-    'approach, not by rewording the design around it. Raise a new problem only in what changed.')
 DESIGN_HELP = ('the design states: Ask (Kilian\'s words and the words of the post or card he answered, read from the chat; or, in one '
                'line, that the work rests on no approval of his: a bug found, a standing instruction, the coordinator\'s ask), Outcome (what it must get right), What decides it (the mechanism, '
                'and how you know), Method (how the build reads that), Numbers (every threshold, window, share or weight and '
@@ -454,7 +395,7 @@ def qualified(inp):
     b = brief_of(inp)
     own = built_by.genuine(b, BRIEF_DIR, '')
     if not b: return 'its prompt does not name a brief built by approach_gate.py'
-    if not own and not any(norm(x) in norm(b) for x in (INSTR, ERROR_ASK, LAST_CHECK, study_results.RESULTS)): return 'its brief is not the standard brief'
+    if not own and not any(norm(x) in norm(b) for x in (INSTR, ERROR_ASK, study_results.RESULTS)): return 'its brief is not the standard brief'
     m = KEY_LINE.search(str(inp.get('prompt') or ''))
     if not m or f'Approach key: {m.group(1)}' not in b: return 'its key does not match its brief'
     return ''
@@ -602,7 +543,7 @@ def state(log, f):
         if e[3] == 'rework':
             reworked = reworked or is_design
             continue
-        if is_design and reworked and '=== EARLIER REPORT ===' not in e[4] and looks_of(e) < 3: continue
+        if is_design and reworked and '=== EARLIER REPORT ===' not in e[4] and looks_of(e) < 2: continue
         if is_design: design, dline, reworked = e[4], e[1], False
         rline = e[1]
     if reworked: return 'rework', design, rline, edit, []
@@ -919,8 +860,7 @@ def _tail(rules=True):
     return out
 
 
-# two full looks at one piece of work, then a short check of what is still on the list (2026-12-23)
-LAST = 3   # the two full looks and the check of the list, his limit of 2026-12-24 on any build
+LAST = 1   # Kilian 2026-12-24, on three for studies and models: "no. one review, all cases"
 
 
 def looks_of(e):
@@ -971,14 +911,25 @@ def unsaved_design(log, design):
 STOPPED = [False]   # this command carries his order to end the reviews
 
 
-def told_him(log, line):
-    """Has a post since this record line told him of a review?"""
-    res = calls(log)[0]
+def flags(report):
+    """(what should be fixed, what else was flagged): the bullets of a report's two lists."""
+    m = re.search(r'^\W*Notes?\b[^\n]*not blocking[^\n]*\n(.*?)(?=^\W*(?:Approach verdict|Findings:|Not this way|Problems\b)|\Z)', report or '', re.S | re.M | re.I)
+    rest = [x.strip() for x in re.split(r'^(?=[-*] |\d+[.)] )', m[1], flags=re.M) if re.match(r'[-*] |\d+[.)] ', x)] if m else []
+    none = lambda x: re.fullmatch(r'(?:[-*]|\d+[.)])?\s*(?:none|nothing)\b.{0,20}', x.strip(), re.I)
+    fix = problems(report) if (VERDICT_LINE.findall(report or '') or ['rework'])[-1].lower() == 'rework' else []
+    return [x for x in fix if not none(x)], [x for x in rest if not none(x)]
+
+
+def told_him(log, line, report=''):
+    """Has a post since this record line told him of the review, with a line for each thing it flagged?"""
+    res, want = calls(log)[0], sum(map(len, flags(report)))
+    if report and not want: return True   # it flagged nothing
     for d in list(_lines(log))[line:]:
         c = (d.get('message') or {}).get('content')
         for b in c if isinstance(c, list) else []:
-            if isinstance(b, dict) and b.get('type') == 'tool_use' and str(b.get('name') or '').endswith('__post_message') and b.get('id') in res and not res[b['id']][1] \
-                    and re.search(r'\breview', str((b.get('input') or {}).get('text') or ''), re.I): return True
+            if not (isinstance(b, dict) and b.get('type') == 'tool_use' and str(b.get('name') or '').endswith('__post_message') and b.get('id') in res and not res[b['id']][1]): continue
+            t = str((b.get('input') or {}).get('text') or '')
+            if re.search(r'\breview', t, re.I) and len(re.findall(r'^\s*(?:[-*]|\d+[.)]) ', t, re.M)) >= want: return True
     return False
 
 
@@ -986,8 +937,10 @@ def works_in(head): return [os.path.normpath(x.strip()) for x in re.findall(r'^(
 
 
 def tell_first(report):
-    return (f'NOT PASSED YET: this work has had its {LAST} reviews and gets no further one, and he has not been told what the last one left open. Post it first with mcp__hearthbot__post_message, in plain words: '
-            'which of these are solved, which stay open, and that no further review follows. Then run this again.\n' + '\n'.join(problems(report)))
+    fix_, rest = flags(report)
+    return ('NOT PUT IN YET: tell him first what the review flagged and what should be fixed (Kilian 2026-12-24: "tell me what was flagged and what should be fixed"). One mcp__hearthbot__post_message that names '
+            f'the review, in plain words, with a line of its own for each of the {len(fix_) + len(rest)} below, those that get fixed first and then those left alone, each with why. Then run this again.\n'
+            'SHOULD BE FIXED:\n' + ('\n'.join(fix_) or '(nothing)') + '\nFLAGGED, NOT NEEDED:\n' + ('\n'.join(rest) or '(nothing)'))
 
 
 def past_last(b, log):
@@ -996,55 +949,27 @@ def past_last(b, log):
     if look <= LAST and not STOPPED[0]: return ''
     head = b.split('\n\n')[0]; after = re.search(r'^After: (\w+)$', head, re.M)
     past = [e for e in events(log) if e[0] == 'review' and (after and e[2] == after[1] or set(works_in(head)) & set(works_in(e[4].split('\n\n')[0])))]
-    if past and not STOPPED[0] and not told_him(log, past[-1][1]): return tell_first(past[-1][5])
+    if past and not STOPPED[0] and not told_him(log, past[-1][1], past[-1][5]): return tell_first(past[-1][5])
     L = problems(past[-1][5]) if past and past[-1][3] == 'rework' else []
+    texts = lambda h: set(re.findall(r'^Build text: (.+)$', h, re.M))
+    if L and not STOPPED[0] and texts(head) and texts(head) <= texts(past[-1][4].split('\n\n')[0]): return 'NOT PASSED: this is the very text the review sent back. Fix what it found first, all of it in one go:\n' + '\n'.join(L)
     _put(_side(log, '.fixed'), dict(n=calls(log)[4], key=KEY_LINE.search(b)[1], brief=b, report=past[-1][5] if past else ''))
-    return (f'NO FURTHER REVIEW: ' + ('he ended the reviews' if STOPPED[0] else f'this work has had its {LAST}') + ', so it counts as passed as it stands now. Do not start a reviewer.'
+    return (f'NO FURTHER REVIEW: ' + ('he ended the reviews' if STOPPED[0] else 'this work has had its one review') + ', so it counts as passed as it stands now. Do not start a reviewer.'
             + (' What the last one found, each to be solved now or named as left open under "Own choices:" in the commit message:\n' + '\n'.join(L) if L else ''))
 
 
-def the_list(log, E, works):
-    """What is still open: the problems of the last reports, and every other reason the work was opened for since."""
-    L = [x for e in E if e[3] == 'rework' for x in problems(e[5])]
-    for c in changes(log):
-        if E and c['n'] >= min(e[1] for e in E) and set(c['work']) & set(works) and valid(log, c): L += [w for w in c['why'] if not w.startswith('raised by the last report') and w not in L]
-    return '\n'.join(f'{n}. {x}' for n, x in enumerate(L, 1)) or '(nothing: judge only what was changed)'
+def brief(design, log, path=''):
+    """A design alone, for approach_eval.py and the tests. No command gives it out for a review: the one review reads design, code and trial together (fix)."""
+    p = f'Approach key: {key(design)}\nKind: design\n' + (f'Design file: {path}\n' if path else '') + f'Look: 1\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+    return p + f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n' + _tail()
 
 
-def text_diff(old, new, a='last review', b='now', n=3):
-    import difflib
-    return '\n'.join(difflib.unified_diff(old.split('\n'), new.split('\n'), a, b, lineterm='', n=n)) or '(unchanged)'
-
-
-def last_check(head, look, log, items, changed, why, work):
-    return (f'{head}\nLook: {look}\n\n{LAST_CHECK}\n\n{LIVE}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== THE LIST ===\n{items}\n\n=== WHAT WAS CHANGED ===\n{changed}\n\n'
-            + (f'=== WHY ===\n{why}\n\n' if why else '') + f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n{work}\n')
-
-
-def brief(design, log, prior=None, path='', new=False):
-    k = key(design); look = 1; mode = REREVIEW; after = why = ''
-    if not prior and path:   # not named: the last review of this design file counts, until its work is saved
-        e = earlier(log, ('', ''), path)
-        e = e if e and not finished(log, e) else unsaved_design(log, design)
-        if e: prior = (design_text(e[4]), e[5])
-    if prior:
-        e = earlier(log, prior, path) or unsaved_design(log, design); look = looks_of(e) + 1 if e else 2
-        if e: prior = (design_text(e[4]), e[5]); after = f'\nAfter: {e[2]}'
-        W = works_of(log, design, path); why = reasons_text(log, W, e[1]) if e else ''
-        if new and e and not finished(log, e) and not he_asked(log, W, e[1]): mode = AGREED_NEW
-        elif new: look, mode = 1, AGREED_NEW
-        elif e and finished(log, e): look, mode = 1, SAVED_SINCE
-        elif e and he_asked(log, W, e[1]): look, mode = 1, HE_ASKED
-        if look > 2 and e and not new:
-            return last_check(f'Approach key: {k}\nKind: design' + (f'\nDesign file: {path}' if path else '') + after, look, log, the_list(log, [e], W), text_diff(prior[0], design), why,
-                              f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n')
-    p = f'Approach key: {k}\nKind: design\n' + (f'Design file: {path}\n' if path else '') + f'Look: {look}{after}\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
-    p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
-    if prior:
-        p += f'{mode}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n' + (f'=== WHY IT WAS OPENED AGAIN (check these too) ===\n{why}\n\n' if why else '')
-    if study_scope.files(design, path): p += study_scope.for_reviewer(log, study_scope.files(design, path), design) + '\n\n'
-    p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n' + _tail()
-    return p
+def pass_plan(design, log, where, prior=None):
+    """`brief`: a plan sent back before 0.3.96, or whose review he ended, passes as it stands once he is told; no plan goes to a review of its own."""
+    e = earlier(log, prior or ('', ''), where)
+    e = e if e and not finished(log, e) and kind(e[4]) == 'design' else unsaved_design(log, design)
+    if not e: return ''
+    return past_last(f'Approach key: {key(design)}\nKind: design\nDesign file: {where}\nLook: {looks_of(e) + 1}\nAfter: {e[2]}\n\n=== DESIGN ===\n{design}\n=== END DESIGN ===\n', log)
 
 
 def _changes(f):
@@ -1075,7 +1000,7 @@ def build_brief(files, log):
     designs, ev, seen = [], [], set()
     for f in files:
         why, design, _, _, since = state(log, f)
-        if why: raise SystemExit(f'NOT BUILT: {os.path.basename(f)} has no passed design review ({why}); run approach_gate.py brief first.')
+        if why or kind(design) == 'fix': raise SystemExit(f'NOT BUILT: {os.path.basename(f)} has no plan that passed a review of its own before 0.3.97. {ONE_WAY}')
         d = re.search(r'=== DESIGN ===\n(.*?)\n=== END DESIGN ===', design, re.S)
         if d and d.group(1) not in designs: designs.append(d.group(1))
         for e in since:
@@ -1092,19 +1017,8 @@ def build_brief(files, log):
     past = sorted({e[1]: e for x in reads.values() for e in x}.values(), key=lambda e: e[1])
     before = [f for f in files if reads[f]]
     new = [f for f in before for e in [last_review(log, f)] if e and e[3] == 'sound' and was_saved(log, e, f)]  # reviewed, saved, then worked on again
-    again = len(new) < len(before)
-    seen = {f: code_looks(log, f) for f in files}
-    look = max(n for n, _ in seen.values()) + 1
-    old, young, E = [f for f in files if seen[f][0] > 1], [f for f in files if seen[f][0] < 2], []
-    for f in old:
-        if seen[f][1] not in E: E.append(seen[f][1])
-    E.sort(key=lambda e: e[1])
-    items = the_list(log, E, old) if old else ''
-    if old and not young:
-        return last_check(f'Approach key: {k}\nKind: build\n{body}', look, log, items, since_last(files, E), reasons_text(log, files, min(e[1] for e in E)),
-                          '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n' + suite_text(files) + '=== THE WORK (every change against the last save) ===\n' + changes)
-    mixed = MIXED.format(old=', '.join(old), young=', '.join(young)) + f'\n\n=== THE LIST ===\n{items}\n\n' if old else ''
-    p = f'Approach key: {k}\nKind: build\n{body}\nLook: {look}\n\n{INSTR}\n\n{LIVE}\n\n{BUILD}\n\n{CODE_AGAIN if again else FIRST_READING}\n\n{mixed}SESSION RECORD (one JSON object per line): {log}\n\n'
+    look = max(code_looks(log, f)[0] for f in files) + 1
+    p = f'Approach key: {k}\nKind: build\n{body}\nLook: {look}\n\n{INSTR}\n\n{LIVE}\n\n{BUILD}\n{ACTS}\n\n{FIRST_READING}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
     p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     p += '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n'
     if still: p += '=== LISTED IN THE DESIGN, NOT CHANGED ===\n' + ', '.join(still) + '\n\n'
@@ -1113,9 +1027,6 @@ def build_brief(files, log):
     if new: p += f'=== NEW WORK SINCE THE LAST SAVE ===\n{", ".join(new)}\n{NEW_WORK}\n\n'
     if past:
         p += '=== EARLIER REPORTS ON THIS CODE ===\n' + '\n\n'.join(f'--- report {n}\n{e[5]}' for n, e in enumerate(past, 1)) + '\n\n'
-    if again:
-        p += '=== CHANGED SINCE THE LAST REVIEW ===\n' + since_last(files, past) + '\n\n'
-        p += '=== WHY IT WAS CHANGED ===\n' + (reasons_text(log, files, past[-1][1]) or '(no reason was recorded)') + '\n\n'
     p += '=== THE CHANGES ===\n' + changes + '\n\n' + _tail(rules=False)
     return p
 
@@ -1213,10 +1124,33 @@ def disk(f):
     except OSError: return None
 
 
+def _commits(f):
+    """What changes with every commit in the repository f is in: the state of its HEAD log. None: not known, so nothing is kept from one question to the next."""
+    d = os.path.dirname(os.path.abspath(f))
+    while not os.path.lexists(d + '/.git'):
+        if d == os.path.dirname(d): return None
+        d = os.path.dirname(d)
+    try:
+        g = d + '/.git'
+        if os.path.isfile(g):
+            with open(g) as h: g = os.path.join(d, h.read().split('gitdir:', 1)[1].strip())
+        st = os.stat(g + '/logs/HEAD'); return g, st.st_mtime_ns, st.st_size, st.st_ino
+    except (OSError, IndexError): return None
+
+
+def _git_once(f, args, kept={}, **k):
+    """git's answer about f; the same question is asked again only after another commit (each took 20 to 50 ms, and one command asked it many times)."""
+    import subprocess
+    at = _commits(f); q = (f, tuple(args), at)
+    if at and q in kept: return kept[q]
+    o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), *args], capture_output=True, timeout=10, **k)
+    if at and at == _commits(f): kept[q] = o
+    return o
+
+
 def saved_text(f):
     """The text of f in its repository's last commit; None when it holds none."""
-    import subprocess
-    try: o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), 'show', f'HEAD:./{os.path.basename(f)}'], capture_output=True, timeout=10)
+    try: o = _git_once(f, ['show', f'HEAD:./{os.path.basename(f)}'])
     except Exception: return None
     return o.stdout if o.returncode == 0 else None
 
@@ -1240,15 +1174,19 @@ def at_time(log, line):
 
 def committed(f, since, h=''):
     """The time of the last commit after `since` that touched f; with h, one that put in or replaced the text with that hash, kept when it was reviewed. 0: none."""
-    import subprocess
     find = []
     if h:
         b = disk(os.path.join(TEXTS, h))
         if b is None: return 0
         find = ['--find-object=' + hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()]
-    try: o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), 'log', '-1', f'--since=@{int(since)}', '--format=%ct', *find, '--', './' + os.path.basename(f)], capture_output=True, text=True, timeout=10)
+    try: o = _git_once(f, ['log', '-1', f'--since=@{int(since)}', '--format=%ct', *find, '--', './' + os.path.basename(f)], text=True)
     except Exception: return 0
     return int(o.stdout.strip() or 0) if o.returncode == 0 else 0
+
+
+def last_fix(log, f):
+    """The last sound review of design and code together that covers f."""
+    return next(e for e in reversed(events(log)) if e[0] == 'review' and kind(e[4]) == 'fix' and e[3] == 'sound' and os.path.normpath(f) in fix_files(e[4]))
 
 
 def was_saved(log, e, f):
@@ -1288,17 +1226,6 @@ def code_looks(log, f):
         n, last = n + 1, e
         if e[3] == 'sound' and was_saved(log, e, f) or he_asked(log, [f], e[1]): n = 0
     return n, last
-
-
-def since_last(files, past):
-    import difflib
-    out, dec = [], lambda b: (b or b'').decode('utf-8', 'replace').split('\n')
-    for f in files:
-        was = next((h for e in reversed(past) for h in [read_text(e[4], f)] if h), None)
-        if was is None: out.append(f'--- {f}\n(not in an earlier review: read it whole below)'); continue
-        d = '\n'.join(difflib.unified_diff(dec(disk(os.path.join(TEXTS, was))), dec(disk(f)), 'last review', 'now', lineterm='', n=3))
-        out.append(f'--- {f}\n' + (d or '(unchanged)'))
-    return '\n\n'.join(out)
 
 
 # the trial run
@@ -1385,7 +1312,7 @@ def trial(cmd):
         with open(os.path.join(TEXTS, 'trial-' + oid), 'w', encoding='utf-8') as f: f.write(note + '\n' + out)
         with open(TRIALS, 'a', encoding='utf-8') as f: f.write(json.dumps(dict(t=time.time(), cmd=' '.join(cmd), rc=r.returncode, ran=ran, crash=crash, out=oid)) + '\n')
         print(out, end='' if out.endswith('\n') else '\n')
-        print(f'{note} Exit status {r.returncode}. Files it executed: ' + (', '.join(sorted(os.path.basename(p) for p in ran)) or 'none seen') + '.')
+        print(f'{note} Exit status {r.returncode}. Files it executed: ' + (', '.join(sorted({os.path.basename(p) for p in ran})) or 'none seen') + '.')
         if r.returncode and 'Read-only file system' in out: print(f'It writes to a project folder that is closed to a trial. Name it: python3 {HERE}/approach_gate.py try --writes FOLDER COMMAND (a copy of it is used and thrown away).')
         return r.returncode
     finally: shutil.rmtree(d, ignore_errors=True)
@@ -1572,7 +1499,7 @@ def how_to_open(p):
     return (f'{ORDER}. Save it first; an addition, another method or a finer split is new work for after that. To fix what is wrong with it: python3 {HERE}/approach_gate.py change {p} '
             'with every reason in one command: --raised N (a problem of its last report, when that said rework; the command without a reason lists them), --kilian "words of his '
             'message after the review began", --crash (its last trial crashed) or --error "what is wrong with it" (an independent reader then decides whether it would be wrong saved as it '
-            'is). Then make all the fixes, run them, and have it reviewed once.')
+            'is). Then make all the fixes in one go, run them, and run the same review command again: they go in with no further review.')
 
 
 def writes(tool, inp, cwd, p, folder=False):
@@ -1815,7 +1742,7 @@ def change(argv, log):
         if not bad: print(f'NOT OPENED: the last trial of this exact text (approach_gate.py try) did not end in an error inside it.'); return 1
         why += bad
     row = dict(t=time.time(), n=max([calls(log)[4]] + lines), work=works)
-    if why: _put(_side(log, '.changes'), dict(row, why=why)); print('OPEN until its next review starts: ' + ', '.join(works) + '. Make every fix now, in one go, run it, then one review.')
+    if why: _put(_side(log, '.changes'), dict(row, why=why)); print('OPEN: ' + ', '.join(works) + '. Make every fix now, in one go, run it, then run its review command (fix or build) again: it goes in with no further review.')
     if errors:
         d = next((design_text(s[1]) for s in (state(log, w) for w in works) if s[1]), '') or next((design_text(e[4]) for e in revs), '')
         k = key('\n'.join(works + errors + [str(row['t'])]))
@@ -1830,108 +1757,88 @@ def change(argv, log):
         _put(_side(log, '.changes'), dict(row, why=[f'an error found outside the review, confirmed by an independent reader: {x}' for x in errors], needs=k))
         try: _put(LATE, dict(utc=time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime()), session=os.path.basename(log)[:8], work=works, error=errors, key=k))
         except OSError: pass
-        print(('For the errors named: ' if why else '') + 'NOT OPEN YET: an independent reader decides. ' + HOW.split('. Build once')[0] + ':\n' + save_brief(p) +
+        print(('For the errors named: ' if why else '') + 'NOT OPEN YET: an independent reader decides. ' + HOW.split('. It is the only review')[0] + ':\n' + save_brief(p) +
               '\n"Approach verdict: sound" means yes, and opens it; "rework" means no: leave it and save the work.')
     return 0
 
 
-# one review for a small fix
+# the one review of a build
+def ask_of(design):
+    """The design's Ask, as it was written."""
+    m = re.search(r'^#*[ \t]*\**Ask\b[^\n]*(?:\n(?!#|\**[A-Z][\w ]{2,30}\**:).*)*', design or '', re.M)
+    return norm(m[0]).lower() if m else ''
+
+
+def same_ask(e, design, where):
+    """Is this design for the work that review read? A new ask is new work, whatever file or name it shares."""
+    a, b = ask_of(design), ask_of(design_text(e[4]))
+    return a == b if a or b else f'\nDesign file: {where}\n' in e[4][:4000]
+
+
 def fix(argv, log):
-    a, extra, prior, fresh = list(argv), '', None, '--new-approach' in argv
-    a = [x for x in a if x != '--new-approach']
-    if '--prior' in a:
-        i = a.index('--prior')
-        if i + 2 >= len(a): print('--prior needs OLD_DESIGN OLD_REPORT'); return 2
-        prior = tuple((disk(x) or b'').decode('utf-8', 'replace') for x in a[i + 1:i + 3]); a = a[:i] + a[i + 3:]
+    import difflib
+    a, extra = [x for x in argv if x != '--new-approach'], ''
+    if '--prior' in a:   # the record knows the earlier review
+        i = a.index('--prior'); a = a[:i] + a[i + 3:]
     if '--trial' in a:
         i = a.index('--trial'); extra = (disk(a[i + 1]) or b'').decode('utf-8', 'replace') if i + 1 < len(a) else ''; a = a[:i] + a[i + 2:]
-    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--prior OLD_DESIGN OLD_REPORT] [--new-approach] [--trial OUTPUT]'); return 2
+    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--trial OUTPUT]'); return 2
     where = _abs(a[0], os.getcwd()); design = (disk(where) or b'').decode('utf-8', 'replace')
     if not norm(design): print('NOT BUILT: the design is empty.'); return 1
     no = closed_design(log, design, where)
     study = [f for f in (_abs(x.split('=', 1)[0], os.getcwd()) for x in a[1:]) if study_scope.is_code(f)]
     if not no and study and not STOPPED[0]: no = study_scope.gaps(design, log, where, small=all(saved_text(f) is not None for f in study))
     if no: print(no); return 1
-    import difflib
+    pairs = [tuple(_abs(y, os.getcwd()) for y in x.split('=', 1)) for x in a[1:]]; F = {f for f, _ in pairs}
+    past = [e for e in events(log) if e[0] == 'review' and (kind(e[4]) == 'fix' and F & set(fix_files(e[4])) or kind(e[4]) in ('design', 'fix') and f'\nDesign file: {where}\n' in e[4][:4000])]
+    # this work's one review, while the work is not saved: of design and code together, sharing a file, and for the same ask of his. A plan's own review (before 0.3.97) never read the code
+    mine = [e for e in past if kind(e[4]) == 'fix' and F & set(fix_files(e[4])) and same_ask(e, design, where)]
+    o = mine[-1] if mine and not finished(log, mine[-1]) else None
+    was = fix_files(o[4]) if o else {}
     rows, diffs, outs, dec = [], [], {}, lambda b: b.decode('utf-8', 'replace').split('\n')
-    for x in a[1:]:
-        f, c = (_abs(y, os.getcwd()) for y in x.split('=', 1))
-        old, new = disk(f), disk(c)
-        new_check = is_check(f) and old is None and saved_text(f) is None
-        if (old is None or saved_text(f) is None) and not new_check: print(f'NOT BUILT: {f} is not in the last commit. A new file is no small fix, unless it is a check: design first (approach_gate.py brief).'); return 1
-        if new_check: old = b''
+    for f, c in pairs:
+        live, new, saved = disk(f), disk(c), saved_text(f)
+        old = live or b''
         if new is None: print(f'NOT BUILT: no finished copy at {c}.'); return 1
-        if not new_check and saved_text(f) != old: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first, or take the full way (approach_gate.py brief, then build).'); return 1
+        if saved is not None and saved != old and _sha(old) != was.get(f, ('',))[0]: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first.'); return 1
         if new == old: print(f'NOT BUILT: {c} is the same as the live file.'); return 1
-        if closed(log, f): print(f'NOT BUILT: {f} was reviewed and is not saved yet. ' + how_to_open(f)); return 1
-        if f.endswith(('.py', '.sh')) and new != old:
+        shut = closed(log, f)
+        if shut and not (o and shut[1] == o[1] and '\nCorrected: yes\n' not in o[4][:4000] and any(flags(o[5]))): print(f'NOT BUILT: {f} was reviewed and is not saved yet. ' + how_to_open(f)); return 1   # what the review flagged may go in, once
+        if f.endswith(('.py', '.sh')):
             T = [t for t in trials(_sha(new)) if t['rc'] == 0]
             if not T and not STOPPED[0]: print(f'NOT BUILT: no trial has executed {c} as it stands and ended with exit status 0. Run it, or a test that loads it, with python3 {HERE}/approach_gate.py try COMMAND.'); return 1
             outs.update({t['out']: t['cmd'] for t in T})
         keep_text(c); rows.append(f'Fix file: {_sha(new)} {_sha(old)} {f}')
-        diffs.append(f'--- {f}\n' + ('\n'.join(difflib.unified_diff(dec(old), dec(new), 'live', 'finished copy', lineterm='', n=5)) or '(unchanged)'))
+        base = old if saved is not None else b''   # a file no commit holds is shown whole
+        diffs.append(f'--- {f}\n' + '\n'.join(difflib.unified_diff(dec(base), dec(new), 'live' if base else 'no saved text', 'finished copy', lineterm='', n=5)))
     head = '\n'.join(rows); k = key(design + head)
-    F = set(fix_files(head))
-    past = [e for e in events(log) if e[0] == 'review' and kind(e[4]) == 'fix' and F & set(fix_files(e[4]))]
-    past = past[max([n + 1 for n, e in enumerate(past) if e[3] == 'sound'] or [0]):]
-    open_ = [x for x in events(log) if x[0] == 'review' and (kind(x[4]) == 'fix' and F & set(fix_files(x[4])) or kind(x[4]) in ('design', 'fix') and f'\nDesign file: {where}\n' in x[4][:4000])][-1:]
-    o = open_[0] if open_ and kind(open_[0][4]) == 'fix' and not finished(log, open_[0]) else None
-    one = all(is_check(f) for f in F)
-    mine = o and (o[3] == 'rework' and ONLY_ONE in o[4] or '\nCorrected: yes\n' in o[4][:4000])   # sent back by its only review, or that correction opened again
-    if one and mine and not fresh and F <= set(fix_files(o[4])) and not NOT_THIS_WAY.search(o[5]) and not he_asked(log, [where, *F], o[1]):
-        if not STOPPED[0] and o[3] == 'rework' and all(a == fix_files(o[4])[f][0] for f, (a, _) in fix_files(head).items()): print('NOT PUT IN PLACE: this is the very text the review sent back. Fix what it found first.'); return 1
+    if STOPPED[0]: return corrected(log, o, k, head, design, where)
+    barred = o and NOT_THIS_WAY.search(o[5])
+    if o and '\nCorrected: yes\n' not in o[4][:4000] and not told_him(log, o[1], o[5]): print(tell_first(o[5])); return 1
+    if barred and norm(design_text(o[4])) == norm(design): print('NOT PUT IN: the review ruled this way out, and the design is the same. Leave it, or do the job another way with a design that says how.'); return 1
+    if o and not barred and not he_asked(log, [where, *F], o[1]):
+        if o[3] == 'rework' and was and all(new == was.get(f, ('',))[0] for f, (new, _) in fix_files(head).items()): print('NOT PUT IN PLACE: this is the very text the review sent back. Fix what it found first.'); return 1
         return corrected(log, o, k, head, design, where)
-    if open_ and not finished(log, open_[0]) and not prior and not fresh and not STOPPED[0]:
-        print('NOT BUILT: this work was reviewed in this session and is not saved. Give the design and the report of that review with --prior OLD_DESIGN OLD_REPORT, or say --new-approach when this is another approach.'); return 1
-    e = earlier(log, prior, where) if prior else None
-    W = [where, *fix_files(head)]
-    read = {f: code_looks(log, f) for f in fix_files(head)}
-    done, after = bool(e and finished(log, e)), f'\nAfter: {e[2]}' if e else ''
-    look = 1 if fresh or not prior or done or e and he_asked(log, W, e[1]) else looks_of(e) + 1 if e else 2
-    if fresh and o and not he_asked(log, W, o[1]): look = looks_of(o) + 1
-    if look > LAST and not STOPPED[0] and not told_him(log, (e or o)[1]): print(tell_first((e or o)[5])); return 1
-    if look > LAST or STOPPED[0]: return corrected(log, e or o, k, head, design, where)
-    trials_ = '=== WHAT ITS TRIALS PRINTED (recorded by the gate) ===\n' + '\n\n'.join(f'$ {c}\n' + (disk(os.path.join(TEXTS, 'trial-' + o)) or b'').decode('utf-8', 'replace') for o, c in outs.items())
-    if extra: trials_ += '\n\n=== TRIAL OUTPUT THE SESSION GAVE ===\n' + extra
-    if look > 2 and not fresh and all(read[f][0] > 1 for f in read):   # code read fewer than twice is read in full
-        E = sorted({x[1]: x for x in [e] + [x for _, x in read.values()]}.values(), key=lambda x: x[1])
-        was = {f: read_text(x[4], f) for f, (_, x) in read.items()}; txt = lambda h: (disk(os.path.join(TEXTS, h)) or b'').decode('utf-8', 'replace')
-        changed = '--- the design\n' + text_diff(design_text(e[4]), design) + ''.join(f'\n\n--- {f}\n' + text_diff(txt(was[f]), txt(new))
-                                                                                    for f, (new, _) in fix_files(head).items())
-        print(save_brief(last_check(f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}{after}', look, log, the_list(log, E, W), changed, reasons_text(log, W, E[0][1]),
-                                    f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n=== THE WORK (every change against the live file) ===\n' + '\n\n'.join(diffs) + '\n\n' + trials_))
-              + f'\nOn "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}')
-        return 0
-    p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: {look}{after}\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\n{SMALL_FIX}{ONLY_ONE if one else ""}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
-    why = reasons_text(log, W, e[1]) if e else ''
-    if e and look > 1: p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{design_text(e[4])}\n\n=== EARLIER REPORT ===\n{e[5]}\n\n' + (f'=== WHY IT WAS OPENED AGAIN (check these too) ===\n{why}\n\n' if why else '')
-    elif prior and look > 1: p += f'{REREVIEW}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n'
-    elif past or prior: p += (AGREED_NEW if fresh else SAVED_SINCE if done else HE_ASKED if e else 'EARLIER WORK ON THIS FILE, for reference.') + (f'\n\n=== EARLIER DESIGN ===\n{design_text((e or past[-1])[4])}' if e or past else '') + '\n\n=== EARLIER REPORTS ON THIS FIX ===\n' + '\n\n'.join(x[5] for x in (past or [e]) if x) + '\n\n'
-    other = [x for f in read for x in code_reads(log, f) if not (e and x[1] == e[1]) and x not in past]
-    if other: p += '=== EARLIER REPORTS ON THIS CODE (each problem: solved?) ===\n' + '\n\n'.join(x[5] for x in sorted({x[1]: x for x in other}.values(), key=lambda x: x[1])) + '\n\n'
+    p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: 1\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\n{ACTS}\n\n{ONE_REVIEW}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
+    if past: p += ('=== EARLIER REPORTS ON THIS WORK ===\nTo look things up in. ' + ('The last one ruled its way out: is this another way, and does it solve that?' if barred else 'What they found and the saved code solves is settled.') + '\n'
+                   + '\n\n'.join(e[5] for e in past[-3:]) + '\n\n')
     if study: p += study_scope.for_reviewer(log, study, design) + '\n\n'
     p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n=== THE FINISHED CODE (every change against the live file) ===\n' + '\n\n'.join(diffs)
-    p += '\n\n' + trials_
-    print(save_brief(p + '\n\n' + _tail()) + f'\nOn "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}'
-          + ('\nOn "Approach verdict: rework": there is no second review. Fix everything it lists in the copy, in one go, try it, and run this same fix command again: that puts it in place.' if one else ''))
+    p += '\n\n=== WHAT ITS TRIALS PRINTED (recorded by the gate) ===\n' + '\n\n'.join(f'$ {c}\n' + (disk(os.path.join(TEXTS, 'trial-' + t)) or b'').decode('utf-8', 'replace') for t, c in outs.items())
+    if extra: p += '\n\n=== TRIAL OUTPUT THE SESSION GAVE ===\n' + extra
+    print(save_brief(p + '\n\n' + _tail()) + f'\nThis is the only review. Then tell him what it flagged and what gets fixed. On "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}'
+          '\nOn "Approach verdict: rework": fix everything it lists in the copy, in one go, try it, and run this same fix command again: that puts it in place.')
     return 0
 
 
-def checks_only(design):
-    """Does a design name code files, and are all of them checks?"""
-    C = code_names(design)
-    here = lambda n: _abs(n) if '/' in n else os.path.join(HERE, n) if os.path.exists(os.path.join(HERE, n)) else '/mnt/project-files/valuation/' + n
-    return bool(C) and all(is_check(here(n)) for n in C)
-
-
 def corrected(log, e, k, head, design, where):
-    """A check whose one review has been is put in place without another: kept as a sound review of exactly this text, with the first one's report."""
-    brief = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: {looks_of(e) if e else 1}\n' + (f'After: {e[2]}\n' if e else '') + ('Corrected: yes\n' if all(is_check(f) for f in fix_files(head)) else '') + f'\n=== DESIGN ===\n{design}\n=== END DESIGN ===\n'
+    """Work whose one review has been is put in place without another: kept as a sound review of exactly this text, with that review's report."""
+    brief = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: {looks_of(e) if e else 1}\n' + (f'After: {e[2]}\n' if e else '') + f'Corrected: yes\n\n=== DESIGN ===\n{design}\n=== END DESIGN ===\n'
     _put(_side(log, '.fixed'), dict(n=calls(log)[4], key=k, brief=brief, report=e[5] if e else ''))
     rc = apply_fix([k], log)
     if rc: return rc
-    L = problems(e[5]) if e and e[3] == 'rework' else []
-    if L: print('NO FURTHER REVIEW. What it found, each to be solved in the text that is now in place, or named as left open under "Own choices:" in the commit message:\n' + '\n'.join(L))
+    L = flags(e[5])[0] if e else []
+    print('NO FURTHER REVIEW.' + (' What it found, each to be solved in the text that is now in place, or named as left open under "Own choices:" in the commit message:\n' + '\n'.join(L) if L else ''))
     print('Run its tests, save it, and go on.')
     return 0
 
@@ -1939,6 +1846,7 @@ def corrected(log, e, k, head, design, where):
 def apply_fix(argv, log):
     e = next((e for e in reversed(events(log)) if e[0] == 'review' and kind(e[4]) == 'fix' and argv[:1] == [e[2]]), None)
     if not e or e[3] != 'sound': print('NOT APPLIED: no sound review of that fix is in this session\'s record.'); return 1
+    if '\nCorrected: yes\n' not in e[4][:4000] and any(flags(e[5])) and not told_him(log, e[1], e[5]): print(tell_first(e[5])); return 1
     F = fix_files(e[4])
     for f, (new, old) in F.items():
         if _sha(disk(f) or b'') not in (new, old): print(f'NOT APPLIED: {f} changed since the fix was compared with it. Make the copy again from the live file and have it reviewed.'); return 1
@@ -1950,11 +1858,12 @@ def apply_fix(argv, log):
 
 
 # ---- the hook ----
+ONE_WAY = (f'There is ONE review for every build, of plan, code and trial together (Kilian 2026-12-24: "one review, all cases"). Write the design to DESIGN.md, finish the code in a scratch copy, run it with python3 {HERE}/approach_gate.py '
+           f'try COMMAND, then python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY... (every file of the work, new ones too).')
 HEAD = ('APPROACH REVIEW FIRST (RULES 66; Kilian 2026-12-21: "I want the reviewer to critique your approach in building studies '
         'or forecasting in general", "BE GENERAL"): ')
 HOW = ('Pass the short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:approach-reviewer" '
-       '(run_in_background is fine). Build once its report ends "Approach verdict: sound". On "Approach verdict: rework", change '
-       'the approach itself, not the wording of the design, and re-review.')
+       '(run_in_background is fine). It is the only review: afterwards tell him what it flagged and what gets fixed, make every fix in one go, try it, and run the same command again, which puts it in unread.')
 
 
 COMMIT = re.compile(r'\bgit\b(?:\s+(?:-C\s+(\S+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*\s+commit\b([^|;&\n]*)')
@@ -2049,8 +1958,8 @@ def check(tool, inp, path, cwd='', uid=None):
         q = str(inp.get('prompt') or '')
         meant = str(inp.get('subagent_type') or '').endswith(AGENT) or BRIEF_LINE.search(q) and KEY_LINE.search(q)
         why = qualified(inp) if meant else ''
-        if why: return (HEAD + f'this review would not count: {why}. Build the brief with python3 {HERE}/approach_gate.py brief DESIGN.md '
-                '(or build FILES). ' + HOW)
+        if why: return (HEAD + f'this review would not count: {why}. Build the brief with python3 {HERE}/approach_gate.py fix DESIGN.md '
+                'LIVE_FILE=COPY... ' + HOW)
         return start(inp, main_log(path), cwd, uid, meant)
     cmd_ = str(inp.get('command') or '') if tool == 'Bash' else ''
     if cmd_:
@@ -2083,18 +1992,18 @@ def check(tool, inp, path, cwd='', uid=None):
         why, design, rline, edit, since = state(log, f)
         name = os.path.basename(f)
         if why == 'rework':
-            return (HEAD + f'the last review of a design naming {name} said rework, and no re-review has passed since. Change '
-                    f'the approach, then run python3 {HERE}/approach_gate.py brief NEW_DESIGN.md --prior OLD_DESIGN.md '
-                    'OLD_REPORT.md (a fresh brief without the earlier report does not count after a rework), and ' + HOW[0].lower() + HOW[1:])
+            return (HEAD + f'the review of a plan naming {name} said rework. Mend the plan, tell him what was flagged and what gets fixed, then run python3 {HERE}/approach_gate.py brief NEW_DESIGN.md --prior OLD_DESIGN.md '
+                    'OLD_REPORT.md: it passes with no further review.')
         if why == 'none':
-            return (HEAD + f'{name} is study, method or check code, and no independent review in this session has passed a '
-                    f'design that names it. Write the design to DESIGN.md ({DESIGN_HELP}), run python3 {HERE}/approach_gate.py '
-                    'brief DESIGN.md, and ' + HOW[0].lower() + HOW[1:] + ' After a rework, add --prior OLD_DESIGN.md '
-                    'OLD_REPORT.md.' + (f' A check needs one review, not two: finish it in a scratch copy, try it, then run python3 '
-                                        f'{HERE}/approach_gate.py fix DESIGN.md {f}=COPY instead.' if is_check(f) else ''))
+            return HEAD + f'{name} is study, method or check code, and no independent review in this session has passed it. {ONE_WAY} In the design: {DESIGN_HELP}. ' + HOW
         if f in A and f not in W and edit <= rline and unread_since(log, rline):
             return (HEAD + f'there was no time to read every command run since the last review of {name}, so whether one of them changed it is not '
                     'known yet. What was read is kept: run the same command again, unchanged, and it goes on from there. No new review is needed for this.')
+        if kind(design) == 'fix' and (was_saved(log, last_fix(log, f), f) if f in W else edit > rline):
+            return HEAD + f'{name} was reviewed and saved, and this is new work on it. {ONE_WAY} ' + HOW if was_saved(log, last_fix(log, f), f) else HEAD + (
+                f'{name} changed after its one review. Put the corrected text in a scratch copy and run its review command (python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY...) again: it goes in with no further review.')
+        e = last_review(log, f) if f in A and f not in W and edit <= rline else None
+        if e and kind(e[4]) == 'build' and e[1] == rline and looks_of(e) <= LAST and any(flags(e[5])) and not told_him(log, e[1], e[5]): return HEAD + tell_first(e[5])
         if f in A and f not in W and edit > rline:
             act = 'commit' if f not in runs(cmd_, cwd) else 'run'
             files = ' '.join(x for x in A if state(log, x)[3] > state(log, x)[2]) or f
@@ -2126,22 +2035,18 @@ def main(argv):
                   'are here only as this session copied them. Read them with mcp__hearthbot__read_messages_by_id (full_bodies true, at '
                   'most 8 a call), then run this again. One the server no longer returns is left out by itself.\n' + json.dumps(ids)); return 1
     if argv[:1] == ['brief'] and len(argv) >= 2:
-        a, prior, log = [x for x in argv[1:] if x != '--new-approach'], None, None
+        a, prior, log = [x for x in argv[1:] if x not in ('--new-approach', '--full')], None, None
         if '--prior' in a:
             i = a.index('--prior'); prior = (open(a[i + 1], encoding='utf-8').read(), open(a[i + 2], encoding='utf-8').read()); a = a[:i] + a[i + 3:]
         if '--log' in a:
             i = a.index('--log'); log = a[i + 1]; a = a[:i] + a[i + 2:]
-        full = '--full' in a; a = [x for x in a if x != '--full']
         design = open(a[0], encoding='utf-8').read()
         if not norm(design): print('NOT BUILT: the design is empty.'); return 1
         log = log or newest_log(); where = _abs(a[0], os.getcwd())
         no = closed_design(log, design, where, prior)
-        if not no and checks_only(design) and not any(e[0] == 'review' and kind(e[4]) == 'fix' and f'\nDesign file: {where}\n' in e[4][:4000] and NOT_THIS_WAY.search(e[5]) for e in events(log)):
-            no = f'NOT BUILT: this design names only checks, and a check gets one review, of plan and code together. Finish it in a scratch copy, try it, then run python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY...'
-        if not no and study_scope.files(design, where) and not STOPPED[0]: no = study_scope.gaps(design, log, where, small=all(saved_text(f) is not None for f in study_scope.files(design, where)))
         if no: print(no); return 1
-        b = brief(design, log, prior, where, '--new-approach' in argv)
-        print(past_last(b, log) or (b if full else save_brief(b))); return 0
+        out = pass_plan(design, log, where, prior)
+        print(out or 'NOT BUILT: a plan gets no review of its own. ' + ONE_WAY); return 0 if out else 1
     if argv[:1] == ['build'] and len(argv) >= 2:
         a = argv[1:]
         log = newest_log()

@@ -6,6 +6,7 @@ import datetime as dt, json, os, re, sys, tempfile, time
 
 import test_lockout as L
 from test_lockout import ANSWER, AUDITOR, GONE, POST, STANDIN, WAYS, Thread, age, bad, finds_him, ok, send, tree
+L.Thread.every = False
 
 sys.path.insert(0, L.REAL + '/hooks'); import way_out as W
 OLD = ('Not reviewed yet. ', 'Not reviewed yet, and a reviewer rejected an earlier draft here. ', 'Not reviewed, the reviewer is down: ', 'Not reviewed, the reviewer is down, and an earlier post here was rejected and is still open: ')   # what he told us to stop
@@ -31,7 +32,7 @@ def stop(t):
 
 def wrote(t, i, s=0, text='hello??', turn=True):
     """He writes. turn: that turn ends with nothing sent, and what follows is in the next one."""
-    time.sleep(1.1)   # a wake's time has whole seconds: this one is after the last reply
+    age(t, 1.1)   # a wake's time has whole seconds: this one is after the last reply
     at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=s)).strftime('%Y-%m-%dT%H:%M:%SZ')
     t.call('Bash', {'command': f"""python3 {L.REAL}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason="mention" current-time="{at}">\n<message trigger="true" from="human" trust="principal" author="Kilian" id="{i}" sent-at="{at}">{text}</message>\n</wake>\nWAKE_END"""}, 'Wake logged.')
     if turn: t.later()

@@ -9,15 +9,17 @@ on, so approach_gate.py can put it in the build review's brief and nobody runs i
     python3 run_tests.py            the tests of what changed: since the last full run here, else since origin/main; exit 1 on a failure
     python3 run_tests.py --all      every test, once before a merge; code it already passed on is not run again
     python3 run_tests.py a b        only test_a.py and test_b.py (after a failure); not recorded as a suite result
-Why not every test each time (Kilian 2026-12-24: "this has taken an hour stop taking so long"): a full run takes over 6 minutes, four files that run every hook take most
-of it, and it was run again after each small edit. A changed file's tests are test_FILE.py and every test that imports it; a changed test is run itself; one that failed in the last full
+Why not every test each time (Kilian 2026-12-24: "this has taken an hour stop taking so long"): it was run again after each small edit.
+A changed file's tests are test_FILE.py and every test that imports it; a changed test is run itself; one that failed in the last full
 run is run again. A file no test covers that way, or one that every hook goes through (WIDE), takes the full run.
+A file that takes over LONGEST_S seconds or starts Python more than STARTS times counts as failed (Kilian 2026-12-24: "never do that"), and
+merge_check.py lets a plugin change be merged only when a full run of exactly its files is recorded here with none failed.
 The hash covers every file of the plugin and the project's valuation/*.py and routines/*.py, which some hooks and tests load.
 Tests: python3 test_run_tests.py
 """
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
-import glob, hashlib, json, os, re, subprocess, sys, time
+import glob, hashlib, json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +38,21 @@ def code_hash(here=HERE, val=VAL):
     return h.hexdigest()
 
 
+# A slow test is a failed one (Kilian 2026-12-24: "never do that", on tests that started Python anew for every check, and "THATS RIDICULOUS", on slow steps that ended in a note).
+LONGEST_S = 60   # four side by side; the slowest took 41 s so when this was set, after a fix, and 296 s before it
+STARTS = 100     # the most any file needed then was 70; the four slow ones had started it over 1,000 times each
 WIDE = ('run.py', 'session_log.py', 'hooks.json', 'testenv.py')
+
+
+# loaded by every Python the tests start; then the one it stands before, such as a trial run's (approach_gate.py try)
+COUNTER = '''import os, sys
+n = os.environ.get('TG_STARTS', '')
+if os.path.dirname(n) == os.path.dirname(os.path.abspath(__file__)): open(n, 'a').write('x')   # not of a run inside this one
+sys.path[:] = [p for p in sys.path if os.path.abspath(p) != os.path.dirname(os.path.abspath(__file__))]
+del sys.modules['sitecustomize']
+try: import sitecustomize
+except ImportError: pass
+'''
 
 
 def prints(here=HERE):
@@ -46,6 +62,15 @@ def prints(here=HERE):
         if '__pycache__' in d: continue
         for f in fs:
             with open(os.path.join(d, f), 'rb') as h: out[os.path.relpath(os.path.join(d, f), top)] = hashlib.sha256(h.read()).hexdigest()
+    return out
+
+
+def blobs(here=HERE):
+    """{file of the plugin: the id git gives its text}, which GitHub names for a commit too (merge_check.py)."""
+    top, out = os.path.dirname(here), {}
+    for f in prints(here):
+        with open(os.path.join(top, f), 'rb') as h: b = h.read()
+        out[f] = hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()
     return out
 
 
@@ -82,12 +107,17 @@ def run(names=(), here=HERE):
     files = [os.path.join(here, f'test_{n}.py') for n in names] or sorted(glob.glob(os.path.join(here, 'test_*.py')))
     code, t0 = code_hash(here), time.time()
 
+    count = tempfile.mkdtemp(prefix='tg_starts_')
+    with open(os.path.join(count, 'sitecustomize.py'), 'w') as f: f.write(COUNTER)
+
     def one(p):
-        t = time.time()
-        r = subprocess.run([sys.executable, '-B', p], capture_output=True, text=True, cwd=here)
-        return dict(file=os.path.basename(p), ok=r.returncode == 0, seconds=round(time.time() - t, 1), out=(r.stdout + r.stderr)[-3000:])
+        t, n = time.time(), os.path.join(count, os.path.basename(p) + '.n')
+        r = subprocess.run([sys.executable, '-B', p], capture_output=True, text=True, cwd=here, env=dict(os.environ, TG_STARTS=n, PYTHONPATH=os.pathsep.join([count] + [x for x in [os.environ.get('PYTHONPATH')] if x])))
+        s, starts = round(time.time() - t, 1), os.path.getsize(n) if os.path.exists(n) else 0
+        slow = [x for x in (s > LONGEST_S and f'TOO SLOW: it took {s} s, and no test file may take more than {LONGEST_S}.', starts > STARTS and f'STARTS PYTHON {starts} TIMES, and no test file may do so more than {STARTS} times: start the hooks with testwarm.py.') if x]
+        return dict(file=os.path.basename(p), ok=r.returncode == 0 and not slow, seconds=s, starts=starts, out=''.join(x[:600] + '\n' for x in (r.stdout + r.stderr)[:-3000].split('\n') if x.startswith('FAIL')) + (r.stdout + r.stderr)[-3000:] + ''.join('\n' + x + ' Find what takes the time and fix it now (Kilian 2026-12-24).' for x in slow))
     with ThreadPoolExecutor(os.cpu_count() or 1) as ex: rows = list(ex.map(one, files))
-    res = dict(code=code, here=here, prints=prints(here), files=len(rows), failed=[r['file'] for r in rows if not r['ok']], seconds=round(time.time() - t0, 1),
+    res = dict(code=code, here=here, prints=prints(here), blobs=blobs(here), files=len(rows), failed=[r['file'] for r in rows if not r['ok']], seconds=round(time.time() - t0, 1),
                slowest=[[r['file'], r['seconds']] for r in sorted(rows, key=lambda r: -r['seconds'])[:3]])
     if code_hash(here) != code: res['code'] = None  # a file changed while the tests ran: the result is of no one version
     if not names:

@@ -8,12 +8,14 @@ A gh or curl call that merges a pull request of this repository (never text that
   - goes through when the pull request changes no plugin file, by GitHub's own list;
   - for a plugin change, goes through when the check "can-reply" (test_lockout.py) passed on that commit, run as main runs it, and when it names the full commit id (GitHub then refuses a head that moved since), the check
     "replay" succeeded on that commit, and main holds no plugin change the commit lacks (two changes can pass apart and fail together).
+  - and when the session's last full run of the tests (run_tests.py --all) was of exactly the files of that commit, with none failed; one that is slow counts as failed (Kilian 2026-12-24).
 A number that only exists once another command ran is refused with the way to do it: open first, then merge by number.
 When GitHub cannot be asked, the call goes through with a note.
 Tests: python3 plugins/thread-guard/hooks/test_merge_check.py
 """
 import base64, json, os, re, subprocess, sys
 import data_delete_check as DD
+import run_tests as RT
 import shell_writes as SW
 
 REPO = 'kiliantaylor/portfolio-management-settings'
@@ -123,6 +125,20 @@ def can_reply(num, sha):
     return None
 
 
+def tests(num, sha):
+    """Why no full test run of exactly this version is known to have passed, or None. Eleven test files read the project folder, which GitHub does not have, so they run where the merge is made."""
+    head = 'EVERY TEST FIRST, NONE FAILED AND NONE SLOW (Kilian 2026-12-24, on test files that took minutes: "you must fix the slow test files", "never do that"): '
+    how = ' Run python3 plugins/thread-guard/hooks/run_tests.py --all in the checkout of that commit, then merge.'
+    try: there = {f['path']: f['sha'] for f in ask(f'repos/{REPO}/git/trees/{sha}:plugins/thread-guard?recursive=1')['tree'] if f['type'] == 'blob'}
+    except (OSError, ValueError, KeyError) as e: return head + f'the files of {sha[:7]} could not be read ({e}). Try again.'
+    try:
+        with open(RT.RESULT) as f: r = json.load(f)
+    except (OSError, ValueError): r = {}
+    if not r.get('code') or r.get('blobs') != there: return head + f'there is no full run of the tests of pull request {num} as it stands at {sha[:7]}.' + how
+    if r.get('failed'): return head + f'{", ".join(r["failed"])} failed or took too long at {sha[:7]}. Fix the cause, commit, push.' + how
+    return None
+
+
 HEAD = 'REPLAY FIRST (Kilian 2026-12-22: "ACTUALLY ENFORCE THEM WITH FUTURE CLAUDES"): '
 
 
@@ -141,7 +157,7 @@ def judge(repo, num, sha, later, before):
     if later: return HEAD + f'an automatic merge takes whatever is on the branch later. Merge pull request {num} once its checks are green, with -f sha=<full commit id>.'
     if not SHA.fullmatch(sha):
         return HEAD + f'pull request {num} changes the plugin, so name the exact commit: add -f sha=<its full 40-character commit id, written out>.'
-    no = can_reply(num, sha)
+    no = can_reply(num, sha) or tests(num, sha)
     if no: return no
     try:
         runs = [r for r in ask(f'repos/{REPO}/commits/{sha}/check-runs?check_name={CHECK}&filter=latest')['check_runs'] if r.get('name') == CHECK]

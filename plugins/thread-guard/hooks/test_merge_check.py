@@ -2,7 +2,11 @@
 """Tests: python3 test_merge_check.py"""
 import base64, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import merge_check as M
+import merge_check as M, run_tests as RT, tempfile
+RT.RESULT = os.path.join(tempfile.mkdtemp(), 'suite.json')
+def ran(**k):
+    with open(RT.RESULT, 'w') as f: json.dump(dict(dict(code='c', blobs={'hooks/a.py': '1'}, failed=[]), **k), f)
+ran()
 R, S, n = 'repos/' + M.REPO, 'a' * 40, 0
 PLUGIN, OTHER = [{'filename': 'plugins/thread-guard/hooks/run.py'}], [{'filename': 'README.md'}]
 
@@ -19,9 +23,10 @@ def github(files=PLUGIN, runs=(('completed', 'success'),), main=OTHER, fail=(), 
     asked.clear()
     def ask(path):
         asked.append(path)
-        kind = 'files' if '/files' in path else 'flow' if '/contents/' in path else 'reply' if 'check_name=can-reply' in path else 'runs' if 'check-runs' in path else 'main'
+        kind = 'tree' if '/git/trees/' in path else 'files' if '/files' in path else 'flow' if '/contents/' in path else 'reply' if 'check_name=can-reply' in path else 'runs' if 'check-runs' in path else 'main'
         if kind in fail: raise OSError('no answer')
         if kind == 'files': return files[100 * (int(path.split('&page=')[1]) - 1):][:100]
+        if kind == 'tree': return {'tree': [{'path': 'hooks', 'type': 'tree', 'sha': '0'}, {'path': 'hooks/a.py', 'type': 'blob', 'sha': '1'}]}
         if kind == 'runs': return {'check_runs': [{'name': 'replay', 'status': a, 'conclusion': b} for a, b in runs]}
         if kind == 'reply': return {'check_runs': [{'name': 'can-reply', 'status': a, 'conclusion': b} for a, b in reply]}
         if kind == 'flow':
@@ -72,6 +77,11 @@ github(files=[{'filename': '.github/workflows/thread-guard.yml'}], runs=()); no(
 github(main=OTHER * 300); no(GO, 'main changed the plugin', 'more changes on main than GitHub lists')
 github(files=OTHER, runs=()); yes(f'for k in 7 8; do gh api -X PUT {R}/pulls/$k/merge; done', 'a loop of merges without plugin files')
 no(f'for k in 8 $(cat n); do gh api -X PUT {R}/pulls/$k/merge; done', 'second command', 'one number of a loop that cannot be read')
+# every test has passed on exactly these files, a slow one counting as failed (12-24)
+github(); ran(failed=['test_x.py']); no(GO, 'test_x.py failed or took too long', 'a failed test'); ran(blobs={'hooks/a.py': '2'}); no(GO, 'no full run', 'tests of other code')
+ran(code=None); no(GO, 'no full run', 'code that changed while the tests ran'); os.unlink(RT.RESULT); no(GO, 'no full run', 'no run at all'); ran()
+github(fail=('tree',)); no(GO, 'could not be read', 'unreadable files'); github(files=OTHER); ran(failed=['test_x.py']); yes(GO, 'a change outside the plugin needs none'); ran()
+_b = RT.blobs(); ok(_b['hooks/run_tests.py'] == subprocess.run(['git', 'hash-object', '--no-filters', RT.__file__], capture_output=True, text=True).stdout.strip(), "the ids are git's")
 # a thread can always answer Kilian: the check can-reply, run as main runs it (12-23)
 for k, word, m in ((dict(reply=(('completed', 'failure'),)), 'no passed check', 'a red one'), (dict(reply=()), 'no passed check', 'a missing one'), (dict(reply=(('completed', 'skipped'),)), 'no passed check', 'a skipped one'),
                    (dict(reply=(('queued', None),)), 'still running', 'an unfinished one'), (dict(job=''), 'no passed check', 'its job taken out of the workflow'), (dict(job='true'), 'changes how the check', 'its job changed to pass'),

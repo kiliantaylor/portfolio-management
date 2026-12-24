@@ -241,9 +241,9 @@ def note_reviews(log):
                                     shown=re.findall(r'^Shown file: (\w+) ', head, re.M)))
             if e[3] == 'sound' and none:
                 for f in {p for _, p in runs}: _none(f, e, 'none')
-        elif k == 'build':
+        elif k in ('build', 'fix'):
             m = re.findall(r'^\W*Findings: (none|yes)\b', e[5], re.M | re.I)
-            for f in re.findall(r'^Build file: (.+)$', head, re.M) if m else []:
+            for f in re.findall(r'^(?:Build file: |Fix file: \w+ \w+ )(.+)$', head, re.M) if m else []:
                 if is_study(f): _none(os.path.normpath(f), e, m[-1].lower())
 
 

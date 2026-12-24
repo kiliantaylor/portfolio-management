@@ -6,9 +6,10 @@ python3 plugins/thread-guard/hooks/test_card_out.py [part or way ...]"""
 import json, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
-import audit_gate as A, card_pair as P, test_lockout as L
+import audit_gate as A, card_pair as P, test_lockout as L, testwarm
 from test_card_pair import CARD, CTX, T, card
 from test_lockout import AUDITOR, POST, STANDIN, WAYS, ok
+L.Thread.every = False
 
 ALL = sorted({c.split()[-1] for k, m, c in L.EVERY if k == 'PreToolUse' and 'run.py' in c and any(m == '*' or re.fullmatch(m, t) for t in (POST, CARD, 'Bash', 'Agent'))})
 OURS = ('audit_gate.py', 'card_pair.py')   # the review and the pair themselves; a broken pair is part 6
@@ -31,15 +32,18 @@ def says(reason, only=CARD):
 
 
 class Out(T):
-    def use(self, root): self.env = dict(self.env, CLAUDE_PLUGIN_ROOT=root); return self
+    first = True
+
+    def use(self, root): self.first = True; self.env = dict(self.env, CLAUDE_PLUGIN_ROOT=root); return self
 
     def run(self, ctx, *cards, gaps=None):
         """The pair command through the hooks on Bash, the pair as JSON on stdin: (refusals of the command, its printout)."""
         whole = json.dumps({'context': ctx, 'cards': list(cards), 'gaps': gaps or {}})
         cmd = f"python3 {self.env['CLAUDE_PLUGIN_ROOT']}/hooks/card_pair.py pair - <<'PAIR'\n{whole}\nPAIR"
-        no = self.hooks('PreToolUse', 'Bash', {'command': cmd}, tool_use_id=f'b{time.time_ns()}')
+        no = self.hooks('PreToolUse', 'Bash', {'command': cmd}, tool_use_id=f'b{time.time_ns()}') if self.first else []   # once for each thread: the checks of Bash say the same of the same command
+        self.first = False
         if no: return no, ''
-        p = subprocess.run(['bash', '-c', cmd], capture_output=True, text=True, env=dict(self.env, CLAUDE_CODE_SESSION_ID=self.sid))
+        p = testwarm.run([sys.executable, f"{self.env['CLAUDE_PLUGIN_ROOT']}/hooks/card_pair.py", 'pair', '-'], input=whole + '\n', capture_output=True, text=True, env=dict(self.env, CLAUDE_CODE_SESSION_ID=self.sid))
         return [], p.stdout + p.stderr
 
 
@@ -171,6 +175,6 @@ def part6():
 if __name__ == '__main__':
     jobs = [(part1, r) for r in ('passes', 'cannot run')] + [(p,) for p in (part2, part3, part4, part5, part6)]
     want = sys.argv[1:]
-    with ThreadPoolExecutor(2) as ex:
+    with ThreadPoolExecutor(4) as ex:
         for f in [ex.submit(j[0], *j[1:]) for j in jobs if not want or any(w in (j[0].__name__, *j[1:]) for w in want)]: f.result()
     print('\ntest_card_out ' + ('ok' if not L.bad else 'FAILED: ' + '; '.join(L.bad))); sys.exit(bool(L.bad))

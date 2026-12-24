@@ -25,6 +25,15 @@ w('test_d.py', 'pass\n'); R.run(here=h); assert R.touched(h)[0] == []
 w('a.py', 'x = 2\n'); assert R.touched(h)[0] == ['a', 'b']; w('c.py', 'x = 2\n'); assert R.touched(h)[0] == ['a', 'b', 'c']
 w('new.py', ''); assert R.touched(h)[0] is None, 'a file no test imports takes every test'
 os.remove(os.path.join(h, 'new.py')); w('run.py', 'x = 2\n'); assert R.touched(h)[0] is None, 'so does one every hook goes through'
+# a slow test is a failed one, and so is one that starts Python again and again
+h = os.path.join(d, 'slow', 'hooks'); os.makedirs(h)
+w('test_a.py', 'import time; time.sleep(.7)\n'); w('test_b.py', 'import subprocess, sys\nfor _ in range(4): subprocess.run([sys.executable, "-c", ""])\n')
+w('test_c.py', 'print("FAIL early"); print("x" * 4000); raise SystemExit(1)\n'); w('test_d.py', 'pass\n')
+R.STARTS = 3; res, rows = R.run(here=h); out = {r['file']: r['out'] for r in rows}
+assert res['failed'] == ['test_b.py', 'test_c.py'] and 'STARTS PYTHON 5 TIMES' in out['test_b.py'] and 'FAIL early' in out['test_c.py'], out
+R.LONGEST_S = .5; res, rows = R.run(['a'], here=h); assert res['failed'] == ['test_a.py'] and 'TOO SLOW' in rows[0]['out']
+o = os.path.join(d, 'other'); os.makedirs(o); open(os.path.join(o, 'sitecustomize.py'), 'w').write('import builtins; builtins.SEEN = 1\n'); os.environ['PYTHONPATH'] = o
+w('test_a.py', 'SEEN\n'); assert not R.run(['a'], here=h)[0]['failed'], "a trial run's own start file is still loaded"
 # a test run leaves nothing in the live usage records (2026-12-22: the nightly's first list of slow steps named a test's session)
 import usage_log
 assert not usage_log.ROOT.startswith('/mnt/'), usage_log.ROOT

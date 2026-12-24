@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for card_check.py (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py). Builds fake transcripts and runs the hook."""
 import testenv  # first: a test never touches the live thread-guard record
-import json, os, shutil, subprocess, sys, tempfile, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
 
 # The live research target (12m) the card lines tie to (target_label_check.live): AMAT only, so a fixture about another name needs none.
 PATH0 = list(sys.path)  # as Python started this test: what a new program in this folder would have
@@ -66,6 +66,27 @@ def res(uid, err=False):
 
 
 VAL = tempfile.mkdtemp(prefix='cardcheck_val_')  # fake valuation folder: the hook never reads the real one in tests
+
+
+def live_code():
+    """The project's own checks, as the hook loads them, on local disk: loading them and listing the run folders over the shared folder for each of 118 cases took
+    most of this file's time. The run folders hold only what the calendar check reads."""
+    src, d = '/mnt/project-files/valuation', tempfile.mkdtemp(prefix='cardcheck_live_')
+    if not os.path.isdir(src): return src
+    for f in os.listdir(src):
+        if f in ('estimate_check.py', 'share_check.py', 'zero_move.py', 'relative_dates.py'): shutil.copy(os.path.join(src, f), d)
+        elif f not in ('runs', '__pycache__'): os.symlink(os.path.join(src, f), os.path.join(d, f))
+    from concurrent.futures import ThreadPoolExecutor
+    with open(__file__, encoding='utf-8') as h: names = set(re.findall(r'\b[A-Z]{1,5}\b', h.read()))   # the companies whose reporting calendar a case can need
+    def one(r):
+        for n in [n for n in os.listdir(f'{src}/runs/{r}') if '.' not in n]:
+            os.makedirs(f'{d}/runs/{r}/{n}')
+            if n in names and os.path.exists(f'{src}/runs/{r}/{n}/supervisor.json'): shutil.copy(f'{src}/runs/{r}/{n}/supervisor.json', f'{d}/runs/{r}/{n}')
+    with ThreadPoolExecutor(8) as ex: list(ex.map(one, [r for r in sorted(os.listdir(src + '/runs'))[-20:] if r[:2] == '20' and '.' not in r]))
+    return d
+
+
+os.environ.setdefault('ESTIMATE_CHECK_DIR', live_code())
 
 
 def bash(cmd, uid):

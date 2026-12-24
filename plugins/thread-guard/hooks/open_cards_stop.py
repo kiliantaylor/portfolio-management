@@ -56,7 +56,9 @@ def _text(x):
 
 
 def _wait_stable(path, limit=2.0):
-    """The CLI appends transcript lines asynchronously; wait briefly until the file stops growing."""
+    """The CLI appends transcript lines asynchronously; wait briefly until the file stops growing. Our own record (session_log.py) is written
+    whole by the time a hook reads it: no wait."""
+    if os.path.realpath(path).startswith(os.path.realpath(os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')) + os.sep): return
     end, last = time.time() + limit, -1
     while time.time() < end:
         try: size = os.path.getsize(path)

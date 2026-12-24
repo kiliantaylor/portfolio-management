@@ -7,8 +7,11 @@ GitHub runs this file on every plugin change, and also the one that stands on ma
 merge without both. So it holds this guarantee and nothing else: what is held back, the seconds, the mark and its wording may
 change, and are tested in test_way_out.py, which uses the helpers here.
 python3 plugins/thread-guard/hooks/test_lockout.py [PLUGIN FOLDER]   (default: the plugin this file is in)"""
-import datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
+import datetime as dt, functools, json, os, re, shutil, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE] + [os.path.abspath(a) + '/hooks' for a in sys.argv[1:2]]   # GitHub runs main's copy of this file from another folder
+import testwarm
+testwarm.ALONE[0] = True
 ROOT = REAL = os.path.abspath(sys.argv[1]) if __name__ == '__main__' and len(sys.argv) > 1 else os.path.dirname(HERE)
 POST, AUDITOR, STANDIN = 'mcp__hearthbot__post_message', 'thread-guard:pre-send-auditor', 'general-purpose'
 ANSWER = 'The cap was my own pick, and I have not tested any other.'
@@ -16,24 +19,45 @@ HOOKS = json.load(open(ROOT + '/hooks/hooks.json'))['hooks']
 bad = []
 
 
+@functools.lru_cache(None)
+def repo():
+    """A small repository in place of the project's two."""
+    d = tempfile.mkdtemp(prefix='tg_repo_'); g = ['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+    for a in (['init', '-q'], ['commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(g + a, check=True)
+    return d
+
+
 class Thread:
+    warm = True
+    every = True   # also when a message of his is only logged; the files that import this one set it to False and run just the hook that writes the record then
+
     def __init__(self, name, minutes=20):
         d = tempfile.mkdtemp(prefix='tg_lockout_')
-        self.sid, self.n, self.log, self.pid = name, 0, d + '/logs', 'p1'
-        self.env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_CODE_PROJECTS_SESSION='1', THREAD_GUARD_NO_SELF_UPDATE='1', THREAD_GUARD_LOG_DIR=self.log,
+        self.recording, self.sid, self.n, self.log, self.pid = False, name, 0, d + '/logs', 'p1'
+        self.env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_CODE_PROJECTS_SESSION='1', THREAD_GUARD_NO_SELF_UPDATE='1', THREAD_GUARD_BATCH_WAIT_S='0', THREAD_GUARD_LOG_DIR=self.log,
                         THREAD_GUARD_SHARED=d + '/shared', FIGURE_CHECK_DIR=d + '/figs', USAGE_ROOT=d + '/usage', CARD_CHECK_LOG=d + '/o.jsonl', KILIAN_LOG=d + '/logs/k.jsonl')
+        self.env.update(AUDIT_SETTINGS_REPO=repo(), AUDIT_PROJECT_REPO=repo(), AUDIT_GIT_CACHE=tempfile.gettempdir() + '/tg_gitcache')   # no history read off the slow shared folder or from GitHub
         for x in ('logs', 'shared', 'figs'): os.makedirs(f'{d}/{x}')
         at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M:%SZ')
         wake = (f'<wake reason="mention" current-time="{at}">\n<message trigger="true" from="human" trust="principal" author="Kilian" id="cmsg_1" sent-at="{at}">'
                 'how did you decide 1%</message>\n</wake>')
-        cmd = f"python3 {ROOT}/hooks/session_log.py wake <<'WAKE_END'\n{wake}\nWAKE_END"
-        self.call('Bash', {'command': cmd}, 'Wake logged.')
+        self.wake(wake)
+
+    def wake(self, text):
+        self.recording = not self.every
+        self.call('Bash', {'command': f"python3 {ROOT}/hooks/session_log.py wake <<'WAKE_END'\n{text}\nWAKE_END"}, 'Wake logged.')
+        self.recording = False
+
+    def start(self, cmd):
+        """One hook, started: from the warm helper (testwarm.py), or as the app does it."""
+        if self.warm: return testwarm.Hook(cmd, self.env)
+        return subprocess.Popen(['bash', '-c', cmd], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env)
 
     def hooks(self, kind, tool, inp, **k):
         """Every hook the harness would start for this event: the refusals, each with the check that made it."""
         ev = json.dumps(dict({'session_id': self.sid, 'prompt_id': self.pid, 'hook_event_name': kind, 'tool_name': tool, 'tool_input': inp, 'cwd': '/tmp'}, **k))
-        run = [(h['command'], subprocess.Popen(['bash', '-c', h['command']], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env))
-               for m in HOOKS.get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks']]
+        run = [(h['command'], self.start(h['command']))
+               for m in HOOKS.get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks'] if not self.recording or 'session_log.py' in h['command']]
         out = []
         for c, p in run:
             o, e = p.communicate(ev, timeout=120)
@@ -50,8 +74,7 @@ class Thread:
     def later(self):
         """The next turn, which no message of his started: a post in it is no answer to him, so it takes its review (audit_gate.is_answer)."""
         self.pid = f'p{int(self.pid[1:]) + 1}'
-        cmd = f"python3 {ROOT}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason=\"external-event\" current-time=\"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}\">\nA check ended.\n</wake>\nWAKE_END"
-        self.call('Bash', {'command': cmd}, 'Wake logged.')
+        self.wake(f'<wake reason="external-event" current-time="{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}">\nA check ended.\n</wake>')
         return self
 
     def call(self, tool, inp, result, error=False, agent=None):
@@ -149,6 +172,13 @@ def main():
     loose = [x for x in EVERY if not re.search(r'/hooks/run\.py"? [\w-]+\.py$', x[2]) and not x[2].endswith('/hooks/session_log.py"')]
     ok(not loose, 'every check on every event goes through run.py, where the way out is', loose)
     ok(NAMES, f'checks that can refuse a message: {len(NAMES)}')
+
+    # the app's own way of starting a hook, once: bash, Python and the paths; it says what the warm helper every other case here goes through says
+    kinds = []
+    for warm in (False, True):
+        t = Thread('as_the_helper' if warm else 'as_the_app').later(); t.warm = warm
+        kinds.append([[x.split(':')[0] for x in y] for y in (send(t, ANSWER), t.hooks('PostToolUse', 'Bash', {'command': 'ls'}, tool_use_id='x', tool_response='x'))])
+    ok(kinds[0] == kinds[1] and kinds[0][0], 'hooks started as the app does say what the warm helper says', kinds)
 
     t = Thread('all_at_once')   # 2026-12-23: status overdue, an earlier post rejected, the auditor gone, its stand-in without a verdict
     finds_him(t)

@@ -1,0 +1,190 @@
+"""Starts the hooks of hooks.json for tests without starting Python anew each time (Kilian 2026-12-24: "you must fix the slow test files").
+The tests that run every hook as the app does start them thousands of times, and nearly all their time went into starting Python, loading its library and
+compiling the same files. Here one helper process has the library loaded and forks for each hook. The hook's own code is still read from its folder and run from
+its first line, in a process of its own, with the same environment, input, output and exit code; a file or a pattern compiled before is reused only for the same text.
+What only the real start shows (bash, the interpreter, the paths) is kept: test_lockout.py sends one answer to Kilian both ways and compares.
+
+    p = testwarm.Hook(command, env); out, err = p.communicate(text, timeout); p.returncode      a command of hooks.json, as with subprocess.Popen(['bash', '-c', command], ...)
+    testwarm.run([sys.executable, 'X.py', ...], input=..., env=...)                             any Python file, as with subprocess.run(..., capture_output=True, text=True)
+What a hook itself starts with subprocess.run or Popen([sys.executable, 'X.py', ...]) goes the same way. Anything else is started as usual.
+"""
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass
+import atexit, json, os, re, selectors, signal, socket, struct, subprocess, sys, tempfile, threading, time
+
+CMD = re.compile(r'python3 "?\$\{CLAUDE_PLUGIN_ROOT\}/hooks/([\w-]+\.py)"?((?: [\w-]+(?:\.py)?)*)')
+_lock, _at = threading.Lock(), []
+ALONE = [False]   # set before the first start: the hooks see no project folder
+
+
+def _server():
+    """The helper's address; started once per test process."""
+    with _lock:
+        if not _at:
+            path = tempfile.mkdtemp(prefix='tg_warm_') + '/s'
+            p = _Popen([sys.executable, os.path.abspath(__file__), path, *(['alone'] if ALONE[0] else [])], stdin=subprocess.PIPE)   # it ends when this pipe closes, with the test
+            end = time.time() + 20
+            while not os.path.exists(path + '.up'):
+                if time.time() > end or p.poll() is not None: raise RuntimeError('the warm helper did not start')
+                time.sleep(.005)
+            _at.extend([path, p]); atexit.register(p.kill)
+    return _at[0]
+
+
+class Hook:
+    """Starts at once, like Popen; communicate() gives it its input and reads what it said."""
+    def __init__(self, command, env, cwd=None):
+        m = CMD.fullmatch(command) if isinstance(command, str) else None
+        self.returncode, self.p, self.cmd = None, None, command
+        if m: argv = [f"{env['CLAUDE_PLUGIN_ROOT']}/hooks/{m[1]}", *m[2].split()]
+        elif isinstance(command, list): argv = [os.path.abspath(os.path.join(cwd or '', command[1])), *command[2:]]
+        else: self.p = subprocess.Popen(['bash', '-c', command], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env); return
+        ask = json.dumps(dict(file=argv[0], args=argv[1:], env=dict(env), cwd=os.path.abspath(cwd or '.'))).encode()
+        self.sock = socket.socket(socket.AF_UNIX); self.sock.connect(_server())
+        (r0, w0), (r1, w1), (r2, w2) = os.pipe(), os.pipe(), os.pipe()
+        self.give, self.read = w0, {r1: [], r2: []}
+        socket.send_fds(self.sock, [struct.pack('I', len(ask))], [r0, w1, w2]); self.sock.sendall(ask)
+        for f in (r0, w1, w2): os.close(f)
+
+    def communicate(self, text='', timeout=120):
+        if self.p: got = self.p.communicate(text, timeout=timeout); self.returncode = self.p.returncode; return got
+        left, end, s = memoryview(text.encode()), time.time() + timeout, selectors.DefaultSelector()
+        os.set_blocking(self.give, False); s.register(self.give, selectors.EVENT_WRITE)
+        for f in self.read: s.register(f, selectors.EVENT_READ)
+        while s.get_map():   # to the end of both, as the app reads them: a child that keeps them open holds the hook
+            got = s.select(max(0, end - time.time()))
+            if not got and time.time() >= end: raise subprocess.TimeoutExpired(self.cmd, timeout)
+            for k, _ in got:
+                if k.fd == self.give:
+                    try: left = left[os.write(self.give, left[:65536]):] if left else left
+                    except BrokenPipeError: left = left[:0]
+                    if not left: s.unregister(k.fd); os.close(k.fd)
+                    continue
+                b = os.read(k.fd, 65536)
+                if b: self.read[k.fd].append(b)
+                else: s.unregister(k.fd); os.close(k.fd)
+        self.sock.settimeout(max(.1, end - time.time()))
+        b = self.sock.recv(4); self.sock.close()
+        self.returncode = struct.unpack('i', b)[0] if len(b) == 4 else -signal.SIGKILL   # it died without a word
+        return tuple(b''.join(x).decode('utf-8', 'replace') for x in self.read.values())
+
+
+def python_file(a): return isinstance(a, (list, tuple)) and len(a) > 1 and a[0] == sys.executable and str(a[1]).endswith('.py')
+
+
+_run_, _Popen = subprocess.run, subprocess.Popen
+
+
+def run(a, *x, input=None, env=None, timeout=None, **k):
+    """subprocess.run, with a Python file started from the helper."""
+    if not python_file(a) or x or set(k) - {'capture_output', 'text', 'cwd'} or not (k.get('capture_output') and k.get('text')): return _run_(a, *x, input=input, env=env, timeout=timeout, **k)
+    h = Hook([str(y) for y in a], os.environ if env is None else env, k.get('cwd')); out, err = h.communicate(input or '', timeout or 600)
+    return subprocess.CompletedProcess(a, h.returncode, out, err)
+
+
+def popen(a, *x, **k):
+    """A Python file that a hook leaves running on its own with its words thrown away: started from the helper."""
+    if not python_file(a) or x or not (k.get('start_new_session') and k.get('stdout') == k.get('stderr') == subprocess.DEVNULL): return _Popen(a, *x, **k)
+    h = Hook([str(y) for y in a], k.get('env') or os.environ); [os.close(f) for f in h.read]
+    h.stdin = open(h.give, 'w' if k.get('text') else 'wb')
+    if k.get('stdin') != subprocess.PIPE: h.stdin.close()
+    return h
+
+
+# ---- the helper ----
+def _run(ask, code):
+    """One hook, from the first line of its file: its exit code."""
+    import random, traceback, types
+    new, now = ask['env'], dict(os.environ)   # only what differs: setting all of it was a quarter of a hook's time
+    for k in now.keys() - new.keys(): del os.environ[k]
+    for k, v in new.items():
+        if now.get(k) != v: os.environ[k] = v
+    os.chdir(ask['cwd']); signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+    tempfile.tempdir = tempfile._name_sequence = None; random.seed()
+    sys.argv = [ask['file'], *ask['args']]; sys.path[0] = os.path.dirname(ask['file'])
+    signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+    m = types.ModuleType('__main__'); m.__file__ = ask['file']; sys.modules['__main__'] = m
+    rc = 0
+    try: exec(code(ask['file']), m.__dict__)
+    except SystemExit as e:
+        rc = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
+        if not isinstance(e.code, (int, type(None))): sys.stderr.write(str(e.code) + '\n')
+    except BaseException: traceback.print_exc(); rc = 1
+    try: threading._shutdown(); atexit._run_exitfuncs(); sys.stdout.flush(); sys.stderr.flush()
+    except BaseException: rc = rc or 120
+    return rc & 255
+
+
+def _alone():
+    """The hooks under test see no project folder, as on GitHub, where these tests pass too: what they find there today (a live price, a book out of step) is no part of
+    the test, and reading it took most of the time that was left. Not root, or no way to mount: they go on as they are."""
+    try:
+        there = [d for d in ('/mnt/project-files', '/mnt/attach/project-files') if os.path.isdir(d)]
+        if not there: return
+        os.unshare(os.CLONE_NEWNS)
+        for c in [['mount', '--make-rprivate', '/']] + [['mount', '-t', 'tmpfs', '-o', 'size=8m', 't', os.path.realpath(d)] for d in there]: subprocess.run(c, check=True, capture_output=True)
+    except (OSError, AttributeError, subprocess.SubprocessError): pass
+
+
+def _serve(path, alone=False):
+    import gc, hashlib, io, runpy
+    if alone: _alone()
+    # library modules the hooks load; none of ours, since those read the environment as they load
+    import argparse, ast, base64, bisect, calendar, collections, concurrent.futures, contextlib, copy, csv, datetime, decimal, difflib, email, fcntl, fnmatch, functools, glob, heapq, html, http.client, inspect, itertools, logging, math, operator, random, shlex, shutil, ssl, statistics, string, textwrap, traceback, types, unicodedata, urllib.parse, urllib.request, uuid, zlib, zoneinfo  # noqa: F401,E401
+    import re._compiler as rc
+    real, codes, rx, patterns, fresh = compile, {}, rc.compile, {}, []
+    sha = lambda t: hashlib.sha256(t if isinstance(t, bytes) else t.encode()).digest()
+
+    def build(text, name, *a, **k): return codes.get(sha(text)) or real(text, name, 'exec')
+
+    def pattern(p, flags=0):
+        """The same text and flags give the same pattern, so one that a hook compiled before is not compiled again."""
+        if not isinstance(p, str): return rx(p, flags)
+        got = patterns.get((p, int(flags)))
+        if got is None: got = rx(p, flags); fresh.append((p, int(flags)))
+        return got
+    runpy.compile, rc.compile = build, pattern
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN); gc.collect(); gc.freeze()   # a fork then copies less of what is loaded
+    s = socket.socket(socket.AF_UNIX); s.bind(path); s.listen(256); open(path + '.up', 'w').close()
+    news, tell = os.pipe(); os.set_blocking(news, False); os.set_blocking(tell, False)
+    sel, seen, buf = selectors.DefaultSelector(), set(), b''
+    for f in (s, news, 0): sel.register(f, selectors.EVENT_READ)
+    while True:
+        for k, _ in sel.select():
+            if k.fileobj == 0: return
+            if k.fileobj == news:
+                *L, buf = (buf + os.read(news, 1 << 20)).split(b'\n')
+                for p, fl in map(json.loads, L):
+                    if (p, fl) not in patterns: patterns[(p, fl)] = rx(p, fl)
+                continue
+            c, _ = s.accept(); head, fds, _, _ = socket.recv_fds(c, 4, 3); n, b = struct.unpack('I', head)[0], b''
+            while len(b) < n: b += c.recv(n - len(b))
+            ask = json.loads(b)
+            for f in [ask['file']] + [os.path.join(os.path.dirname(ask['file']), a) for a in ask['args'] if a.endswith('.py')]:
+                try:
+                    st = os.stat(f); sig = (f, st.st_mtime_ns, st.st_size)
+                    if sig in seen: continue
+                    seen.add(sig)
+                    with open(f, 'rb') as h: t = h.read()
+                    if sha(t) not in codes: codes[sha(t)] = real(t, f, 'exec')
+                except (OSError, SyntaxError, ValueError): pass   # the hook meets it itself
+            if os.fork():
+                for f in fds: os.close(f)
+                c.close(); continue
+            s.close(); sel.close(); os.close(news); _at[:] = [path]; subprocess.run, subprocess.Popen = run, popen
+            for n, f in enumerate(fds): os.dup2(f, n); os.close(f)
+            sys.stdin, sys.stdout = (io.TextIOWrapper(io.BufferedReader(io.FileIO(0, closefd=False))), io.TextIOWrapper(io.BufferedWriter(io.FileIO(1, 'w', closefd=False))))
+            sys.stderr = io.TextIOWrapper(io.BufferedWriter(io.FileIO(2, 'w', closefd=False)), line_buffering=True, errors='backslashreplace')
+            me = os.getpid(); code = _run(ask, lambda f: build(open(f, 'rb').read(), f))
+            if os.getpid() != me: os._exit(code)   # a process the hook forked: only the hook answers
+            for x in fresh:
+                l = json.dumps(x).encode() + b'\n'
+                if len(l) < 4096:   # a pipe takes this much in one piece, beside the others
+                    try: os.write(tell, l)
+                    except OSError: break
+            try: c.sendall(struct.pack('i', code))
+            except OSError: pass
+            os._exit(code)
+
+
+if __name__ == '__main__': _serve(sys.argv[1], sys.argv[2:] == ['alone'])

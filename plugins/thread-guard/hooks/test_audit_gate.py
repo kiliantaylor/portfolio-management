@@ -6,6 +6,10 @@ os.environ['BOOK_CHECK_VAL_DIR'] = tempfile.mkdtemp()  # no live book in these b
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import subprocess
+REPO = tempfile.mkdtemp()   # a small repository in place of the project's two, whose history over the shared folder was most of this file's time
+for a in (['init', '-q'], ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(['git', '-C', REPO] + a, check=True)
+os.environ.update(AUDIT_SETTINGS_REPO=REPO, AUDIT_PROJECT_REPO=REPO, AUDIT_GIT_CACHE=tempfile.mkdtemp())
 import audit_gate as A
 
 POST, CARD = 'mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision'
