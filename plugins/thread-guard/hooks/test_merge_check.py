@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests: python3 test_merge_check.py"""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import base64, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import merge_check as M, run_tests as RT, tempfile

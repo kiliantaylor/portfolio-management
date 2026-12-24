@@ -1,22 +1,59 @@
 #!/usr/bin/env python3
 """Tests for run_tests.py (a throwaway plugin folder, never the real suite)."""
 import testenv  # first
-import json, os, tempfile
-d = tempfile.mkdtemp(); os.environ['RUN_TESTS_RESULT'] = os.path.join(d, 'result.json')
-import run_tests as R
+import ast, contextlib, glob, io, json, os, tempfile
+import run_tests as R, testrun
+d = tempfile.mkdtemp(); R.RESULT = os.path.join(d, 'result.json')
+def full(h):
+    try: r = json.load(open(R.RESULT))
+    except OSError: return None
+    return r if r['blobs'] == R.blobs(h) else None   # as merge_check.py reads it
 h = os.path.join(d, 'plugin', 'hooks'); os.makedirs(h)
 w = lambda n, t: open(os.path.join(h, n), 'w').write(t)
 w('a.py', 'x = 1\n'); w('test_a.py', 'print("fine")\n'); w('test_b.py', 'print("why it broke"); raise SystemExit(1)\n')
-assert R.recorded(h) is None
+assert full(h) is None
 res, rows = R.run(here=h)
 assert res['files'] == 2 and res['failed'] == ['test_b.py'] and 'why it broke' in [r for r in rows if not r['ok']][0]['out']
-assert R.recorded(h)['failed'] == ['test_b.py']
-w('test_b.py', 'pass\n'); assert R.recorded(h) is None, 'a result of other code is not reused'
-R.run(['b'], here=h); assert R.recorded(h) is None, 'a partial run is no suite result'
-assert R.run(here=h)[0]['failed'] == [] and R.recorded(h)
-w('a.py', 'x = 2\n'); assert R.recorded(h) is None
-w('test_b.py', f'open({os.path.join(h, "a.py")!r}, "a").write("# moved")\n'); R.run(here=h)
-assert R.recorded(h) is None, 'code that changed during the run has no result'
+assert full(h)['failed'] == ['test_b.py'] and R.left(h) == ['b']
+w('test_b.py', 'pass\n'); assert full(h) is None and R.left(h) == ['a', 'b'], 'a result of other code is not reused'
+R.run(['b'], here=h); assert full(h) is None and R.left(h) == ['a'], 'one test is kept, and is no full run'
+R.run(['a'], here=h); assert full(h)['failed'] == [] and full(h)['files'] == 2 and R.left(h) == [], 'one by one, all of them are the full run'
+w('a.py', 'x = 2\n'); assert full(h) is None
+w('test_b.py', f'open({os.path.join(h, "a.py")!r}, "a").write("# moved")\n'); res = R.run(['b'], here=h)[0]
+assert res['unsaved'] == ['test_b.py'] and full(h) is None, 'code that changed during the run has no result'
+# every run keeps its record (Kilian 2026-12-24: "make all runs follow a protocol that keeps a record")
+def cli(*a):
+    o = io.StringIO()
+    with contextlib.redirect_stdout(o): rc = R.main(list(a), h)
+    return rc, o.getvalue()
+n = os.path.join(d, 'ran'); ran = lambda: os.path.getsize(n) if os.path.exists(n) else 0
+w('test_b.py', f'open({n!r}, "a").write("x")\n')
+os.environ['APPROACH_TRIAL'] = '/tmp/x'
+for a in (['--all'], ['b'], []):
+    try: R.main(a, h); raise AssertionError('ran where nothing is kept')
+    except SystemExit as e: assert 'NOT RUN' in str(e) and not ran()
+del os.environ['APPROACH_TRIAL']
+assert cli('b')[0] == 0 and ran() == 1
+rc, o = cli('--all'); assert rc == 0 and '1 of 2 tests already passed' in o and ran() == 1 and full(h)['failed'] == [], o
+rc, o = cli('--all'); assert rc == 0 and '2 of 2' in o and ran() == 1, o
+assert cli('b')[0] == 0 and ran() == 2, 'a test by name always runs'
+assert not hasattr(R, 'code_hash') and '/mnt/' not in open(R.__file__).read(), 'what other threads save in the project takes no pass away'
+main = os.path.join(R.HERE, 'test_glob_args.py')
+assert testrun.by_hand(main, {}) == 'glob_args' and not testrun.by_hand(main, {'TG_STARTS': 'x'}) and not testrun.by_hand(main, {}, ['x']) and not testrun.by_hand('/tmp/test_glob_args.py', {}) and not testrun.by_hand(os.path.join(R.HERE, 'run.py'), {})
+for p in glob.glob(os.path.join(R.HERE, 'test_*.py')):   # a new test file has to follow it too
+    first = min((n for n in ast.walk(ast.parse(open(p, encoding='utf-8').read())) if isinstance(n, (ast.Import, ast.ImportFrom))), key=lambda n: n.lineno)
+    assert isinstance(first, ast.Import) and first.names[0].name in ('testenv', 'testrun'), f'{os.path.basename(p)}: its first import must be testenv (or testrun), which keeps the record of a run started by hand'
+# a run that is stopped stops at once, with the tests it had started (Kilian 2026-12-24: "THIS BETTER NOT MEAN IF I SAY STOP A THREAD WONT STOP")
+import signal, subprocess, sys, time
+w('test_b.py', f'import os, time\nopen({n + ".pid"!r}, "w").write(str(os.getpid()))\ntime.sleep(20)\n')
+for sig in (signal.SIGTERM, signal.SIGKILL):
+    p = subprocess.Popen([sys.executable, '-c', f'import sys; sys.path.insert(0, {R.HERE!r}); import run_tests as R; R.RESULT = {R.RESULT!r}; R.run(["b"], here={h!r})'])
+    end = time.time() + 15
+    while not (os.path.exists(n + '.pid') and os.path.getsize(n + '.pid')) and time.time() < end: time.sleep(.02)
+    pid = int(open(n + '.pid').read()); os.remove(n + '.pid'); p.send_signal(sig); p.wait(); end = time.time() + 3
+    alive = lambda: os.path.exists(f'/proc/{pid}/stat') and open(f'/proc/{pid}/stat').read().rsplit(')', 1)[1].split()[0] != 'Z'
+    while alive() and time.time() < end: time.sleep(.02)
+    assert not alive(), f'a test went on after its run got signal {sig}'
 # only the tests of what changed since the last full run (Kilian 2026-12-24: "stop taking so long")
 for f in os.listdir(h): os.path.isfile(os.path.join(h, f)) and os.remove(os.path.join(h, f))
 w('a.py', 'x = 1\n'); w('c.py', 'x = 1\n'); w('run.py', 'x = 1\n'); w('test_a.py', 'import c\n'); w('test_b.py', 'from a import x\n'); w('test_c.py', 'pass\n'); w('test_d.py', 'raise SystemExit(1)\n')

@@ -3,6 +3,7 @@ folder, so a test run never reads or writes the live record (2026-12-21: test_fi
 real hand-off had put in the shared vetted-figure record, and test_run_soften wrote test refusals into the live refusal
 review; until 2026-12-22 session files such as s9.json went into the live usage records). A folder already set to a non-live path is kept; a test that sets its own folder after this import still wins.
 """
+import testrun  # noqa: F401  (first: a test started by hand goes through run_tests.py, which keeps its result)
 import os, tempfile
 
 _d = tempfile.mkdtemp(prefix='tg_test_')

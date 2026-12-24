@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """promise_check.py on the real lines of 2026-12-24 and on true statements, then through every hook as the harness starts them.
 python3 plugins/thread-guard/hooks/test_promise_check.py"""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 # A small repository of its own, so the test needs no network and no history: PR 12 changed code, PR 13 only a note, PR 14 is on a branch.

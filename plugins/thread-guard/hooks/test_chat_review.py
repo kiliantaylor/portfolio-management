@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Chat messages to Kilian go out with no review (2026-12-24: "stop reviewing chat messages to me if you lie you lie i guess but any numbers and any work that
 relates to a numerical or factual input to portfolio work must still be checked for accuracy"), and their numbers are still checked."""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import os
 os.environ['THREAD_GUARD_REVIEW_CHAT'] = ''   # as it runs live
 import testenv
