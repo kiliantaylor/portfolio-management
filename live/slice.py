@@ -225,6 +225,11 @@ if __name__ == '__main__':
     files = sorted(set(wanted()))
     with cf.ThreadPoolExecutor(16) as ex: n = sum(ex.map(copy, files))
     keep = {os.path.relpath(p, ROOT) for p in files}
+    # 2026-12-24: publish_pt.py builds a page's inputs before the page is up, so the stamps in the project files still name the page
+    # that is; SLICE_STAMPS is the folder holding the new page's own (hourly_publish_state.json, published_page.json)
+    for p in glob.glob(f"{os.environ.get('SLICE_STAMPS') or '/nonexistent'}/*.json"):
+        dst = f'{OUT}/valuation/data/{os.path.basename(p)}'; os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(p, dst); keep.add(os.path.relpath(dst, OUT))
     gone = 0
     for p in walk(OUT):
         rel = os.path.relpath(p, OUT)

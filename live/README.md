@@ -69,6 +69,11 @@ Fills, live quotes and the page's numbers update here, in GitHub Actions, with n
   the book (`valuation/book_sync.py`, called by `book.load()` and every trades.json reader, and by the `book_check.py` hook
   before every command and thread message), so no session works on a book missing a page fill; it refuses with BOOK-STALE
   when it cannot read `fills/`. Rows it folds carry `folded_by: book_sync`; a fill removed on the page after that is taken out.
+- **A page not up yet (2026-12-24).** `valuation/publish_pt.py` builds a new page's inputs in its own folder and moves
+  `live-data` to them only once the page is up, so a publish that stops halfway leaves the old page with its live prices. The
+  stamps the inputs carry come from `SLICE_STAMPS` (`live/slice.py`). In market hours it puts them on branch `live-next`
+  first: `live.yml` with `next` prices the new page from there and writes only branch `live-out-next`, never the Sheet,
+  `fills/`, `live-data` or `live-out`.
 - **Nightly.** `live/nightly.sh fold` adds `fills/` to `valuation/data/trades.json` before the re-mark (fills already folded by book_sync are skipped);
   `live/nightly.sh push` re-slices after the publish and removes fill files that trades.json now holds.
 
