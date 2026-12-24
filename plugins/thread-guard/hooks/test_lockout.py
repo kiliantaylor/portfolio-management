@@ -97,6 +97,10 @@ class Thread:
         else: return ['the audit brief was never built: ' + brief]
         self.n += 1
         inp = dict({'description': 'Audit', 'prompt': m[1], 'subagent_type': kind}, **({} if kind == AUDITOR else {'model': 'sonnet'}))
+        if kind == STANDIN:   # with its answerer beside it, as a thread has to start it; without one the hook looks for it for 3 seconds and then refuses
+            import helper_watch
+            self.hooks('PreToolUse', 'Agent', {'description': 'Answer Kilian meanwhile', 'subagent_type': 'thread-guard:answerer', 'prompt': helper_watch.COPY_PROMPT.format(me=ROOT + '/hooks/answer_copy.py')}, tool_use_id=f'{self.sid}_{self.n}')
+            self.n += 1
         k = {'tool_use_id': f'{self.sid}_{self.n}'}
         no = self.hooks('PreToolUse', 'Agent', inp, **k)
         if no: return no
