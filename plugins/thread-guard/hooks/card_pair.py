@@ -181,6 +181,7 @@ HOLDS = [   # (check, how its own refusal starts, kind, the act that clears it)
     ('target_label_check.py', r'TARGET LABEL \(', FIGURE, PUT_RIGHT + ', or give it its right name'),
     ('wording_check.py', 'EXACT-WORD RULE', WORD, 'say it in other words'),
     ('kilian_log.py', 'KILIAN LOG:', WORD, 'say it in other words'),
+    ('promise_check.py', 'PROMISE WITH NOTHING BEHIND IT', WORD, 'take the promise out, as its refusal shows'),
     ('thread_guard.py', 'REPLY FIRST|KILIAN IS WAITING|LOOK FOR KILIAN|UPDATE KILIAN|KILIAN IS OWED|LONG COMMAND', STEP, 'do what it names first'),
     ('answer_first.py', 'POST A STATUS', STEP, 'post the status first'),
     ('stop_check.py', r'STOP \(RULES 41|RUN IT ALONE \(RULES 41', STEP, 'he ordered this work to stop, and only he ends that'),
