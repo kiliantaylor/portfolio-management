@@ -19,12 +19,18 @@ are those on the helper's own calls, and only the helper itself can read the thr
    row names his message (relay_message_ids: so for one from the project chat; a row for one from another thread names none). The OLDEST is saved as this session's marker until the
    thread answers, so writing again never makes him wait longer, and is written into the record as the server gave it, so
    REPLY FIRST counts it.
-3. HAND BACK, at once (Kilian 2026-12-23, told a message was noticed in 70 seconds: "why not instant"). From then on every helper
-   of the session can only hand back; a call already running ends by itself. A stopped helper can't be resumed, so its report
-   carries everything it found. A reviewer of posts too, once it can read the thread (exempt()).
+3. AN ANSWERER REPLIES, THE HELPER WORKS ON (Kilian 2026-12-24, after a review of 144,000 tokens was cut off with no verdict because he wrote: "WHAT????? WHY",
+   "THATS DUCKING STUPID FIGURE IT OUT!!!!"). Agent calls of one batch run side by side, so the thread starts each helper together with an answerer
+   (agents/answerer.md), which sleeps in answer_copy.py. The marker wakes it; it reads the thread and its record, answers him and sleeps on; its post goes into
+   the thread's record as the thread's own (live tests 12-24: two agents of one batch ran undisturbed side by side; an agent's new post was accepted). A fork, which holds the whole conversation,
+   was tried first: every call of it costs the thread's full context (258,000 tokens in one thread) whether he writes or not. An Agent call with
+   no answerer beside it is refused (copy_first), except the two reviewers of a single item (SHORT): they run to their end, and he is answered right after.
+   HAND BACK, for every helper as before 12-24, only when he orders it (the answerer runs `answer_copy.py stop`; the coordinator writes STOP NOW:), no answerer is
+   running, or he has waited STATUS_S - NUDGE_S with no answer. A call already running ends by itself. A stopped helper can't be resumed, so its report
+   carries everything it found.
    A helper's own command that may run past LONG_S in the foreground is refused: it can't look meanwhile (the harness doesn't end
    a helper's command for a message, 12-23), so it goes in the background and is waited for in short steps.
-4. After the Agent call the thread gets his words and what to do: a short answer first, then a helper with what is left.
+4. If nobody answered him, after the Agent call the thread gets his words and what to do: a short answer first, then a helper with what is left.
 5. UPDATES. From STATUS_S - NUDGE_S since the last post or changed checklist a note gives the helper the checklist to update; at
    STATUS_S its next call is refused until a change has gone through (one held by a wording rule doesn't count: reword it).
 The hand-back is never dropped: every helper can do it. A look or a checklist change can be impossible (a type without the
@@ -53,6 +59,11 @@ THREAD, CHAT, CHECKLIST = 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_p
 LOOKS = (THREAD, CHAT)
 NEWEST = 'newest_first:'
 ONE_EACH = {THREAD: 'thread_id', 'mcp__claude-code-remote__list_events': 'session_id'}   # reads of one whole thread each
+SHORT = ('pre-send-auditor', 'new-work-reader')   # each reads one brief on one item: an audit's median is 38 s, a reading on 12-24 took 7 s
+WAIT_CMD = re.compile(r'\s*python3\s+(?:\S*/)?answer_copy\.py\s+wait\s*')
+COPY_MAY = ('Bash', 'Read', 'Grep', 'Glob', 'ToolSearch')   # and the reads of the thread and of memory
+COPY_POSTS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__react', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget')
+COPY_READS = re.compile(r'mcp__(?:hearthbot__(?:read|list)_|memory__memory_(?:read|list|search)$)')
 NO_ANSWER = ('status', 'activity')   # rows the server writes for checklists, hand-offs and taps: they answer nobody
 
 
@@ -77,14 +88,8 @@ def when(s):
 
 
 def exempt(ev):
-    """The pre-send auditor while its file gives it no tool to read the thread: it can't look, so it isn't asked. Any other reviewer of
-    posts, the general-purpose stand-in too, looks and hands back like every helper: a review only starts once he has had something
-    for his newest message (thread_guard.check), so a message found while it runs is a new one."""
-    import audit_gate
-    if not str(ev.get('agent_type') or '').endswith(audit_gate.AUDITOR): return False
-    try: head = open(os.path.join(SL.HERE, '..', 'agents', audit_gate.AUDITOR + '.md'), encoding='utf-8').read().split('---')[1]
-    except (OSError, IndexError): return True
-    return THREAD not in head
+    """The reviewers of one item (SHORT): they run to their end, so they neither look nor hand back."""
+    return str(ev.get('agent_type') or '').endswith(SHORT)
 
 
 def wrote(ev):
@@ -123,7 +128,7 @@ def waiting(msgs, seen):
         h = his(m)
         if h:
             if h[0] in seen or any(r.get('agent_reacted') for r in m.get('reactions') or []): break
-            w = {'id': h[0], 'at': m.get('created_at') or '', 'body': h[1]}
+            w = dict({'stop': True} if m.get('author') != 'user' or w and w.get('stop') else {}, id=h[0], at=m.get('created_at') or '', body=h[1])   # stop: handed on, here or later
         elif is_answer(m): break
     return w
 
@@ -140,16 +145,126 @@ def open_mark(ev):
     return w
 
 
+def stop_path(ev): return os.path.join(folder(ev), 'stop.json')
+
+
+# ---- the answerer ----
+ANSWERERS = ('answerer', 'general-purpose')   # the second where a chat that began before 0.3.97 can't load the first
+
+
+def is_copy_call(inp): return str(inp.get('subagent_type') or '').endswith(ANSWERERS) and 'answer_copy.py wait' in str(inp.get('prompt') or '')
+
+
+def results(ev):
+    """(ids of the thread's Agent calls that ended or were refused, ids of the agents that ended)."""
+    calls, over = set(), set()
+    try: f = open(SL.main_log(ev), encoding='utf-8')
+    except OSError: return calls, over
+    with f:
+        for l in f:
+            if 'tool_' not in l: continue
+            try: e = json.loads(l)
+            except ValueError: continue
+            c = (e.get('message') or {}).get('content')
+            for x in c if isinstance(c, list) else []:
+                if not isinstance(x, dict): continue
+                if x.get('type') == 'tool_use' and x.get('name') in ('Agent', 'Task'):
+                    calls.add(x.get('id'))   # written when the call ends or is refused, never while it runs (session_log.record_call)
+                if x.get('type') == 'tool_result' and x.get('tool_use_id') in calls:
+                    t = x['content'] if isinstance(x.get('content'), str) else json.dumps(x.get('content'))
+                    over.update(re.findall(r'"agentId":\s*"(\w+)"', t))
+    return calls, over
+
+
+def started(ev):
+    """Every Agent call of the thread as its own hook saw it start: {call id: {id, at, copy}}."""
+    return {d['id']: d for d in (load(p) for p in glob.glob(os.path.join(glob.escape(folder(ev)), 'call-*.json'))) if d.get('id')}
+
+
+def agents(ev):
+    """{agent id: its state} of the helpers and copies that have made a call."""
+    return {os.path.basename(p)[len('agent-'):-len('.json')]: load(p) for p in glob.glob(os.path.join(glob.escape(folder(ev)), 'agent-*.json'))}
+
+
+def helpers_left(ev, now):
+    """Does a helper still run beside the copy? A call neither ended nor refused and, once it is REPLY_S old, a helper that has shown
+    itself: a call stopped outside the hooks leaves no result, and must not keep the copy, and so the thread, waiting."""
+    calls, over = results(ev)
+    left = [d['at'] for i, d in started(ev).items() if i not in calls and not d.get('copy')]
+    if not left: return False
+    return now - max(left) < REPLY_S or any(i not in over and not st.get('copy') and st.get('start', 0) >= min(left) for i, st in agents(ev).items())
+
+
+def copy_runs(ev):
+    over = results(ev)[1]
+    return any(st.get('copy') and not st.get('handed') and i not in over for i, st in agents(ev).items())
+
+
+COPY_PROMPT = ('A helper of this thread works beside you; your only job is to answer Kilian if he writes while it runs. Run this now with timeout 300000, and do '
+               'what it prints until it says the helpers are done: python3 {me} wait\n'
+               "Do none of the thread's work, and change no file.")
+
+
+def copy_first(ev, now, tries=30, pause=.1):
+    """The thread starts an agent: noted, and refused when it is a helper with no answerer started beside it."""
+    inp, i = ev.get('tool_input') or {}, str(ev.get('tool_use_id') or time.time_ns())
+    copy = is_copy_call(inp)
+    save(os.path.join(folder(ev), f'call-{SL._clean(i)}.json'), {'id': i, 'at': now, 'copy': copy})
+    if copy or str(inp.get('subagent_type') or '').endswith(SHORT) or not wrote(ev): return None
+    for n in range(tries):   # the hooks of one batch run at the same time: the copy's note may come a moment later
+        calls = results(ev)[0]
+        if any(d.get('copy') and k not in calls and now - d['at'] < REPLY_S for k, d in started(ev).items()): return None
+        if n + 1 < tries: time.sleep(pause)
+    return out('PreToolUse', deny=(
+        'ANSWERER MISSING (RULES 57; Kilian 2026-12-24, on helpers cut off because he wrote: "FIGURE IT OUT"). You can\'t read him while an agent runs, so '
+        'send this agent again in ONE batch with an answerer, the answerer FIRST. One serves every agent of the batch. It is an Agent call with subagent_type '
+        '"thread-guard:answerer" (if that type cannot be loaded: "general-purpose"), description "Answer Kilian meanwhile" and exactly this prompt:\n'
+        + COPY_PROMPT.format(me=os.path.join(SL.HERE, 'answer_copy.py'))))
+
+
+def copy_call(ev, now, kind, tool, st):
+    """One call of the copy: it only answers, and what it posts is the thread's own line."""
+    if tool == 'SubagentHandback': st['handed'] = now; return None
+    if kind == 'PreToolUse':
+        if tool in COPY_MAY + COPY_POSTS or COPY_READS.match(tool): return None
+        return out(kind, deny='ANSWERER: you only answer Kilian. Leave this to the thread: name it in your report, and go on with answer_copy.py wait.')
+    if kind == 'PostToolUse' and own_look(tool, ev.get('tool_input') or {}): copy_read(ev, now)
+    if kind == 'PostToolUse' and tool in COPY_POSTS: SL.record_call({k: v for k, v in ev.items() if k != 'agent_id'})
+    return None
+
+
+def newest_path(ev): return os.path.join(folder(ev), 'newest.json')   # his newest message put on record while a helper ran
+
+
 def found(ev, m, now):
     w = dict(m, found=now)
-    save(mark_path(ev), w)
+    save(mark_path(ev), w); record(ev, w, now)
+    return w
+
+
+def record(ev, m, now):
+    """His message as the server gave it, into the thread's record, as one that arrived in this turn: a later post answers it, with no review (0.3.82)."""
+    save(newest_path(ev), m)
     body = m['body'].replace('<', '&lt;')
     text = (f'<wake reason="found by a helper">\n<message trigger="true" from="human" trust="principal" id="{m["id"]}" '
-            f'sent-at="{w["at"]}">{body}</message>\n</wake>')
+            f'sent-at="{m["at"]}">{body}</message>\n</wake>')
     SL._append(SL.main_log(ev), [{'type': 'user', 'timestamp': SL._iso(dt.datetime.fromtimestamp(now, dt.timezone.utc)),
-                                  'sessionId': ev.get('session_id'), 'source': 'thread-guard-log',
+                                  'sessionId': ev.get('session_id'), 'promptId': ev.get('prompt_id'), 'source': 'thread-guard-log',
                                   'message': {'role': 'user', 'content': text}}])
-    return w
+
+
+def copy_read(ev, now):
+    """The copy read the thread: whatever he wrote since the message that woke it goes on record too, so the copy's post answers it for good."""
+    import kilian_log
+    mark, seen = load(mark_path(ev)), ids(ev)
+    for m in sorted(kilian_log.parse(ev.get('tool_response')), key=lambda m: when(m.get('created_at')) or 0):
+        h = his(m)
+        if not h or h[0] in seen or not mark or (when(m.get('created_at')) or 0) < (when(mark['at']) or 0): continue
+        w = dict({'stop': True} if m.get('author') != 'user' else {}, id=h[0], at=m.get('created_at') or '', body=h[1])
+        if not open_mark(ev): found(ev, w, now)
+        else:
+            record(ev, w, now)
+            if w.get('stop'): save(mark_path(ev), dict(load(mark_path(ev)), stop=True))
 
 
 # ---- updates ----
@@ -266,7 +381,8 @@ def helper(ev, now):
         st['batch'] += 1
         if due(st, now): st['pauses'] += 1   # batches begun since the look came due
     st['last'] = now
-    try: return _helper(ev, now, kind, tool, inp, st)
+    if kind == 'PreToolUse' and tool == 'Bash' and WAIT_CMD.fullmatch(str(inp.get('command') or '')): st['copy'] = True
+    try: return copy_call(ev, now, kind, tool, st) if st.get('copy') else _helper(ev, now, kind, tool, inp, st)
     finally: save(p, st)
 
 
@@ -274,6 +390,8 @@ def _helper(ev, now, kind, tool, inp, st):
     pre = kind == 'PreToolUse'
     w = open_mark(ev)
     if tool == 'SubagentHandback': return None
+    s = load(stop_path(ev))
+    if not s or st['start'] >= s['stopped']: s = None   # a helper started after his order is none of it
     if not pre and own_look(tool, inp):
         import kilian_log
         msgs = kilian_log.parse(ev.get('tool_response')) if kind == 'PostToolUse' else []
@@ -286,6 +404,8 @@ def _helper(ev, now, kind, tool, inp, st):
             elif not w:   # nothing settled: the look is still owed, on a longer page
                 st['need'], st['pauses'], st['asked_look'] = LONGER * len(msgs), 0, True
                 return out(kind, look_text(st['need']))
+    if w and not w.get('stop') and now - w['found'] <= STATUS_S - NUDGE_S and copy_runs(ev): w = None   # the copy answers him, the work goes on
+    w = s or w
     if w:
         if pre: return out(kind, deny=handback_text(w))
         if st.get('told') == w['id']: return None
@@ -394,8 +514,8 @@ def answer(ev):
             r = None if exempt(ev) else helper(ev, time.time())
             return r or (out(ev['hook_event_name'], side) if side else None)   # his message, a look or an update comes first
         if side: return out(ev['hook_event_name'], side)
-        if ev.get('tool_name') in ('Agent', 'Task') and ev.get('hook_event_name') != 'PreToolUse':
-            return after_agent(ev)
+        if ev.get('tool_name') in ('Agent', 'Task'):
+            return copy_first(ev, time.time()) if ev.get('hook_event_name') == 'PreToolUse' else after_agent(ev)
     except Exception as e:   # fail open
         sys.stderr.write(f'helper_watch: {type(e).__name__}: {e}\n')
     return None

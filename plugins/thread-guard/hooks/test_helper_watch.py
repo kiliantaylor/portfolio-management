@@ -210,21 +210,13 @@ r = run('1', agent_id=None, tool_name='Agent', tool_input={'subagent_type': 'thr
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'told': 'cmsg_1', 'told_at': 1})
 r = json.loads(run('1'))['hookSpecificOutput']; assert r['permissionDecision'] == 'deny' and r['permissionDecisionReason'].startswith('KILIAN IS WAITING')
 assert run('1', tool_name='SubagentHandback') == ''
-# reviewers of posts: the stand-in looks and hands back like any helper; the plugin's own once its file gives it the tool to look
+# the stand-in reviewer looks and hands back like any helper; the plugin's two reviewers of one item are left alone
 import audit_gate as AG
 ev = session(); B = {'file_path': AG.BRIEF_DIR + '/abc-ready.txt'}
 assert h(ev, '16:24:00', 'Read', B) is None and h(ev, '16:24:20', kind='PostToolUse')[0] == 'note'
 look(ev, '16:26:20', FIRST); r = h(ev, '16:26:21', 'Read', B); assert r[0] == 'deny' and 'NO verdict' in r[1]
 assert h(ev, '16:26:21', 'SubagentHandback') is None
-AUD = 'thread-guard:pre-send-auditor'
-assert h(ev, '16:26:22', 'Read', B, agent='p1', type_=AUD) is None                                      # no tool to look: not asked
-import shutil, tempfile
-d = tempfile.mkdtemp(); shutil.copytree(os.path.join(SL.HERE, '..', 'agents'), d + '/agents'); os.makedirs(d + '/hooks')
-f = d + '/agents/pre-send-auditor.md'; x = open(f).read(); here, SL.HERE = SL.HERE, d + '/hooks'
-assert h(ev, '16:26:23', 'Read', B, agent='p2', type_=AUD) is None
-open(f, 'w').write(x.replace('tools: Read, Grep, Glob', f'tools: Read, Grep, Glob, {H.THREAD}', 1))
-assert h(ev, '16:26:24', 'Read', B, agent='p3', type_=AUD)[0] == 'deny'
-SL.HERE = here
+for one in ('pre-send-auditor', 'new-work-reader'): assert h(ev, '16:26:22', 'Read', B, agent=one, type_='thread-guard:' + one) is None   # they run to their end
 print('test_helper_watch ok')
 # side by side: whole threads read one after another draw a note, at the third; a batch, or the pages of one thread, never
 def reads(*when_what, agent='r1', cur=None):

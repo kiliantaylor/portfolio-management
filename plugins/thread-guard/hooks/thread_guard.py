@@ -29,7 +29,7 @@ message inside a relay from another thread does not count: that thread already a
 thread message restarted the reply clock and kept KEEP TALKING on for 30 min). For "around", a forwarded message is aged
 from when he wrote it (its at="..."), not from when it arrived; so is his own message (its sent-at="...", 2026-12-14: a
 thread spawned on a 3 h old message was made to post status every 3 min).
-SUBAGENTS: helper_watch.py is their part (it finds his messages while they run). None of the three parts applies to a subagent's
+SUBAGENTS: helper_watch.py is their part (it finds his messages while they run, and an answerer replies). None of the three parts applies to a subagent's
 own tool calls (hook input carries agent_id). A subagent cannot
 post in the thread, so only the parent's lines count, and the parent may have ended its turn while background agents run;
 2026-12-02 the CRDO citation-gate checkers were refused every read, fetch and their shard write after 3 min. The parent
@@ -348,7 +348,7 @@ def post_main(d):
 def main():
     try:
         d = json.load(sys.stdin)
-        if is_subagent(d) or d.get('hook_event_name') != 'PreToolUse':
+        if is_subagent(d) or d.get('hook_event_name') != 'PreToolUse' or d.get('tool_name') in ('Agent', 'Task'):
             import helper_watch
             h = helper_watch.answer(d)
             if h: return print(json.dumps(h))
