@@ -36,4 +36,6 @@ FAIL['v'] = True; m = run(PT); assert 'LIVE PUSH CHECK FAILED' in m, m          
 PUSHED.clear()
 assert run(dict(PT, url='https://claude.ai/artifact/other')) == '' and not PUSHED                    # another page
 assert run(PT, resp='publish refused: conflict') == ''                                              # refused publish
+BASE['v'] = 'KX'; FAIL['v'] = False; assert run(dict(url=PT['url'])) == '' and not PUSHED                       # a call that only looks at the page
+assert run(dict(action='publish', url=PT['url'], files={'a.js': 'x'})) == '' and not PUSHED                          # side files only: the page itself stays
 print('test_live_push_check: ok')
