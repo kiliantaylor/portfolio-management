@@ -48,6 +48,15 @@ verify() {
   if [ "$since" = base-only ]; then python3 "$W/main/live/verify.py" --root "$ROOT" --base-only; return; fi
   python3 "$W/main/live/verify.py" --root "$ROOT" ${since:+--since "$since"} "$@"
 }
+# 2026-12-24 (Kilian: "if there are multiple pieces of work outstanding that would change a name's sizing, do not publish to price
+# targets early without my explicit okay"): what these pushes change on the page waits for his okay, as a publish does
+# (valuation/sizing_gate.py). No gate, no push. publish_pt.py --done moves its own staged inputs without this script.
+# A push to a local copy (publish_pt.py building ahead of the upload) changes nothing online.
+sizing_gate() {
+  case "$REPO" in file://*) return 0 ;; esac
+  python3 "$ROOT/valuation/sizing_gate.py" "$@"
+}
+case "${1:-}" in push|research|tape) sizing_gate route "$@" || exit 1 ;; esac
 case "${1:-}" in
   fold)
     python3 "$W/main/live/fold_fills.py" "$W/main/fills" "$ROOT/valuation" ;;
@@ -73,6 +82,7 @@ case "${1:-}" in
       echo "pushed without the on-slice trigger (workflow scope refused); live prices return at the next 30-minute run" >&2
       since=base-only  # no live run starts now, so only the slice's key can be checked
     fi
+    sizing_gate pushed push
     cd "$W/main"
     # only fills already in the trades.json just pushed; a fill entered during the re-mark stays for tomorrow's fold
     ids=$(python3 -c 'import glob,json,os,sys; have={t.get("fill_id") for t in json.load(open(sys.argv[1]))["trades"]}; print(" ".join(i for i in (os.path.basename(p)[:-5] for p in glob.glob("fills/*.json")) if i in have))' "$W/slice/valuation/data/trades.json")
@@ -92,6 +102,7 @@ case "${1:-}" in
     if git diff --cached --quiet; then echo "live-data already holds this research" >&2; since=""; else
       git -c user.name=nightly -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "live research $* $since"
       git push -q "$REPO" HEAD:live-data || { echo "live-data moved while adding research (another push landed): rerun live/nightly.sh research $*" >&2; exit 1; }
+      sizing_gate pushed research "$@"
     fi
     verify "$since" "$@" ;;
   tape)
@@ -101,6 +112,7 @@ case "${1:-}" in
     cd "$W/slice" && git add -A
     git diff --cached --quiet && { echo "live-data already holds this tape hold" >&2; exit 0; }
     git -c user.name=nightly -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "live tape hold $(date -u +%FT%TZ)"
-    git push -q "$REPO" HEAD:live-data || { echo "live-data moved (another push landed): rerun live/nightly.sh tape" >&2; exit 1; } ;;
+    git push -q "$REPO" HEAD:live-data || { echo "live-data moved (another push landed): rerun live/nightly.sh tape" >&2; exit 1; }
+    sizing_gate pushed tape ;;
   *) echo "usage: live/nightly.sh fold|push|research SYM...|tape" >&2; exit 2 ;;
 esac
