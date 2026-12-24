@@ -10,7 +10,7 @@ T = tempfile.mkdtemp(prefix='tg_approach_')
 g.RULES_MD = os.path.join(T, 'RULES.md')
 open(g.RULES_MD, 'w').write('# rules\n7. Base case from evidence.\n8. Not about method.\n50. No picked shares.\n')
 PF = '/mnt/project-files/valuation/'
-F = PF + 'relative_dates.py'
+F = PF + 'model_engine.py'
 WAKE = ('<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="m1">fix the year reading'
         '</message></wake>')
 KILIAN2 = '<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="m2">why 180?</message></wake>'
@@ -52,15 +52,27 @@ class Rec:
 
 
 EDIT = {'file_path': F, 'old_string': 'a', 'new_string': 'b'}
-DESIGN = 'Ask: fix.\nWhat decides it: the tense.\nFiles: relative_dates.py, test_relative_dates.py'
+DESIGN = 'Ask: fix.\nWhat decides it: the tense.\nFiles: model_engine.py, test_model_engine.py'
 
 # --- which files are guarded ---
 ok(g.guarded(F), 'project py guarded')
 ok(g.guarded(PF + 'data/method_factors.json'), 'method factors guarded')
 ok(not g.guarded(PF + 'data/trades.json'), 'data json not guarded')
-ok(not g.guarded(PF + 'test_relative_dates.py'), 'tests not guarded')
+ok(not g.guarded(PF + 'test_model_engine.py'), 'tests not guarded')
 ok(not g.guarded('/mnt/project-files/runs/2026-12-20/AVGO/fix_a.py'), 'round files not guarded')
-ok(g.guarded('/home/user/portfolio-management-settings/plugins/thread-guard/hooks/wording_check.py'), 'hook guarded')
+# checks and tools take no review (Kilian 2026-12-24: "get rid of that code review shit"); studies and what sets a forecast, a target or a size keep theirs
+_H = '/home/user/portfolio-management-settings/plugins/thread-guard/hooks/'
+_FREE = [_H + n for n in ('audit_gate.py', 'approach_gate.py', 'react_check.py', 'run.py')] + ['/tmp/reactwork/thread-guard/hooks/react_check.py'] + [PF + n for n in (
+    'relative_dates.py', 'rules_check.py', 'edgar_filings.py', 'publish_pt.py', 'safe_commit.py', 'vgit.sh', 'brand_new_tool.py')] + ['/mnt/project-files/routines/press_watch.py', '/mnt/project-files/message_search/build.py']
+_READ = [PF + n for n in ('model_engine.py', 'multiple_remark.py', 'allocate.py', 'whisper.py', 'driver_models/AVGO/fix_1/build.py', 'driver_models/qdrv.py', 'scoring/scores.py', 'adhoc/x/fit.py', 'data/method_factors.json')]
+ok(not [p for p in _FREE if g.guarded(p)], 'no review: ' + str([p for p in _FREE if g.guarded(p)]))
+ok(all(g.guarded(p) for p in _READ), 'review kept: ' + str([p for p in _READ if not g.guarded(p)]))
+ok(all(os.path.isfile(PF + n + '.py') for n in g.METHOD) or not os.path.isdir(PF), 'every method script named exists')
+ok(all(g.project_code(p) for p in _FREE[:3] + _READ), 'both are the project\'s own code (study_scope)')
+_free = Rec()
+ok(all(g.check('Write', {'file_path': p, 'content': 'x = 1'}, _free.path, '/tmp') is None for p in _FREE), 'no review: written at once')
+ok(g.check('Bash', {'command': 'python3 /mnt/project-files/valuation/safe_commit.py -m x -- valuation/rules_check.py routines/press_watch.py'}, _free.path, '/mnt/project-files') is None, 'no review: saved at once')
+ok(g.check('Write', {'file_path': PF + 'multiple_remark.py', 'content': 'x = 1'}, _free.path, '/tmp') is not None and g.check('Bash', {'command': 'python3 /mnt/project-files/valuation/safe_commit.py -m x -- valuation/rules_check.py valuation/multiple_remark.py'}, _free.path, '/mnt/project-files') is not None, 'review kept: also beside a check in one save')
 ok(not g.guarded('/home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py'), 'hook test not')
 ok(g.guarded('/tmp/analyze_peer_beat.py'), 'analyze anywhere')
 ok(g.guarded('/tmp/x/wrds/pull.py'), 'study folder anywhere')
@@ -68,16 +80,16 @@ ok(not g.guarded('/tmp/scratch.py'), 'scratch not guarded')
 ok(not g.guarded(PF + 'RULES.md'), 'markdown not guarded')
 ok(g.guarded(PF + 'data/review_settings.json'), 'settings data guarded')
 ok(not g.guarded('/mnt/project-files/runs/2026-12-20/AVGO/settings.json'), 'round settings not guarded')
-ok(g.guarded('/mnt/project-files/valuation/vgit.sh'), 'project shell script guarded')
+ok(g.guarded('/mnt/project-files/audit/x/pull.sh'), 'a study\'s shell script guarded')
 ok(not g.guarded('/tmp/run.sh'), 'scratch shell not guarded')
 
 # --- which calls write them ---
 ok(g.targets('Edit', EDIT) == [F], 'edit target')
 ok(g.targets('Bash', {'command': f"sed -i 's/180/90/' {F}"}) == [F], 'sed -i target')
-ok(g.targets('Bash', {'command': f'cat > valuation/relative_dates.py <<EOF\nx\nEOF'}, '/mnt/project-files') == [F], 'heredoc rel')
+ok(g.targets('Bash', {'command': f'cat > valuation/model_engine.py <<EOF\nx\nEOF'}, '/mnt/project-files') == [F], 'heredoc rel')
 ok(g.targets('Bash', {'command': f'python3 {F} --check'}) == [], 'running is not writing')
 ok(g.targets('Bash', {'command': f'cat {F} | head; grep -n tense {F}'}) == [], 'reading is not writing')
-ok(g.targets('Bash', {'command': f'cd /mnt/project-files && git add valuation/relative_dates.py'}) == [], 'git add not a write')
+ok(g.targets('Bash', {'command': f'cd /mnt/project-files && git add valuation/model_engine.py'}) == [], 'git add not a write')
 ok(g.targets('Write', {'file_path': '/tmp/notes.md', 'content': 'x'}) == [], 'scratch write')
 
 # --- the gate ---
@@ -86,8 +98,8 @@ ok(g.check('Edit', EDIT, r.path) is None, 'no thread: not checked')
 
 r = Rec()
 m = g.check('Edit', EDIT, r.path)
-ok(m and 'APPROACH REVIEW FIRST' in m and 'relative_dates.py' in m and 'approach_gate.py fix' in m, 'unreviewed refused')
-ok(g.check('Edit', {'file_path': PF + 'test_relative_dates.py', 'old_string': 'a', 'new_string': 'b'}, r.path) is None,
+ok(m and 'APPROACH REVIEW FIRST' in m and 'model_engine.py' in m and 'approach_gate.py fix' in m, 'unreviewed refused')
+ok(g.check('Edit', {'file_path': PF + 'test_model_engine.py', 'old_string': 'a', 'new_string': 'b'}, r.path) is None,
    'test edit passes unreviewed')
 ok(g.check('Bash', {'command': f'python3 {F}'}, r.path) is None, 'running passes unreviewed')
 
@@ -105,12 +117,12 @@ ok(g.check('Edit', EDIT, r.path) is None, 'a sound re-review covers')
 ok(g.check('Write', {'file_path': F, 'content': 'x'}, r.path) is None, 'covers later writes too')
 
 # the build review: a commit or study run needs a sound review after the file's last edit
-COMMIT = {'command': f'python3 /mnt/project-files/valuation/safe_commit.py -m "fix" -- valuation/relative_dates.py'}
+COMMIT = {'command': f'python3 /mnt/project-files/valuation/safe_commit.py -m "fix" -- valuation/model_engine.py'}
 ok(g.acts(COMMIT['command']) == [F], 'safe commit names the file')
 ok(g.check('Bash', COMMIT, r.path) is None, 'commit right after the design review, nothing edited: passes')
 r.edit(EDIT)
 r.call('Bash', {'command': 'curl -s https://example.com'}, 'Exit code 6', err=True)
-r.call('Bash', {'command': 'python3 test_relative_dates.py'}, 'Exit code 1\nFAIL: Mar 4 said in past tense', err=True)
+r.call('Bash', {'command': 'python3 test_model_engine.py'}, 'Exit code 1\nFAIL: Mar 4 said in past tense', err=True)
 r.edit(dict(EDIT, new_string='c'))
 ok(g.check('Edit', dict(EDIT, new_string='d'), r.path) is None, 'edits during the build pass')
 m = g.check('Bash', COMMIT, r.path)
@@ -180,17 +192,17 @@ ok(g.targets('Bash', {'command': _R1}, '/tmp/tg') == [], 'design text naming che
 _R2 = "cd /tmp/w && python3 - <<'EOF'\nopen('/tmp/w/t.py','w').write('files = \"a\\\\ntest_session_log.py\"')\nEOF"
 ok(g.targets('Bash', {'command': _R2}, '/tmp/w') == [], 'backslash-n fixture is no file "ntest_session_log.py"')
 ok(g.CAND.findall('x = "a\\ntest_session_log.py" and x\\n/tmp/x/test_y.py') == [], 'no candidate starts after a backslash')
-ok(g.targets('Bash', {'command': f"cd /mnt/project-files/valuation && python3 - <<'EOF'\np='relative_dates.py'; s=open(p).read()\nopen(p,'w').write(s.replace('a','b'))\nEOF"}) == [F],
+ok(g.targets('Bash', {'command': f"cd /mnt/project-files/valuation && python3 - <<'EOF'\np='model_engine.py'; s=open(p).read()\nopen(p,'w').write(s.replace('a','b'))\nEOF"}) == [F],
    'a real read-modify-write still counts')
 
 # 2026-12-21 17:22 (thread "Find why replies got slower"): writes only /tmp/des files; the heredoc text names session_log.py
 _R3 = 'cd /tmp/des && cp DESIGN.md OLD_DESIGN.md && cat > OLD_REPORT.md <<\'EOF\'\nApproach verdict: rework. (1) Cue-word gate for corrections is a pattern for known phrasings and misses "wait, you got that wrong", "you\'re misreading me", "stop, put the hand-off back", "why did you withdraw it?", "I never asked for that"; a leading "no" also fires on "no need, go ahead". Better: drop the gate; emit a short fixed note whenever the wake carries a message from Kilian: check whether it corrects or reacts to something said or done; if so list and reverse the steps taken on the old reading; if it quotes no line, name which post it answers before acting. (2) The unquoted note should be gated on "message from Kilian with no quoted line", using the reply marker (<!-- reply N -->) when present. Notes: add fallback "if a step can\'t be justified under every reading, leave it as it was, or ask in one line"; tests should include unseen phrasings.\nEOF\npython3 - <<\'EOF\'\np=\'/tmp/des/DESIGN.md\'; s=open(p).read()\nstart=s.index(\'## Design\'); end=s.index(\'## Why not other routes\')\nnew=\'\'\'## Design (rework after review: no cue words)\nIn `session_log.py wake`, find Kilian\'s messages in the wake text (message elements with from="human", and cited author="user" entries). No word matching on what he says: whether a message is a correction is a question of meaning, which the session judges.\n1. If the wake carries at least one message from Kilian, append one fixed note to "Wake logged.": "Kilian wrote. Before acting, check whether his message corrects or pushes back on something you said or did, in this turn or earlier (a claim, a reading of one of his messages, a step). If it does, list every step you took on the old reading or claim (a hand-off sent or withdrawn, a plan dropped, a change made or undone, a card) and reverse or redo each in this turn, then say in one line what you put back. Fixing only the wording is not enough."\n2. For each of his messages that carries no reply marker ("<!-- reply N -->") and no quoted line (a line starting with ">"), add: "His message quotes no line, so it may answer any of your recent posts. Name to yourself which post it most likely answers and act only on what holds under every reading; a step that cannot be justified under every reading (above all, undoing work he asked for) stays as it was, or ask him which post he meant in one line."\nA message with a reply marker or quote gets only note 1 (the quote says what he answered).\nBoth are notes in the call\'s output, never a refusal (wording/process checks only note, Kilian card 12-20). Cost: one or two lines on turns with his message; no file reads.\n\n\'\'\'\ns=s[:start]+new+s[end:]\ns=s.replace(\'\'\'## Where numbers come from\nNone. The only parameters are the cue word lists, taken from Kilian\'s own correction wording in the record ("no that was in reply to this", "but i just told you what it was about", "this is not true", "no, i want ...", "no because ...").\'\'\',\'\'\'## Where numbers come from\nNone. No word lists, thresholds or counts: the triggers are structural (a message from Kilian exists; it has no quote/reply marker).\'\'\')\nts=s.index(\'## Tests\'); le=s.index(\'## Live impact\')\ns=s[:ts]+\'\'\'## Tests (test_session_log.py)\n- Incident 17:05 message (reply marker + quote + "no that was in reply to this"): note 1 only.\n- Incident 16:58 message (no quote, "no because you\'re wasting my time and making unfounded assumptions"): notes 1 and 2.\n- Unseen phrasings with no quote ("wait, you got that wrong", "you\'re misreading me", "why did you withdraw it?", "I never asked for that"): notes 1 and 2; and "no need, go ahead" gets the same notes (no gate, so no false-negative/false-positive split to tune).\n- A cited author="user" entry in a coordinator relay counts as his message.\n- A wake with only a coordinator note, a status or PR event, or agent messages: no note.\n- "Wake logged." and the unconfirmed-id note are unchanged and come first.\n\n\'\'\'+s[le:]\nopen(p,\'w\').write(s)\nEOF\ncd /home/user/portfolio-management-settings/plugins/thread-guard/hooks && python3 approach_gate.py brief /tmp/des/DESIGN.md --prior /tmp/des/OLD_DESIGN.md /tmp/des/OLD_REPORT.md | tail -3'
 ok(g.targets('Bash', {'command': _R3}, '/home/u/plugins/thread-guard/hooks') == [], 'design heredoc naming session_log.py is not a write (12-21 record)')
-_R4 = "cd /x/thread-guard/hooks && python3 - <<'EOF'\ndef save(path, s):\n    open(path,'w').write(s)\nimport sys\nsave(sys.argv[1], 'x')\nEOF"
-ok(g.targets('Bash', {'command': _R4 + ' session_log.py'}, '/x/thread-guard/hooks') == ['/x/thread-guard/hooks/session_log.py'], 'unknown target through a parameter after cd still counts')
+_R4 = "cd /x/audit/hooks && python3 - <<'EOF'\ndef save(path, s):\n    open(path,'w').write(s)\nimport sys\nsave(sys.argv[1], 'x')\nEOF"
+ok(g.targets('Bash', {'command': _R4 + ' session_log.py'}, '/x/audit/hooks') == ['/x/audit/hooks/session_log.py'], 'unknown target through a parameter after cd still counts')
 
-ok(g.targets('Bash', {'command': "cd valuation && python3 - <<'EOF'\nopen('relative_dates.py','w')\nEOF"}, '/mnt/project-files') == [F], 'relative cd joined to the session cwd')
-ok(g.targets('Bash', {'command': "cd \"/mnt/project-files/valuation\" && python3 - <<'EOF'\nopen('relative_dates.py','w')\nEOF"}, '/tmp') == [F], 'quoted cd target')
+ok(g.targets('Bash', {'command': "cd valuation && python3 - <<'EOF'\nopen('model_engine.py','w')\nEOF"}, '/mnt/project-files') == [F], 'relative cd joined to the session cwd')
+ok(g.targets('Bash', {'command': "cd \"/mnt/project-files/valuation\" && python3 - <<'EOF'\nopen('model_engine.py','w')\nEOF"}, '/tmp') == [F], 'quoted cd target')
 
 # 2026-12-21: a merge commit counts only the session's own changes, not files the merge brought in (PR 218 shipping block)
 import subprocess as _sp
@@ -218,7 +230,7 @@ ok(g._staged('/nonexistent-dir-x', False) == [], 'git error: nothing listed, as 
 
 # 12-22: a review that ends after the plugin updated counts by the exact brief it read
 import built_by
-_D = 'Ask: "x"\nMethod: y\nFiles: relative_dates.py\n'
+_D = 'Ask: "x"\nMethod: y\nFiles: model_engine.py\n'
 def _call(): return {'subagent_type': 'thread-guard:approach-reviewer', 'prompt': g.save_brief(g.brief(_D, Rec().path))}
 _keep, built_by.PLUGINS = built_by.PLUGINS, os.path.dirname(g.HERE)
 _main, built_by.running = built_by.running, lambda: os.path.realpath(g.__file__)   # as when the gate itself runs
@@ -247,19 +259,6 @@ ok('would not count' in (_ag('Explore', _pr) or ''), 'agent: a brief handed to a
 ok('would not count' in (_ag('thread-guard:approach-reviewer', _pr.replace('Approach key: abcdef123456', '')) or ''), 'agent: a dropped key is refused')
 ok(_ag('Explore', f'why is this brief empty? Approach brief: {_bp}') is None, 'agent: one that only reads a brief passes')
 ok(_ag('Explore', 'find the approach gate') is None and _ag('thread-guard:pre-send-auditor', 'Audit key: x') is None, 'agent: other agents pass')
-# a build brief for the plugin's hooks carries the suite's result for exactly this code; other files carry none
-import run_tests as _rt
-_hooks = os.path.dirname(os.path.abspath(g.__file__)); _keep = _rt.recorded, _rt.run
-_plug = '/x/thread-guard/hooks/a.py'
-_rt.recorded = lambda d: dict(code='h' * 64, files=3, failed=[]); _rt.run = lambda here: (_ for _ in ()).throw(AssertionError('ran again'))
-ok('none failed' in g.suite_text([_plug]) and g.suite_text([F]) == '', 'suite: a saved result is used, not a new run')
-_rt.recorded = lambda d: dict(code='h' * 64, files=3, failed=['test_b.py']); _rt.run = lambda here: (dict(code='h' * 64, files=3, failed=[]), 1)
-ok('none failed' in g.suite_text([_plug]), 'suite: a saved failure is run again')
-_rt.recorded = lambda d: None; _rt.run = lambda here: (dict(code='h' * 64, files=3, failed=['test_a.py']), 1)
-ok('FAILED: test_a.py' in g.suite_text([_plug]), 'suite: a failure is shown')
-_rt.run = lambda here: (dict(code='', files=3, failed=[]), 1); _t = g.suite_text([_plug]); ok('no result for this code' in _t and 'still has to be run' in _t and 'do not run' not in _t, 'suite: code changed while running')
-_rt.recorded, _rt.run = _keep
-
 # what he approved: his words and card answers with the post they answer, from the server's answers only (2026-12-22: "yes apply it
 # to tech and software as suggested" was built as a yield, and no reviewer saw the suggestion)
 def _m(i, who, body, at, **k): return dict(id=f'cmsg_{i}', author=who, body=body, created_at=f'2026-11-17T05:{at:02d}:00Z', thread_id='cmsg_T', **k)
@@ -353,101 +352,101 @@ ok('fix the year reading' in g.kilian_said(Rec().path), 'approved: no saved copy
 V_ = '/mnt/project-files/valuation'
 _T = lambda c, d='/mnt/project-files': g.targets('Bash', {'command': c}, d)
 ok(_T('for f in $(cat l); do git show HEAD:$f > /tmp/old/$f; done\nfor t in test_a test_b; do cp valuation/$t.py /tmp/old/valuation/; done') == [], '$t.py is no file t.py')
-ok(_T('for t in relative_dates; do sed -i s/a/b/ valuation/$t.py; done') == [F] and _T('n=relative_dates; echo x > valuation/${n}.py') == [F] and _T('for t in relative_dates; do cp /tmp/$t.py valuation/$t.py; done') == [F], 'a name a loop or a variable makes')
-ok(_T("python3 - <<'E'\nfor t in ['relative_dates']: open(f'valuation/{t}.py', 'w').write('x')\nE") == [F], 'a name a Python loop makes')
+ok(_T('for t in model_engine; do sed -i s/a/b/ valuation/$t.py; done') == [F] and _T('n=model_engine; echo x > valuation/${n}.py') == [F] and _T('for t in model_engine; do cp /tmp/$t.py valuation/$t.py; done') == [F], 'a name a loop or a variable makes')
+ok(_T("python3 - <<'E'\nfor t in ['model_engine']: open(f'valuation/{t}.py', 'w').write('x')\nE") == [F], 'a name a Python loop makes')
 # 12-22: a scratch file named by a command's output, and a scratch script that runs project scripts, were read as writes to the scripts named
 ok(_T('cd valuation; for f in $(bash vgit.sh ls-tree -r --name-only HEAD); do git show HEAD:$f > /tmp/w/mr_t/$(basename $f); done') == [], 'recovering old files to scratch')
 ok(_T("cat > /tmp/w/brief_t.py <<'E'\nimport sys,os,subprocess,shutil\nV='/mnt/project-files/valuation'; os.chdir(V)\nU,s=sys.argv[1:3]; rd=f'{V}/runs/{U}/{s}'\nfor c in (['derived_sync.py','sync',U,s],['pick_check.py','brief',U,s]): subprocess.run([sys.executable,*c])\n"
       "for f in os.listdir(f'{rd}/gate'): shutil.copy(f'{rd}/gate/{f}',f'/tmp/w/pc_t/{s}/{f}')\nE\npython3 /tmp/w/brief_t.py 2026-11-24 INTC") == [], 'a scratch script that only runs project scripts')
-ok(_T('cd valuation; echo x > $(pwd)/relative_dates.py') == [F], 'a name after $(pwd)/')
-ok(_T('for t in test_a; do sed -i s/a/b/ valuation/$t.py; done') == [] and _T('for t in relative_dates; do cp valuation/$t.py /tmp/$t.py; done') == [], 'a loop over tests, or out to scratch')
-ok(_T('D=valuation; echo x > $D/relative_dates.py') == [F], 'the folder is the variable, the name is whole')
+ok(_T('cd valuation; echo x > $(pwd)/model_engine.py') == [F], 'a name after $(pwd)/')
+ok(_T('for t in test_a; do sed -i s/a/b/ valuation/$t.py; done') == [] and _T('for t in model_engine; do cp valuation/$t.py /tmp/$t.py; done') == [], 'a loop over tests, or out to scratch')
+ok(_T('D=valuation; echo x > $D/model_engine.py') == [F], 'the folder is the variable, the name is whole')
 _t = "cat > test_li.py <<'E'\nimport subprocess, sys, tempfile\nT = tempfile.mkdtemp()\ndef script(body, name='build.py'):\n    open(f'{T}/{name}', 'w').write(body); r = subprocess.run([sys.executable, f'{T}/{name}'], capture_output=True, text=True); return r.stdout.split(), r.stderr\nout, err = script('x')\nopen(out[0], 'w')\nE\n"
-ok(_T(_t + 'python3 test_li.py; sed -i s/a/b/ relative_dates.py', V_) == [F], "a test's own temp file is no study file; the file the command edits still counts")
-ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/new/relative_dates.py; cd /tmp/w/new && sed -i s/a/b/ relative_dates.py'}, V_) == [], 'scratch copy with the same name')
-ok(g.targets('Bash', {'command': 'sed -i s/a/b/ relative_dates.py'}, V_) == [F], 'relative name in the session folder')
-ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/; cd {V_}; sed -i s/a/b/ relative_dates.py'}, '/tmp') == [F], 'after cd into the folder')
-ok(g.targets('Bash', {'command': 'sed -i s/a/b/ /mnt/attach/project-files/valuation/relative_dates.py'}, '/tmp') == [F], 'the folder by its other name')
+ok(_T(_t + 'python3 test_li.py; sed -i s/a/b/ model_engine.py', V_) == [F], "a test's own temp file is no study file; the file the command edits still counts")
+ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/new/model_engine.py; cd /tmp/w/new && sed -i s/a/b/ model_engine.py'}, V_) == [], 'scratch copy with the same name')
+ok(g.targets('Bash', {'command': 'sed -i s/a/b/ model_engine.py'}, V_) == [F], 'relative name in the session folder')
+ok(g.targets('Bash', {'command': f'cp {F} /tmp/w/; cd {V_}; sed -i s/a/b/ model_engine.py'}, '/tmp') == [F], 'after cd into the folder')
+ok(g.targets('Bash', {'command': 'sed -i s/a/b/ /mnt/attach/project-files/valuation/model_engine.py'}, '/tmp') == [F], 'the folder by its other name')
 ok(g.targets('Bash', {'command': f"ln -s {F} /tmp/w/l.py; echo x > /tmp/w/l.py"}, '/tmp') == [F], 'written through a link')
 import tempfile as _tf
 _L = _tf.mkdtemp(); os.symlink(F, _L + '/j'); os.symlink(V_, _L + '/v')   # links an earlier command made
-for _c, _d in ((f'echo x > {_L}/j', '/tmp'), ('echo x > j', _L), (f'sed -i s/a/b/ {_L}/v/relative_dates.py', '/tmp'), (f'cd {_L}/v && sed -i s/a/b/ relative_dates.py', '/tmp'),
-               ('cd "$REPO" && sed -i s/a/b/ valuation/relative_dates.py', '/mnt/project-files')):
+for _c, _d in ((f'echo x > {_L}/j', '/tmp'), ('echo x > j', _L), (f'sed -i s/a/b/ {_L}/v/model_engine.py', '/tmp'), (f'cd {_L}/v && sed -i s/a/b/ model_engine.py', '/tmp'),
+               ('cd "$REPO" && sed -i s/a/b/ valuation/model_engine.py', '/mnt/project-files')):
     ok(g.targets('Bash', {'command': _c}, _d) == [F], 'link made earlier: ' + _c)
-ok(g.targets('Edit', dict(EDIT, file_path=_L + '/v/relative_dates.py')) == g.targets('Write', {'file_path': _L + '/j', 'content': 'x'}) == [F], 'edited through a link')
+ok(g.targets('Edit', dict(EDIT, file_path=_L + '/v/model_engine.py')) == g.targets('Write', {'file_path': _L + '/j', 'content': 'x'}) == [F], 'edited through a link')
 ok(g.targets('Bash', {'command': f'cat {_L}/j; rm {_L}/k; ls {_L}/v'}, '/tmp') == [], 'reading through a link')
 _c = "cat > /tmp/zfix.py <<'E'\n#!/usr/bin/env python3\nimport sys\nopen(sys.argv[1], 'w').write('x')\nE\ncd /mnt/project-files/valuation && /tmp/zfix.py %s"
-ok(g.targets('Bash', {'command': _c % 'relative_dates.py'}, '/tmp') == [F], 'script run directly: its first argument')
-ok(g.targets('Bash', {'command': _c % 'notes.txt; cat relative_dates.py'}, '/tmp') == [], 'script run directly on another file')
-for _c in ("p='/mnt/project-files/valuation/'; p+='relative_dates.py'; open(p,'w').write('x')", "from pathlib import Path; p=Path('/mnt/project-files/valuation'); p/='relative_dates.py'; p.write_text('x')",
-           "def f(*, p='relative_dates.py'): open('/mnt/project-files/valuation/'+p,'w')\np='x'\nf()"):
+ok(g.targets('Bash', {'command': _c % 'model_engine.py'}, '/tmp') == [F], 'script run directly: its first argument')
+ok(g.targets('Bash', {'command': _c % 'notes.txt; cat model_engine.py'}, '/tmp') == [], 'script run directly on another file')
+for _c in ("p='/mnt/project-files/valuation/'; p+='model_engine.py'; open(p,'w').write('x')", "from pathlib import Path; p=Path('/mnt/project-files/valuation'); p/='model_engine.py'; p.write_text('x')",
+           "def f(*, p='model_engine.py'): open('/mnt/project-files/valuation/'+p,'w')\np='x'\nf()"):
     ok(g.targets('Bash', {'command': "python3 - <<'E'\n" + _c + "\nE"}, '/mnt/project-files/valuation') == [F], 'path built up in steps: ' + _c)
-for _c in ("import os; os.symlink('/mnt/project-files/valuation','/tmp/zl'); open('/tmp/zl/relative_dates.py','w')", "from pathlib import Path; Path('/tmp/zl').symlink_to('/mnt/project-files/valuation'); Path('/tmp/zl/relative_dates.py').write_text('x')",
-           "from pathlib import Path; Path('/tmp/zh.py').hardlink_to('/mnt/project-files/valuation/relative_dates.py')", "import os; os.link('/mnt/project-files/valuation/relative_dates.py','/tmp/zh.py')", "import os; os.symlink('/tmp/x','/mnt/project-files/valuation/relative_dates.py')"):
+for _c in ("import os; os.symlink('/mnt/project-files/valuation','/tmp/zl'); open('/tmp/zl/model_engine.py','w')", "from pathlib import Path; Path('/tmp/zl').symlink_to('/mnt/project-files/valuation'); Path('/tmp/zl/model_engine.py').write_text('x')",
+           "from pathlib import Path; Path('/tmp/zh.py').hardlink_to('/mnt/project-files/valuation/model_engine.py')", "import os; os.link('/mnt/project-files/valuation/model_engine.py','/tmp/zh.py')", "import os; os.symlink('/tmp/x','/mnt/project-files/valuation/model_engine.py')"):
     ok(g.targets('Bash', {'command': 'python3 -c "' + _c + '"'}, '/tmp') == [F], 'link made in Python: ' + _c)
-for _c in ("import os,tempfile; d=tempfile.mkdtemp(); os.symlink('/mnt/project-files/valuation/relative_dates.py', d+'/relative_dates.py')", "from pathlib import Path; Path('/tmp/zl.py').symlink_to('/mnt/project-files/valuation/relative_dates.py')"):
+for _c in ("import os,tempfile; d=tempfile.mkdtemp(); os.symlink('/mnt/project-files/valuation/model_engine.py', d+'/model_engine.py')", "from pathlib import Path; Path('/tmp/zl.py').symlink_to('/mnt/project-files/valuation/model_engine.py')"):
     ok(g.targets('Bash', {'command': 'python3 -c "' + _c + '"'}, '/tmp') == [], 'a link to a guarded file made in scratch: ' + _c)
-_v, _n = '/mnt/project-files/valuation/relative_dates.py', '/mnt/project-files/tools_new/relative_dates.py'
+_v, _n = '/mnt/project-files/valuation/model_engine.py', '/mnt/project-files/valuation/driver_models/new/model_engine.py'
 ok(g.targets('Bash', {'command': f"python3 - <<'E'\nimport shutil\nsrc='{_v}'; dst='{_n}'\nshutil.copy(src, dst)\nE"}, '/tmp') == [_n], 'a copy writes the new file, not the one it reads')
 ok(g.targets('Bash', {'command': f'cp {_v} {_n}'}, '/tmp') == [_n], 'the same copy in the shell')
 ok(set(g.targets('Bash', {'command': f'echo x > {_v}; echo x > {_n}'}, '/tmp')) == {_v, _n}, 'two files of one name, both written')
 with tempfile.TemporaryDirectory() as _d:  # a scratch folder of links: what acts on the link's own name leaves the project's file alone
-    _l = _d + '/relative_dates.py'; os.symlink(F, _l)
-    for _c in (f'rm {_l}', f'sed -i s/a/b/ {_l}', f'perl -pi -e s/a/b/ {_l}', f'mv {_l} {_d}/old.py', f'ln -sf /tmp/x {_l}', f'cd {_d} && rm relative_dates.py', f'echo x > /tmp/y.py; mv /tmp/y.py {_l}',
+    _l = _d + '/model_engine.py'; os.symlink(F, _l)
+    for _c in (f'rm {_l}', f'sed -i s/a/b/ {_l}', f'perl -pi -e s/a/b/ {_l}', f'mv {_l} {_d}/old.py', f'ln -sf /tmp/x {_l}', f'cd {_d} && rm model_engine.py', f'echo x > /tmp/y.py; mv /tmp/y.py {_l}',
                f'python3 -c "import os; os.remove(\'{_l}\')"', f'python3 -c "import os; os.replace(\'/tmp/y.py\', \'{_l}\')"', f'python3 -c "from pathlib import Path; Path(\'{_l}\').unlink()"',
                f'ln -s {F} /tmp/zq.py; rm /tmp/zq.py'):
         ok(g.targets('Bash', {'command': _c}, '/tmp') == [], 'only the link itself: ' + _c)
     for _c in (f'echo x > {_l}', f'echo x | tee {_l}', f'cp /tmp/y.py {_l}', f'sed -i --follow-symlinks s/a/b/ {_l}', f'python3 -c "open(\'{_l}\', \'w\')"', f'python3 -c "import shutil; shutil.copy(\'/tmp/y.py\', \'{_l}\')"',
-               f'ln -s /mnt/project-files/valuation {_d}/v; rm {_d}/v/relative_dates.py', f'ln -s /mnt/project-files/valuation {_d}/v; sed -i s/a/b/ {_d}/v/relative_dates.py'):
+               f'ln -s /mnt/project-files/valuation {_d}/v; rm {_d}/v/model_engine.py', f'ln -s /mnt/project-files/valuation {_d}/v; sed -i s/a/b/ {_d}/v/model_engine.py'):
         ok(g.targets('Bash', {'command': _c}, '/tmp') == [F], 'through the link to the file: ' + _c)
-ok(g.targets('Bash', {'command': 'eval "cd /mnt/project-files/valuation"; sed -i s/a/b/ relative_dates.py; cat /mnt/project-files/valuation/relative_dates.py'}, '/tmp') == [F], 'a folder changed inside eval')
+ok(g.targets('Bash', {'command': 'eval "cd /mnt/project-files/valuation"; sed -i s/a/b/ model_engine.py; cat /mnt/project-files/valuation/model_engine.py'}, '/tmp') == [F], 'a folder changed inside eval')
 for _c in ('python3 edgar_filings.py check META --form 8-K --since 2026-12-01 > /tmp/w/f.txt', 'python3 edgar_filings.py check META | tee /tmp/w/f.txt; sed -i s/a/b/ /tmp/w/msg.md',  # Meta, 2026-12-22: only run
            'sed -i s/a/b/ /tmp/w/card.md && python3 card_check.py draft /tmp/w/card.md A B > /tmp/w/out.txt', 'cat > /tmp/w/card.md <<E\nx\nE\npython3 valuation/card_check.py draft /tmp/w/card.md A B',
            'cd /mnt/project-files/valuation; sed -i s/a/b/ cases/m.md; python3 edgar_filings.py check META; python3 $H/card_check.py draft cases/m.md A B 2>&1 | tail -3 > /tmp/w/o'):
     for _w in ('/mnt/project-files/valuation', '/tmp'): ok(g.targets('Bash', {'command': _c}, _w) == [], 'only run: ' + _c)
-for _c in ('D=valuation; sed -i s/a/b/ $D/relative_dates.py', 'for f in relative_dates.py; do sed -i s/a/b/ valuation/$f; done', 'for f in valuation/relative_dates; do echo x > $f.py; done; cat relative_dates.py',
-           'python3 -c "import os; open(os.path.join(\'valuation\',\'relative_dates.py\'),\'w\')"', 'python3 -c "from pathlib import Path; (Path(\'valuation\')/\'relative_dates.py\').write_text(\'x\')"',
-           'python3 -c "d=\'valuation\'; open(f\'{d}/relative_dates.py\',\'w\')"'):
+for _c in ('D=valuation; sed -i s/a/b/ $D/model_engine.py', 'for f in model_engine.py; do sed -i s/a/b/ valuation/$f; done', 'for f in valuation/model_engine; do echo x > $f.py; done; cat model_engine.py',
+           'python3 -c "import os; open(os.path.join(\'valuation\',\'model_engine.py\'),\'w\')"', 'python3 -c "from pathlib import Path; (Path(\'valuation\')/\'model_engine.py\').write_text(\'x\')"',
+           'python3 -c "d=\'valuation\'; open(f\'{d}/model_engine.py\',\'w\')"'):
     ok(g.targets('Bash', {'command': _c}, '/mnt/project-files') == [F], 'folder and name written apart: ' + _c)
-ok(g.targets('Bash', {'command': 'P=/mnt/project-files/valuation; sed -i s/a/b/ "$P/relative_dates.py"'}, '/tmp') == [F], 'folder in a variable, from another folder')
-ok(g.targets('Bash', {'command': 'D=/tmp/w; sed -i s/a/b/ $D/relative_dates.py'}, '/mnt/project-files/valuation') == [], 'scratch folder in a variable')
-ok(g.targets('Bash', {'command': 'cat > valuation/brand_new_rule.py <<E\nx\nE'}, '/mnt/project-files') == [V_ + '/brand_new_rule.py'], 'a new file')
+ok(g.targets('Bash', {'command': 'P=/mnt/project-files/valuation; sed -i s/a/b/ "$P/model_engine.py"'}, '/tmp') == [F], 'folder in a variable, from another folder')
+ok(g.targets('Bash', {'command': 'D=/tmp/w; sed -i s/a/b/ $D/model_engine.py'}, '/mnt/project-files/valuation') == [], 'scratch folder in a variable')
+ok(g.targets('Bash', {'command': 'cat > valuation/scoring/brand_new_rule.py <<E\nx\nE'}, '/mnt/project-files') == [V_ + '/scoring/brand_new_rule.py'], 'a new file')
 
 # 12-22: the folder is not known but the file's name is (AMAT and the EV/FCF landing: supervisor.json counted as the script it runs)
 _run = "cd /mnt/project-files/valuation; cat > /tmp/w/ap.py <<'E'\nimport os, subprocess, sys\n%s\nE\npython3 /tmp/w/ap.py %s"
 _t = lambda code, args='', cwd=V_: g.targets('Bash', {'command': _run % (code, args)}, cwd)
-for _c in ("U = sys.argv[1]; rd = f'/mnt/project-files/valuation/runs/{U}/AMAT'\nopen(f'{rd}/supervisor.json', 'wb').write(b'')\nsubprocess.run([sys.executable, 'relative_dates.py', 'x'])",
-           "RD = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); F = os.path.join(RD, 'supervisor.json'); print('relative_dates.py')\nopen(F, 'wb').write(b'')",
-           "RD = os.environ['X']; F = os.path.join(RD, 'a.json') if RD else RD + '/b.json'\nopen(F, 'w'); print('relative_dates.py')"):
+for _c in ("U = sys.argv[1]; rd = f'/mnt/project-files/valuation/runs/{U}/AMAT'\nopen(f'{rd}/supervisor.json', 'wb').write(b'')\nsubprocess.run([sys.executable, 'model_engine.py', 'x'])",
+           "RD = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); F = os.path.join(RD, 'supervisor.json'); print('model_engine.py')\nopen(F, 'wb').write(b'')",
+           "RD = os.environ['X']; F = os.path.join(RD, 'a.json') if RD else RD + '/b.json'\nopen(F, 'w'); print('model_engine.py')"):
     ok(_t(_c, '$U') == [], 'another file name in a folder not known: ' + _c[-60:])
-for _c in ("RD = os.environ['X']; F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')", "RD = os.environ['X']; open(f'{RD}/relative_dates.py', 'w')",
-           "RD = os.environ['X']\nfor F in os.listdir(RD): open(os.path.join(RD, F), 'w'); print('relative_dates.py')", "RD = os.environ['X']; F = os.path.join(RD, 'a.json')\nif RD: F = os.path.join(RD, 'relative_dates.py')\nopen(F, 'w')",
-           "RD = os.environ['X']; F = RD + 'es.py'; open(F, 'w'); print('relative_dates.py')"):
+for _c in ("RD = os.environ['X']; F = os.path.join(RD, 'model_engine.py')\nopen(F, 'w')", "RD = os.environ['X']; open(f'{RD}/model_engine.py', 'w')",
+           "RD = os.environ['X']\nfor F in os.listdir(RD): open(os.path.join(RD, F), 'w'); print('model_engine.py')", "RD = os.environ['X']; F = os.path.join(RD, 'a.json')\nif RD: F = os.path.join(RD, 'model_engine.py')\nopen(F, 'w')",
+           "RD = os.environ['X']; F = RD + 'es.py'; open(F, 'w'); print('model_engine.py')"):
     ok(F in _t(_c), 'the guarded name, or one not known: ' + _c[-60:])
-for _c in ("shutil.copy('/tmp/t/relative_dates.py', os.path.join(os.environ['R'], 'valuation')); print('relative_dates.py')", "shutil.move('/tmp/t/relative_dates.py', os.environ['R'] + '/valuation'); print('relative_dates.py')",
-           "shutil.copy2('/tmp/t/relative_dates.py', Path(os.environ['R']) / 'valuation'); print('relative_dates.py')", "shutil.copy('/tmp/t/relative_dates.py', '/mnt/project-files/valuation'); print('relative_dates.py')", "shutil.copy(os.environ['S'], os.path.join(os.environ['R'], 'valuation')); print('relative_dates.py')"):
+for _c in ("shutil.copy('/tmp/t/model_engine.py', os.path.join(os.environ['R'], 'valuation')); print('model_engine.py')", "shutil.move('/tmp/t/model_engine.py', os.environ['R'] + '/valuation'); print('model_engine.py')",
+           "shutil.copy2('/tmp/t/model_engine.py', Path(os.environ['R']) / 'valuation'); print('model_engine.py')", "shutil.copy('/tmp/t/model_engine.py', '/mnt/project-files/valuation'); print('model_engine.py')", "shutil.copy(os.environ['S'], os.path.join(os.environ['R'], 'valuation')); print('model_engine.py')"):
     ok(F in _t('import shutil\n' + _c), 'a folder it is copied into: the file keeps its own name: ' + _c)
 for _c in ("shutil.copytree('/tmp/stage/valuation', os.environ['R'] + '/valuation', dirs_exist_ok=True)", "shutil.rmtree(os.path.join(os.environ['R'], 'valuation'))"):
-    ok(F in _t('import shutil\n' + _c + '\nprint("relative_dates.py")'), 'a folder that may hold it: ' + _c)
-for _c in ("shutil.copy('/mnt/project-files/valuation/relative_dates.py', os.path.join(os.environ['T'], 'backup.py'))", "shutil.copy('/mnt/project-files/valuation/relative_dates.py', os.environ['T'] + '/relative_dates.py.bak')"):
+    ok(F in _t('import shutil\n' + _c + '\nprint("model_engine.py")'), 'a folder that may hold it: ' + _c)
+for _c in ("shutil.copy('/mnt/project-files/valuation/model_engine.py', os.path.join(os.environ['T'], 'backup.py'))", "shutil.copy('/mnt/project-files/valuation/model_engine.py', os.environ['T'] + '/model_engine.py.bak')"):
     ok(F not in _t('import shutil\n' + _c) and [] == g.targets('Bash', {'command': _run.split('; ', 1)[1] % ('import shutil\n' + _c, '')}, '/tmp'), 'a copy taken of it under another name: ' + _c)
-ok(_t("import shutil\nshutil.copy('/tmp/t/a.json', os.path.join(os.environ['R'], 'b.json')); print('relative_dates.py')") == [], 'neither name is the guarded one')
+ok(_t("import shutil\nshutil.copy('/tmp/t/a.json', os.path.join(os.environ['R'], 'b.json')); print('model_engine.py')") == [], 'neither name is the guarded one')
 _w = "open(sys.argv[%s], 'wb').write(b''); print(sys.argv[2])"
-ok(_t(_w % 1, '/tmp/applied.json relative_dates.py') == [], 'the argument it writes is another file')
-ok(_t(_w % 2, '/tmp/applied.json relative_dates.py') == [F] and _t(_w % 'int(1)', '/tmp/applied.json relative_dates.py') == [F], 'the argument it writes is the guarded file, or not known')
-ok(_t(_w % 1, '$X relative_dates.py') == [F] and _t('sys.argv.reverse(); ' + _w % 1, '/tmp/a.json relative_dates.py') == [F], 'arguments not known, or changed')
-for _c in ("""python3 /tmp/zarg.py /tmp/x.json; python3 -c "import sys; open(sys.argv[1], 'w').write('')" relative_dates.py""",
-           "python3 /tmp/zarg.py /tmp/x.json; /tmp/zarg.py relative_dates.py", "python3 /tmp/zarg.py /tmp/x.json; python3 - relative_dates.py <<'E'\nimport sys\nopen(sys.argv[1], 'w')\nE",
-           "python3 /tmp/zarg.py /tmp/x.json; python3 /tmp/zarg.py relative_dates.py"):  # each program has its own words, never an earlier one's
+ok(_t(_w % 1, '/tmp/applied.json model_engine.py') == [], 'the argument it writes is another file')
+ok(_t(_w % 2, '/tmp/applied.json model_engine.py') == [F] and _t(_w % 'int(1)', '/tmp/applied.json model_engine.py') == [F], 'the argument it writes is the guarded file, or not known')
+ok(_t(_w % 1, '$X model_engine.py') == [F] and _t('sys.argv.reverse(); ' + _w % 1, '/tmp/a.json model_engine.py') == [F], 'arguments not known, or changed')
+for _c in ("""python3 /tmp/zarg.py /tmp/x.json; python3 -c "import sys; open(sys.argv[1], 'w').write('')" model_engine.py""",
+           "python3 /tmp/zarg.py /tmp/x.json; /tmp/zarg.py model_engine.py", "python3 /tmp/zarg.py /tmp/x.json; python3 - model_engine.py <<'E'\nimport sys\nopen(sys.argv[1], 'w')\nE",
+           "python3 /tmp/zarg.py /tmp/x.json; python3 /tmp/zarg.py model_engine.py"):  # each program has its own words, never an earlier one's
     ok(F in g.targets('Bash', {'command': "cat > /tmp/zarg.py <<'E'\n#!/usr/bin/env python3\nimport sys\nopen(sys.argv[1], 'w').write('')\nE\ncd /mnt/project-files/valuation; " + _c}), _c)
 import subprocess as _sp
-_g = os.path.join(T, 'repo', 'thread-guard', 'hooks'); os.makedirs(_g); _p, _q2 = _g + '/kept_check.py', _g + '/scratch_check.py'
+_g = os.path.join(T, 'repo', 'audit', 'hooks'); os.makedirs(_g); _p, _q2 = _g + '/kept_check.py', _g + '/scratch_check.py'
 for _x in (_p, _q2): open(_x, 'w').write('x')
 ok(g.targets('Bash', {'command': f'rm {_q2}'}, '/tmp') == [_q2], 'no repository answers: it counts')
-_sp.run(f'cd {T}/repo && git init -q . && git add thread-guard/hooks/kept_check.py && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm x', shell=True, check=True)
+_sp.run(f'cd {T}/repo && git init -q . && git add audit/hooks/kept_check.py && git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm x', shell=True, check=True)
 _rm = lambda c: g.targets('Bash', {'command': c}, '/tmp')
 ok(_rm(f'rm -f {_q2}') == [] and _rm(f'cd {_g} && rm scratch_check.py; ls') == [] and _rm(f'mv {_q2} /tmp/w/old.py') == [], 'taking away a file git never held (Credo scratch script)')
-_sp.run(f'cd {T}/repo && git rm -q --cached thread-guard/hooks/kept_check.py', shell=True, check=True); ok(_rm(f'rm {_p}') != [], 'committed, though the index was not refreshed')
+_sp.run(f'cd {T}/repo && git rm -q --cached audit/hooks/kept_check.py', shell=True, check=True); ok(_rm(f'rm {_p}') != [], 'committed, though the index was not refreshed')
 _sp.run(f'cd {T}/repo && git reset -q', shell=True, check=True)
 ok(_rm(f'rm {_p}') == [_p] and _rm(f'rm {_q2} {_p}') == [_p] and _rm(f'mv {_p} /tmp/w/') == [_p], 'a file git holds')
 ok(_rm(f'mv {_q2} {_p}') == [_p] and _rm(f'rm {_q2}; echo x > {_q2}') == [_q2] and _rm(f'mv {_q2} {_g}/new_check.py') == [_g + '/new_check.py'], 'moved onto a guarded name, or written again')
@@ -457,7 +456,7 @@ _said = _io.StringIO(); _keep = _sp.run
 class _R: stdout = 'noise\x01' + json.dumps(['a number with no source', 'a tolerance comparison'])
 _seen = []; _sp.run = lambda a, **k: (_seen.append(a), _R)[1]
 with _cx.redirect_stderr(_said): g.save_says([F, '/tmp/x.py'])
-ok('a number with no source' in _said.getvalue() and 'a tolerance comparison' in _said.getvalue() and _seen[0][3:] == ['valuation/relative_dates.py'], 'the save says both')
+ok('a number with no source' in _said.getvalue() and 'a tolerance comparison' in _said.getvalue() and _seen[0][3:] == ['valuation/model_engine.py'], 'the save says both')
 ok('own_choices_problems' in _seen[0][2] and 'dry=True' in _seen[0][2], 'asked of the save itself, saving nothing')
 compile(_seen[0][2], 'save', 'exec')
 _long = 'PRE-COMMIT: ' + '\n'.join(f'problem {i}: ' + 'x' * 900 for i in range(3)); _sp.run = lambda *a, **k: type('L', (), dict(stdout='\x01' + json.dumps([_long])))
@@ -811,9 +810,7 @@ w = Work(); w.reviewed('brief', w.d, report=''); assert w.write('x = 2\n') is No
 ok(g.flags('Problems:\n- one\n- two\nNotes (not blocking):\n- three\n\nFindings: none\nApproach verdict: rework') == (['- one', '- two'], ['- three']) and g.flags('Problems: none\nNotes (not blocking):\n- none\nApproach verdict: sound') == ([], []), 'told: what counts as a flag')
 
 # a check, new or changed, takes one review (2026-12-24); a study does not, and a new check has to be asked for here
-ok(g.is_check('/r/plugins/thread-guard/hooks/new_thing.py') and g.is_check('/mnt/project-files/valuation/rules_check.py') and not g.is_check('/mnt/project-files/valuation/adhoc/x_check.py')
-   and not g.is_check('/mnt/project-files/valuation/sizing.py') and not g.is_check('/mnt/project-files/valuation/test_x_check.py') and not g.is_check('/mnt/project-files/analyze_x_check.py'), 'check: which files are checks')
-w = Work(); _ph = os.path.join(tempfile.mkdtemp(prefix='tg_plug_'), 'thread-guard', 'hooks'); os.makedirs(_ph); open(os.path.join(_ph, 'run.py'), 'w').write('r = 1\n')
+w = Work(); _ph = os.path.join(tempfile.mkdtemp(prefix='tg_plug_'), 'audit', 'hooks'); os.makedirs(_ph); open(os.path.join(_ph, 'run.py'), 'w').write('r = 1\n')
 _git(_ph, 'init', '-q'); _git(_ph, 'add', '-A'); _git(_ph, '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'b')
 _nf, _cp, _dp = os.path.join(_ph, 'missed_check.py'), os.path.join(tempfile.mkdtemp(), 'copy.py'), os.path.join(tempfile.mkdtemp(), 'DESIGN.md')
 open(_cp, 'w').write('missed = 1\n'); open(_dp, 'w').write('# C\nAsk: rests on no approval.\n## Files\nmissed_check.py\n')
@@ -831,6 +828,12 @@ _new(); w.reviewed(*_chk(2), verdict='rework', report='- it misses cards (line 1
 ok(rc == 0 and 'NO FURTHER REVIEW' in out and 'it misses cards' in out and open(_nf).read() == 'missed = 3\n' and g.state(w.path, _nf)[0] == '', 'check: corrected, it goes in unread')
 ok(w.ask('Bash', {'command': f'cd {_ph} && git add -A && git commit -qm x'}) is None, 'check: and can be saved'); rc, out = cli(*_chk(4), '--log', w.path); ok(rc == 1 and 'not saved yet' in out, 'check: closed until it is')
 
+# 2026-12-24: nine files no review had read were put in place "exactly as reviewed"
+_new(); w.reviewed(*_chk(5), verdict='rework', report='- it needs extra_part.py too (line 1)\n'); _say(w, 1); _xt = os.path.join(tempfile.mkdtemp(), 'x.py'); open(_xt, 'w').write('e = 1\n'); w.ran(text='e = 1\n')
+rc, out = cli(*_chk(6), f'{_ph}/extra_part.py={_xt}', '--log', w.path)
+ok(rc == 0 and f'No review has read {_ph}/extra_part.py: never call it reviewed' in out and 'as reviewed' not in out, 'label: a file the review never read is named as unread: ' + out[:300])
+_new(); w.reviewed(*_chk(7), verdict='rework', report='- wrong (line 1)\n'); _say(w, 1); rc, out = cli(*_chk(8), '--log', w.path); ok(rc == 0 and 'No review has read' not in out, 'label: and not one it read')
+
 # a small fix is not reviewed against a live file that has changed since (promised in PR 265)
 w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); open(_c, 'w').write('x = 7\n'); w.ran(text='x = 7\n'); _o = cli('fix', w.d, f'{w.a}={_c}', '--log', w.path)[1]
 _i = {'subagent_type': g.TYPE if hasattr(g, 'TYPE') else 'thread-guard:approach-reviewer', 'prompt': _o}; ok(g.start(_i, w.path, w.dir, 'u1', True) is None, 'fix start: unchanged live file')
@@ -845,11 +848,11 @@ ok(_W("cd /tmp/rp && python3 - <<'E'\nimport recon as r\nV={}\nfor i in range(18
 _A = lambda c: g.acts(c, '/mnt/project-files')
 ok(_A('V=/mnt/project-files/valuation; R=valuation/runs/2026-11-16/T; sh $V/vgit.sh commit -m "$(cat /tmp/msg.txt)" -- valuation/adhoc/x/DESIGN.md $R/fixes/home_1.py $(sh $V/vgit.sh status --short -- $R | grep M)') == [], 'wrong: the save script inside $( )')
 ok(_A('grep -n "x" valuation/safe_commit.py valuation/vgit.sh | head') == [] == _A('grep -n "commit" valuation/vgit.sh commit valuation/a.py'), 'wrong: a search of the save script')
-for c in ('sh valuation/vgit.sh commit -m x -- $(echo valuation/relative_dates.py)', 'F=valuation/relative_dates.py; python3 valuation/safe_commit.py -m x -- $F', 'cat m | python3 valuation/safe_commit.py -m x -- valuation/relative_dates.py'): ok(_A(c) == [F], 'still a save: ' + c[:60])
-for c in ('D=valuation; n=relative_dates; echo x > $D/$n.py', 'n=$(echo relative_dates); echo x > valuation/$n.py; cat valuation/relative_dates.py', 'n=relative; echo x > valuation/${n}_dates.py', 'echo x > $D/relative_dates.py; ls valuation/relative_dates.py',
-          "cd valuation && python3 - <<'E'\ni='relative_dates'\nfor j in range(3): open(f'{i}.py','w').write('x')\nE", "cd valuation && python3 - <<'E'\nimport sys\nfor i in sys.argv: open(f'{i}.py','w').write('relative_dates.py')\nE"):
+for c in ('sh valuation/vgit.sh commit -m x -- $(echo valuation/model_engine.py)', 'F=valuation/model_engine.py; python3 valuation/safe_commit.py -m x -- $F', 'cat m | python3 valuation/safe_commit.py -m x -- valuation/model_engine.py'): ok(_A(c) == [F], 'still a save: ' + c[:60])
+for c in ('D=valuation; n=model_engine; echo x > $D/$n.py', 'n=$(echo model_engine); echo x > valuation/$n.py; cat valuation/model_engine.py', 'n=model; echo x > valuation/${n}_engine.py', 'echo x > $D/model_engine.py; ls valuation/model_engine.py',
+          "cd valuation && python3 - <<'E'\ni='model_engine'\nfor j in range(3): open(f'{i}.py','w').write('x')\nE", "cd valuation && python3 - <<'E'\nimport sys\nfor i in sys.argv: open(f'{i}.py','w').write('model_engine.py')\nE"):
     ok(_W(c) == [F], 'still a write: ' + c[:70])
-ok(_W("cd valuation && python3 - <<'E'\nfor i in range(3): open(f'ml_{i}.py','w').write('ml_2.py')\nE") != [], 'still a write: a counter that makes a guarded name')
+ok(_W("cd valuation/scoring && python3 - <<'E'\nfor i in range(3): open(f'ml_{i}.py','w').write('ml_2.py')\nE") != [], 'still a write: a counter that makes a guarded name')
 # a study run inside $( ) is still a study run
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n')
 for c in ('python3 analyze_flow.py', 'R=$(python3 analyze_flow.py); echo "$R"', 'echo "$(python3 analyze_flow.py)"', 'S=analyze_flow.py; R=$(python3 $S)'):

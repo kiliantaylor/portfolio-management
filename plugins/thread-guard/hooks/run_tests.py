@@ -4,7 +4,7 @@
 Why (Kilian 2026-12-22: "if something runs slow, figure it out and speed it up"): one file after another the suite took 126 s,
 and in one evening three code reviews each ran it again (232, 137 and 22 s) although the builder had just run it. Here every
 test_*.py runs in its own process, one worker per processor core (126 s to 43 s), and the result is saved under a hash of the code it ran
-on, so approach_gate.py can put it in the build review's brief and nobody runs it again for the same code.
+on, so nobody runs it again for the same code.
 
     python3 run_tests.py            the tests of what changed: since the last full run here, else since origin/main; exit 1 on a failure
     python3 run_tests.py --all      every test, once before a merge; code it already passed on is not run again
