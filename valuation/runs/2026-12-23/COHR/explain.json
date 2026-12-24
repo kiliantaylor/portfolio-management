@@ -1,0 +1,1150 @@
+{
+ "symbol": "COHR",
+ "as_of": "2026-12-23",
+ "research_as_of": "COHR",
+ "spot": 261.73,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 261.23,
+   "method_text": "Driver-led quarterly build (thread set drivers unchanged) valued with two P/E legs at 19.19x (22.1x 5-peer median, k=0.8 on COHR's 20.64x, both on the Zacks basis, converted x0.917 to company EPS): 0.7 x the build's horizon NTM EPS ~14.03 (= 275.54) and 0.3 x mid-cycle EPS 11.55 (= 227.86), both including +$6.21/share of stepped, probability-weighted Marvell-Lumentum share shift beyond the NTM year.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 275.54,
+     "weight": 0.7,
+     "inputs": "Horizon NTM (Nov-2027 to Oct-2028) model EPS ~14.03 (company non-GAAP, after interest on 1,774 net debt, 19% tax, 204.9M shares) x 19.19x + Marvell-Lumentum adjustment 1,272.8 / 204.9 = $6.21",
+     "inputs_detail": [
+      {
+       "input": "NTM EPS at horizon",
+       "value": 14.03,
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        22,
+        3,
+        16
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "Engine horizon NTM EPS from the quarterly build: thread capture path (FY28 revenue 13,887, FY29 16,436), 19% tax, interest 0.057 x 1,774 net debt, 204.9M shares = 14.03.",
+       "confidence": "medium",
+       "variant_view": "Street company basis FY28 ~14.0 (13.07 Zacks + ~1.0 gap): ~+2% vs ours."
+      },
+      {
+       "input": "exit P/E",
+       "value": 19.19,
+       "basis": "judgment",
+       "source_ids": [
+        21,
+        19
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "Peer median NTM P/E 22.1x (FN 18.9, AAOI 19.7, CRDO 22.1, CIEN 28.4, MTSI 32.4; peers.md, Zacks basis, calendar NTM from the price date). COHR on the same basis: 210.41 / 10.19 = 20.64x, 10.19 = 0.66 x FY27 8.71 + 0.34 x FY28 13.07 (Nasdaq/Zacks, source 19; 0.66 = Nov-26..Jun-27 share of the NTM window). Exit (k=0.8) = 22.1 x (20.64/22.1)^0.8 = 20.93x Zacks basis. The engine applies it to company non-GAAP EPS, so x 0.917 = Zacks/company ratio: midpoint of the Q1 FY27 consensus pair 1.78/1.97 = 0.904 (sources 19, 20) and a fixed ~1.0/yr gap on the horizon NTM EPS 14.0 (1 - 1.0/14.0 = 0.929). 20.93 x 0.917 = 19.19x. No extra turn (round-1 -0.5 turn removed).",
+       "confidence": "medium",
+       "variant_view": "Peer median 22.1x straight on the Zacks basis (20.27x company basis): target about +4%."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 227.86,
+     "weight": 0.3,
+     "inputs": "Mid-cycle EPS 11.55 (NTM revenue 14,750 x 20.5% FY26 margin, less interest, 19% tax) x 19.19x + $6.21 adjustment",
+     "inputs_detail": [
+      {
+       "input": "mid-cycle EPS",
+       "value": 11.55,
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        7,
+        11,
+        15
+       ],
+       "fact_ids": [],
+       "derivation": "Horizon NTM revenue 14,750 (engine, pro rata Nov-2027 to Oct-2028) x 20.5% (FY26 non-GAAP operating margin 1,456.9/7,118.2; FY24 13.1%, FY25 17.8%, target >24%) = 3,023.8 - interest 0.057 x 1,773.6 horizon net debt = 101.1 -> 2,922.7 x 0.81 = 2,367.4 / 204.92 horizon shares = 11.55.",
+       "confidence": "medium",
+       "variant_view": "17.1% FY24-26 average margin: EPS ~9.8, leg -$41."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 122.18,
+     "prob": null
+    },
+    "base": {
+     "price": 261.23,
+     "prob": null
+    },
+    "upside": {
+     "price": 406.14,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 261.46,
+   "reasoning": "Primary-document lane, round 2. The round-1 supervisor's findings accepted: (1) own multiple on the peers' basis: 210.41 / 10.19 Zacks calendar NTM = 20.64x (round 1 mixed company-basis own 19.8x with a Zacks-basis median); (2) CIEN restored to the whole-company set (pluggable/DCI optics into cloud/AI; median 22.1x, 5 peers); (3) the -0.5 extra turn removed (no evidence for a different k; the CPO/China risks are shared by the peers and sit in COHR's kept discount and the downside); (4) dc_capture +4% FY28-29 dropped: my capacity and booked-out evidence is already in the set's q/q path, so all four thread drivers now stand as proposed (dc_capture 0.182/0.161/0.153, dc_margin 0.269/0.275/0.275, ind_rev and ind_margin unchanged); (5) terminal/discount_rate keys removed; (6) Marvell-Lumentum stepped FY29/FY30/run-rate: +1,272.8 at 10% (supervisor 1,231 at 11%; I keep 10%, ~$0.1/share). Kept my view where the supervisor agreed or I had primary evidence: capex 20/13/10% (Q4 FY26 $556M, 27% of revenue), mid-cycle leg 0.3 at the FY26 20.5% margin. Exit 20.93x Zacks basis x 0.917 = 19.19x company basis (my ratio range 0.904-0.929; supervisor 0.920). Guidance record unchanged (eight Ex.99.1 releases: revenue 8/8 above midpoint, median +3.3%; EPS 8/8 at or above, median +8.7%): Q1 FY27 revenue 2,370 inside, EPS 2.07 above the 1.85-2.05 range. Scenarios move the same drivers; multiple deltas now -7/+6 turns, the extra turn each carrying the share-shift low/high variant (-$10/+$19 per share). Result: research target (12m) 261.23 (from 275.43), downside 122.18, upside 406.14, thesis break 140. Not driver-linked: the mid-cycle EPS (stated) and the Marvell adjustment. Two follow-up searches (CIEN product mix, COHR 11-03 news) found nothing that changes numbers. The 1-month ladder is unchanged: no new 1-month evidence; the Q1 FY27 print on 11-04 after the close is the event."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 264.5,
+   "method_text": "Driver build (LightCounting AI-optics market x COHR capture per the thread set, D&C and Industrial margins) to horizon NTM non-GAAP EPS ~14.03 x 19.27x P/E (+$5.19 Marvell-Lumentum) = 275.64, blended 0.75/0.25 with a mid-cycle EPS 11.13 x 20.3x leg ($231.1) = 264.5.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 275.64,
+     "weight": 0.75,
+     "inputs": "Horizon NTM (Nov-27 to Oct-28) model non-GAAP EPS ~14.03 x 19.27x (5-peer median 22.1x, own 20.71x, k=0.8 exit 20.98x on the Zacks basis, x0.919 to company basis); + Marvell-Lumentum post-NTM adjustment 1,417 x 0.75 = 1,063 ($5.19/share); net debt at horizon ~1,774 (capex 20/13/10%), minorities 334.7, shares 204.9",
+     "inputs_detail": [
+      {
+       "input": "driver:dc_capture",
+       "value": "FY26 21.1% -> FY27 18.2% / FY28 16.1% / FY29 15.3% (thread set)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        11,
+        12,
+        23,
+        24
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "Thread set kept in every quarter (round-1 FY28-29 x0.97 trim removed: it double-counted competitor growth the set's falling capture already carries). Measured share check: LightCounting's 2025 vendor ranking has Eoptolink passing Coherent for #2 (Eoptolink revenue +189%, Innolight +61%, market ~+58% in 2025), i.e. COHR is losing share at roughly the pace the set's path (-28% relative FY26 to FY29) implies; no measured 800G/1.6T share figure justifies a further cut.",
+       "confidence": "medium",
+       "variant_view": "Capture holds at FY27 levels once COHR's internal InP doubles again (FY28 D&C +49% with the market): FY28 EPS ~+13%, research target ~+$35."
+      },
+      {
+       "input": "driver:dc_margin",
+       "value": "FY26 25.2% -> FY27 26.9% / FY28 27.5% / FY29 27.5% (thread set)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        7,
+        13,
+        14,
+        15,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Thread set kept (mix to 1.6T and 6-inch InP at under half the cost per device; consistent with the >42% gross-margin target). My round-1 FY29 27.0% rested on directional comments only (supervisor); the risk that FY29 is a peak-pricing year is carried in the 0.25 mid-cycle leg (21% company margin) and the downside -3pt, not in the base driver.",
+       "confidence": "medium",
+       "variant_view": "Flat at 25.2%: EPS -6%, target ~-$15."
+      },
+      {
+       "input": "driver:ind_rev",
+       "value": "FY26 1,843.5 -> 1,805 / 1,895 / 1,990",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Thread set kept: organic FY26 ~1,736 ex A&D and Munich, +4% FY27, +5% after.",
+       "confidence": "medium",
+       "variant_view": "Semicap/industrial laser softness (MKSI/IPGP cycle): -8%, ~-$3/share."
+      },
+      {
+       "input": "driver:ind_margin",
+       "value": "22.9% -> 22.5% / 23.0% / 23.0%",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Thread set kept (between Q4 exit 21.8% and FY26 average).",
+       "confidence": "medium",
+       "variant_view": "Q4 exit 21.8% held: ~-$1/share."
+      },
+      {
+       "input": "constant:mkt (AI-cluster Ethernet optics, $M by fiscal year)",
+       "value": "FY26 24,984 / FY27 49,835 / FY28 74,307 / FY29 94,206",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        11,
+        14,
+        22,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Thread series kept: LightCounting +120% CY26, +76% CY27, ~20% by 2031. Cross-check against customer capex: the standing capex file's base (Big-4 2027 ~$1.08T, ~10% above consensus) and the Oct-30 calls (Alphabet and Amazon 'significantly/meaningfully more in 2027', Microsoft CY26 trimmed to ~$170B) support a CY27 market near LightCounting's +76%, which assumes capex +50%.",
+       "confidence": "medium",
+       "variant_view": "LightCounting 'Bumpy Ride' correction 2027-30: in the downside case."
+      },
+      {
+       "input": "constant:lite_shift_rev / lite_shift_margin",
+       "value": "FY29 Q1-Q4 5.62/11.25/16.88/22.50 at 44.2%",
+       "basis": "estimate",
+       "source_ids": [
+        21
+       ],
+       "fact_ids": [],
+       "derivation": "Thread fill kept: p_close 0.75 x if-close FY29 +75 on a 1:2:3:4 ramp.",
+       "confidence": "low",
+       "variant_view": "Low variant: Marvell bundle takes COHR transceiver share, FY30 -282 revenue."
+      },
+      {
+       "input": "adjustments: Marvell-Lumentum after the NTM year",
+       "value": "1,417 x p 0.75 = 1,063 ($5.19/share)",
+       "basis": "estimate",
+       "source_ids": [
+        21
+       ],
+       "fact_ids": [],
+       "derivation": "As the adjustment note: run-rate op income +136 x (1 - 0.19) = 110 after tax, less ~3 already in the horizon NTM = 107; x 19.27x exit P/E = 2,062; x 0.79 (ramp FY29-31, 10%/yr equity discount ~2.5 years) = 1,629; x 0.87 industry haircut = 1,417; x p_close 0.75 = 1,063; / 204.92M shares = $5.19.",
+       "confidence": "low",
+       "variant_view": "Low variant ~-$6/share; high variant (+1,299 FY30 revenue) ~+$25/share."
+      },
+      {
+       "input": "horizon P/E (NTM, company non-GAAP)",
+       "value": "19.27x",
+       "basis": "judgment",
+       "source_ids": [
+        19,
+        20,
+        23,
+        25
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "Peer median 22.1x (18.9, 19.7, 22.1, 28.4, 32.4; GLW dropped). Own NTM on the peers' Zacks basis: FY27 8.71 x 8/12 + FY28 13.07 x 4/12 = 10.16; 210.41 / 10.16 = 20.71x. Exit = 22.1 x (20.71/22.1)^0.8 = 20.98x. Basis conversion to the build's company non-GAAP EPS: company-basis NTM ~10.16 + 0.9 (Zacks prints 0.2-0.27/qtr below Ex.99.1 non-GAAP) = 11.06; 20.98 x 10.16/11.06 = 19.27x. No extra turn.",
+       "confidence": "medium",
+       "variant_view": "Peer median on company basis 20.3x: +~$11/share; trough optics multiple ~12-13x: downside case."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 231.1,
+     "weight": 0.25,
+     "inputs": "Mid-cycle: FY28 revenue 13,887 x 21% margin - interest 101, x0.81 / 204.9 = 11.13 x 20.3x + 5.19 = 231.1",
+     "inputs_detail": [
+      {
+       "input": "custom: mid-cycle margin",
+       "value": 0.21,
+       "basis": "judgment",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "anchor": {
+        "value": 0.205,
+        "kind": "company_adjusted",
+        "as_of": "2026-06-30",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F3"
+        ],
+        "note": "FY26 non-GAAP operating income 1,456.9 / revenue 7,118.2 = 20.5%."
+       },
+       "derivation": "Between FY26 actual 20.5% and the model's FY28 24.6%: FY26 was itself an up-cycle year, so 21% is not a trough. Applied to FY28 revenue 13,887 at 20.3x (peer median 22.1x x 0.919 to company basis)."
+      },
+      {
+       "input": "through-cycle P/E",
+       "value": "20.3x",
+       "basis": "judgment",
+       "source_ids": [
+        19,
+        20,
+        25
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "5-peer median NTM P/E 22.1x (Zacks basis) x 0.919 (Zacks NTM 10.16 / company-basis NTM 11.06) = 20.3x on COHR's company non-GAAP basis; through-cycle EPS takes the peer median, not the shrunk own exit multiple. Round 1 used 20.0x against a 25.25x median that included GLW.",
+       "confidence": "low",
+       "variant_view": "25x: +$55 on this leg, +$14 blended."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 123.94,
+     "prob": null
+    },
+    "base": {
+     "price": 264.5,
+     "prob": null
+    },
+    "upside": {
+     "price": 415.67,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 264.75,
+   "reasoning": "Round 2, industry lane. Accepted the supervisor's four findings for agent_2: (1) GLW out of the whole-company median (5 peers FN, AAOI, CRDO, CIEN, MTSI; median 22.1x vs 25.25x); (2) own multiple measured on the peers' Zacks basis (20.71x), k=0.8 exit 20.98x, converted to the build's company basis = 19.27x, and the extra -1 turn dropped (CPO/digestion risk is shared by the peers and already in COHR's discount); (3) capex raised to 20/13/10% of revenue from the Q4 FY26 run-rate (555.7, 27% of revenue), lifting horizon net debt from ~782 to ~1,774; (4) the FY28-29 capture trim removed as a double count. I chased the capture question with share data: LightCounting's May-2026 vendor ranking shows Eoptolink passing Coherent for #2 in 2025 (Eoptolink +189%, Innolight +61%, market ~+58%), consistent with the set's falling capture (21.1% -> 15.3%) rather than a reason to cut further. I also returned dc_margin FY29 to the set's 27.5% because my cut rested on directional comments; the peak-margin risk stays in the 0.25 mid-cycle leg (FY28 revenue 13,887 x 21%, 20.3x = $231). Base: horizon NTM EPS ~14.03 x 19.27x + $5.19 Marvell-Lumentum = 275.64; blend 264.5. Kept my own x0.87 haircut on the Marvell-Lumentum step (Counterpoint: Japanese merchant-laser makers are cleaner winners; COHR buys LITE EMLs and Marvell DSPs). Added the appraisal's low/high variants to the downside (~-1 turn) and upside (~+1.5 turns), which I missed in round 1. Q1 FY27 print 11-04 after the close is inside the 1-month window; no new 1-month evidence, ladder kept. Research limited to 3 follow-up searches/fetches. The mid-cycle custom leg is not driver-linked."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 262.29,
+   "method_text": "Driver-led thread set (capture 21%->15%, D&C margin 27.0% from FY28): 0.7 x horizon NTM EPS 13.78 x 19.25x = $271.52 and 0.3 x mid-cycle EPS 11.55 x 20.3x = $240.76, both incl. +1289M Marvell-Lumentum; engine base $262.29.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 271.52,
+     "weight": 0.7,
+     "inputs": "build's horizon NTM EPS 13.78 (company non-GAAP) x 19.25x + Marvell-Lumentum +1289M ($6.29/sh); FY27/28 EPS 9.87/12.96",
+     "inputs_detail": [
+      {
+       "input": "driver:dc_capture",
+       "value": "thread set: base FY26 0.2111; FY27/28/29 0.1823/0.1614/0.1528",
+       "basis": "estimate",
+       "source_ids": [
+        15,
+        2,
+        18,
+        19,
+        20,
+        28,
+        27
+       ],
+       "fact_ids": [],
+       "derivation": "Thread set kept (round 2): capture 21.1% FY26 -> 18.2/16.1/15.3% FY27-29 (COHR D&C +72%/+32%/+20% vs market +99%/+49%/+27%). Round-1 skeptic haircut (x0.92-0.98) removed: the supervisor found it rested on weak/derivative sources (rallies.ai, remio.ai, TIKR) and Innolight growth, not measured share; two round-2 searches found no share or price datapoint for COHR. The falling capture already carries the competitor-capacity evidence; the skeptic case moves to the downside (capture -30%).",
+       "confidence": "medium",
+       "variant_view": "Downside capture -30% (skeptic case: Chinese 1.6T price, Marvell-Lumentum bundle); round-1 haircut (x0.92-0.98) would take ~-$17/share."
+      },
+      {
+       "input": "driver:dc_margin",
+       "value": "FY26 0.2521; FY27 quarters 0.265/0.268/0.270/0.272 (set); FY28-29 0.270 (set 0.275)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        15,
+        5,
+        27
+       ],
+       "fact_ids": [],
+       "derivation": "Thread set for FY27 (26.5%->27.2%), held at 27.0% FY28-29 vs the set's 27.5%. Evidence: the Q1 FY27 non-GAAP gross-margin guide 39.5-41.5% (Ex.99.1, source 2) has a midpoint of 40.5%, barely above Q4 FY26's 40.2%, so the >42% gross-margin goal is not yet visible in the guide while new 6-inch InP capacity is still absorbing; 0.5pt below the set on that cited datapoint (about -2% of horizon EPS). Low-medium confidence.",
+       "confidence": "low",
+       "variant_view": "Set's 27.5% adds ~+2% to horizon EPS (~+$5/share); flat 25.2% ~-$20."
+      },
+      {
+       "input": "driver:ind_rev",
+       "value": "thread set: FY27 1,805, FY28 1,895, FY29 1,990",
+       "basis": "estimate",
+       "source_ids": [
+        15,
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "Unchanged from thread set (organic +4%/yr off ~1,736 FY26 organic; FY26 includes divested A&D and Munich). Industrial flat through FY26 (Earnings Whispers).",
+       "confidence": "medium",
+       "variant_view": "semicap downturn -10% in the downside case"
+      },
+      {
+       "input": "driver:ind_margin",
+       "value": "thread set: 22.5% FY27, 23.0% FY28-29",
+       "basis": "estimate",
+       "source_ids": [
+        15
+       ],
+       "fact_ids": [],
+       "derivation": "Unchanged: between Q4 FY26 exit 21.8% and FY26 average 22.9%.",
+       "confidence": "medium"
+      },
+      {
+       "input": "exit P/E (NTM)",
+       "value": "19.25x",
+       "basis": "judgment",
+       "source_ids": [
+        12,
+        13,
+        14
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "Peer median 22.1x (FN 18.97, AAOI 19.8, CRDO 22.2, CIEN 28.5, MTSI 32.4; peers.md); own 210.41/10.20 = 20.63x on the peers' Zacks basis; k=0.8: 22.1 x (20.63/22.1)^0.8 = 20.92x; x 0.920 (Zacks 10.20 / company ~11.09 NTM) = 19.25x on company non-GAAP EPS. No extra turns (supervisor: peers carry the same CPO/digestion exposure).",
+       "confidence": "medium",
+       "variant_view": "peer median without shrink (22.1x on Zacks basis = 20.3x company) adds ~+$10"
+      },
+      {
+       "input": "tax_rate",
+       "value": "0.19",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "Q1 FY27 non-GAAP tax guide 18-20%; midpoint.",
+       "anchor": {
+        "value": 0.19,
+        "kind": "company_stated",
+        "as_of": "2026-08-12",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [],
+        "note": "Q1 FY27 outlook non-GAAP tax rate 18-20%"
+       }
+      },
+      {
+       "input": "interest_rate",
+       "value": "0.057",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [
+        "F47"
+       ],
+       "derivation": "Q4 FY26 non-GAAP interest and other 17.6 x 4 / net debt 1,235.2 (thread set).",
+       "anchor": {
+        "value": 0.057,
+        "kind": "reported_history",
+        "as_of": "2026-06-30",
+        "source_ids": [
+         2,
+         15
+        ],
+        "fact_ids": [
+         "F47"
+        ],
+        "note": "70.4/1,235.2"
+       }
+      },
+      {
+       "input": "net_debt",
+       "value": "1,235.2",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "fact_ids": [
+        "F39",
+        "F40",
+        "F41",
+        "F47"
+       ],
+       "derivation": "Derived, not a reported line: total debt 3,222.2 (current 7.9 + long-term 3,214.3) - cash 1,162.0 - short-term investments 825.0 at 2026-06-30 (10-K balance sheet / Ex.99.1 Table 3) = 1,235.2; restricted cash excluded. Debt 3,222.2 - cash 1,162.0 - ST investments 825.0; restricted cash 606.4 excluded; mezzanine (Series B preferred) 0 at 2026-06-30 vs 2,483.3 a year earlier (converted).",
+       "confidence": "high"
+      },
+      {
+       "input": "shares diluted_now",
+       "value": "202.2 (Q4 FY26 diluted), +1.0%/yr",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "fact_ids": [
+        "F14",
+        "F45",
+        "F21"
+       ],
+       "derivation": "Q4 diluted 202.2; SBC FY26 186.5 at ~$210 = ~0.9M shares/yr (0.44%), no buyback program beyond withholding; +1.0%/yr also carries convertible/plan dilution.",
+       "anchor": {
+        "value": 0.01,
+        "kind": "reported_history",
+        "as_of": "2026-06-30",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F21",
+         "F45"
+        ],
+        "note": "SBC 186.5/210 = 0.89M shares = 0.44% of 202.2; rounded up for option/RSU net dilution"
+       }
+      },
+      {
+       "input": "Marvell-Lumentum post-NTM adjustment",
+       "value": "+1289",
+       "basis": "estimate",
+       "source_ids": [
+        16,
+        26,
+        27
+       ],
+       "fact_ids": [],
+       "derivation": "Appraisal base: revenue +75 FY29 / +234 FY30 / +323 run-rate, op income at 136/323 = 42.1% incremental. Steps beyond the ~10 of revenue already in the horizon NTM: FY29 31.6-4.2=27.4 (t 0.66y), FY30 66.9 (1.66y), run-rate 37.5 (2.66y); PV at 11% = 110.2; x (1-0.19) x 19.25x x p 0.75 = 1289. Low and high variants go to the downside/upside multiple, not the median (supervisor finding).",
+       "confidence": "low",
+       "variant_view": "Low variant (Marvell bundle takes COHR sockets, FY30 -282 revenue) ~-1 turn in the downside; high variant (+1,299 FY30) ~+1 turn in the upside. Skeptic note: the appraisal says no source quantifies a precedent share move, so the base is itself low confidence."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 240.76,
+     "weight": 0.3,
+     "inputs": "mid-cycle EPS 11.55 (NTM revenue 14,750 x 20.5% FY26 margin) x 20.3x + $6.29/sh",
+     "inputs_detail": [
+      {
+       "input": "mid-cycle EPS",
+       "value": "11.55",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        27
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "Engine horizon NTM revenue 14,750 x FY26 non-GAAP operating margin 20.5% (1,456.9/7,118.2, Ex.99.1) = 3,024; less interest 5.7% x horizon net debt 1,789 = 102; x (1-0.19) / 204.9M shares = 11.55. Round 1 also cut revenue x0.85 (a digestion year); removed: the supervisor found it double-counts the downside case.",
+       "confidence": "medium",
+       "variant_view": "Round-1 basis (NTM x0.85) gives ~9.5 and ~-$12/share on this leg's weight."
+      },
+      {
+       "input": "through-cycle P/E",
+       "value": "20.3x",
+       "basis": "judgment",
+       "source_ids": [
+        12,
+        13,
+        14
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "Peer median 22.1x on Zacks basis x 0.920 to company basis = 20.3x. Round 1 applied 22.0x (Zacks basis) to company-basis EPS, overstating by ~1.7 turns (supervisor finding).",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 110.54,
+     "prob": null
+    },
+    "base": {
+     "price": 262.29,
+     "prob": null
+    },
+    "upside": {
+     "price": 455.38,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 262.46,
+   "reasoning": "Round 2 (skeptic). Accepted the supervisor's evidenced findings: capex 20/13/10% (Q4 FY26 capex 555.7 = 27% of revenue, Ex.99.1 cash flows), exit P/E 19.25x on COHR's basis, mid-cycle leg on the company basis (20.3x) without the 0.85 revenue haircut, and the Marvell-Lumentum base case in the median with its low/high variants in the tails. Removed the round-1 capture haircut: it rested on weak sources (rallies.ai, remio.ai, TIKR) and Innolight growth, and my two in-lane follow-up searches (downgrades after the deal; Innolight Q3) found no measured share or price datapoint. Kept one skeptic edit in the base with a cited datapoint: D&C margin 27.0% (not 27.5%) because the Q1 gross-margin guide midpoint (40.5%) shows no progress toward >42%. The skeptic view now lives in the tails: downside capture -30%, margin -4pt, Industrial -10%, -7 turns, mid-cycle EPS -25% -> $111 (P10); upside $455 (P90). Base $262 (+25% vs $210.41). Left tail wider than the right (ln ratios 0.86 vs 0.55), consistent with 89% realized vol and a cyclical peak risk. Research limited to 2 new searches; no new sources entered numbers."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 256.04,
+   "method_text": "Thread quarterly driver build (FY27/28/29 revenue 10,890 / 13,887 / 16,436; agent_4 D&C margin FY28-29 27.25/27.0%, capex 20/13/10%, SBC as dilution) valued at 2027-11-03: 0.7 x 19.15x NTM P/E (k = 0.8 on the 5-peer 22.1x median, own multiple on the peers' basis) on ~13.86 NTM EPS = $271.74 and 0.3 x mid-cycle EPS 10.56 x 20.18x = $219.41, each with +$6.31/share for the stepped Marvell-Lumentum share shift; research target (12m) $256.04 (+21.7% vs $210.41).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 271.74,
+     "weight": 0.7,
+     "inputs": "Model NTM non-GAAP EPS at 2027-11-03 ~13.86 (Q2 FY28-Q1 FY29, interest at 5.7% on horizon net debt 1781) x 19.15x on 204.9M shares (+1%/yr SBC dilution), + 1725.2 x 0.75 / 204.9 = $6.31 share-shift adjustment",
+     "inputs_detail": [
+      {
+       "input": "driver:ind_margin",
+       "basis": "estimate",
+       "derivation": "FY27 22.5% (between the Q4 FY26 exit 21.8% and the FY26 average 22.9%; the Q3-Q4 step-down follows the Munich exit and the held-for-sale business), FY28-29 23.0% (+0.5pt on +5% growth). Variant: Q4 exit 21.8% held (-0.7pt, ~-$0.05 EPS).",
+       "source_ids": [
+        1,
+        2
+       ],
+       "fact_ids": [],
+       "value": "see model_inputs.inputs_detail"
+      },
+      {
+       "input": "driver:ind_rev",
+       "basis": "estimate",
+       "derivation": "Organic base: FY26 Industrial ex divested ~1,736 (estimate) = 1,843.6 less A&D ~40 (Jul 1 - Sep 2; the Q1 FY26 guide excluded ~$20M A&D revenue for the month after the close) and Munich ~31 + ~31 + 5 (Q3 FY25 reported 1,497.9 less pro forma ~1,410 = ~88 divested, of which A&D ~55-57 from Q2 FY25 1,434.7 less ~1,380): pro forma FY26 quarters ~420 / ~447 / ~439 / 430.5. FY27 1,805 (+4.0% organic, -2.1% reported; quarters 435/448/457/465: semicap strength, pro forma +1-2% in Q3-Q4 FY26), FY28 +5% (1,895), FY29 +5% (1,990), FY27 seasonality (24.1/24.8/25.3/25.8%). Variant: the held-for-sale business is sold in FY27 (revenue not disclosed; if ~$30M a quarter, -6% Industrial) or semicap turns down (FY27 -5%).",
+       "source_ids": [
+        1,
+        2
+       ],
+       "fact_ids": [],
+       "value": "see model_inputs.inputs_detail"
+      },
+      {
+       "input": "driver:dc_margin",
+       "basis": "estimate",
+       "derivation": "Q1 FY27 26.5%: the guide midpoint implies company non-GAAP operating income 521.5 (22.7%, +0.9pt on Q4 21.8%) and the record adds ~+3% revenue at ~40% incremental gross margin less opex; with Industrial 22.5% x 435 = 97.9 and corporate -75, D&C 26.5% x 1,935 = 512.8 gives company 535.7 (22.6%). Incremental D&C margin Q4->Q1 33% (Q3->Q4 23%, Q2->Q3 27%): 6-inch InP yields and opex leverage (10-K: GM up on cycle time and yield gains). Q2-Q4 FY27 26.8/27.0/27.2%; FY28-29 27.5% (held: Sherman ramp costs and price-downs on 800G as 1.6T ramps offset leverage). Variant: flat at FY26 25.2% = -1.7pt on the FY27 average 26.9%, -$0.62 FY27 EPS (-6.3%). agent_4: FY28 27.25%, FY29 27.0% (set 27.5%): cnyes expert expects 1.6T SiPh DR at ~$800-900 in 2027 and new module entrants late 2027; Innolight warns supply catch-up brings price pressure; offset by 6-inch InP (4x devices at about half the cost per device, PhotonCap). Effect about -1% on horizon EPS.",
+       "source_ids": [
+        1,
+        2,
+        8,
+        10,
+        20
+       ],
+       "fact_ids": [],
+       "confidence": "medium",
+       "value": "base FY26 0.2521; FY27 0.269, FY28 0.2725, FY29 0.270 (set 0.275/0.275)",
+       "variant_view": "Set value 27.5% flat: research target ~+$3/share."
+      },
+      {
+       "input": "driver:dc_capture",
+       "basis": "estimate",
+       "derivation": "D&C quarters: Q1 FY27 1,935 = our company revenue 2,370 (guide midpoint 2,300 x 1.03, see guidance_check) less Industrial 435 (+19.8% q/q; Q2-Q4 FY26 q/q were +10.8%, +12.7%, +18.6%). Q2-Q4 FY27 +12%, +10%, +9% q/q (InP output doubling by end CY2026 and doubling again in CY2027 caps the sequential ramp; Q4 FY26 +18.6% included the first 6-inch volume) -> FY27 9,085 (+72%; market +99%). FY28 +32% (11,992; constant +5.8% q/q): market +49% x capture compression as competing laser/transceiver capacity (Lumentum, Innolight, Eoptolink) and CPO shift share; FY29 +20% (14,390; +4.0% q/q) vs market +27%. Capture FY26 21.1% -> FY27 18.2%, FY28 16.1%, FY29 15.3%. Part of D&C is telecom / DCI, not AI-cluster Ethernet; the split is not disclosed, so the whole segment rides on one market series (flag). Variant: supply-unconstrained ramp (Q2-Q4 FY27 +15%/qtr) gives FY27 ~9.6B (+6%); downside a 2-quarter digestion pause in FY28 (flat q/q) ~-12% FY28 D&C.",
+       "source_ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        1,
+        18,
+        7,
+        8,
+        10,
+        20
+       ],
+       "fact_ids": [],
+       "confidence": "medium",
+       "value": "base FY26 0.2111; FY27/28/29 0.1823/0.1614/0.1528 (set kept)",
+       "variant_view": " agent_4 view: kept. Alt-lane evidence is two-sided: 2026 1.6T shipments fell short on Marvell DSP quality and 200G EML supply, not demand (cnyes expert), Innolight says 2027 orders still accelerate, InP doubling ran a quarter ahead (PhotonCap); against that LightCounting calls the supply chain overreacting and warns of a 2027-30 correction and fewer transceivers per XPU. Net: no change; the range sits in the scenarios (-25% / +18%)."
+      },
+      {
+       "input": "tax_rate",
+       "value": "0.19",
+       "basis": "filing",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Held at 19% FY27-29 (Pillar Two / OBBBA risks noted in the 10-K, not sized).",
+       "fact_ids": []
+      },
+      {
+       "input": "balance.interest_rate",
+       "value": "0.057",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Derived from Ex.99.1 (source 2): non-GAAP interest and other expense, net Q4 FY26 17.6 x 4 = 70.4 / net debt 1,235.2 (3,222.2 debt - 1,162.0 cash - 825.0 ST investments) = 5.70%. Engine EPS = (EBIT - rate x net debt / 4) x (1 - tax) / shares; Q1 FY27 interest 17.6.",
+       "fact_ids": [],
+       "confidence": "high"
+      },
+      {
+       "input": "shares",
+       "value": "202.2",
+       "basis": "filing",
+       "source_ids": [
+        2,
+        1
+       ],
+       "derivation": "annual_change +1.0%: SBC grants net of withholding (FY26 option/ESPP proceeds 53.8 vs withholding 77.4); no buyback program cited. Q1 FY27 ~202.7.",
+       "fact_ids": []
+      },
+      {
+       "input": "capex_pct_rev",
+       "value": "0.20 / 0.13 / 0.10",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        12
+       ],
+       "derivation": "Q4 FY26 capex 555.7 = 27% of revenue (Ex.99.1 6M/9M/FY cash flows), run-rate 2,223 = 20.4% of FY27 revenue; fading 13% / 10%. See model_inputs.inputs_detail.",
+       "fact_ids": [
+        "F29",
+        "F3"
+       ],
+       "confidence": "medium",
+       "variant_view": "Set path (12/10/9%): ~+$2/share."
+      },
+      {
+       "input": "horizon multiple: P/E NTM",
+       "value": "19.15x",
+       "basis": "judgment",
+       "source_ids": [
+        23,
+        21,
+        22
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "22.1 x (20.70/22.1)^0.8 = 20.98x (Zacks basis) x 10.163/11.13 = 19.15x company basis. See model_inputs.inputs_detail.",
+       "confidence": "medium",
+       "variant_view": "If peers' Zacks EPS carries SBC like COHR's Zacks row, own multiple is 20.7x on that basis and the exit 21.5x on SBC-burdened EPS, ~19.3x on company-basis EPS: research target ~-3.5%."
+      },
+      {
+       "input": "adjustment: Marvell-Lumentum share shift after the horizon NTM",
+       "value": "1725.2 x 0.75",
+       "basis": "estimate",
+       "source_ids": [
+        24,
+        27
+       ],
+       "fact_ids": [],
+       "derivation": "Stepped FY29 / FY30 / run-rate beyond the NTM, see model_inputs.adjustments.",
+       "confidence": "low",
+       "variant_view": "Appraisal low variant -84/yr (Marvell keeps neutrality; bundle takes COHR transceivers; COHR uses Marvell Ara DSP) = about -1,050 x 0.75 = -$3.8/share; high +705/yr = +$32/share."
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 219.41,
+     "weight": 0.3,
+     "inputs": "Mid-cycle cross-check: NTM revenue 14750 x 18.8% mid-cycle margin, less interest, taxed at 19%, / 204.9M = EPS 10.56 x 20.18x (peer median on COHR's basis) + $6.31",
+     "inputs_detail": [
+      {
+       "input": "horizon multiple: mid-cycle P/E",
+       "value": "10.56 x 20.18x (weight 0.3)",
+       "basis": "estimate",
+       "source_ids": [
+        26,
+        2,
+        23,
+        28
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "Mid-cycle non-GAAP op margin 0.188 = (FY24 13.1% [618.0/4,707.7] + build horizon NTM 0.245 [3,608/14,750])/2; FY25 17.8%, FY26 20.5% sit inside. EPS = (14,750 x 0.188 x 0.81 - 0.057 x 0.81 x 1,781) / 204.9 = 10.56. Multiple 22.1 x 0.913 = 20.18x. Weight 0.3: forecasters' modal weight, playbook range 0.2-0.4 (untested).",
+       "confidence": "medium",
+       "variant_view": "FY26 20.5% as mid-cycle: EPS ~11.6, leg +$21/share, target ~+$6.",
+       "anchor": {
+        "value": 0.178,
+        "kind": "reported_history",
+        "as_of": "2025-06-30",
+        "source_ids": [
+         26
+        ],
+        "fact_ids": [],
+        "note": "FY24 13.1%, FY25 17.8%, FY26 20.5% non-GAAP operating margin (Ex.99.1 Table 1/6); 3-year mean 17.1%."
+       }
+      }
+     ]
+    },
+    {
+     "name": "P/E",
+     "value": 313.0,
+     "weight": 0.0,
+     "inputs": "Cross-check, peer median x consensus: 22.1x on Zacks basis = 20.18x company basis x ~15.5 NTM company-basis consensus at the horizon (Zacks FY28 13.07 / FY29 17.37 + ~1.0 basis gap, 2/3-1/3) = ~$313",
+     "inputs_detail": [
+      {
+       "input": "consensus EPS FY28/FY29",
+       "value": "13.07 / 17.37 (Zacks basis)",
+       "basis": "consensus",
+       "source_ids": [
+        22
+       ],
+       "fact_ids": [],
+       "derivation": "(13.07+1.0) x 2/3 + (17.37+1.0) x 1/3 = 15.5 Figures from the saved Nasdaq/Zacks snapshot data/estimates/COHR.json (FY28 13.07, 8 est.; FY29 17.37, 3 est.).",
+       "confidence": "low",
+       "variant_view": "FY29 rests on 3 estimates."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 125.12,
+     "prob": null
+    },
+    "base": {
+     "price": 256.04,
+     "prob": null
+    },
+    "upside": {
+     "price": 415.28,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 256.24,
+   "reasoning": "Round 2. Kept the thread quarterly driver set (capture 21.1% -> 15.3% of a LightCounting AI-optics market +99%/+49%/+27%; Industrial ~1.8-2.0B), my D&C margin trim FY28-29 (27.25/27.0%, cnyes/Innolight pricing evidence; I keep it against the supervisor, ~-1% EPS). Accepted supervisor findings: (a) GLW out, 5-peer median 22.1x; (b) own multiple on the peers' Zacks basis 20.70x, exit 20.98x -> 19.15x on company-basis EPS (round 1 mixed bases, +~4%); (c) capex 20/13/10% from the Q4 FY26 555.7 run-rate (27% of revenue), D&A 3.5-3.9%; (d) Marvell-Lumentum stepped beyond the NTM (1725.2 x 0.75 = $6.31/share) with low/high variants in the cases; (e) playbook mid-cycle leg at 0.3, my own margin 18.8% (FY24 trough 13.1% / build 24.5% midpoint; FY24/25 from the Q4 FY25 Ex.99.1), multiple 20.18x. The Serenity/X item stays framing only; 24/7 Wall St. (Castellano) supports the independent-supplier thesis but quantifies nothing, so the appraisal base stands. Downside/upside move capture, margins, Industrial and the multiple; left tail fatter. 1-month ladder unchanged: the 11-04 print is the event; no new evidence on it. Research limited to 3 new lookups."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 270.49,
+   "method_text": "Engine value of the driver-led set: 0.7 x NTM P/E 19.6x on the build's company-basis horizon NTM EPS $14.04 + $6.29 Marvell-Lumentum post-NTM adjustment (= $281.37) and 0.3 x mid-cycle EPS $11.54 x 20.7x + 6.29 (= $245.1) -> $270.49.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 281.37,
+     "weight": 0.7,
+     "inputs": "Horizon NTM (Nov-27 to Nov-28) EPS $14.04 from the quarterly build (NTM revenue 14,750, op income 3,652; interest 101 on horizon net debt 1,774; tax 19%; 204.9M shares, SBC as +1%/yr dilution; capex 20/13/10%) x 19.6x (peer median 22.1x of FN/AAOI/CRDO/CIEN/MTSI, own 20.6x, k=0.8 -> 20.92x Zacks basis, x0.936 to company basis; no extra turns) + 1,289 $M share-shift adjustment / 204.9M",
+     "inputs_detail": [
+      {
+       "input": "horizon P/E (NTM, engine EPS ex-SBC, company non-GAAP basis)",
+       "value": "19.6x",
+       "basis": "estimate",
+       "source_ids": [
+        18,
+        19,
+        13,
+        14,
+        23
+       ],
+       "fact_ids": [
+        "FN.pe_ntm",
+        "AAOI.pe_ntm",
+        "CRDO.pe_ntm",
+        "CIEN.pe_ntm",
+        "MTSI.pe_ntm"
+       ],
+       "derivation": "Whole-company peer median NTM P/E (peers.md, Zacks consensus basis): FN 18.9, AAOI 19.7, CRDO 22.1, CIEN 28.4, MTSI 32.4 -> 22.1x (GLW dropped as diversified; median unchanged). COHR own NTM on the same basis: 210.41 / (0.655 x 8.71 + 0.345 x 13.07 = 10.21) = 20.6x. k = 0.8: 22.1 x (20.6/22.1)^0.8 = 20.92x on Zacks-basis EPS. Engine EPS is company non-GAAP: horizon NTM EPS 14.04 vs Zacks basis ~14.04 - 4 x 0.225 = 13.14, ratio 0.936 -> 19.58 = 19.6x. No extra post-horizon turn (round-1 -0.5 removed: the k-kept discount and peers already carry CPO/digestion risk). Base-rate check: own 5-year median forward P/E 26.5x (Zacks) and range 23.3-37.7x sit higher but were earned on trough earnings.",
+       "confidence": "medium",
+       "variant_view": "Supervisor's x0.920 conversion gives 19.25x (-$4.9/share on the blend); own-history 26.5x would add ~$90/share to the P/E leg; downside uses the 2022-23 trough area (-6.5 turns)."
+      },
+      {
+       "input": "driver:dc_capture",
+       "value": "quarters [0.245297, 0.223216, 0.199616, 0.194407, 0.196666, 0.191236, 0.178965, 0.169362, 0.161485, 0.159823, 0.162927, 0.16125, 0.15745, 0.154261, 0.151612, 0.148541]; FY26 0.2111, FY27 0.1823, FY28 0.1614, FY29 0.1528 (wmean on mkt)",
+       "basis": "estimate",
+       "source_ids": [
+        19,
+        2,
+        3,
+        4,
+        5,
+        17
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "Kept as in the proposed set: D&C revenue (Ex.99.1 Table 5: 1,090.0/1,208.0/1,361.6/1,615.0 FY26) / LightCounting AI-cluster Ethernet optics market (constant mkt, FY26 24,984 -> FY29 94,206). Q1 FY27 D&C 1,935 from the guide record (+3% on the 2,300 midpoint less Industrial 435); then +12/+10/+9% q/q in FY27, +5.8%/q FY28, +4.0%/q FY29. Base-rate view: capture falling 21% -> 15% already builds share loss to competing capacity (Innolight/Eoptolink, LITE) and CPO; I do not add more in the base. The standing AI-capex base (2027 +50%, 2028 +22%) sits below the LightCounting optics series (CY27 +76%), so the market constant leans high; capture absorbs part of that.",
+       "confidence": "medium",
+       "variant_view": "Downside (P10) -30% capture, a 2019-type digestion (LightCounting Ethernet -18% in 2019) landing in FY28; upside +22% if InP doubling and NVIDIA commitments let COHR hold FY27 capture. Each +/-10% moves EPS ~+/-9.8% (set notes)."
+      },
+      {
+       "input": "driver:dc_margin",
+       "value": "FY26 0.2521 -> 0.269 / 0.275 / 0.275",
+       "basis": "estimate",
+       "source_ids": [
+        19,
+        1,
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "Kept: D&C segment profit / revenue from the 10-Q/10-K segment notes (24.7/25.4/25.5/25.2% FY26 quarters); +1.5-2.3pt on InP fixed-cost absorption and 1.6T mix. Base-rate check: FY26 total non-GAAP op margin 20.5% (1,456.9/7,118.2) is the only full post-realignment year; the build's 24.6% FY28 total margin is a peak-type margin, which is why 30% of the target sits on a mid-cycle leg at 20.5%.",
+       "confidence": "medium",
+       "variant_view": "Flat at 25.2% gives FY28 EPS -6.1% (set notes); downside -3pt, upside +2pt."
+      },
+      {
+       "input": "driver:ind_rev",
+       "value": "FY26 1,843.5 -> 1,805.0 / 1,895.2 / 1,989.9",
+       "basis": "estimate",
+       "source_ids": [
+        19,
+        2,
+        1,
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "Kept: Industrial revenue ex divested A&D/Munich (~107 FY26) grows ~+4% organic FY27, +5% FY28-29. Base-rate: Industrial lasers/materials are tied to the industrial and semicap cycle; Kalshi 2027 US recession 20% [11] is carried in the downside (-10%).",
+       "confidence": "medium",
+       "variant_view": "A 2027 recession (p~0.2) would cut it ~10-15%."
+      },
+      {
+       "input": "driver:ind_margin",
+       "value": "FY26 0.2293 -> 0.225 / 0.23 / 0.23",
+       "basis": "estimate",
+       "source_ids": [
+        19,
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "Kept: Industrial segment profit / revenue (23.7/23.4/22.7/21.8% FY26 quarters, FY25 19.8%); 22.5-23% sits between the FY25 and FY26 levels.",
+       "confidence": "medium"
+      },
+      {
+       "input": "constant:mkt",
+       "value": "FY26 24,984; FY27 49,835; FY28 74,307; FY29 94,206 ($M, LightCounting AI-cluster Ethernet optics mapped to COHR fiscal years)",
+       "basis": "estimate",
+       "source_ids": [
+        19,
+        17
+       ],
+       "fact_ids": [],
+       "derivation": "As gated in the set (LightCounting series CY25 16.5B, +120% CY26, +76% CY27, CY28 83.4B, CY29 106.05B). Cross-check vs standing AI-capex base: total customer AI capex 1,225 / 1,841 / 2,255 ($B, 2026-28), i.e. +50% in 2027 and +22% in 2028; the optics series grows faster (optics intensity rising with 1.6T and scale-out). Not changed; the downside carries the capex low case (2028 1,265, -44% vs base).",
+       "confidence": "medium",
+       "variant_view": "If optics only grew with capex (+50%/+22%), FY28 D&C would be ~15% lower at constant capture."
+      },
+      {
+       "input": "adjustment: Marvell-Lumentum shift after the horizon NTM",
+       "value": "+1,289 $M",
+       "basis": "estimate",
+       "source_ids": [
+        20
+       ],
+       "fact_ids": [],
+       "derivation": "If close: run-rate op income +136/yr x (1-0.19) = 110.2 x p_close 0.75 = 82.6/yr after tax. Ramp FY29 24%, FY30 74%, run-rate 100%, steps discounted 1.25/2.25/3.0 years at an 11% cost of equity (judgment): 0.24 x 0.878 + 0.50 x 0.791 + 0.26 x 0.731 = 0.796. 19.6 x 82.6 x 0.796 = 1,289 (the NTM window holds only Q1 FY29's 5.6 of shift revenue, ~0.2% of it). Supervisor's stepped figure 1,231.5 at 19.25x would be 1,254 at 19.6x; the 35 gap (~$0.17/share) is step weighting, kept as mine.",
+       "confidence": "low",
+       "variant_view": "Low variant (Marvell neutrality, bundle takes COHR transceivers): run-rate -84 OI -> ~-780; high (Westfall realignment) +705 -> ~+6,500 (~+$32/share). Appraisal: no source quantifies a precedent share move."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 245.1,
+     "weight": 0.3,
+     "inputs": "mid-cycle: horizon NTM revenue 14,750 x FY26 realized 20.47% non-GAAP op margin -> EPS $11.54 x 20.7x (peer median on COHR's company basis) + 6.29",
+     "inputs_detail": [
+      {
+       "input": "custom: mid-cycle EPS x through-cycle P/E",
+       "value": "$245.1/share (11.54 x 20.7x + 6.29 Marvell-Lumentum)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        18,
+        19,
+        20,
+        23
+       ],
+       "fact_ids": [
+        "F3"
+       ],
+       "derivation": "Mid-cycle EPS: horizon NTM revenue 14,749.6 (engine quarters, Nov-27 to Nov-28) x FY26 realized non-GAAP op margin 20.47% (1,456.9 / 7,118.2, Ex.99.1) = 3,019.2; less interest 1,773.6 x 5.7% = 101.1; x (1-0.19) = 2,363.7; / 204.92 horizon shares = $11.54. Multiple: peer median 22.1x x 0.936 to company basis = 20.7x (round-1 22.5x from COHR's own 5-year median was on trough-year earnings and mixed bases; dropped). 11.54 x 20.7 = 238.9 + 1,289/204.92 = 6.29 -> 245.1.",
+       "confidence": "medium",
+       "variant_view": "At FY28 revenue 13,887 (round-1 base) the leg is ~$231; at the build's own NTM margin 24.8% it is ~$290."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 120.75,
+     "prob": null
+    },
+    "base": {
+     "price": 270.49,
+     "prob": null
+    },
+    "upside": {
+     "price": 459.46,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 270.73,
+   "reasoning": "Lane: base rates. (1) Stock history: from Twelve Data monthly closes I took every episode since 2008 in which COHR/II-VI, LITE or AAOI closed >=40% below its trailing-12-month high: COHR Dec-08 (-57%) -> +67% next 12m; COHR Oct-22 (-54%) -> -12%; COHR Oct-23 (-42%) -> +212%; AAOI Oct-17 (-58%) -> -52%; AAOI Dec-18 (-67%) -> -23%; LITE May-19 (-40%) -> +81%; LITE Nov-22 (-48%) -> -22%. Median -12%, mean +36%, range -52% to +212% (n=7, overlapping, small). COHR today is -47% from its June close (394) and FN is -50%: a sector-wide de-rating, not a company miss (guide beats 4/4). The episodes that kept falling were demand/price-down cycles (AAOI 2017-18, 2022 telecom/China); the ones that rebounded had earnings re-accelerating. (2) Cycle base rate: LightCounting records optics down-years in 2009 (-4%), 2019 (-18%, the steepest on record) and 2023 (~-1%, Ethernet -10%) against 16% CAGR 2004-18 -> ~15%/yr unconditional, higher after an unprecedented doubling; Polymarket prices a 23% chance of an AI downturn (3 of 6 stress events incl. NVDA -50%, SOXX -40%) by 2027-06-30 and Kalshi 20% for a 2027 US recession. (3) Valuation range: COHR's 5-year median forward P/E is 26.5x (Zacks, Sep-26), forward range 23.3-37.7x (valueinvesting.io); today ~20.6x NTM on the Zacks basis. Model (round 2): I keep the proposed quarterly driver set unchanged (the supervisor kept it too; capture already falls 21%->15%) and fix the plumbing the supervisor found: (a) capex 20/13/10% of revenue (Q4 FY26 capex 555.7 = 27% of Q4 revenue from the opened Ex.99.1 cash flows; D&A 3.5/3.7/3.9%), which lifts horizon net debt from 1,104 to 1,774; (b) SBC counted once as +1%/yr dilution (sbc_treatment 'dilution'), not also deducted from FCF; (c) GLW out, MTSI in (median still 22.1x); (d) no extra -0.5 turn, since the peers carry the same CPO/digestion risk; (e) the mid-cycle leg now uses the horizon NTM revenue 14,750 x 20.5% and the peer median on COHR's basis (20.7x) instead of my own 5-year median, which mixed bases and was earned on trough earnings. Exit 19.6x = 20.92x x 0.936: I keep my basis conversion (a fixed ~$0.225/qtr Zacks gap on $14.04 NTM EPS) over the supervisor's 0.920, which applies a lower-EPS-year ratio; the difference is ~$4.9/share. Marvell-Lumentum post-NTM +1,289 $M (my step formula at 19.6x; the supervisor's stepped mechanism scales to 1,254). Base $270 (+29%). Scenarios: widths kept from the base-rate work, which the supervisor asked me to carry: P10 $121 (digestion year + ~13.1x, -43%, matching the worst episodes, Marvell low variant inside), P90 $459 (+118%, matching the rebound episodes, high variant inside); wider left tail in log terms (0.64 vs 0.42 sigma). Not driver-linked: the mid-cycle custom leg. Round-2 research: no new searches; the changes rest on the supervisor's opened filings (Ex.99.1 6M/9M/FY capex) and peers.md, all inside the round-1 source set; X/Reddit not used."
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "The settled points (conversion factor, discount rate, D&C margin, mid-cycle margin) move the 12-month target, not the 1-month odds; the print is the event and none of my checks forecasts it.",
+  "changes": [
+   {
+    "item": "research target (12m)",
+    "from": 309.64,
+    "to": 312.17,
+    "why": "2026-11-23 update: shared Big-4 capex path (NVDA 2026-11-20 round) in constant:mkt and dc_capture +0.25%, valuation date to 2026-11-23 with legs re-derived +0.74%, quarter interest and other-income lines (RULES.md 29) -0.17% (engine)."
+   },
+   {
+    "item": "a driver: D&C revenue FY28 / FY29 (dc_capture x mkt)",
+    "from": "13,106 / 18,122",
+    "to": "13,119 / 18,194",
+    "why": "2026-11-23: mkt CY2028 87.62B / CY2029 115.15B on the shared hs_capex path (750.70 / 1,009.45 / 1,305.26 $B); D&C through Q2 FY28 is capacity-bound and unchanged, PhotonLink outside the LTA follows the market after CY2027; capture FY 0.1888 / 0.1779 / 0.1617 (dc_mor booked)."
+   },
+   {
+    "item": "a driver: dc_margin FY28 / FY29",
+    "from": "0.272 / 0.273",
+    "to": "0.282 / 0.290",
+    "why": "30% incremental in FY27, 32% in FY28-29 from the Q1 FY27 26.06% (Q4->Q1 incremental 30.4%; 10-Q src 39)."
+   },
+   {
+    "item": "a driver: ind_rev / ind_margin FY28 / FY29",
+    "from": "1,895 / 1,990; 0.23 / 0.23",
+    "to": "1,763 / 1,872; 0.28 / 0.28",
+    "why": "Reset to the Q1 FY27 418.6 (flat pro forma), held-for-sale exit, +1.5% a quarter; margin from the Q1 29.1% less ~1pt for the unrecast July 1 moves (src 39, 40)."
+   },
+   {
+    "item": "a constant: corp FY28 / FY29",
+    "from": "-315.0 / -330.8",
+    "to": "-344.4 / -361.6",
+    "why": "Q1 FY27 -80.2 actual; -82 a quarter in FY27, +5% a year after (10-Q src 39)."
+   },
+   {
+    "item": "a fact: net debt / interest rate",
+    "from": "1,235.2 at 5.70%",
+    "to": "2,247.7 at 5.87%",
+    "why": "Balance to 2026-09-30 after Q1 capex 775.5 and 773 of new credit lines (Ex.99.1 Table 3, 10-Q Note 8)."
+   },
+   {
+    "item": "a normalizing input: capex % of revenue FY27-29; NWC",
+    "from": "20 / 13 / 10%; 0.25",
+    "to": "29 / 21 / 15%; 0.30 FY27",
+    "why": "Q1 FY27 capex 32.7% of revenue and a higher Q2 (CFO), ~815 a quarter in Q2-Q4; capacity expansion beyond 2027 planned (src 38-40)."
+   },
+   {
+    "item": "a method: exit P/E leg 1",
+    "from": 19.47,
+    "to": 19.48,
+    "why": "2026-11-23: fixed $0.88 gap at the engine's horizon NTM EPS 16.79 (factor 0.9476) and growth term 0.9833 (exit_growth.py on this set)."
+   },
+   {
+    "item": "a method: mid-cycle margin / leg-2 EPS / leg-2 multiple",
+    "from": "0.205 / 12.70 / 20.22x",
+    "to": "0.205 / 12.78 / 20.23x",
+    "why": "2026-11-23: horizon NTM revenue 16,912.1 x 20.5% less NTM non-operating lines 242.1, x 0.81 / 204.32M; 22.1 x 0.9311 x 0.9833."
+   },
+   {
+    "item": "a method: Marvell-Lumentum post-NTM adjustment",
+    "from": 1156.8,
+    "to": 1157.4,
+    "why": "2026-11-23: same steps re-capitalized at 19.48x (1,163.9 x 19.48 / 19.59); $5.66 a share."
+   },
+   {
+    "item": "a scenario: downside (P10) / upside (P90)",
+    "from": "138.75 / 494.95",
+    "to": "139.14 / 499.93",
+    "why": "2026-11-23: base-round deltas on the updated driver path (engine)."
+   },
+   {
+    "item": "dc_mor + hs_self_funded (new)",
+    "was": "no moratorium haircut",
+    "now": "shared dc_mor on D&C, carve-out 0.57, LTA fully exposed",
+    "effect": "317.93 -> 309.16 (-2.8%); 309.66 after the gate fix re-derived the multiples, leg-2 EPS and adjustment on this set",
+    "source": "src 54 | src 55 | src 56"
+   },
+   {
+    "item": "a reconciled input: balance.interest_rate",
+    "from": "5.87% (Q1 FY27 annualized)",
+    "to": "5.88% (built from the debt stack)",
+    "why": "Carry-forward fix 2026-11-17 (Kilian: start with every hit that has no written reason): rate on net debt built from the 10-Q Note 8 stack, the Treasury-implied SOFR forward for Nov 2027-Nov 2028, China LPR for the local lines, the new borrowing the set's cash roll needs and the cash yield; research target (12m) 309.66 -> 309.64."
+   },
+   {
+    "item": "a reconciled input: quarter interest and other income (new, RULES.md 29)",
+    "from": "rate 5.88% x net debt",
+    "to": "int_exp / oth_inc lines (Q2 FY27 50.6 / 11.2)",
+    "why": "2026-11-23: 10-Q Note 8 stack at the forward SOFR path plus new borrowing on the cash roll; other income = cash x filed yield (driver_models/COHR/interest_rate/cohr_lines.py); Q1 FY27 ties to filed GAAP 1.90 / non-GAAP 2.09 / Zacks 1.80."
+   },
+   {
+    "item": "driver:dc_capture (Scale Across after CY2027)",
+    "from": "+23% a year (Dell'Oro 2026-06-23 five-year DCI optics CAGRs, midpoint; stale at 153 days)",
+    "to": "+45.7% a year, share held (Cignal AI scale-across forecast 2026-10-21: $9.1B 2030, $24.6B cumulative 2026-2030); Scale Across Q3 FY28-Q4 FY29 450 / 495 / 544 / 597 / 656 / 721; research target (12m) 316.77 (+1.47%: +0.86% from the path, the rest from the mid-cycle EPS 12.78 -> 12.93, the growth term 0.9833 -> 0.9853 and the exit P/E 19.48x -> 19.54x it moves)",
+    "why": "2026-11-24: Kilian 'actually fix scale across growth' (2026-11-23 23:10Z) and his card pick 'Cignal path now (+45.7%/yr)' (2026-11-24 04:37Z, cmsg_01HdhANNPxz1f5xqDwR22cfLCGVydL1ivCVnPxx7kRKTyH); Dell'Oro 3Q 2026 actuals (cloud +75%, open line systems ~+90%, src 70) overtook the June forecast."
+   },
+   {
+    "item": "constant:mkt and dc_capture (optics fix (2026-12-02))",
+    "from": "mkt CY2027 +76% = $63.89B (Lightwave 2026-10-08, source 9), CY2028 $87.62B, CY2029 $115.15B; capture FY 0.1888 / 0.1787 / 0.1661; research target (12m) 384.06",
+    "to": "mkt CY2027 +50% = $54.45B (LightCounting base case, November 16, 2026 [src 71]), CY2028 $74.67B, CY2029 $98.14B; capture FY 0.2039 / 0.2115 / 0.1951 (D&C dollars held, PhotonLink outside the LTA +4.7 to +6.6 a quarter Q3 FY28-Q4 FY29); research target (12m) 384.51 (+0.12%)",
+    "why": "The +76% is LightCounting's upside scenario [src 72]; its base case is +50% [src 71]; AI clusters are ~82-92% of the Ethernet series [src 73, 74, 75]. Lightwave's $8B / $20B (source 36) is a misprint of LightCounting's text [src 73]: constant:mkt a6 dropped. Same fix as CRDO's (2026-12-02)."
+   },
+   {
+    "item": "constant:mkt and dc_capture (hs_capex update (2026-12-11))",
+    "from": "hs_capex CY2027 1,009.45 / CY2028 1,305.26 $B (NVDA 2026-11-20 round, source 64): mkt CY2028 $74.67B (+37.1%), CY2029 $98.14B; research target (12m) 343.78",
+    "to": "hs_capex CY2027 997.16 / CY2028 1,275.19 $B (NVDA 2026-12-04 round, src 85): mkt CY2028 $73.85B (+35.6%), CY2029 $96.32B; capture FY 0.2038 / 0.2126 / 0.1979; research target (12m) 343.58 (-0.06%)",
+    "why": "Shared input picked up from the owner's current gate-clean round (shared_inputs.py; Kilian 2026-11-23)."
+   },
+   {
+    "item": "a method: exit P/E leg 1 (peer consensus refreshed)",
+    "from": 19.52,
+    "to": 20.09,
+    "why": "2026-12-14 (RULES 14 stale-source refusal): peer consensus snapshots of 2026-11-04 refreshed (src 88-93); peer median 15.97x, own 22.24x at the 2026-12-11 close, exit 21.52x at k 0.9; x 0.9488 x 0.9841. Marvell-Lumentum 1,159.7 -> 1,193.6; research target (12m) 343.23 -> 350.98."
+   },
+   {
+    "item": "constant:mkt alternatives (2026-12-14)",
+    "change": "Every market-level constant:mkt alternative now also patches dc_capture on the line build (as a15): D&C dollars held, PhotonLink outside the LTA holding its share of the market, so capacity-built D&C keeps its own path; a13 (same path as a15, capture held) dropped as superseded.",
+    "by": "fixes/mktcap_1214.py"
+   },
+   {
+    "item": "constant:mkt CY2029 (2026-12-14)",
+    "change": "CY2029 booked on LightCounting's base-case step 79 / 77 on the booked CY2028 (a14): 75.77B (+2.6%) in place of the linear fade to the upside scenario's +20% by 2031 (96.32B, +30.4%; now alternative a18); dc_capture re-derived in Q3-Q4 FY29; research target (12m) unchanged (the P/E leg reads CY2028).",
+    "why": "Gate round 2 left the CY2029 row unsupported: its end point is the upside scenario's (src 72) while the base case, the forecast the set uses for CY2027, has 2029 ~$79B on 2028 ~$77B (src 71, slide via src 75); a zero-move item, decided by the thread under RULES 51(a).",
+    "by": "fixes/cy2029_1214.py"
+   },
+   {
+    "item": "constant:mkt CY2028-29 quarters re-spread 2026-12-14",
+    "change": "Q3 FY28-Q4 FY29 market 16,497.4 / 17,803.5 / 19,119.2 / 20,431.8 / 17,100.5 / 18,274.6 -> 16,860.8 / 18,486.3 / 19,304.5 / 19,200.3 / 19,096.7 / 18,993.5 (q/q +9.6% / +9.6% / +4.4% / -0.5% / -0.5% / -0.5%; CY2028 $73.85B and CY2029 $75.77B kept); dc_capture there 0.2128 / 0.2082 / 0.2033 / 0.1995 / 0.2456 / 0.2412 -> 0.2086 / 0.2011 / 0.2015 / 0.2112 / 0.2216 / 0.2327 (line build: D&C dollars held, PhotonLink outside the LTA follows the market); FY2028 / FY2029 EPS 14.36 / 20.62 -> 14.38 / 20.65; research target (12m) 350.98 -> 351.06.",
+    "why": "Pick-check of cy2029_1214.py (gate/pick_check_agent.json): the 0.7867 scale on the fade's Q3-Q4 FY29 made the market fall 16.3% in Jan-Mar 2029 and capture jump 0.1995 -> 0.2456, against LightCounting's base case 'gradual declines in 2028-2030' (src 71) and '2029-2030 nearly flat' (src 75); the quarters are now spread the way the row builds them, log-linear through the CY midpoints.",
+    "by": "fixes/cy2029_shape_1214.py"
+   },
+   {
+    "item": "constant:mkt and dc_capture (owner's Big-4 capex fix (2026-12-14))",
+    "from": "hs_capex CY2027 997.16 / CY2028 1,275.19 $B (NVDA 2026-12-04 round before its 2026-12-14 fix, src 85): mkt CY2028 $73.85B (+35.6%), CY2029 $75.77B; Q3 FY28-Q4 FY29 16,860.8 / 18,486.3 / 19,304.5 / 19,200.3 / 19,096.7 / 18,993.5; capture FY 0.2038 / 0.2094 / 0.2167; hs_self_funded a3 0.607; research target (12m) 351.06",
+    "to": "hs_capex CY2027 1,058.35 / CY2028 1,315.96 $B (NVDA 2026-12-04 round as fixed there 2026-12-14, src 85): mkt CY2028 $71.81B (+31.9%), CY2029 $73.67B (+2.6%, base-case step); Q3 FY28-Q4 FY29 16,620.9 / 17,964.0 / 18,643.3 / 18,578.6 / 18,514.1 / 18,449.9 (q/q +8.1% / +8.1% / +3.8% / -0.3% / -0.3% / -0.3%); capture FY 0.2038 / 0.2117 / 0.2232; hs_self_funded a3 0.615; FY2028 / FY2029 EPS 14.38 / 20.65 -> 14.37 / 20.61; research target (12m) 350.38 (-0.19%)",
+    "why": "Shared input picked up from the owner's current gate-clean round (shared_inputs.py; Kilian 2026-11-23): NVDA's round fixed its Big-4 capex path on 2026-12-14 (Alphabet at the GOOGL model's capex, Meta at its Q4-2026 capex intensity).",
+    "by": "fixes/hscapex2_1214.py"
+   },
+   {
+    "item": "da_pct_rev (owner's Big-4 capex fix (2026-12-14))",
+    "from": "[0.033, 0.0376, 0.0372]",
+    "to": "[0.033, 0.0376, 0.0375]",
+    "why": "the row's own method (PP&E rolled from 3,869.8 with the booked quarter capex less 2.0% a quarter) on today's booked revenue: FY28 562.6 / 14,955.5, FY29 762.4 / 20,348.1",
+    "by": "fixes/hscapex2_1214.py after"
+   },
+   {
+    "item": "dc_capture and constant:mkt alternatives (D&C share cap (2026-12-14))",
+    "from": "datacenter transceivers +5% / +5% / +4% / +4% / +4% / +4% in Q3 FY28-Q4 FY29 whatever the market; capture there 0.2113 / 0.2064 / 0.2080 / 0.2178 / 0.2281 / 0.2390 (FY 0.2038 / 0.2117 / 0.2232); a16 / a17 CY2029 on the linear fade (95.15B / 74.05B); research target (12m) 350.38",
+    "to": "datacenter +5.0% / +5.0% / +3.8% / -0.3% / -0.3% / -0.3% (the stated rate or the market's, whichever is lower; market +8.1% / +8.1% / +3.8% / -0.3% / -0.3% / -0.3%); capture 0.2113 / 0.2064 / 0.2077 / 0.2112 / 0.2149 / 0.2190 (FY 0.2038 / 0.2117 / 0.2132); FY2029 D&C 18,476 -> 17,735; FY2029 EPS 20.61 -> 19.77; a16 / a17 CY2029 75.22B / 64.77B on the base-case step (a10 a11 likewise; a1 a3 a4 a5 a7 a9 their stated CY2029 ratio on the booked CY2029); every constant:mkt and dc_capture capture patch on the capped line build; research target (12m) 348.12 (-0.65%)",
+    "why": "Independent checkers: pick_check (gate/pick_check_agent.json) found capture rising 0.208 -> 0.239 over FY2029 against a flat market, a share gain no source supports, because the datacenter part's +4% a quarter was justified only as below the market's growth; source_trace (data/source_trace_checks/2026-12-11_COHR_result_1.json) found a16 / a17 still on the CY2029 fade dropped 2026-12-14.",
+    "by": "fixes/checkfix_1214.py"
+   },
+   {
+    "item": "driver: ind_rev / ind_margin (Industrial Q2-Q4 FY27 and margin rebuild (2026-12-14))",
+    "from": "ind_rev Q2 FY27-Q4 FY29 427.0 / 435.5 / 444.2 / 430.9 / 437.4 / 444.0 / 450.7 / 457.5 / 464.4 / 471.4 / 478.5 (Q2-Q4 FY27 +2% a quarter off the Q1 actual); ind_margin 28.0% flat Q2 FY27-Q4 FY29 (Q1 29.1% less ~1pt); research target (12m) 348.12",
+    "to": "ind_rev 426.4 / 434.6 / 443.2 / 429.8 / 436.2 / 442.7 / 449.3 / 456.0 / 462.8 / 469.7 / 476.7 (FY 1,722.8 / 1,758.0 / 1,865.2): semicap slice 17.4% (src 7) at SEMI's 2027 WFE +32% (src 96), the rest at the company's 3% industrial-market low end (src 7), FY28-29 on Kilian's +1.5% card; ind_margin 0.2923 / 0.2939 / 0.2954 / 0.2965 / 0.2976 / 0.2987 / 0.2997 / 0.3007 / 0.3018 / 0.3028 / 0.3038 (Q1 profit + 37.3% incremental margin fitted on Q2-Q4 FY26); research target (12m) 350.83 (+0.78%)",
+    "why": "forecast_lint after checkfix_1214.py: Q2 FY27 Industrial revenue was the Q1 actual x 1.02 (a hand step, carry-step) and Q3 FY27 margin 0.28 equalled Q3 FY26 x the last actual y/y at its rounding (carry-num); both rebuilt from their economic drivers (rule 7).",
+    "by": "fixes/indbuild_1214.py"
+   },
+   {
+    "item": "constant:mkt and dc_capture (Kilian's card 1 pick (2026-12-14))",
+    "from": "constant:mkt CY2028 $71.81B (+31.9%) on the shared Big-4 capex path (1,315.96 / 1,058.35, src 85), CY2029 $73.67B; Q3 FY28-Q4 FY29 16,620.9 / 17,964.0 / 18,643.3 / 18,578.6 / 18,514.1 / 18,449.9; capture there 0.2113 / 0.2064 / 0.2077 / 0.2112 / 0.2149 / 0.2190 (FY 0.2038 / 0.2117 / 0.2132); FY2028 / FY2029 EPS 14.49 / 19.93; research target (12m) 350.83",
+    "to": "constant:mkt CY2028 $65.00B (+19.4%), CY2029 $66.69B on LightCounting's base case (alternative a15 as built); Q3 FY28-Q4 FY29 15,793.1 / 16,219.2 / 16,465.9 / 16,524.7 / 16,583.7 / 16,643.0 (q/q +2.7% / +2.7% / +1.5% / +0.4% / +0.4% / +0.4%); capture there 0.2181 / 0.2200 / 0.2226 / 0.2260 / 0.2298 / 0.2339 (FY 0.2038 / 0.2171 / 0.2281); da_pct_rev [0.033, 0.0376, 0.0388] -> [0.033, 0.0381, 0.0399]; FY2028 / FY2029 EPS 14.27 / 19.13; research target (12m) 338.42 (-3.54%); the capex path is now alternative a19, every other constant:mkt and dc_capture alternative rebuilt on the new booked",
+    "why": "Kilian's answer to card 1 (card cmsg_01HdhANNPxz1f5xqDwR22cfL1RZiDSk9FMMAk6s3FiXH89, 2026-12-14 2:35 PM ET): 'LightCounting base case 2028-29', LightCounting's base case (src 71, slide via src 75), the forecast the set already books for CY2027 and CY2029, for CY2028 too.",
+    "by": "fixes/pick1_1214.py"
+   },
+   {
+    "item": "constant:mkt a19 / a16 / a17 / a10, hs_self_funded a3, src 100 (Big-4 capex tie (2026-12-15))",
+    "from": "hs_capex 1,058.35 / 1,315.96 $B (src 85, pre-tie): a19 CY2028 71.81B, CY2029 73.67B, quarters 16,620.9 / 17,964.0 / 18,643.3 / 18,578.6 / 18,514.1 / 18,449.9; a16 73.32B (x1.1279); hs_self_funded a3 0.615",
+    "to": "hs_capex 1,067.46 / 1,246.19 $B (src 100, tied to AMZN / GOOGL / META own models): a19 CY2028 67.42B, CY2029 69.17B, quarters 16,092.6 / 16,840.2 / 17,235.1 / 17,251.5 / 17,267.9 / 17,284.4; a16 68.57B (x1.055); hs_self_funded a3 0.602; booked rows unchanged (constant:mkt is LightCounting's base case since Kilian's card 1 pick (2026-12-14))",
+    "why": "One company, one number (RULES 54): the owner's shared path was tied to each company's own model in NVDA's 2026-12-04 round; re-taken with the same methods, each reproduced on the pre-tie path first.",
+    "by": "hscapex3_1215.py"
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": null,
+  "median_supervisor": 342.954134102764,
+  "summary": "Fix 2026-12-15 (Big-4 capex tie (2026-12-15)): the shared Big-4 capex path is now tied to each company's own model (CY2027 1,058.35 -> 1,067.46, CY2028 1,315.96 -> 1,246.19 $B, src 100); the booked optics market is LightCounting's base case and does not read it, so the research target is unchanged; the capex-path alternative moves to CY2028 67.42B (was 71.81B), S&P's Meta figures to 68.57B (was 73.32B), the Big-4 self-funded share alternative to 0.602 (was 0.615). Update 2026-12-11: research target (12m) $338, downside $154 (P10), upside $538 (P90), after Kilian's card 1 pick (2026-12-14) put the optics market's CY2028-29 on LightCounting's base case (CY2028 $65.00B, +19.4%; CY2029 $66.69B, +2.6%; the shared Big-4 capex path of the NVDA 2026-12-04 round, CY2028 $71.81B, is now a sized alternative), the growth term was re-run and the peer multiples were refreshed (exit P/E 20.09x); no new COHR quarter. Update 2026-11-30: research target (12m) $336, downside $146 (P10), upside $546 (P90): the typed mid-cycle EPS leg is removed under the one-EPS rule and the P/E leg carries full weight; the build's margin path is unchanged (mid-cycle reversion tested and not plausible in the 12-month window). Update 2026-11-23: research target (12m) $317, downside $141 (P10), upside $507 (P90), after the shared Big-4 capex path (NVDA 2026-11-20 round) moved into the optics market and the set gained its own interest and other-income lines; +69.2% vs the 2026-11-20 close $187.22. The model carries the Q1 FY27 beat and the call (InP capacity ahead of plan, Scale Across x2 by end CY2027, PhotonLink floors and a ~$20B LTA from early CY2028 at 50%), offset by higher capex and net debt; post-CY2027 Scale Across follows Cignal AI's 2026-10-21 scale-across forecast (+45.7% a year, Kilian's 2026-11-24 pick) and PhotonLink TrendForce and Cignal AI forecasts. Cards: constant:mkt (SemiAnalysis cut, capex-file tails, Goldman +12% and CY2028-flat cases), dc_capture (InP capacity pass-through) and dc_margin (>45% gross-margin target vs flat). Peer set is 5 whole-company names (flagged). (optics fix (2026-12-02)) The optics market for CY2027 is LightCounting's base case, +50% (November 16, 2026 [src 71]), not +76%, which is its upside 'Fantastic Growth' scenario [src 72]: CY2027 $54.45B (CY2028 $65.00B and CY2029 $66.69B on LightCounting's base case since Kilian's card 1 pick (2026-12-14); $71.81B / $73.67B on the Big-4 capex path before). D&C is built bottom-up, so capture is re-derived and only PhotonLink outside the LTA moves (+4.7 to +6.6 $M a quarter Q3 FY28-Q4 FY29): research target (12m) 384.06 -> 384.51 (+0.12%). CY2027 D&C ex the LTA grows +63.6% against the +50% market, +54.0% without PhotonLink's stated ramp, on capacity the company says is booked out. Sized: LightCounting's 'Fantastic Growth' scenario (+76%) on the line build +0.76%; D&C ex PhotonLink at the market's +50% -2.46%. The ~20%-a-year alternative rested on a Lightwave misprint and is dropped.",
+  "fair_value": {
+   "value": 342.95,
+   "reason": "Model update 2026-12-11 (update): research target (12m) 338.42 (downside 153.73 (P10), upside 537.59 (P90)). Trigger: the shared Big-4 capex path moved in NVDA's gate-clean 2026-12-04 round (CY2027 1,058.35 / CY2028 1,315.96 $B as fixed in that round on 2026-12-14, was 1,009.45 / 1,305.26; src 85): the optics market's CY2028 growth (Big-4 capex growth x LightCounting's optics/capex ratio) fell to +31.9% (CY2028 $71.81B, CY2029 $73.67B on LightCounting's base-case step 79 / 77 since 2026-12-14, the fade to the upside scenario's +20% by 2031 before; D&C is built bottom-up, so only PhotonLink outside the LTA moved, 343.78 -> 343.58); since Kilian's card 1 pick (2026-12-14) ('LightCounting base case 2028-29') CY2028-29 follow LightCounting's base case instead: CY2028 $65.00B (+19.4%), CY2029 $66.69B (+2.6%) (src 71, slide via src 75) (FY28-29 61,640 / 66,217 $M), the capex path a sized alternative. Growth term re-run on refreshed consensus (factor 0.9841) with the fixed-gap conversion at today's horizon NTM EPS: exit P/E 19.52x at the time. Stale-source fix (2026-12-14, RULES 14): the five peers' consensus (2026-11-04 snapshots, past the 21-day window) refreshed with nasdaq_est.py and the comps rebuilt on the 2026-12-11 close (src 88-93): peer median 15.97x (FN 16.0x, AAOI 10.9x, CRDO 13.6x, CIEN 21.9x, MTSI 26.9x), own 22.24x, exit 15.97 x (22.24/15.97)^0.9 = 21.52x (k 0.9, the current exit rule), x 0.9488 x 0.9841 = booked 20.09x; Marvell-Lumentum 1,193.6; scenario P/E deltas re-sized (343.58 -> 338.42 across the growth-term re-run, Kilian's card 1 pick (2026-12-14) of LightCounting's base case for CY2028-29 (350.83 -> 338.42), this fix, the CY2028-29 quarter re-spread of 2026-12-14, the owner's Big-4 capex fix (2026-12-14), the D&C share cap (2026-12-14), datacenter transceivers never faster than the market, and the Industrial Q2-Q4 FY27 and margin rebuild (2026-12-14): Industrial Q2-Q4 FY27 from the semicap slice at SEMI's 2027 WFE rate, margin from the Q1 profit and a fitted incremental margin). The round started at 343.78 with the three 2026-12-10 fixes already applied (sourced share count and the Indiana moratorium share, the rate-cap pick), the horizon roll to 2027-12-11 and the leg's nightly re-mark. No COHR quarter, guide or call since 2026-11-23; the 2026-12-07 8-K (Item 5.02, src 94) is the Chief Accounting Officer's resignation (CFO Sherri Luther adds the principal accounting officer role), not structural. FY27 / FY28 / FY29 engine EPS 10.07 / 14.27 / 19.13 (company basis) vs Zacks 9.18 / 14.39 / 20.36 (2026-12-13, src 86); revenue 11,094 / 14,753 vs S&P Global 11,205 / 15,549 (src 87). Update 2026-11-30 (one EPS, RULES 45; Kilian's ask): the 0.3 normalized-earnings P/E leg on a typed mid-cycle EPS 12.93 (20.5% margin) is removed and its weight moves to the NTM P/E leg, which reads the model quarter EPS. Research target (12m) 335.83 (+6.0%: +6.4% from the leg removal at the current engine, -0.5% from the engine's one-EPS quarter share path on the P/E leg, 337.61 -> 335.83). Mid-cycle margin reversion was tested for the base case and not booked: COHR's margin troughs came with falling revenue (FY24 13.1% restated on revenue -8.8%, XBRL), while the NTM window (2027-11-23 to 2028-11-22) carries a booked-out CY2027, CY2028 bookings and the ~$20B PhotonLink LTA ramp; LightCounting's November 16, 2026 note 'We must be at the peak of this super-cycle' [src 71] is a growth-rate call centred on the Chinese module leaders, with upstream InP still supply-short. The reversion stays in the downside case (D&C margin -2.5pt, capture -22%). Previous reason: Model update 2026-11-23 (update): the shared Big-4 capex path from NVDA's 2026-11-20 gate-clean round re-derives the optics market and the dc_capture ratio against it, and the set now carries its own quarter interest and other-income lines (RULES.md 29); research target (12m) 316.77 (+2.3% on the base round; 312.17 before Kilian's 2026-11-24 Scale Across pick, which adds +1.47% with the mid-cycle EPS and growth term it moves): +0.7% from the valuation date moving to 2026-11-23 (legs re-derived at the new horizon), +0.25% from the capex path (only PhotonLink outside the LTA follows the market; D&C through Q2 FY28 is capacity-bound and unchanged), -0.2% from the non-operating lines, with the growth term 0.9833. Earlier rounds (superseded): 2026-11-17 moratorium (COHR joins the shared US data-center moratorium driver dc_mor on Kilian's yes 2026-11-17, the same file, weights, states and windows as NVDA/AVGO/AMAT/CRDO, US share 0.693, self-funded carve-out hs_self_funded 0.57; the PhotonLink LTA takes the full haircut); the citation-gate fix then re-derived the multiples and the interest rate was rebuilt from the 10-Q debt stack. 2026-11-17 driver split: the ~$20B PhotonLink LTA became its own driver (lta_rev contracted revenue x lta_real 0.50). 2026-11-16 update on the 2026-11-03 base: the Q1 FY27 print (non-GAAP EPS 2.09 vs our 2.07) and the call (~$20B PhotonLink LTA from early CY2028, booked at 50%; Scale Across and PhotonLink ramps; InP capacity a quarter ahead), with the citation-gate rebuild of the post-CY2027 Scale Across (now +45.7% a year on Cignal AI's 2026-10-21 scale-across forecast, Kilian's 2026-11-24 pick) and PhotonLink (market-rate growth past its 250 floor) paths. The SemiAnalysis 11-13 cut stays unbooked (Kilian's 05:56 ET card) and is sized as constant:mkt alternatives, net of dc_mor where it overlaps. Research target (12m) 316.77 is +69.2% vs the 2026-11-20 close $187.22 (data/daily_COHR.csv, source 48). (optics fix (2026-12-02)) The optics market for CY2027 is LightCounting's base case, +50% (November 16, 2026 [src 71]), not +76%, which is its upside 'Fantastic Growth' scenario [src 72]: CY2027 $54.45B (CY2028 $65.00B and CY2029 $66.69B on LightCounting's base case since Kilian's card 1 pick (2026-12-14); $71.81B / $73.67B on the Big-4 capex path before). D&C is built bottom-up, so capture is re-derived and only PhotonLink outside the LTA moves (+4.7 to +6.6 $M a quarter Q3 FY28-Q4 FY29): research target (12m) 384.06 -> 384.51 (+0.12%). CY2027 D&C ex the LTA grows +63.6% against the +50% market, +54.0% without PhotonLink's stated ramp, on capacity the company says is booked out. Sized: LightCounting's 'Fantastic Growth' scenario (+76%) on the line build +0.76%; D&C ex PhotonLink at the market's +50% -2.46%. The ~20%-a-year alternative rested on a Lightwave misprint and is dropped. Fix 2026-12-15 (Big-4 capex tie (2026-12-15)): the shared Big-4 capex path is now tied to each company's own model (CY2027 1,058.35 -> 1,067.46, CY2028 1,315.96 -> 1,246.19 $B, src 100); the booked optics market is LightCounting's base case and does not read it, so the research target is unchanged; the capex-path alternative moves to CY2028 67.42B (was 71.81B), S&P's Meta figures to 68.57B (was 73.32B), the Big-4 self-funded share alternative to 0.602 (was 0.615)."
+  }
+ }
+}

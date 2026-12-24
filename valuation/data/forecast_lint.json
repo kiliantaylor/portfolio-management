@@ -1,0 +1,540 @@
+{
+ "ABT": {
+  "round": "2026-11-27",
+  "failures": [
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver cv_other quarters",
+    "where": "driver cv_other quarters",
+    "value": "Q1 FY2029 = Q1 FY2028 x 1.0710, the mean past y/y",
+    "why": "Q1 FY2029 = Q1 FY2028 x 1.0710, the mean past y/y: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)"
+   }
+  ]
+ },
+ "AMAT": {
+  "round": "2026-11-24",
+  "failures": [
+   {
+    "rule": "guide-anchor",
+    "key": "guide-anchor:EPS diluted:Q1 FY2027",
+    "where": "guidance_check EPS diluted Q1 FY2027",
+    "value": 4.6,
+    "why": "our_value 4.6 is the midpoint x (1 + mean beat +5.60%) 4.59351 rounded (guide 4.15-4.55): build the year from its drivers; if nothing better exists, declare guidance_check guide_use (kind, why_nothing_better, tried, source) and it is flagged to Kilian instead (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Coincidence, not an anchor: Q1 FY2027 EPS 4.60 is the engine's build from segment drivers (Systems 9,102 bottom-up from customer capex, AGS, Other ~400), gm by segment mix, opex plan, filed-note interest and the cash-path interest income after the Besi outflow; no driver was set from the EPS guide or the guide x past beat (4.594). It moved from 4.51 -> 4.61 -> 4.60 only through the non-op lines and Besi cash outflow this update added.",
+     "utc": "2026-11-25T05:15Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:driver ss_cn derivation:5",
+    "where": "driver ss_cn derivation",
+    "phrase": "held at FY2026",
+    "sentence": "AMAT fiscal years run Nov-Oct, so FY growth = (2/12 prior CY + 10/12 CY) / (same one year earlier), with FY2026 taken at the CY2026 level: FY2027 +15.3%, FY2028 +9.7%, FY2029 -16.9%; AMAT's share of foreign-tool China spend held at FY2026 (CFO: 'gaining share in 2026' at 28-nm, no 2027 share statement, src 125; Kilian card 2026-11-13 'Hold FY2026 shares').",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Not a carried period (re-logged 2026-12-13 under the renumbered key; was carry-forward ...:4 on 2026-11-25): the held item is AMAT's market share of foreign-tool China equipment spend (a structural share), while every year's level moves with Bernstein's dated China WFE and localization path (src 178, 203, 180). Holding FY2026 shares follows Kilian's card 2026-11-13 'Hold FY2026 shares' (cmsg_01HdhANNPxz1f5xqDwR22cfLWadhsqPmpGkozBRfaC9SJF) and the path is Kilian's 2026-11-18 pick 'Foreign-tool China WFE build' (cmsg_01HdhANNPxz1f5xqDwR22cfLF7y7Y2AVKPzWFZC3H14qyV).",
+     "utc": "2026-12-13T23:12Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:inputs_detail driver:ss_cn derivation:5",
+    "where": "inputs_detail driver:ss_cn derivation",
+    "phrase": "held at FY2026",
+    "sentence": "AMAT fiscal years run Nov-Oct, so FY growth = (2/12 prior CY + 10/12 CY) / (same one year earlier), with FY2026 taken at the CY2026 level: FY2027 +15.3%, FY2028 +9.7%, FY2029 -16.9%; AMAT's share of foreign-tool China spend held at FY2026 (CFO: 'gaining share in 2026' at 28-nm, no 2027 share statement, src 125; Kilian card 2026-11-13 'Hold FY2026 shares').",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Not a carried period (re-logged 2026-12-13 under the renumbered key; was carry-forward ...:4 on 2026-11-25): the held item is AMAT's market share of foreign-tool China equipment spend (a structural share), while every year's level moves with Bernstein's dated China WFE and localization path (src 178, 203, 180). Holding FY2026 shares follows Kilian's card 2026-11-13 'Hold FY2026 shares' (cmsg_01HdhANNPxz1f5xqDwR22cfLWadhsqPmpGkozBRfaC9SJF) and the path is Kilian's 2026-11-18 pick 'Foreign-tool China WFE build' (cmsg_01HdhANNPxz1f5xqDwR22cfLF7y7Y2AVKPzWFZC3H14qyV).",
+     "utc": "2026-12-13T23:12Z"
+    }
+   },
+   {
+    "rule": "compound-target",
+    "key": "compound-target:driver ags:FY2026",
+    "where": "driver ags FY2027-FY2029",
+    "value": "15%/yr",
+    "anchor": "'$12B' (FY2030)",
+    "why": "FY2027-FY2029 grow at 15.00% a year from FY2026 6,901, the rate that compounds to '$12B' = 12,000 in FY2030 (14.833% a year): growth solved to a stated long-term figure (rule 7). Build each year from its drivers; a long-term target is a cross-check, never the path.",
+    "overridden": {
+     "why": "Not solved to the $12B figure: FY2027-29 +15.0% a year is the CFO's own stated rate on the Q4 FY26 call ('We have highlighted mid-teens, so think 15% for the horizon ... installed base grows 5%-10% each year, and the revenue per tool grows 5%-10% each year', src 125), picked by Kilian on his 2026-11-12 card '+15% a year' (judgment_calls_resolved, ags). It is 0.17 pt from the rate that compounds to $12B in FY2030 by coincidence; the $12B is not used. AGS is unchanged in this round (model structure fix only); Kilian's pick stands (RULES.md 19).",
+     "utc": "2026-11-25T02:33Z"
+    }
+   },
+   {
+    "rule": "no-estimate",
+    "key": "no-estimate:inputs_detail constant:int_exp derivation:0",
+    "where": "inputs_detail constant:int_exp derivation",
+    "phrase": "are not modeled",
+    "sentence": "The swaps' floating leg and the hedged notes are not disclosed, so they are not modeled.",
+    "since": "2026-12-09",
+    "why": "estimate the item from what is known (signed deals and their schedules, filed history, peers, management statements, outside forecasts) with a reasoned, cited figure; never leave it out, at zero or flat because no source sizes it (RULES 46, Kilian 2026-12-09)"
+   }
+  ]
+ },
+ "AMZN": {
+  "round": "2026-12-11",
+  "failures": [
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:driver stores_rev derivation:2",
+    "where": "driver stores_rev derivation",
+    "phrase": "Q4 FY2025 $82,988M x 1.067",
+    "sentence": "GATE ROUND 3 REBOOK 2026-12-03 (the guide midpoint is a last resort, RULES 7, and a sourced build exists): Q4 FY2026 $170,772M (+9.1% vs Q4 FY2025 $156,490M), built by sales group from the Q3 release (src 64): online stores Q4 FY2025 $82,988M x 1.067 = $88,548M (Adobe forecasts US online holiday Nov-Dec 2026 spending +6.7%, src 110); physical stores $5,855M x 1.030, third-party seller services $52",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Kilian picked 'adobe by group' 2026-12-02 11:32 PM ET (cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd) over the Zacks residual and guide midpoint: online stores at Adobe's +6.7% US holiday forecast (src 110); physical stores, seller services, subscriptions and other at their Prime-Day-neutral Q2+Q3 FY2026 y/y (src 64), no outside forecast exists for those groups. Same override as the base round 2026-12-02 (text unchanged in this update).",
+     "utc": "2026-12-13T23:36Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:inputs_detail driver:stores_rev derivation:2",
+    "where": "inputs_detail driver:stores_rev derivation",
+    "phrase": "Q4 FY2025 $82,988M x 1.067",
+    "sentence": "GATE ROUND 3 REBOOK 2026-12-03 (the guide midpoint is a last resort, RULES 7, and a sourced build exists): Q4 FY2026 $170,772M (+9.1% vs Q4 FY2025 $156,490M), built by sales group from the Q3 release (src 64): online stores Q4 FY2025 $82,988M x 1.067 = $88,548M (Adobe forecasts US online holiday Nov-Dec 2026 spending +6.7%, src 110); physical stores $5,855M x 1.030, third-party seller services $52",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Kilian picked 'adobe by group' 2026-12-02 11:32 PM ET (cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd) over the Zacks residual and guide midpoint: online stores at Adobe's +6.7% US holiday forecast (src 110); physical stores, seller services, subscriptions and other at their Prime-Day-neutral Q2+Q3 FY2026 y/y (src 64), no outside forecast exists for those groups. Same override as the base round 2026-12-02 (text unchanged in this update).",
+     "utc": "2026-12-13T23:36Z"
+    }
+   }
+  ]
+ },
+ "APP": {
+  "round": "2026-11-18",
+  "failures": [
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver_build constant da_q",
+    "where": "driver_build constant da_q",
+    "value": "Q4 FY2026 = Q4 FY2025 x 1.0386, the mean past y/y",
+    "why": "Q4 FY2026 = Q4 FY2025 x 1.0386, the mean past y/y: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)"
+   },
+   {
+    "rule": "carry-step",
+    "key": "carry-step:driver sbc",
+    "where": "driver sbc",
+    "value": "Q4 FY2026 85 = Q3 FY2026 84.165 x 1.01",
+    "why": "Q4 FY2026 = the last actual Q3 FY2026 x 1.01, a hand step off the last quarter: build the quarter from its economic drivers (capacity in service, backlog, orders, customers, prices) with their own sources (rule 7, Kilian 2026-11-17)"
+   }
+  ]
+ },
+ "AVGO": {
+  "round": "2026-11-20",
+  "failures": []
+ },
+ "BE": {
+  "round": "2026-10-23",
+  "failures": [
+   {
+    "rule": "guide-anchor",
+    "key": "guide-anchor:non-GAAP gross margin:FY2026",
+    "where": "guidance_check non-GAAP gross margin FY2026",
+    "value": 0.34,
+    "why": "our_value 0.34 is the guide midpoint 0.34 rounded (guide 0.34-0.34): build the year from its drivers; if nothing better exists, declare guidance_check guide_use (kind, why_nothing_better, tried, source) and it is flagged to Kilian instead (Kilian 2026-11-17)"
+   }
+  ]
+ },
+ "BKNG": {
+  "round": "2026-11-20",
+  "failures": []
+ },
+ "COHR": {
+  "round": "2026-12-11",
+  "failures": []
+ },
+ "CRDO": {
+  "round": "2026-12-11",
+  "failures": [
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver copper_tam quarters",
+    "where": "driver copper_tam quarters",
+    "value": "Q3 FY2027 = Q3 FY2026 x 1.8310, the last actual y/y",
+    "why": "Q3 FY2027 = Q3 FY2026 x 1.8310, the last actual y/y: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Artifact of annual levels, not a carry: copper_tam quarters are the calendar-year Big-4 capex level x 0.60% repeated in each quarter, so a quarter / the same quarter a year earlier equals the annual capex growth. CY2026-28 capex is the shared NVDA 2026-12-04 gate-clean hs_capex path built from the hyperscalers' own capacity drivers [src 165]; no quarter is set from a past quarter's y/y. The flagged Q3 FY2027 sits in CY2026 (750.70, unchanged by this round).",
+     "utc": "2026-12-14T04:07Z"
+    }
+   },
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver optical_tam quarters",
+    "where": "driver optical_tam quarters",
+    "value": "Q3 FY2027 = Q3 FY2026 x 2.2000, the last actual y/y",
+    "why": "Q3 FY2027 = Q3 FY2026 x 2.2000, the last actual y/y: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Artifact of annual levels, not a carry: optical_tam quarters repeat the calendar-year AI-cluster optics market level in each quarter, so a quarter / the same quarter a year earlier equals that year's growth (CY2026 x 2.20 from LightCounting [src 135, src 136]); no quarter is set from a past quarter's y/y. Unchanged this round; same hit passed on the gate-clean 11-23, 12-01 and 12-02 rounds.",
+     "utc": "2026-12-14T04:07Z"
+    }
+   },
+   {
+    "rule": "carry-held",
+    "key": "carry-held:line Optical (DSPs, SiPh PICs, ZF optics, ALC) revenue:Q3 FY2027",
+    "where": "line Optical (DSPs, SiPh PICs, ZF optics, ALC) revenue",
+    "value": "Q3 FY2027 100.07 = base round 2026-12-02",
+    "why": "Q3 FY2027 line Optical (DSPs, SiPh PICs, ZF optics, ALC) revenue stays exactly at its base round 2026-12-02 value 100.07 while its inputs moved (hs_self_funded 0.3544 -> 0.8484): the inputs were re-solved to hold an old number. Build the quarter from its economic drivers with their own sources, and let the line land where they put it (rules 7, 7; Kilian 2026-11-18)",
+    "overridden": {
+     "why": "Not re-solved: the optical line build (DSPs, PICs and ZF optics units x ASP) has no input that moved for Q3 FY2027. hs_self_funded enters revenue only through the moratorium term segment x (1 - (1 - hs_self_funded) x dc_mor), and dc_mor is 0.0 in Q3 FY2027 (the shared moratorium path starts in Q1 FY2028), so the hs_self_funded move 0.3544 -> 0.3576 from the NVDA 2026-12-04 path [src 165] leaves the Q3 FY2027 optical line at 100.07 by construction.",
+     "utc": "2026-12-14T04:07Z"
+    }
+   }
+  ]
+ },
+ "DY": {
+  "round": "2026-11-24",
+  "failures": [
+   {
+    "rule": "carry-base",
+    "key": "carry-base:driver comms_conv:Q3 FY2028",
+    "where": "driver comms_conv",
+    "value": "Q3 FY2028 0.3168 = base round 2026-11-20",
+    "sentence": "Seasonal conversion = Communications revenue / prior quarter-end NTM backlog, mean over the filed years with one-offs removed: Q1 (FY24-FY27) 0.3023 / 0.2881 / 0.2711 / 0.2989 = 0.2901; Q2 (FY24-FY27) 0.2991 / 0.3114 / 0.2941 / 0.2992 = 0.3010; Q3 (FY24-FY27) (1,136.1-26.5)/3,523 = 0.3150, (1,272.0-46)/3,830 = 0.3201, 1,451.8/4,604 = 0.3153, (1,614.6+83.7)/5,362 = 0.3167 (Q3 FY27, src 87, the 83.7",
+    "why": "Q3 FY2028 driver comms_conv is unchanged from base round 2026-11-20 (0.3168) but the text that gives its reason changed (driver comms_conv derivation): an unchanged number with a new justification is a carry until the new reason is shown to produce it. Rebuild the quarter from the evidence the new text names, or say plainly it is the old value and card it (rule 7; Kilian 2026-11-18)",
+    "overridden": {
+     "why": "Rebuilt, not carried: Q3 now uses FY24-FY27 like Q1/Q2, with filed Q3 FY27 (src 87) 1,614.6 + 83.7 wireless shift one-off over 5,362 = 0.31673; four-year mean 0.31678 -> 0.3168 at the same 4-decimal rounding (driver_models/DY/shares_1210/comms_conv_q3.py)",
+     "utc": "2026-12-14T15:22Z"
+    }
+   }
+  ]
+ },
+ "GOOGL": {
+  "round": "2026-11-27",
+  "failures": [
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:driver cloud_yield derivation:1",
+    "where": "driver cloud_yield derivation",
+    "phrase": "held at the Q3",
+    "sentence": "Forecast held at the Q3 FY2026 value 1.1069: price per unit of compute falls about as fast as compute per $ rises (TPU 8t/8i 2.7x training, 80% better inference price performance, Q3 call), so revenue per $ of capacity is held, not extended up (the 2025-26 rise is not extended: extending a past rise is not a forward case, and the only identified cause, TPU system sales starting in Q2 2026, is carr",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Kilian's card pick 2026-11-09 17:19Z 'Q3 run-rate' (item cloud_yield); economic case: compute price deflation offsets compute per dollar gains (TPU 8t/8i 2.7x training, 80% better inference price-performance, Q3 2026 call src 65); alternatives (vintage repricing -8%/yr, Gemini 4 launch discount end, TPU system sales paths) sized and carded",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:inputs_detail Segment OI margins and Alphabet-level costs FY2026-28 (Q3 2026 update) derivation:0",
+    "where": "inputs_detail Segment OI margins and Alphabet-level costs FY2026-28 (Q3 2026 update) derivation",
+    "phrase": "at Q3's",
+    "sentence": "REBUILD 2026-11-18 (carry_trace: the Q4 FY2026 margins were carried from the base round while their reason changed): Q4 FY2026 Services 39.04% (TAC by partner type + non-TAC costs on the FY2022-25 Q4 cost step; was 40.08%) and Cloud 36.47% (costs scaling with capacity revenue at Q3's ratio + the CFO's third-party bridging headwind; was 33.09%, solved from an old FY target), built in driver_build.q",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "False hit on history text: the sentence describes the Q4 FY2026 margins that WERE carried from the base round and were replaced on 2026-11-18 by cost builds (Services TAC by partner type and non-TAC costs; Cloud costs on capacity revenue at Q3 elasticity) from the 10-Q / 10-K segment notes (src 133, src 131, src 132)",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:inputs_detail driver:cloud_yield derivation:1",
+    "where": "inputs_detail driver:cloud_yield derivation",
+    "phrase": "held at the Q3",
+    "sentence": "Forecast held at the Q3 FY2026 value 1.1069: price per unit of compute falls about as fast as compute per $ rises (TPU 8t/8i 2.7x training, 80% better inference price performance, Q3 call), so revenue per $ of capacity is held, not extended up (the 2025-26 rise is not extended: extending a past rise is not a forward case, and the only identified cause, TPU system sales starting in Q2 2026, is carr",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Same row as driver cloud_yield: Kilian's card pick 2026-11-09 17:19Z 'Q3 run-rate'; economic case from the Q3 2026 call (src 65): price per unit of compute falls about as fast as compute per dollar rises; alternatives sized and carded under item cloud_yield",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:driver_build constant svc_m derivation:4",
+    "where": "driver_build constant svc_m derivation",
+    "phrase": "Q4/Q3 step",
+    "sentence": "(2) Q4 non-TAC costs 45,748 = Q3 x the median FY2022-25 Q4/Q3 step 1.1323 is a past seasonal ratio (rule 4): not re-sourced in round 3 (must-card), carded for Kilian in judgment_calls_for_kilian (item segment_margins, 'Services Q4 FY2026 non-TAC cost method') with the y/y cost route (39.77%) and the 10-Q TAC build as options; the booked value stays until he picks.",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Q4 non-TAC Services costs = Q3 x the median FY2022-25 Q4/Q3 cost step: economic case is the Q4 cost calendar (Pixel launch and holiday device costs, holiday marketing, YouTube content land in Q4 every year), four filed years of segment notes (src 128, src 127, src 130, src 129, src 131, src 132); alternatives (y/y cost route, 10-Q TAC wording) sized at 0.00% to +0.41% and noted under RULES 26 on Kilian's standing small-flag card (small_flag_notes)",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "back-solve",
+    "key": "back-solve:driver_build constant cloud_m derivation:0",
+    "where": "driver_build constant cloud_m derivation",
+    "phrase": "back-solved",
+    "sentence": "REBUILD 2026-11-18 (carry_trace carry-base: Q4 FY2026 33.09% had been 'not changed in this pass'; it was solved from the old live FY 34.5% target, i.e. back-solved).",
+    "why": "a driver or total set so it reaches a target (the guide, the guide x usual beat, an old value); build it from its own evidence",
+    "overridden": {
+     "why": "False hit on history text: the sentence says the OLD Q4 FY2026 33.09% had been back-solved and was replaced on 2026-11-18 by a cost build (Q3 costs 19,468 scaled with capacity revenue at Q3 elasticity 0.95, plus the CFO's third-party bridging headwind; src 133, src 65)",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:driver_build constant cloud_m derivation:6",
+    "where": "driver_build constant cloud_m derivation",
+    "phrase": "flat on Q3",
+    "sentence": "Result: about flat on Q3's 36.6% at this intensity.",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Not a held level: 'about flat on Q3's 36.6%' is the RESULT of the Q4 cost build (capacity revenue 35,878 from the booked server stock, share and yield; Q3 costs scaled at Q3 elasticity 0.95; bridging capacity ~4% at ~15 pt lower margin; src 133, src 65), stated as a cross-check",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver cloud_yield quarters",
+    "where": "driver cloud_yield quarters",
+    "value": "every forecast quarter = the last actual 1.10693 held flat",
+    "why": "every forecast quarter = the last actual 1.10693 held flat: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Kilian's card pick 2026-11-09 17:19Z 'Q3 run-rate' (card history, item cloud_yield); economic case: price per unit of compute falls about as fast as compute per dollar rises (TPU 8t/8i 2.7x training, 80% better inference price-performance, Q3 2026 call src 65), with frontier pricing and compute deflation alternatives sized on the card (src 65)",
+     "utc": "2026-11-30T02:23Z"
+    }
+   },
+   {
+    "rule": "carry-held",
+    "key": "carry-held:line D&A:Q4 FY2026",
+    "where": "line D&A",
+    "value": "Q4 FY2026 9,740.9 = base round 2026-11-17",
+    "why": "Q4 FY2026 line D&A stays exactly at its base round 2026-11-17 value 9,740.9 while its inputs moved (capb 69221 -> 68047; capex 69.221 -> 68.047): the inputs were re-solved to hold an old number. Build the quarter from its economic drivers with their own sources, and let the line land where they put it (rules 7, 7; Kilian 2026-11-18)",
+    "overridden": {
+     "why": "Not held: the in-service-lag depreciation build (driver_models/GOOGL/dep_rebuild_1117/README.md; 10-K property note: depreciation starts when placed in service; servers 1.5-quarter lag, data centers 10.5) puts no Q4 FY2026 capex into Q4 depreciation (dep_kfc Q4 = 0), so Q4 D&A 9,740.9 comes only from vintages through Q3, which did not change; the Q4 capex change reaches D&A from Q1 FY2027 (src 85)",
+     "utc": "2026-11-30T02:23Z"
+    }
+   }
+  ]
+ },
+ "INTC": {
+  "round": "2026-12-09",
+  "failures": [
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:guidance_check revenue Q4 FY2026 drivers_note:0",
+    "where": "guidance_check revenue Q4 FY2026 drivers_note",
+    "phrase": "Q3 7,318 x 1.15",
+    "sentence": "CCPG 6,073 (Q3 8,097 x (1 - 25%): BofA's forecast of Q4 PC shipments -25% to -30% q/q, less severe end [src 25], inside the CFO's 'greater than 20%' decline [src 42]) + DCAI 8,415.7 (Q3 7,318 x 1.15, the CFO's 'mid-teens percent sequentially' guide taken all-in with the Fab 28 hit, a declared guide use [src 42]) + Foundry external 400 + All other 650 = 15,538.7.",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "The 'Q3 7,318 x 1.15' in this note is the CFO's mid-teens sequential DCAI guide (src 42, declared guide use on dcai_rev) and the CCPG step is BofA's Q4 PC shipment forecast -25% q/q (src 25): outside or company forecasts of Q4, not a past ratio (carried unchanged from the 2026-11-16 round override; row not moved in the 11-23 update) (carried again 2026-11-24 into the supervisor-pass round: row unchanged from the 11-23 finished set) (carried from 2026-11-24 round, row unchanged)",
+     "utc": "2026-12-09T19:04Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:guidance_check gross capital expenditure FY2026 drivers_note:0",
+    "where": "guidance_check gross capital expenditure FY2026 drivers_note",
+    "phrase": "Q3 4,219 x 1.40",
+    "sentence": "YTD gross capex 11,834 (investing 10,216 + financing 1,618, 9M cash-flow statement [13]) + Q4 5,907 (Q3 4,219 x 1.40, equipment POs +~40% q/q).",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Q4 FY2026 capex x 1.40 is the order book: 'firm purchase orders to equipment suppliers increasing nearly 40% sequentially' and spend now 'really equipment' (David Zinsner, CFO, src 42), so Q4 cash capex follows the firm PO step, not a past ratio (carried unchanged from the 2026-11-16 round override; row not moved in the 11-23 update) (carried again 2026-11-24 into the supervisor-pass round: row unchanged from the 11-23 finished set) (carried from 2026-11-24 round, row unchanged)",
+     "utc": "2026-12-09T19:04Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:driver ccpg_rev derivation:7",
+    "where": "driver ccpg_rev derivation",
+    "phrase": "Q1/Q4 ratio",
+    "sentence": "Quarters: Q1 5,395 = Q4 x 0.8883, the mean Q1/Q4 ratio of three years on one basis each (7,533/8,844 = 0.852 [src 68][21], 7,629/8,769 = 0.870 [20][17], 7,727/8,193 = 0.943 [16][17]; Kilian card 2026-11-19 kept this Q1); Q3 and Q4 at the consumption level C and Q2 halfway between Q1 and C (CFO: declines 'more pronounced during the first half' (said 2026-10-29: H1 2027); Omdia US 1H27 -15.7% then s",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Q1 FY2027 = Q4 x 0.8883 is the seasonal Q1/Q4 shape from three years of filed CCG revenue, each pair on one basis (7,533/8,844 src 68 + src 21; 7,629/8,769 src 20 + src 17; 7,727/8,193 src 16 + src 17), the rule 8 quarter-shape method (>=3 years), kept on Kilian's card 2026-11-19 (cmsg_01HdhANNPxz1f5xqDwR22cfL2XPFcJpZeenkcXs8j3bSJW, 'Keep Q1 5,395'); the FY2027 level is now IDC's 2027 PC units -11.2% (src 93, src 94), the sentence index moved in the 2026-12-09 PC refresh",
+     "utc": "2026-12-09T18:41Z"
+    }
+   },
+   {
+    "rule": "carry-forward",
+    "key": "carry-forward:inputs_detail driver:ccpg_rev derivation:7",
+    "where": "inputs_detail driver:ccpg_rev derivation",
+    "phrase": "Q1/Q4 ratio",
+    "sentence": "Quarters: Q1 5,395 = Q4 x 0.8883, the mean Q1/Q4 ratio of three years on one basis each (7,533/8,844 = 0.852 [src 68][21], 7,629/8,769 = 0.870 [20][17], 7,727/8,193 = 0.943 [16][17]; Kilian card 2026-11-19 kept this Q1); Q3 and Q4 at the consumption level C and Q2 halfway between Q1 and C (CFO: declines 'more pronounced during the first half' (said 2026-10-29: H1 2027); Omdia US 1H27 -15.7% then s",
+    "why": "a forecast period set from a past period (last quarter x a past ratio, a level held or rolled from a past period, a past step reused): project the economic drivers (orders, capacity, contracts, customers, prices, outside forecasts) with their own sources (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Q1 FY2027 = Q4 x 0.8883 is the seasonal Q1/Q4 shape from three years of filed CCG revenue, each pair on one basis (7,533/8,844 src 68 + src 21; 7,629/8,769 src 20 + src 17; 7,727/8,193 src 16 + src 17), the rule 8 quarter-shape method (>=3 years), kept on Kilian's card 2026-11-19 (cmsg_01HdhANNPxz1f5xqDwR22cfL2XPFcJpZeenkcXs8j3bSJW, 'Keep Q1 5,395'); the FY2027 level is now IDC's 2027 PC units -11.2% (src 93, src 94), the sentence index moved in the 2026-12-09 PC refresh",
+     "utc": "2026-12-09T18:41Z"
+    }
+   },
+   {
+    "rule": "carry-step",
+    "key": "carry-step:driver dcai_rev",
+    "where": "driver dcai_rev",
+    "value": "Q4 FY2026 8,415.7 = Q3 FY2026 7,318 x 1.15",
+    "why": "Q4 FY2026 = the last actual Q3 FY2026 x 1.15, a hand step off the last quarter: build the quarter from its economic drivers (capacity in service, backlog, orders, customers, prices) with their own sources (rule 7, Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Q4 FY2026 x 1.15 is the CFO's own guide 'we expect DCAI revenue to grow mid-teens percent sequentially' (David Zinsner, CFO, Q3 2026 call, src 42), not a past step; it is declared as a last-resort guide use (dcai_rev.guide_use) and flagged to Kilian (carried unchanged from the 2026-11-16 round override; row not moved in the 11-23 update) (carried again 2026-11-24 into the supervisor-pass round: row unchanged from the 11-23 finished set) (carried from 2026-11-24 round, row unchanged)",
+     "utc": "2026-12-09T19:04Z"
+    }
+   },
+   {
+    "rule": "carry-step",
+    "key": "carry-step:line Data Center and AI (DCAI) revenue",
+    "where": "line Data Center and AI (DCAI) revenue",
+    "value": "Q4 FY2026 8,415.7 = Q3 FY2026 7,318 x 1.15",
+    "why": "Q4 FY2026 = the last actual Q3 FY2026 x 1.15, a hand step off the last quarter: build the quarter from its economic drivers (capacity in service, backlog, orders, customers, prices) with their own sources (rule 7, Kilian 2026-11-17)",
+    "overridden": {
+     "why": "The DCAI line is the dcai_rev driver: Q4 FY2026 x 1.15 is the CFO's mid-teens sequential DCAI guide (David Zinsner, CFO, src 42), declared as a last-resort guide use on dcai_rev and flagged to Kilian; no past ratio is reused (carried unchanged from the 2026-11-16 round override; row not moved in the 11-23 update) (carried again 2026-11-24 into the supervisor-pass round: row unchanged from the 11-23 finished set) (carried from 2026-11-24 round, row unchanged)",
+     "utc": "2026-12-09T19:04Z"
+    }
+   },
+   {
+    "rule": "round-share",
+    "key": "round-share:driver ccpg_margin derivation:0",
+    "where": "driver ccpg_margin derivation",
+    "phrase": "0.50 of",
+    "sentence": "Intel's company-wide incremental gross-margin rule of thumb, used here as a stand-in for CCPG because the company gives no CCPG figure): a 50% incremental margin (0.50 of each revenue dollar is variable cost), the fixed cost refit to Q3 FY26 (cost 8,097 - 2,285 = 5,812; 5,812 - 0.50 x 8,097 = 1,763.5 a 13-week quarter); margin = 0.50 - 1,763.5 x weeks/13 / revenue, less a Panther Lake mix deductio",
+    "since": "2026-12-10",
+    "why": "a round share or a one-period ratio is a number picked, not a forecast: source the share itself (src id or URL in the same clause), fit it on several periods, or sweep its range and show the result (RULES 50, Kilian 2026-12-10)"
+   },
+   {
+    "rule": "round-share",
+    "key": "round-share:driver ccpg_margin derivation:1",
+    "where": "driver ccpg_margin derivation",
+    "phrase": "a third of",
+    "sentence": "FY27 on revenue 5,395 / 6,543 / 7,692 / 7,692 (ccpg_rev rebuilt 2026-12-09 on IDC's 2027 PCs -11.2%): 16.3% / 22.1% / 26.1% / 26.1% (less 1pt: 18A client parts at nearly a third of client CPU revenue and rising, still below the corporate average);",
+    "since": "2026-12-10",
+    "why": "a round share or a one-period ratio is a number picked, not a forecast: source the share itself (src id or URL in the same clause), fit it on several periods, or sweep its range and show the result (RULES 50, Kilian 2026-12-10)"
+   },
+   {
+    "rule": "round-share",
+    "key": "round-share:inputs_detail Diluted shares (fully counted) 2026-10-30 derivation:0",
+    "where": "inputs_detail Diluted shares (fully counted) 2026-10-30 derivation",
+    "phrase": "half",
+    "sentence": "Escrow: 143M shares held for the Department of Commerce at 2026-06-27 (424B5 [src 11]) less 11M escrowed shares issued in Q3 (10-Q [src 14]) = 132M still in escrow; the 66M added = half of them (estimate: shares are released as Secure Enclave disbursements arrive [src 11]; the 10-Q counted only 5M contingent shares in Q3 diluted EPS, so the guide may hold few of them).",
+    "since": "2026-12-10",
+    "why": "a round share or a one-period ratio is a number picked, not a forecast: source the share itself (src id or URL in the same clause), fit it on several periods, or sweep its range and show the result (RULES 50, Kilian 2026-12-10)"
+   },
+   {
+    "rule": "round-share",
+    "key": "round-share:inputs_detail driver:ccpg_margin derivation:0",
+    "where": "inputs_detail driver:ccpg_margin derivation",
+    "phrase": "0.50 of",
+    "sentence": "Intel's company-wide incremental gross-margin rule of thumb, used here as a stand-in for CCPG because the company gives no CCPG figure): a 50% incremental margin (0.50 of each revenue dollar is variable cost), the fixed cost refit to Q3 FY26 (cost 8,097 - 2,285 = 5,812; 5,812 - 0.50 x 8,097 = 1,763.5 a 13-week quarter); margin = 0.50 - 1,763.5 x weeks/13 / revenue, less a Panther Lake mix deductio",
+    "since": "2026-12-10",
+    "why": "a round share or a one-period ratio is a number picked, not a forecast: source the share itself (src id or URL in the same clause), fit it on several periods, or sweep its range and show the result (RULES 50, Kilian 2026-12-10)"
+   },
+   {
+    "rule": "round-share",
+    "key": "round-share:inputs_detail driver:ccpg_margin derivation:1",
+    "where": "inputs_detail driver:ccpg_margin derivation",
+    "phrase": "a third of",
+    "sentence": "FY27 on revenue 5,395 / 6,543 / 7,692 / 7,692 (ccpg_rev rebuilt 2026-12-09 on IDC's 2027 PCs -11.2%): 16.3% / 22.1% / 26.1% / 26.1% (less 1pt: 18A client parts at nearly a third of client CPU revenue and rising, still below the corporate average);",
+    "since": "2026-12-10",
+    "why": "a round share or a one-period ratio is a number picked, not a forecast: source the share itself (src id or URL in the same clause), fit it on several periods, or sweep its range and show the result (RULES 50, Kilian 2026-12-10)"
+   }
+  ]
+ },
+ "META": {
+  "round": "2026-11-24",
+  "failures": []
+ },
+ "NFLX": {
+  "round": "2026-12-08",
+  "failures": []
+ },
+ "NVDA": {
+  "round": "2026-12-04",
+  "failures": []
+ },
+ "SNOW": {
+  "round": "2026-12-02",
+  "failures": [
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver_build constant ps_gm",
+    "where": "driver_build constant ps_gm",
+    "value": "Q4 FY2027 = Q4 FY2026 x 1.0000, the mean past y/y",
+    "why": "Q4 FY2027 = Q4 FY2026 x 1.0000, the mean past y/y: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)"
+   },
+   {
+    "rule": "carry-base",
+    "key": "carry-base:driver nrr:Q1 FY2029",
+    "where": "driver nrr",
+    "value": "Q1 FY2029 1.225 = gate round 1 (2026-12-03T00:05Z)",
+    "sentence": "FY29 122.5 -> 120%, FY30 119 -> 117%: these are the previous gate round's values, unchanged in this round.",
+    "why": "Q1 FY2029 driver nrr is unchanged from gate round 1 (2026-12-03T00:05Z) (1.225) but the text that gives its reason changed (driver nrr derivation): an unchanged number with a new justification is a carry until the new reason is shown to produce it. Rebuild the quarter from the evidence the new text names, or say plainly it is the old value and card it (rule 7; Kilian 2026-11-18)",
+    "overridden": {
+     "why": "FY29-FY30 NRR (122.5 -> 117%) is the previous gate round's value, stated plainly as such in the derivation; no source sizes FY29-FY30 NRR. It is carded (NRR card: 125% held +2.45%, -4 pt -5.95%, Street -7 pt -9.30%, +3 pt +4.60%; src 1, 4, 11, 23, 40).",
+     "utc": "2026-12-03T00:48Z"
+    }
+   },
+   {
+    "rule": "carry-base",
+    "key": "carry-base:constant prod_ly:Q4 FY2027",
+    "where": "constant prod_ly",
+    "value": "Q4 FY2027 1,226.63 = gate round 1 (2026-12-03T00:05Z)",
+    "sentence": "Q4 FY27 188.8 (10.51% of product revenue) is the identity residual of a consumption build of Q4 product revenue: Q4 = Q3 FY27 product revenue 1,681.7 (18.28 a day over 92 days [37]) x underlying consumption growth 1.0916 x holiday factor 0.9781 = 1,795.7 (+46.4% y/y, +6.8% q/q), less Q4 FY26 product revenue 1,226.6 x NRR 1.31 = 188.8, of which 85.7 is (i) (82.7 a quarter at Q3 FY27, one quarter on",
+    "why": "Q4 FY2027 constant prod_ly is unchanged from gate round 1 (2026-12-03T00:05Z) (1,226.63) but the text that gives its reason changed (driver new_cust derivation): an unchanged number with a new justification is a carry until the new reason is shown to produce it. Rebuild the quarter from the evidence the new text names, or say plainly it is the old value and card it (rule 7; Kilian 2026-11-18)",
+    "overridden": {
+     "why": "prod_ly Q4 FY2027 is the reported Q4 FY26 product revenue 1,226.631 (Q4 FY26 Ex.99.1, src 4): a filed actual used as the NRR identity's year-earlier base, not a forecast.",
+     "utc": "2026-12-03T00:48Z"
+    }
+   },
+   {
+    "rule": "carry-base",
+    "key": "carry-base:driver opex_pct:Q1 FY2029",
+    "where": "driver opex_pct",
+    "value": "Q1 FY2029 0.494819 = gate round 2 (2026-12-03T00:54Z)",
+    "sentence": "FY28 moves in equal steps of -0.50 pt a quarter from the Q4 FY27 level as it stands (51.96%) to Q1 FY29's 49.48%, the start of the FY29-FY30 path Kilian chose on his out-year opex card (2026-12-03) (rule q_glide in rule_drivers.py, so a different Q4 FY27 opex or revenue carries into FY28; Kilian 2026-12-03: near quarters inform the forward path).",
+    "why": "Q1 FY2029 driver opex_pct is unchanged from gate round 2 (2026-12-03T00:54Z) (0.494819) but the text that gives its reason changed (driver opex_pct derivation): an unchanged number with a new justification is a carry until the new reason is shown to produce it. Rebuild the quarter from the evidence the new text names, or say plainly it is the old value and card it (rule 7; Kilian 2026-11-18)",
+    "overridden": {
+     "why": "Q1 FY29 opex_pct 49.48% is unchanged on purpose: it starts the FY29-FY30 path Kilian decided on card cmsg_01HdhANNPxz1f5xqDwR22cfLCqm5mWj8m8p6spDzxPWTsU 2026-12-03 'Falling to 47.3% (booked)' (Investor Day src 40); the text changed only because FY28 now glides to it from Q4 FY27 by rule (q_glide).",
+     "utc": "2026-12-03T05:04Z"
+    }
+   }
+  ]
+ },
+ "T": {
+  "round": "2026-11-16",
+  "failures": [
+   {
+    "rule": "guide-anchor",
+    "key": "guide-anchor:adjusted EPS:FY2026",
+    "where": "guidance_check adjusted EPS FY2026",
+    "value": 2.47,
+    "why": "our_value 2.47 is the record-adjusted guide 2.466 rounded (guide 2.4-2.4): build the year from its drivers; if nothing better exists, declare guidance_check guide_use (kind, why_nothing_better, tried, source) and it is flagged to Kilian instead (Kilian 2026-11-17)",
+    "overridden": {
+     "why": "Coincidence, not a guide use: FY2026 adjusted EPS is built bottom-up (9M filed $1.86 per Ex.99.3 src 6 + Q4 from the drivers, D&A from dep_engine.py, other income from 10-Q Note 6) = $2.470; it lands 0.15% from guide x the FY2023-25 median beat (2.466) by chance. FY2026 is outside the NTM window (no target effect). The Q4 AC EBITDA base (11,699) method is flagged to Kilian separately.",
+     "utc": "2026-11-18T00:43Z"
+    }
+   },
+   {
+    "rule": "guide-anchor",
+    "key": "guide-anchor:adjusted EPS (implied quarter: FY guide - 9M actual):Q4 FY2026",
+    "where": "guidance_check adjusted EPS (implied quarter: FY guide - 9M actual) Q4 FY2026",
+    "value": 0.6,
+    "why": "our_value 0.6 is the record-adjusted guide 0.62 rounded (guide 0.54-0.54): build the year from its drivers; if nothing better exists, declare guidance_check guide_use (kind, why_nothing_better, tried, source) and it is flagged to Kilian instead (Kilian 2026-11-17)"
+   }
+  ]
+ },
+ "TT": {
+  "round": "2026-10-30",
+  "failures": [
+   {
+    "rule": "carry-num",
+    "key": "carry-num:driver am_margin quarters",
+    "where": "driver am_margin quarters",
+    "value": "Q2 FY2027 = Q2 FY2026 x 1.0181, the last actual y/y",
+    "why": "Q2 FY2027 = Q2 FY2026 x 1.0181, the last actual y/y: the forecast repeats the past in numbers; set it from its economic drivers with their own sources (Kilian 2026-11-17)"
+   },
+   {
+    "rule": "relative-date-unresolved",
+    "key": "relative-date-unresolved:driver am_margin derivation:next year:0",
+    "where": "driver am_margin derivation",
+    "phrase": "next year",
+    "value": "'next year' said 2026-10-29 means 2027 or FY2027: write that period right after the quote",
+    "sentence": "FY27 +40bp y/y per quarter (24.4% reported Americas incrementals on +$2.18B): management is 'putting the plans in for next year to return to the 25% plus algorithm' and says Q4 pricing 'will provide some momentum going into 2027'; 454B price accounting and supply-chain constraints normalise in H1 2027 (src 3).",
+    "since": "2026-12-10",
+    "why": "'next year' said 2026-10-29 means 2027 or FY2027: write that period right after the quote; resolve every quoted relative time phrase against the date it was said, on the company's fiscal calendar, write the absolute period right beside the quote, and place the event in that period (RULES 47, Kilian 2026-12-10, INTC Oregon Intel 3: Oct-2026 \"second half of next year\" = H2 2027, booked Q3 FY2028)"
+   },
+   {
+    "rule": "relative-date-unresolved",
+    "key": "relative-date-unresolved:inputs_detail driver:am_margin derivation:next year:0",
+    "where": "inputs_detail driver:am_margin derivation",
+    "phrase": "next year",
+    "value": "'next year' said 2026-10-29 means 2027 or FY2027: write that period right after the quote",
+    "sentence": "FY27 +40bp y/y per quarter (24.4% reported Americas incrementals on +$2.18B): management is 'putting the plans in for next year to return to the 25% plus algorithm' and says Q4 pricing 'will provide some momentum going into 2027'; 454B price accounting and supply-chain constraints normalise in H1 2027 (src 3).",
+    "since": "2026-12-10",
+    "why": "'next year' said 2026-10-29 means 2027 or FY2027: write that period right after the quote; resolve every quoted relative time phrase against the date it was said, on the company's fiscal calendar, write the absolute period right beside the quote, and place the event in that period (RULES 47, Kilian 2026-12-10, INTC Oregon Intel 3: Oct-2026 \"second half of next year\" = H2 2027, booked Q3 FY2028)"
+   }
+  ]
+ },
+ "VST": {
+  "round": "2026-12-08",
+  "failures": []
+ }
+}

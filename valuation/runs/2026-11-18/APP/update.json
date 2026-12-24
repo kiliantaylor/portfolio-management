@@ -1,0 +1,337 @@
+{
+ "symbol": "APP",
+ "update_date": "2026-11-18",
+ "base": "2026-11-04",
+ "mode": "update",
+ "mode_reason": "set by hand (computed: update, base 2026-11-04 is a driver model (no full runs: Kilian 2026-11-04))",
+ "trigger": "model fix: net interest rebuilt on gross notes + cash yield (EPS-bridge check 11-18, Kilian OK); gate blockers 11-24 (Kilian 'fix'): Q4-26 revenue / adj. EBITDA rebuilt from drivers, judgment alternatives, non-operating lines (RULES 29); exit multiple re-struck at the 2026-11-23 close (Kilian card 11-24)",
+ "playbook": "software_internet",
+ "base_fair_value": 413.09457102006843,
+ "base_fair_value_source": "driver model",
+ "filings_since_base": [],
+ "created_utc": "2026-11-19T02:41Z",
+ "changed_inputs": [
+  "balance.interest_rate",
+  "driver_build.quarters.constants.int_exp",
+  "driver_build.quarters.constants.cash_income",
+  "driver_build.quarters.interest",
+  "driver_build.quarters.other_income",
+  "driver_build.quarters.ebit",
+  "drivers.ad_rev",
+  "drivers.adj_ebitda_m",
+  "drivers.dil_sh",
+  "shares.buyback.retired",
+  "years.shareholder_returns",
+  "balance.nonop_excluded",
+  "horizon_multiples",
+  "comps_summary",
+  "inputs_detail",
+  "reference.consensus",
+  "drivers.sbc",
+  "judgment_alternatives",
+  "judgment_calls_for_kilian",
+  "shares.buyback.reprice"
+ ],
+ "what_changed": "Net interest only (EPS-bridge check 11-18). Interest expense is built from the four notes' fixed coupons (48.18 a quarter), discount amortization and finance-lease/revolver lines (51.0 -> 50.5 a quarter); cash earns the 3-month bill forward path from the 11-17 Treasury curve plus APP's own Q1-Q3 2026 realized spread (-0.08 pt), so the yield rises from 4.22% in Q4-26 to 4.92% in the year after the horizon (was a flat 4.4%). carry_q moves from 11.5 flat to 13.9 (Q4-26) .. 7.3-8.0 (FY28-29); balance.interest_rate 4.4% -> 4.92%. The bridge's +0.04 a quarter is mostly equity remeasurement gains (+20.7 / +31.3 / +46.9) and the filed vs forecast tax rate, which this does not chase. Effect on the research target (12m) on the base round's date: 413.09 -> 413.82 (+0.18%); every evidence-based alternative is within 0.5% (rule 26 note). 2026-11-24 (same round, Kilian 'fix'): Q4 FY2026 revenue 2,491.4 -> 2,426.6, built from gaming (Q3 x one quarter of the +30% FY2027 path) + consumer (Q3 x one quarter of the +75% path x a 1.1615 holiday lift from Census Q3 2026 and Adobe's +6.7% holiday forecast), no longer the guide x the record median beat; Q4 adj. EBITDA 2,105.8 -> 2,038.5 (84.01%) from the Q3 10-Q cost lines plus a training-compute step and opex +5%; FY2027-29 revenue re-solved on the unchanged gaming/consumer paths (11,494 / 14,954 / 18,473); shares and buybacks re-run by the set's own method; interest expense and interest income on cash become their own quarter lines (RULES.md 29), replacing carry_q. Research target (12m) on the base round's date 413.82 -> 410.90 (-0.7%). Judgment alternatives sized for ad_rev, adj_ebitda_m, sbc, dil_sh; one card (FY2027-29 revenue path: gaming floor -14.3%, faster consumer +6.2%) replaces the two 11-05 cards. Re-strike 2026-11-24 (Kilian's card 'Re-strike at Nov 23'): exit P/E re-struck at the 2026-11-23 close on the 2026-11-24 Zacks snapshots, same six peers and method: peer median 20.84x (was 21.35x), APP's own NTM P/E 18.35x at $373.92 (was 12.06x at $228.50), exit 13.52x -> 18.82x. U (restated ~44x) and PUBM (57.6x) stay out as at the 10-30 strike; scenario multiple deltas kept at -4 / +5 turns. Consensus reference rows refreshed (Q3 rows are now actuals). Research target (12m) on the base round's date 410.90 -> 571.98 (+39.2%), all of it the multiple. Kilian's card picks 2026-11-24 13:38-13:51Z: FY2027-29 revenue on the gaming 20% floor (+20% a year) with consumer +50/40/30% (FY2027 10,455 vs Zacks $10.47B and Morgan Stanley $10.36B; the earlier path was 9.8% above Zacks on management's words only), Q4 FY2026 unchanged at 2,426.6 (the card asked about FY2027-29); margins held at 2026 levels; SBC $131.7M a quarter from Q1 FY2027 (new grant cycle). Research target (12m) 571.98 -> 491.70 (-14.0%; 484.77 on the 11-04 as_of, 489.55 once finish set as_of to the update date, 491.70 with buybacks re-marked from the Nov 9 $410 to the Nov 23 close $373.92 per Kilian 11-24); 410.90 before the re-strike. Alternatives re-sized on the new base: management's path +16.4%, faster consumer +12.9%, SBC hold +1.9%, run-off +3.2%.",
+ "driver_model": true,
+ "flags": [],
+ "gate_rounds": [
+  {
+   "utc": "2026-11-24T06:56Z",
+   "why": "first round"
+  },
+  {
+   "utc": "2026-11-24T07:06Z",
+   "why": "trigger: round-1 fixes changed inputs_detail shareholder_returns and shares.buyback (values, anchor), guidance_check Q4-26 revenue consensus and why, dil_sh judgment_alternatives (new Q2-26 pace build, re-price source), the sbc derivation and two new cards (adj_ebitda_m, sbc); reason: the fixes were made by the same thread that wrote the set, so they need the independent re-check a fix may not give itself; carding numeric row recomputations and source changes to Kilian would ask him to verify arithmetic, not decide anything",
+   "trigger": "round-1 fixes changed inputs_detail shareholder_returns and shares.buyback (values, anchor), guidance_check Q4-26 revenue consensus and why, dil_sh judgment_alternatives (new Q2-26 pace build, re-price source), the sbc derivation and two new cards (adj_ebitda_m, sbc)",
+   "reason": "the fixes were made by the same thread that wrote the set, so they need the independent re-check a fix may not give itself; carding numeric row recomputations and source changes to Kilian would ask him to verify arithmetic, not decide anything",
+   "changed": [
+    "model.reconciled_inputs.reference",
+    "driver adj_ebitda_m (Adjusted EBITDA margin)",
+    "driver sbc (Stock-based compensation (adj. EBITDA reconciliation))",
+    "guidance_check revenue (quarterly) Q4-2026",
+    "judgment_alternatives balance.interest_rate",
+    "judgment_alternatives ad_rev",
+    "judgment_alternatives adj_ebitda_m",
+    "judgment_alternatives sbc",
+    "judgment_alternatives dil_sh",
+    "judgment_calls_for_kilian #1 (adj_ebitda_m)",
+    "judgment_calls_for_kilian #2 (sbc)",
+    "inputs_detail row \"driver:adj_ebitda_m\"",
+    "inputs_detail row \"driver:sbc\"",
+    "inputs_detail row \"shareholder_returns\"",
+    "inputs_detail row \"shares.buyback (re-priced buybacks, 2026-11-05)\""
+   ]
+  },
+  {
+   "utc": "2026-11-24T07:15Z",
+   "why": "trigger: round-2 fixes changed guidance_check Q4-26 revenue consensus source (new Zacks sales source), reference.consensus revenue rows, sources 17 and 51 speakers, the shares.buyback inputs_detail row and dil_sh derivation (engine re-price stated), and the src 52 correction; reason: these are sourcing fixes the round-2 checker could not certify (a fix may not check itself) and none is a judgment for Kilian; the two unsupported paths are carded now, not re-gated",
+   "trigger": "round-2 fixes changed guidance_check Q4-26 revenue consensus source (new Zacks sales source), reference.consensus revenue rows, sources 17 and 51 speakers, the shares.buyback inputs_detail row and dil_sh derivation (engine re-price stated), and the src 52 correction",
+   "reason": "these are sourcing fixes the round-2 checker could not certify (a fix may not check itself) and none is a judgment for Kilian; the two unsupported paths are carded now, not re-gated",
+   "changed": [
+    "model.reconciled_inputs.reference",
+    "driver adj_ebitda_m (Adjusted EBITDA margin)",
+    "driver dil_sh (Diluted weighted-average shares (buybacks net of issuance))",
+    "guidance_check revenue (quarterly) Q4-2026",
+    "judgment_alternatives balance.interest_rate",
+    "judgment_alternatives ad_rev",
+    "judgment_alternatives adj_ebitda_m",
+    "judgment_alternatives sbc",
+    "judgment_alternatives dil_sh",
+    "inputs_detail row \"driver:adj_ebitda_m\"",
+    "inputs_detail row \"shares.buyback (re-priced buybacks, 2026-11-05)\""
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "utc": "2026-12-10T15:23Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-18/APP/fix_quarter_label.py",
+   "touched": {
+    "paths": [
+     "drivers.ad_rev.quarter_derivation"
+    ],
+    "n_paths": 1,
+    "rows": [],
+    "drivers": [
+     "ad_rev"
+    ],
+    "items": [
+     "ad_rev"
+    ],
+    "cards": [
+     0
+    ],
+    "sources": [
+     2,
+     3,
+     13,
+     14,
+     16,
+     17,
+     18,
+     28,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     53,
+     54,
+     55,
+     56,
+     60,
+     61,
+     62,
+     63,
+     64
+    ],
+    "top": []
+   },
+   "open_before": 0,
+   "model_value_before": 563.1445994640255
+  },
+  {
+   "utc": "2026-12-22T10:59Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-18/APP/fixes/oth_mean_1222.py",
+   "touched": {
+    "paths": [
+     "driver_build.quarters.constants.oth_q.10",
+     "driver_build.quarters.constants.oth_q.11",
+     "driver_build.quarters.constants.oth_q.12",
+     "driver_build.quarters.constants.oth_q.13",
+     "driver_build.quarters.constants.oth_q.14",
+     "driver_build.quarters.constants.oth_q.15",
+     "driver_build.quarters.constants.oth_q.16",
+     "driver_build.quarters.constants.oth_q.17",
+     "driver_build.quarters.constants.oth_q.18",
+     "driver_build.quarters.constants.oth_q.19",
+     "driver_build.quarters.constants.oth_q.7",
+     "driver_build.quarters.constants.oth_q.8",
+     "driver_build.quarters.constants.oth_q.9",
+     "driver_build.quarters.constants_note.oth_q.derivation",
+     "inputs_detail.driver_build.quarters.constants.oth_q.derivation",
+     "inputs_detail.driver_build.quarters.constants.oth_q.value"
+    ],
+    "n_paths": 16,
+    "rows": [
+     "driver_build.quarters.constants.oth_q"
+    ],
+    "drivers": [],
+    "items": [],
+    "cards": [],
+    "sources": [
+     1,
+     2,
+     3,
+     12,
+     13,
+     14,
+     16,
+     18,
+     46,
+     47,
+     52
+    ],
+    "top": []
+   },
+   "open_before": 2,
+   "model_value_before": 624.1801466428016
+  },
+  {
+   "utc": "2026-12-22T17:30Z",
+   "build": "../../attach/project-files/valuation/adhoc/growth_missing_1222/add.py",
+   "touched": {
+    "paths": [
+     "comps_summary.growth_term.G_H_cons",
+     "comps_summary.growth_term.G_H_ours",
+     "comps_summary.growth_term.G_now_cons",
+     "comps_summary.growth_term.G_now_ours",
+     "comps_summary.growth_term.carried.P/E#0.booked",
+     "comps_summary.growth_term.carried.P/E#0.pre",
+     "comps_summary.growth_term.consensus_eps.2026-12-31",
+     "comps_summary.growth_term.consensus_eps.2027-12-31",
+     "comps_summary.growth_term.consensus_eps.2028-12-31",
+     "comps_summary.growth_term.consensus_eps.2029-12-31",
+     "comps_summary.growth_term.consensus_source",
+     "comps_summary.growth_term.dG_cons",
+     "comps_summary.growth_term.dG_ours",
+     "comps_summary.growth_term.factor",
+     "comps_summary.growth_term.fy1",
+     "comps_summary.growth_term.not_carried",
+     "comps_summary.growth_term.note",
+     "comps_summary.growth_term.refreshed",
+     "comps_summary.growth_term.retrieved_utc",
+     "horizon_multiples.0.peer_basis",
+     "horizon_multiples.0.remark.booked_value",
+     "horizon_multiples.0.remark.value",
+     "horizon_multiples.0.value",
+     "inputs_detail.P/E multiple (NTM, horizon).derivation",
+     "inputs_detail.P/E multiple (NTM, horizon).value"
+    ],
+    "n_paths": 25,
+    "rows": [
+     "P/E multiple (NTM, horizon)"
+    ],
+    "drivers": [],
+    "items": [],
+    "cards": [],
+    "sources": [
+     18,
+     20,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     57,
+     58,
+     59
+    ],
+    "top": []
+   },
+   "open_before": 5,
+   "model_value_before": 624.1796434684867
+  },
+  {
+   "utc": "2026-12-22T20:43Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-18/APP/fixes/da_schedule_1222.py",
+   "touched": {
+    "paths": [
+     "driver_build.quarters.constants.da_q.10",
+     "driver_build.quarters.constants.da_q.11",
+     "driver_build.quarters.constants.da_q.12",
+     "driver_build.quarters.constants.da_q.13",
+     "driver_build.quarters.constants.da_q.14",
+     "driver_build.quarters.constants.da_q.15",
+     "driver_build.quarters.constants.da_q.16",
+     "driver_build.quarters.constants.da_q.17",
+     "driver_build.quarters.constants.da_q.18",
+     "driver_build.quarters.constants.da_q.19",
+     "driver_build.quarters.constants.da_q.7",
+     "driver_build.quarters.constants.da_q.8",
+     "driver_build.quarters.constants.da_q.9",
+     "driver_build.quarters.constants_note.da_q.derivation",
+     "driver_build.quarters.constants_note.da_q.fy2029",
+     "driver_build.quarters.constants_note.da_q.source"
+    ],
+    "n_paths": 16,
+    "rows": [],
+    "drivers": [],
+    "items": [],
+    "cards": [],
+    "sources": [
+     1,
+     2,
+     3,
+     12,
+     13,
+     14,
+     16,
+     18,
+     46,
+     47,
+     52
+    ],
+    "top": []
+   },
+   "open_before": 1,
+   "model_value_before": 623.3057721345692
+  },
+  {
+   "utc": "2026-12-23T18:34Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-18/APP/fixes/evfcf_1223.py",
+   "touched": {
+    "paths": [
+     "comps_summary.growth_term.carried.EV/FCF#0.booked",
+     "comps_summary.growth_term.carried.EV/FCF#0.pre",
+     "horizon_multiples.0.weight",
+     "horizon_multiples.1.basis",
+     "horizon_multiples.1.metric",
+     "horizon_multiples.1.peer_basis",
+     "horizon_multiples.1.sbc_expensed",
+     "horizon_multiples.1.value",
+     "horizon_multiples.1.weight",
+     "inputs_detail.EV/FCF multiple (NTM, horizon).basis",
+     "inputs_detail.EV/FCF multiple (NTM, horizon).derivation",
+     "inputs_detail.EV/FCF multiple (NTM, horizon).input",
+     "inputs_detail.EV/FCF multiple (NTM, horizon).source_ids.0",
+     "inputs_detail.EV/FCF multiple (NTM, horizon).value",
+     "inputs_detail.EV/FCF: NTM unlevered FCF.basis",
+     "inputs_detail.EV/FCF: NTM unlevered FCF.derivation",
+     "inputs_detail.EV/FCF: NTM unlevered FCF.input",
+     "inputs_detail.EV/FCF: NTM unlevered FCF.source_ids.0",
+     "inputs_detail.EV/FCF: NTM unlevered FCF.value",
+     "inputs_detail.horizon_multiples weights.basis",
+     "inputs_detail.horizon_multiples weights.derivation",
+     "inputs_detail.horizon_multiples weights.input",
+     "inputs_detail.horizon_multiples weights.source_ids.0",
+     "inputs_detail.horizon_multiples weights.value"
+    ],
+    "n_paths": 24,
+    "rows": [
+     "EV/FCF multiple (NTM, horizon)",
+     "EV/FCF: NTM unlevered FCF",
+     "horizon_multiples weights"
+    ],
+    "drivers": [],
+    "items": [],
+    "cards": [],
+    "sources": [
+     64,
+     65
+    ],
+    "top": []
+   },
+   "open_before": 1,
+   "model_value_before": 631.6256225543317
+  }
+ ]
+}

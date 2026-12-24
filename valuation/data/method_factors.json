@@ -1,0 +1,722 @@
+{
+ "_note": "Method factor register (RULES.md 48, 2026-11-30 math audit, Kilian: \"implement safeguards to make sure it doesn't happen ever again\"). Every number estimated from data or set by judgment that moves a target, a distribution, a tilt or a size is listed with WHAT statistic it is (mean / median / log / arithmetic), the population and horizon it was estimated on, and the population it is applied to. factor_check.py refuses (nightly_audit FAIL) when a code value differs from this file, a factor in the scanned files is not registered, or a factor is applied outside its population (population_match \"different\") without accepted_mismatch from Kilian. Add a factor here in the same commit that adds it.",
+ "factors": [
+  {
+   "id": "model_leg_mean_centre",
+   "where": "combine.py:MODEL_LEG_MEAN_CENTRE",
+   "value": 0.0,
+   "statistic": "none: the model leg median sits on the engine base case. The base case is LABELLED P50 (model_engine.run_set, 2026-10-30), not a measured median",
+   "estimated_on": "our driver-model rounds vs Street median targets (48 rounds, 18 names, 10-23..11-27) + I/B/E/S consensus overshoot 2015-24 (wrds/work/pit/panel.pkl)",
+   "applied_to": "driver-model research legs",
+   "population_match": "same (our models)",
+   "evidence": "Street targets overshoot realised 12m price by a median +3% (low variance) to +17% (high); our base cases sit a median 19% BELOW Street (slope -3.5 x sd^2/2, s.e. ~1), so the Street's 0.75 x sd^2/2 shift would double count. model_vs_street.py keeps this current nightly (problem if the median gap goes above 0; names above Street listed for review)",
+   "decided": "Kilian 2026-11-30 05:45Z 'most mathematically sound'; confirmed 12:20Z card 'Keep 0, add the Street check' after the evidence",
+   "notes": "Was 0.75 from 2026-10-28 to 2026-11-30: a Street-target factor applied to our models and a median treated as a mean (the case that started this register)."
+  },
+  {
+   "id": "w_market",
+   "where": "combine.py:W_MKT",
+   "value": 0.5,
+   "statistic": "linear-pool weight on the options-implied survival curve (12m)",
+   "estimated_on": "adhoc/book_replay_wide_1112: 285 random 8-name books 2005-25; research leg = I/B/E/S analyst targets or consensus EPS x P/E stand-ins",
+   "applied_to": "driver-model research legs (our own models)",
+   "population_match": "different",
+   "evidence": "Analyst leg: 50% vs 67% +2.4 pts/3y (t 7.6); EPS x P/E legs: no difference (t 0.5-1.4). Never fitted on driver-model forecasts (none matured).",
+   "decided": "Kilian 2026-11-13 14:37Z card '50% share, drop conviction'",
+   "notes": "Re-fit on scoring/live_scores.json once driver-model 12m forecasts mature (first maturities 2027-10).",
+   "accepted_mismatch": {
+    "by": "Kilian",
+    "when": "2026-11-30",
+    "card": "Kilian 2026-11-30 12:33Z 'leave 50/50' (math audit thread)"
+   }
+  },
+  {
+   "id": "w_llm",
+   "where": "combine.py:W_LLM",
+   "value": 0.5,
+   "statistic": "1 - W_MKT",
+   "estimated_on": "see w_market",
+   "applied_to": "see w_market",
+   "population_match": "n/a",
+   "evidence": "see w_market",
+   "decided": "see w_market"
+  },
+  {
+   "id": "w_analyst",
+   "where": "combine.py:W_ANALYST",
+   "value": 0.0,
+   "statistic": "weight 0",
+   "estimated_on": "n/a",
+   "applied_to": "n/a",
+   "population_match": "n/a",
+   "evidence": "WRDS I/B/E/S consensus upside sort -6.5%/yr",
+   "decided": "Kilian 2026-10-05"
+  },
+  {
+   "id": "platt_a",
+   "where": "combine.py:A_PLATT",
+   "value": 1.7320508075688772,
+   "statistic": "Platt slope on logit P(close >= spot)",
+   "estimated_on": "AIA Forecaster paper: LLM probabilities on binary forecasting questions (not stocks)",
+   "applied_to": "P(close >= research-day spot) of the forecasters ladder on fallback (non-model) rounds only; MODEL_LEG_PLATT is False on every live name",
+   "population_match": "different",
+   "evidence": "None on stock prices",
+   "decided": "Kilian cards 2026-10-17 'Freeze it'; 2026-10-26 16:12Z 'Drop it for all model names'",
+   "accepted_mismatch": {
+    "by": "Kilian",
+    "when": "2026-10-19",
+    "card": "keep Platt (20:58Z), after audit/assumption_ledger said: 'The sqrt(3) is the AIA paper value for LLM probabilities, not fitted to stocks'"
+   },
+   "notes": "Inactive on live names (all driver-model legs). Applies again only if a round falls back to the supervisor leg."
+  },
+  {
+   "id": "stop_quantile",
+   "where": "combine.py:STOP_Q",
+   "value": "q10",
+   "statistic": "quantile of the blended 12m distribution",
+   "estimated_on": "audit/tp_sl_levels_1124 (CRSP books)",
+   "applied_to": "live stop levels (sizing budget only, no forced exit)",
+   "population_match": "same",
+   "evidence": "q25 lower Sharpe per entry, 0.680 vs 0.687",
+   "decided": "Kilian 2026-11-24 'Keep q10 (undo q25)'"
+  },
+  {
+   "id": "stop_floor_sd",
+   "where": "combine.py:STOP_FLOOR_SD",
+   "value": 2.0,
+   "statistic": "multiples of the 1-month ATM implied s.d.",
+   "estimated_on": "judgment (11-05 card), tried 1 s.d. 11-24",
+   "applied_to": "live stops",
+   "population_match": "n/a",
+   "evidence": "audit/tp_sl_levels_1124",
+   "decided": "Kilian 2026-11-05 / 11-24"
+  },
+  {
+   "id": "w1m_market",
+   "where": "combine.py:W1M_MARKET",
+   "value": 0.67,
+   "statistic": "1-month pool weight (logged only)",
+   "estimated_on": "n/a",
+   "applied_to": "1-month rows, no longer scored or used",
+   "population_match": "n/a",
+   "evidence": "n/a",
+   "decided": "Kilian 2026-11-13",
+   "notes": "No effect on targets or trades."
+  },
+  {
+   "id": "equity_premium",
+   "where": "data/beta_premium.json:market_excess_pct",
+   "value": 7.69,
+   "statistic": "ARITHMETIC mean of yearly excess returns (a mean, not a median or log return)",
+   "estimated_on": "Ken French Mkt-RF 1964-2025, US market",
+   "applied_to": "1-year real-world MEAN of every name (market_dist shift), the index fund mean, and the beta bar (Entry below)",
+   "population_match": "same",
+   "evidence": "s.e. ~2.2 pt; log mean 5.85%",
+   "decided": "Kilian 2026-10-14 card '7.69% simple'",
+   "notes": "A mean. The Entry-below floor compares the median target with this mean bar ON PURPOSE: it is an odds rule, P(12m return > bar) >= 50% (Kilian card 2026-11-30 'Keep median, relabel as odds'). Any other median/mean comparison must convert one side."
+  },
+  {
+   "id": "beta_line_c0",
+   "where": "data/beta_premium.json:c0",
+   "value": 0.7678,
+   "statistic": "premium per unit ERP at beta 0 (WLS line through decile means)",
+   "estimated_on": "Ken French value-weighted beta-decile portfolios 1964-2025, beta = 60 prior MONTHLY returns, Scholes-Williams",
+   "applied_to": "single names, beta = 2Y DAILY vs SPY (market_dist.beta)",
+   "population_match": "tested on ours: estimated on French 60m monthly decile portfolios; walk-forward 2007-24 on our estimator (2Y daily single-name betas, $10B+ CRSP) it beats every refit on that estimator (audit/beta_line_1130/walk_forward.json)",
+   "evidence": "OOS decile-spread MSE: French 10.74% RMSE; CAPM 9.38% (t -1.9 vs French); CRSP refits 11.3-27.0%. Caveat: the French fit includes the test years (look-ahead, small: 60 of 62 years are not test years)",
+   "decided": "Kilian 2026-10-09 16:36Z; re-tested 2026-11-30"
+  },
+  {
+   "id": "beta_line_c1",
+   "where": "data/beta_premium.json:c1",
+   "value": 0.2322,
+   "statistic": "slope of the same line",
+   "estimated_on": "Ken French value-weighted beta-decile portfolios 1964-2025, beta = 60 prior MONTHLY returns, Scholes-Williams",
+   "applied_to": "single names, beta = 2Y DAILY vs SPY (market_dist.beta)",
+   "population_match": "tested on ours: estimated on French 60m monthly decile portfolios; walk-forward 2007-24 on our estimator (2Y daily single-name betas, $10B+ CRSP) it beats every refit on that estimator (audit/beta_line_1130/walk_forward.json)",
+   "evidence": "OOS decile-spread MSE: French 10.74% RMSE; CAPM 9.38% (t -1.9 vs French); CRSP refits 11.3-27.0%. Caveat: the French fit includes the test years (look-ahead, small: 60 of 62 years are not test years)",
+   "decided": "Kilian 2026-10-09 16:36Z; re-tested 2026-11-30"
+  },
+  {
+   "id": "vol_mode_atm",
+   "where": "market_dist.py:VOL_MODE",
+   "value": "atm",
+   "statistic": "lognormal at ATM implied vol",
+   "estimated_on": "1-month CRPS backtest 2020-25 (smile 0.5% worse, t 2.1)",
+   "applied_to": "12-month market leg",
+   "population_match": "same",
+   "horizon_match": "different: tested at 1 month, used at 12 months",
+   "evidence": "audit ledger: 12-month width never tested (no 12M chains)",
+   "decided": "Kilian 2026-10-09",
+   "accepted_mismatch": {
+    "by": "Kilian",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfLXRNko7qbZg7JpTfR8CKMsT",
+    "option": "Accept until 12m data exists",
+    "decided_utc": "2026-12-01T17:11Z"
+   }
+  },
+  {
+   "id": "width_floor_table",
+   "where": "data/multiple_vol.json:floor_table",
+   "value": "table",
+   "statistic": "P10/P90 of the 12m exit-multiple miss by decile of own 5y P/E s.d.",
+   "estimated_on": "WRDS 2005-24, own log NTM P/E, k = 0.9 forecast (re-estimated 2026-12-02 for exit_k 0.9; was k = 0.8)",
+   "applied_to": "every driver model, whatever its leg metric (EV/EBITDA, EV/sales, FCF yield, P/E)",
+   "population_match": "different",
+   "evidence": "wrds/code/exit_multiple_vol_floor.py -> wrds/results/exit_multiple_shrink/vol_k/error_spread_by_decile_k0p9.csv (same panel and method; its k = 0.8 run reproduces the 2026-11-01 table to 0.001); variability split from wrds/code/exit_multiple_vol_k.py",
+   "decided": "Kilian 2026-11-01 'floor both sides'",
+   "notes": "P/E-multiple evidence also floors EV-multiple and FCF-yield models; accepted by Kilian 2026-12-01. Input updated to k = 0.9 misses 2026-12-02 (same method, follows Kilian's card 'k 0.9').",
+   "accepted_mismatch": {
+    "by": "Kilian",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfLFpHFaT3zLsetFKHcXvuSqC",
+    "option": "Keep on all legs (accept gap)",
+    "decided_utc": "2026-12-01T17:11Z"
+   }
+  },
+  {
+   "id": "momentum_shift",
+   "where": "momentum.py:SHIFT_PCT",
+   "value": -0.03,
+   "statistic": "difference in mean 12m LOG return above the beta line",
+   "estimated_on": "wrds/code/falling_knife.py: I/B/E/S point-in-time Street target view in the TOP fifth / two fifths (view beats the beta line), $1B+, 2005-24; momentum fifths ranked within $1B+",
+   "applied_to": "every covered name in the S&P 500 bottom fifth of 12-1 momentum, whatever our own model view; mostly $10B+ names",
+   "population_match": "different",
+   "evidence": "$1B+ and Tech/Ind/Mat 4-6%/yr, t -2.4 to -3.3; $10B+ 2-4%/yr, t -1.0 to -2.0 (not significant)",
+   "decided": "Kilian 2026-10-30 card 'Add -3% centre shift'",
+   "notes": "Conditioned on a Street view, ranked against a different universe, weak at $10B+. Card pending (2026-11-30 math audit).",
+   "accepted_mismatch": {
+    "by": "Kilian",
+    "when": "2026-11-30",
+    "card": "Kilian 2026-11-30 12:33Z 'leave momentum tilt on under the moderately conservative policy'"
+   }
+  },
+  {
+   "id": "momentum_bottom",
+   "where": "momentum.py:BOTTOM",
+   "value": 0.2,
+   "statistic": "percentile cut",
+   "estimated_on": "see momentum_shift",
+   "applied_to": "see momentum_shift",
+   "population_match": "different",
+   "evidence": "see momentum_shift",
+   "decided": "see momentum_shift",
+   "accepted_mismatch": {
+    "by": "Kilian",
+    "when": "2026-11-30",
+    "card": "Kilian 2026-11-30 12:33Z 'leave momentum tilt on' (same card)"
+   }
+  },
+  {
+   "id": "si_slope",
+   "where": "short_interest.py:SLOPE_WF",
+   "value": 0.054769,
+   "statistic": "ARITHMETIC 12m return minus the $1B+ universe mean per unit (0.5 - pct)",
+   "estimated_on": "CRSP US-incorporated $1B+ common, walk-forward 2010-24",
+   "applied_to": "names inside the same screen (in_universe gate)",
+   "population_match": "same",
+   "evidence": "OOS R^2 0.18%, t 2.67",
+   "decided": "Kilian 2026-10-19 card",
+   "notes": "Shrunk by t^2/(1+t^2) (Claude choice, untested). Converted with ln(1+e): consistent."
+  },
+  {
+   "id": "si_t",
+   "where": "short_interest.py:T_YEARS",
+   "value": 2.668,
+   "statistic": "t-stat used for shrinkage",
+   "estimated_on": "see si_slope",
+   "applied_to": "see si_slope",
+   "population_match": "same",
+   "evidence": "see si_slope",
+   "decided": "see si_slope"
+  },
+  {
+   "id": "revision_top3",
+   "where": "revisions_sleeve/tilt.json:buckets[0].log_shift_12m",
+   "value": 0.03,
+   "statistic": "used as a LOG shift; the evidence (+4.0% shrunk to +3.0%) is an ARITHMETIC 12m buy-and-hold excess",
+   "estimated_on": "I/B/E/S + CRSP 2000-25, $10B+ US common, excess vs all $10B+ names",
+   "applied_to": "$10B+ names with 2+ analysts in the top 3%",
+   "population_match": "same",
+   "evidence": "t 1.87 (not significant at 2)",
+   "decided": "Kilian 2026-10-08",
+   "notes": "Statistic slip: ln(1.03) = 0.0296, not 0.03 (0.04 pt). Fix with the next tilt.json edit."
+  },
+  {
+   "id": "cw_coef",
+   "where": "cw_spread.py:COEF",
+   "value": 0.0085,
+   "statistic": "ARITHMETIC 12m excess per s.d. of the call-put IV spread",
+   "estimated_on": "OptionMetrics 2000-2025, $1-5B, walk-forward",
+   "applied_to": "names $1-5B only (in_band gate)",
+   "population_match": "same",
+   "evidence": "FM 0.73%/sd t 3.5; OOS R^2 0.067%",
+   "decided": "Kilian 2026-11-12 'Add it for $1-5B'",
+   "notes": "Not shrunk, unlike the short-interest slope. No live name is $1-5B today."
+  },
+  {
+   "id": "cw_zcap",
+   "where": "cw_spread.py:Z_CAP",
+   "value": 2.0,
+   "statistic": "z cap",
+   "estimated_on": "see cw_coef",
+   "applied_to": "see cw_coef",
+   "population_match": "same",
+   "evidence": "see cw_coef",
+   "decided": "see cw_coef"
+  },
+  {
+   "id": "kelly_gamma",
+   "where": "data/review_settings.json:risk_aversion_gamma",
+   "value": 4.0,
+   "statistic": "mean-variance risk aversion (quarter Kelly)",
+   "estimated_on": "judgment",
+   "applied_to": "whole book",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-09-28"
+  },
+  {
+   "id": "market_kelly_fraction",
+   "where": "data/review_settings.json:market_kelly_fraction",
+   "value": 0.5,
+   "statistic": "Kelly fraction on the options part of each mean",
+   "estimated_on": "judgment",
+   "applied_to": "options part only (every tilt must be outside it: conviction.TILT_KEYS)",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-09-29"
+  },
+  {
+   "id": "ceiling",
+   "where": "allocate.py:CEILING",
+   "value": 1.0,
+   "statistic": "single-name cap, share of the sizing book (1 = no ceiling)",
+   "estimated_on": "audit/kelly_sizing_1209 book replay: CRSP 2008-01..2024-11, 60 random 19-name coverage lists, monthly, live entry/exits, after tax at review_settings rates",
+   "applied_to": "live 8-name book, held and new names",
+   "population_match": "same",
+   "evidence": "ERC no ceiling + vol target +0.65 pt/yr after tax vs live (t 1.5; 2016-24 +0.86, t 1.55); ERC with 15% ceiling +0.13; Kelly 10% -0.45, 20% +0.14",
+   "decided": "Kilian 2026-12-09 06:19Z card 'Risk parity, no ceiling' (was 0.15, 'Flat 15%' 2026-10-20)"
+  },
+  {
+   "id": "kelly_frac_default",
+   "where": "allocate.py:KELLY_FRAC",
+   "value": 0.25,
+   "statistic": "fallback when risk_aversion_gamma is missing",
+   "estimated_on": "judgment",
+   "applied_to": "n/a",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-09-28"
+  },
+  {
+   "id": "stop_budget",
+   "where": "data/review_settings.json:stop_budget_share_of_wealth",
+   "value": 0.05,
+   "statistic": "max loss at the stop, share of wealth",
+   "estimated_on": "judgment",
+   "applied_to": "every name",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-09-29"
+  },
+  {
+   "id": "cash_reserve",
+   "where": "data/review_settings.json:cash_reserve",
+   "value": 0.1,
+   "statistic": "share held back",
+   "estimated_on": "judgment",
+   "applied_to": "book",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-10-20"
+  },
+  {
+   "id": "cash_sleeve_apy",
+   "where": "data/review_settings.json:cash_sleeve_apy",
+   "value": 0.04,
+   "statistic": "cash rate (hurdle)",
+   "estimated_on": "his account rate",
+   "applied_to": "book",
+   "population_match": "n/a",
+   "evidence": "n/a",
+   "decided": "Kilian 2026-10-20"
+  },
+  {
+   "id": "vol_target",
+   "where": "data/review_settings.json:vol_target.target",
+   "value": 0.2,
+   "statistic": "annualized realized book vol target (population s.d., 21 days); since 2026-11-30 met by per-name risk cuts s_i = min(1, c / own 21d vol)",
+   "estimated_on": "audit/dd_controls_1124 (long-only books, x_paths vt 0.2/21)",
+   "applied_to": "live book",
+   "population_match": "same",
+   "evidence": "audit/dd_controls_1124/report.md; risk cut: audit/vol_cap_strength_1130/report.md (matched books 2005-24: +0.05 pt/yr t 2.2 vs pro rata, turnover 37% vs 45%, p95 DD 25.9% vs 25.4%)",
+   "decided": "Kilian 2026-11-24 'Build 20% vol target instead'; 2026-11-30 card 'Cut by risk, keep 20%'"
+  },
+  {
+   "id": "vol_window",
+   "where": "data/review_settings.json:vol_target.window",
+   "value": 21,
+   "statistic": "days",
+   "estimated_on": "see vol_target",
+   "applied_to": "see vol_target",
+   "population_match": "same",
+   "evidence": "see vol_target",
+   "decided": "see vol_target"
+  },
+  {
+   "id": "vol_step",
+   "where": "data/review_settings.json:vol_target.step",
+   "value": 0.1,
+   "statistic": "x step",
+   "estimated_on": "matched CRSP $10B+ 10-name books, formation x 0.50-0.75, 12m holds 2005-2024 (3655 book-years, 47 months)",
+   "applied_to": "live book (x 0.62 on 11-27)",
+   "population_match": "same",
+   "evidence": "audit/vol_cap_strength_1130/tax_results.txt (after tax, RULES 55 rates): steps 0.04-0.10 tie (|t|<1.7); 0.10 has 6 five-day name reversals a year vs 53 at 0.04, lowest p95 DD; upx_results.txt: 0.10 best with up-scaling",
+   "decided": "Kilian 2026-12-01 05:35Z card 'Step 0.10, up to 90%'"
+  },
+  {
+   "id": "vol_invest_cap",
+   "where": "data/review_settings.json:vol_target.invest_cap",
+   "value": 0.9,
+   "statistic": "max invested share when x > 1 (x_max = invest_cap / base invested)",
+   "estimated_on": "matched CRSP $10B+ 10-name books (23,900 book-years 2005-2024) and formation-x 0.50-0.75 books (3,655), after tax at RULES 55 rates",
+   "applied_to": "live book (normal targets ~56% invested)",
+   "population_match": "same",
+   "evidence": "audit/vol_cap_strength_1130/upx_results.txt: up to 90% +0.45 pt/yr t 8.4 (p95 DD 28.1 vs 25.9), up to 100% +0.67 t 7.8 (DD 29.4); 90% = 1 - cash_reserve",
+   "decided": "Kilian 2026-12-01 05:35Z card 'Step 0.10, up to 90%'"
+  },
+  {
+   "id": "swap_min_edge",
+   "where": "swap_test.py:MIN_EDGE",
+   "value": 0.0,
+   "statistic": "book Sharpe edge a swap must beat",
+   "estimated_on": "judgment",
+   "applied_to": "swaps",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-11-02 'Require +0.01 book Sharpe'; dropped to 0 by Kilian 2026-11-30 card 'lambda = 3.5%'"
+  },
+  {
+   "id": "conviction_lo",
+   "where": "conviction.py:LO",
+   "value": 1.0,
+   "statistic": "multiplier clip (off)",
+   "estimated_on": "n/a",
+   "applied_to": "n/a",
+   "population_match": "n/a",
+   "evidence": "n/a",
+   "decided": "Kilian 2026-11-13 'drop conviction'"
+  },
+  {
+   "id": "conviction_hi",
+   "where": "conviction.py:HI",
+   "value": 1.0,
+   "statistic": "multiplier clip (off)",
+   "estimated_on": "n/a",
+   "applied_to": "n/a",
+   "population_match": "n/a",
+   "evidence": "n/a",
+   "decided": "Kilian 2026-10-20 'Cap at 1x'"
+  },
+  {
+   "id": "conviction_floor",
+   "where": "conviction.py:FLOOR",
+   "value": 0.1,
+   "statistic": "model-error floor (no effect while LO = HI = 1)",
+   "estimated_on": "Claude default",
+   "applied_to": "n/a",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Claude default 2026-09-29"
+  },
+  {
+   "id": "conviction_base",
+   "where": "conviction.py:BASE",
+   "value": 0.25,
+   "statistic": "quarter Kelly label",
+   "estimated_on": "judgment",
+   "applied_to": "n/a",
+   "population_match": "n/a",
+   "evidence": "none",
+   "decided": "Kilian 2026-09-29"
+  },
+  {
+   "id": "turnover_lambda",
+   "where": "data/review_settings.json:turnover_lambda",
+   "value": 0.035,
+   "statistic": "CE return per dollar traded (L1 penalty, annual)",
+   "estimated_on": "replay of held-name sizing 2026-10-27..11-27 (3%-6% equal on churn; low end chosen)",
+   "applied_to": "held-name sizing, new buys, swaps",
+   "population_match": "same",
+   "horizon_match": "same",
+   "evidence": "41 trades vs 73, 3 reversals vs 24 at lambda 0",
+   "decided": "Kilian 2026-11-30 card 'lambda = 3.5%'"
+  },
+  {
+   "id": "noise_band_floor",
+   "where": "data/review_settings.json:min_trade_noise_band.floor",
+   "value": 0.01,
+   "statistic": "median across held names of the rms daily change of the Sharpe-optimal target weight, share of the book",
+   "estimated_on": "held names' target weights at normal sizing (no vol target), close runs 10-19..10-28",
+   "applied_to": "next-share lot size, at the name's vol-target scale times its value (x before 2026-11-30 risk cuts) (review.py noise_band, 2026-11-30), so it is compared with targets on the same normal-sizing basis it was measured on",
+   "population_match": "same",
+   "evidence": "review_settings.json min_trade_noise_band._note",
+   "decided": "Kilian 2026-10-29 card 'Per-name noise band'"
+  },
+  {
+   "id": "noise_band_capped_floor",
+   "where": "data/review_settings.json:min_trade_noise_band.capped_floor",
+   "value": 0.005,
+   "statistic": "lot floor for names pinned at their cap, share of the book",
+   "estimated_on": "judgment (T 11-13: 1% lot needed a 7-8% move per rung)",
+   "applied_to": "next-share lot size of capped names, at the name's vol-target scale times its value (x before 2026-11-30 risk cuts) (2026-11-30)",
+   "population_match": "same",
+   "evidence": "review_settings.json min_trade_noise_band._capped_note",
+   "decided": "Kilian 2026-11-16 card 'Fix sizing + 0.5% lot for capped'"
+  },
+  {
+   "id": "tax_discount_rate",
+   "where": "data/review_settings.json:tax.discount_rate",
+   "value": 0.04,
+   "statistic": "annual discount rate on a deferred (certain) tax payment",
+   "estimated_on": "none: the cash sleeve rate (cash_sleeve_apy 0.04)",
+   "applied_to": "held-name trim band (review.sell_cost)",
+   "population_match": "same",
+   "evidence": "riskless liability: discounted at the riskless rate the book earns",
+   "decided": "Kilian 2026-11-30 17:57Z card 'Use the 4% cash rate' (audit of unapproved method choices)",
+   "notes": "Was 0.08 (Claude default 2026-09-28, untested). Effect at 11-27 marks: trim rungs move by under 0.5% (ABT, CRDO, NVDA, T)."
+  },
+  {
+   "id": "tax_harvest_lead_days",
+   "where": "data/review_settings.json:tax.harvest.lead_days",
+   "value": 7,
+   "statistic": "calendar days before a lot's one-year date (harvest day = last NYSE session at least this many days before)",
+   "estimated_on": "audit/tax_harvest_1201 (CRSP $10B+ random 10-name books, monthly formation 2005-01..2024-11, 238 months x 100 books, held ~13 months; harvest 7 days before the one-year date)",
+   "applied_to": "live book lots (tax_harvest.py)",
+   "population_match": "same",
+   "horizon_match": "same",
+   "evidence": "audit/tax_harvest_1201/report.md: swap (19-name list) vs live, after tax B +1.02 pt/yr (t 4.0), C +0.06 (t 1.5); pre-tax +0.10 (t 2.5)",
+   "decided": "Kilian 2026-12-01 05:30Z card 'Harvest by swap (build later)'"
+  },
+  {
+   "id": "tax_harvest_wash_days",
+   "where": "data/review_settings.json:tax.harvest.wash_days",
+   "value": 30,
+   "statistic": "calendar days before and after a loss sale in which a buy of the same stock washes the loss",
+   "estimated_on": "none: statute (IRC 1091(a), 30 days before or after the sale)",
+   "applied_to": "buy blocks around tax-loss harvests (tax_harvest.py)",
+   "population_match": "n/a",
+   "evidence": "IRC 1091(a)",
+   "decided": "Kilian 2026-12-01 05:30Z card 'Harvest by swap (build later)' (block buys 30 days before and after, incl. vol-target resizes and buy-backs)"
+  },
+  {
+   "id": "calib_own_weight",
+   "where": "calibrate.py:W_OWN",
+   "value": 0.5,
+   "statistic": "median of actual EPS / our filed pre-print EPS - 1 (clean rows: filed before the cutoff, not basis-flagged, both positive)",
+   "estimated_on": "data/preprint_log.json clean scored prints of our driver-model names (11 prints, 2026-10-28..11-24: median +4.65%, mean +3.06%)",
+   "applied_to": "our next-quarter EPS for driver-model names before a print (preprint_log ours_cal_eps, scorecard, forward entries), compared with the whisper",
+   "population_match": "same (our models' pre-print EPS)",
+   "horizon_match": "same (next unreported quarter)",
+   "evidence": "the whisper's own/pool split (whisper.py W_OWN), reused so one estimator serves both bars; leave-one-out on the 11 prints: sign vs whisper 7/11 calibrated vs 6/11 raw, median |err| 5.6% vs 6.2% (whisper 5.2%)",
+   "decided": "2026-12-01 thread 'Calibrate projections to whisper expectations' (Kilian asked for the adjustment); method card posted there"
+  },
+  {
+   "id": "calib_own_n",
+   "where": "calibrate.py:N_OWN",
+   "value": 4,
+   "statistic": "median of actual EPS / our filed pre-print EPS - 1 (clean rows: filed before the cutoff, not basis-flagged, both positive)",
+   "estimated_on": "data/preprint_log.json clean scored prints of our driver-model names (11 prints, 2026-10-28..11-24: median +4.65%, mean +3.06%)",
+   "applied_to": "our next-quarter EPS for driver-model names before a print (preprint_log ours_cal_eps, scorecard, forward entries), compared with the whisper",
+   "population_match": "same (our models' pre-print EPS)",
+   "horizon_match": "same (next unreported quarter)",
+   "evidence": "whisper.py N_OWN (last 4 reports)",
+   "decided": "as calib_own_weight"
+  },
+  {
+   "id": "calib_min_n",
+   "where": "calibrate.py:N_MIN",
+   "value": 3,
+   "statistic": "median of actual EPS / our filed pre-print EPS - 1 (clean rows: filed before the cutoff, not basis-flagged, both positive)",
+   "estimated_on": "data/preprint_log.json clean scored prints of our driver-model names (11 prints, 2026-10-28..11-24: median +4.65%, mean +3.06%)",
+   "applied_to": "our next-quarter EPS for driver-model names before a print (preprint_log ours_cal_eps, scorecard, forward entries), compared with the whisper",
+   "population_match": "same (our models' pre-print EPS)",
+   "horizon_match": "same (next unreported quarter)",
+   "evidence": "whisper.py N_OWN_MIN (3 usable reports)",
+   "decided": "as calib_own_weight"
+  },
+  {
+   "id": "calib_pool_quarters",
+   "where": "calibrate.py:POOL_Q",
+   "value": 4,
+   "statistic": "median of actual EPS / our filed pre-print EPS - 1 (clean rows: filed before the cutoff, not basis-flagged, both positive)",
+   "estimated_on": "data/preprint_log.json clean scored prints of our driver-model names (11 prints, 2026-10-28..11-24: median +4.65%, mean +3.06%)",
+   "applied_to": "our next-quarter EPS for driver-model names before a print (preprint_log ours_cal_eps, scorecard, forward entries), compared with the whisper",
+   "population_match": "same (our models' pre-print EPS)",
+   "horizon_match": "same (next unreported quarter)",
+   "evidence": "whisper.py sector pool window (4 calendar quarters); includes the current quarter up to the print date because our log starts 2026-10-28",
+   "decided": "as calib_own_weight"
+  },
+  {
+   "id": "calib_pool_min",
+   "where": "calibrate.py:POOL_MIN",
+   "value": 40,
+   "statistic": "median of actual EPS / our filed pre-print EPS - 1 (clean rows: filed before the cutoff, not basis-flagged, both positive)",
+   "estimated_on": "data/preprint_log.json clean scored prints of our driver-model names (11 prints, 2026-10-28..11-24: median +4.65%, mean +3.06%)",
+   "applied_to": "our next-quarter EPS for driver-model names before a print (preprint_log ours_cal_eps, scorecard, forward entries), compared with the whisper",
+   "population_match": "same (our models' pre-print EPS)",
+   "horizon_match": "same (next unreported quarter)",
+   "evidence": "preprint_log.TARGET_N, the log target for judging our pre-print record",
+   "decided": "Kilian 2026-12-01 21:35Z \"we don't have enough data to calibrate well yet\""
+  },
+  {
+   "id": "guided_quarter_record_band",
+   "where": "model_engine.py:guided_cap",
+   "value": "per name: guide midpoint x (1 + max) / (1 + min) of actual / first-guide midpoint - 1 over the set's guidance_check track record (each bound widened to include our base)",
+   "statistic": "max and min of actual / first-guide midpoint - 1, the company's own record against its first guide for the same metric (quarterly revenue, else EPS)",
+   "estimated_on": "each name's guidance_check track_record periods in its own set (2-10 quarters; e.g. CRDO 8: +1.6%..+19.7%, NVDA 7: +2.5%..+7.3%, AMAT 5: +1.5%..+3.4%)",
+   "applied_to": "the same company's guided quarter (first forecast quarter) in its upside and downside cases",
+   "population_match": "same (the company's own guided quarters)",
+   "horizon_match": "same (the quarter the guide covers)",
+   "evidence": "plausibility audit 2026-12-01: cases put the guided quarter outside the company's record on 12 names (e.g. CRDO upside 639.3 on a 525-535 guide; NVDA upside 146.3B on 126.1-133.9B; AVGO downside 27.0B on 34.8B)",
+   "decided": "Kilian card 2026-12-01 22:39Z: 'Record beat/miss (built)' over the median beat"
+  },
+  {
+   "id": "real_view_guide_beat",
+   "where": "real_view.py:guided_quarter (guide_call_log.BEAT_N)",
+   "value": 4,
+   "statistic": "median of actual vs first guide midpoint over the company's last 4 guided quarters (revenue: fraction; EPS: $ a share)",
+   "estimated_on": "each company's own guidance_check track_record (first guide vs reported actual, sourced releases)",
+   "applied_to": "our booked next quarter when the company guided that quarter (real view, display and scoring only)",
+   "population_match": "same company, same guided-quarter horizon",
+   "horizon_match": "same (next guided quarter)",
+   "evidence": "2026-12-01: booked next-quarter revenue median +0.3% vs guide mid (10 names), companies beat their mid by a median 3.9%; judgment-driver evidence medians moved the next quarter ~0% (real_view.py layer 2). Out of sample on 6 past prints (pre-print rounds): side of whisper 4/6 real vs 4/6 ours, median miss 0.163 vs 0.169",
+   "decided": "Kilian 2026-12-01 22:16Z card 'Real view, two layers'"
+  },
+  {
+   "id": "exit_k",
+   "where": "data/multiple_remark.json:exit_k",
+   "value": 0.9,
+   "statistic": "lambda in log m(t+12) = log peer median(t) + lambda x (log own(t) - log peer median(t)), chosen by least median |log error|",
+   "estimated_on": "top-1000 CRSP common stocks, forward P/E on I/B/E/S NTM consensus, same-GICS leave-one-out peer median, formation 2005-2024, outcomes 12 months later (wrds/code/exit_multiple_anchor.py, exit_multiple_shrink.py)",
+   "applied_to": "k-rule exit multiples of driver-model sets (P/E; EV/EBITDA under the same rule per METHOD.md; EV/FCF legs, Kilian cards 2026-11-18 'same exit rule as the P/E leg' and 2026-12-02 'k 0.9'), 12-month horizon",
+   "population_match": "same (US large caps, 12m forward multiple); EV/EBITDA legs use the P/E estimate as stated in METHOD.md",
+   "horizon_match": "same (12 months)",
+   "evidence": "wrds/results/exit_multiple_anchor/README.md + from2000/forecast_errors.csv: k 0.9 vs 0.8 -0.0034 (t -5.6, 2005-2024) and -0.0037 (t -5.3, 2010-2024); walk-forward chose 0.9 in 17 of 18 years (exit_multiple_shrink/through2024/walkforward_lam.csv)",
+   "decided": "Kilian card 2026-12-02 'k 0.9' (was 0.8, card 2026-10-26); Materials and Energy keep 0.75 (not re-tested)"
+  },
+  {
+   "id": "market_k",
+   "where": "data/multiple_remark.json:market_k",
+   "value": 0.9,
+   "statistic": "k in log m(t+12) = log M(t) + k x (log own(t) - log M(t)), m = market cap / NTM levered FCF, M = median m over all valid names that month (= 1 / median NTM FCF yield); scored by the monthly median |log error| 12 months later",
+   "estimated_on": "WRDS top-1000 CRSP US common by cap, month-ends, formation 2012-01..2023-11, outcomes 12 months later to 2024-11 (65,595 stock-months, 902 firms); FWD basis: TTM FCF margin (Compustat OCF - capex, own margin >= 2%, FY1 and FY2 EPS > 0) x point-in-time walk-forward forward sales (the panel has no revenue consensus); 12-month horizon (wrds/code/nonpeer_fcf_leg.py, exit_multiple_fcf.py)",
+   "applied_to": "FCF-yield legs of driver-model names without usable peers (multiple_remark.py mode 'market'; NVDA from 2026-12-07), anchor from market_fcf_feed.py: top-1000 US common in the Nasdaq screener file, filed TTM FCF margin (SEC XBRL) x S&P Global consensus revenue of the fiscal year covering most of the NTM, margin >= 2%, current-year EPS consensus > 0 (next-year where shown); 12-month horizon",
+   "population_match": "same (top-1000 US common, NTM levered FCF yield, margin >= 2%, positive forward EPS); the live forward revenue is consensus where the panel used walk-forward realized sales, the basis the k-rule FCF legs already use; FY2 EPS > 0 is checked only where the page shows it",
+   "horizon_match": "same (12 months)",
+   "evidence": "wrds/results/nonpeer_fcf_leg/README.md, errors.csv: MKT k 0.9 vs PEER k 0.9 all 0.27796 vs 0.278 (-0.00000, t -0.0), TNIC < 3 -0.0009 (t -0.7), GICS < 5 -0.0011 (t -0.5), far from peers +0.0002 (t 0.1), mega cap > $200B -0.0003 (t -0.2), semis -0.0024 (t -0.8); vs own-now -0.0067 (t -3.4). regime_shift.csv: where FCF kept rising (NVDA's case) MKT k 0.85 +1.9 pt (t 1.5) vs own 5y k 0.7 +6.5 (t 2.2): the only peer-free anchor never significantly worse than peers",
+   "decided": "Kilian card 2026-12-07 03:06Z 'Market median, k 0.9' (thread 'Find a non-peer leg to pair with P/E'), after his 03:03Z 'the thing about using the own 5-year history is that I don't think it's realistic for nvidia'"
+  },
+  {
+   "id": "trail_vol_down",
+   "where": "model_engine.py:TRAIL_VOL_DOWN",
+   "value": 1.0,
+   "statistic": "multiple of the name's trailing 12m daily vol (sd of 252 daily log returns x sqrt(252), market_dist.realized_vol); downside (P10) side vol floor = max(exit-multiple miss floor, this x trailing vol)",
+   "estimated_on": "WRDS CRSP top 1000 PIT, formations 2005-24, walk-forward scored 2010-24 (189,153 pairs): share of 12m total log returns below the P10 of a k-rule multiple + consensus-growth forecast with the floor as the whole downside",
+   "applied_to": "every driver-model research leg's downside side vol (model_engine.width_floor), 12 months",
+   "population_match": "same: covered-like subsample (IT/Communication Services, trailing vol >= 0.28) 10.4% below P10 (t 0.5); all names 10.9% (t 0.5)",
+   "horizon_match": "same (12 months)",
+   "evidence": "wrds/code/diag_downside_floor.py -> wrds/results/downside_floor_1202/README.md, summary.csv: multiple-only floor 15.3% below P10 (covered-like 18.2%); x1.0 lowest 10% pinball, vs multiple-only -0.0046 (t -2.0); full-sample in-sample multiple for exactly 10%: 1.23",
+   "decided": "Kilian 2026-12-02 13:41Z card 'Trailing 12m vol x1.0' (thread 'Widen driver-model downside cases')"
+  },
+  {
+   "id": "tail_df_down",
+   "where": "model_engine.py:TAIL_DF_DOWN",
+   "value": 5.9,
+   "statistic": "Student-t degrees of freedom of the research leg's downside half (below the median), scale pinned so its P10 is the side vol's P10; levels matched P1 / P2.5 / P5 / P25",
+   "estimated_on": "WRDS CRSP top 1000 PIT; model-like k-rule multiple + consensus-growth forecast with the live side vols (downside max(multiple floor, 1.0 x trailing vol), upside multiple-miss P90); 12m log misses standardized by side vol, rescaled so P10/P50/P90 sit at -1.2816/0/+1.2816; df fit on the five training years 2018-2022 (the 2024 walk-forward fit) by matching training shares below the side's tail quantiles",
+   "applied_to": "every driver-model research leg's 12-month distribution (model_engine.split_t), standalone part of deal mixtures included",
+   "horizon_match": "same (12 months)",
+   "decided": "Kilian 2026-12-03 01:48Z card 'Split-t, recent tails' (thread 'Fit fat tails to the research distribution')",
+   "population_match": "walk-forward 2010-24, all names: 0.9% below P1 (t -0.4), 2.6% below P2.5, 5.2% below P5; covered-like (IT/Communication Services, trailing vol >= 0.28) 0.8% below P1 (t -0.8)",
+   "evidence": "wrds/code/diag_fat_tails.py -> wrds/results/fat_tails_1203/README.md, summary.csv, fits_by_year.csv"
+  },
+  {
+   "id": "tail_df_up",
+   "where": "model_engine.py:TAIL_DF_UP",
+   "value": 8.1,
+   "statistic": "Student-t degrees of freedom of the research leg's upside half (above the median), scale pinned so its P90 is the side vol's P90; levels matched P75 / P95 / P97.5 / P99",
+   "estimated_on": "WRDS CRSP top 1000 PIT; model-like k-rule multiple + consensus-growth forecast with the live side vols (downside max(multiple floor, 1.0 x trailing vol), upside multiple-miss P90); 12m log misses standardized by side vol, rescaled so P10/P50/P90 sit at -1.2816/0/+1.2816; df fit on the five training years 2018-2022 (the 2024 walk-forward fit) by matching training shares below the side's tail quantiles",
+   "applied_to": "every driver-model research leg's 12-month distribution (model_engine.split_t), standalone part of deal mixtures included",
+   "horizon_match": "same (12 months)",
+   "decided": "Kilian 2026-12-03 01:48Z card 'Split-t, recent tails' (thread 'Fit fat tails to the research distribution')",
+   "population_match": "walk-forward 2010-24, all names: 1.6% above P99 (t -1.3) vs 2.8% lognormal; covered-like 3.6% above P99 (t -4.9): the covered-like far upside stays too thin, from the upside width (Kilian card 12-02 'Keep today's upside'), not the shape",
+   "evidence": "wrds/code/diag_fat_tails.py -> wrds/results/fat_tails_1203/README.md, summary.csv, fits_by_year.csv"
+  },
+  {
+   "id": "tail_grid",
+   "where": "model_engine.py:TAIL_GRID",
+   "value": 2000,
+   "statistic": "number of midpoint quantiles averaged for the research leg's mean (a Student-t has no finite lognormal mean; this cuts it at P0.025 / P99.975)",
+   "estimated_on": "WRDS CRSP top 1000 PIT; model-like k-rule multiple + consensus-growth forecast with the live side vols (downside max(multiple floor, 1.0 x trailing vol), upside multiple-miss P90); 12m log misses standardized by side vol, rescaled so P10/P50/P90 sit at -1.2816/0/+1.2816; df fit on the five training years 2018-2022 (the 2024 walk-forward fit) by matching training shares below the side's tail quantiles",
+   "applied_to": "every driver-model research leg's 12-month distribution (model_engine.split_t), standalone part of deal mixtures included",
+   "horizon_match": "same (12 months)",
+   "decided": "Kilian 2026-12-03 01:48Z card 'Split-t, recent tails' (thread 'Fit fat tails to the research distribution')",
+   "population_match": "same grid as the backtest's predicted mean (t_recent 1.062x median vs 1.093x realized, gap t 1.1)",
+   "evidence": "wrds/code/diag_fat_tails.py -> wrds/results/fat_tails_1203/README.md, summary.csv, fits_by_year.csv"
+  },
+  {
+   "id": "held_target_rule",
+   "where": "allocate.py:HELD_TARGET_RULE",
+   "value": "erc",
+   "statistic": "equal risk contribution weights w_i (Sigma w)_i equal (erc.py), on the model covariance (Risk Prism / realized corr x blended-distribution s.d.); held names rescaled to B (the mean-variance total, at most 1 - cash_reserve), clipped at caps, capped weight left in cash",
+   "estimated_on": "audit/kelly_sizing_1209 book replay (wrds/code/kelly_book_replay.py): CRSP 2008-01..2024-11, 60 random 19-name coverage lists, monthly, Ledoit-Wolf 60m covariance, ERC on held names incl. new entries, B = the live rule B, 20% vol target, after tax",
+   "applied_to": "live held-name targets (review.py) and new-name buys at their held-name target (allocate.py HELD_TARGET_BUYS), daily, model covariance",
+   "population_match": "same (coverage-style 8-name long-only book)",
+   "horizon_match": "same (monthly rebalanced study; daily live with the tax band and turnover lambda)",
+   "evidence": "ERC no ceiling vt +0.65 pt/yr after tax vs tangency live (t 1.5), Sharpe 0.27 vs 0.24, max DD -31.3% vs -30.5%, ahead in 87% of lists; ERC x exp(k z) alpha tilt monotonically worse (k 0.25 +0.52, 1 -0.31)",
+   "decided": "Kilian 2026-12-09 06:19Z card 'Risk parity, no ceiling'",
+   "notes": "Study covariance is Ledoit-Wolf on 60m CRSP returns, live is the model covariance (same statistic: a covariance; different estimator). Turnover lambda and the AI cap, left out of the study, stay live."
+  }
+ ],
+ "exempt": {
+  "combine.py": [
+   "STOP_Q",
+   "SI_MAX_AGE_DAYS",
+   "MOM_MAX_AGE_DAYS",
+   "CW_MAX_AGE_DAYS",
+   "W_LLM"
+  ],
+  "model_engine.py": [
+   "Z90",
+   "MAX_YEARS",
+   "MAX_YEARS_NO_DCF",
+   "PEER_MIN_SHARE"
+  ],
+  "momentum.py": [
+   "SKIP",
+   "LOOK"
+  ],
+  "short_interest.py": [
+   "SHRINK",
+   "SLOPE",
+   "MIN_CAP",
+   "MIN_PRICE"
+  ],
+  "cw_spread.py": [
+   "CAP_LO",
+   "CAP_HI",
+   "MIN_PRICE",
+   "WINS",
+   "REFRESH_DAYS"
+  ]
+ },
+ "known_violations": {
+  "deal_mix_median_is_weighted_average": {
+   "where": "model_engine.deal_mix",
+   "what": "out['median'] = p x D + (1 - p) x standalone median, a probability-weighted average of medians, not the mixture's median (median_mixture is computed and unused); combine then re-centres the mixture's median onto it",
+   "found": "2026-11-30 math audit",
+   "decide": "Kilian card; no live deal name today"
+  }
+ }
+}

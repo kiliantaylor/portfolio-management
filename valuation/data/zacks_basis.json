@@ -1,0 +1,1670 @@
+{
+ "_meta": {
+  "what": "Which EPS measure Zacks reports per driver-model name (the measure our quarter calls are scored against) and the named items that convert the model's EPS basis to it. Read by valuation/eps_path.py (Kilian 2026-11-19 on the Self-scoring doc: 'this is not how you should do it; i suspect zacks is reporting adj. eps for some companies, you need to go find out what non-gaap measure they are using'). Replaces the median-of-gaps bridge.",
+  "checked": "2026-11-19",
+  "items": "forward conversion items, each computed from the engine's own forecast quarter (the model Sheet's lines): sbc = minus the quarter's stock comp x (1 - tax) / shares (tax 'quarter' = the quarter's own tax rate, or a number with its source); da = plus the quarter's D&A x (1 - tax) / shares. per_share basic_if_loss: a loss quarter goes on basic shares (diluted / basic ratio from the set's own share fields), as GAAP and Zacks report a loss.",
+  "zacks_source": "Zacks reported EPS = data/earnings_miss.json / data/preprint_calendar.json history (Nasdaq.com earnings-surprise feed, Zacks data)",
+  "gaap_source": "GAAP diluted EPS = SEC XBRL companyfacts us-gaap:EarningsPerShareDiluted (3-month periods; a fiscal Q4 is not tagged as a quarter)",
+  "model_gap": "after the conversion, Zacks minus the engine's formula on a reported quarter (at that quarter's own filed tax) is a MODEL gap: an item the engine leaves out (interest income on net cash, other income, share-count timing). It is shown and flagged, never added: the model is fixed instead (rule 4/5, never carry a past quarter's gap forward).",
+  "company": "2026-12-09 (guide-call basis fix): items to ADD to the engine's quarter EPS to reach the company's own EPS measure, the basis of the LSEG (Yahoo) Street: sbc = + SBC x (1 - quarter tax) / shares; da = + the bridge's D&A row. Every name needs this key: routines/guide_call_log.py files no EPS pair for a name without it"
+ },
+ "KEYS": {
+  "zacks": "company non-GAAP EPS less stock comp after tax",
+  "model": "company non-GAAP (before stock comp)",
+  "items": [
+   {
+    "item": "sbc",
+    "tax": "quarter"
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-07-31",
+    "zacks": 2.82,
+    "company": 3.07,
+    "sbc": 47.0,
+    "shares": 172.0,
+    "tax": 0.14,
+    "check": "3.07 - 47.0 x 0.86 / 172 = 2.835"
+   },
+   {
+    "end": "2026-04-30",
+    "zacks": 2.53,
+    "company": 2.86,
+    "sbc": 58.0,
+    "shares": 172.0,
+    "tax": 0.14,
+    "check": "2.86 - 58.0 x 0.86 / 172 = 2.57"
+   },
+   {
+    "end": "2026-01-31",
+    "zacks": 1.79,
+    "company": 2.195,
+    "sbc": 76.0,
+    "shares": 172.0,
+    "tax": 0.14,
+    "check": "2.195 - 76.0 x 0.86 / 172 = 1.815"
+   }
+  ],
+  "note": "first found 2026-11-17 (eps-one-path memory: Jul-26 3.07 - 0.27 = 2.82); company = the model's reported rows (from the releases); SBC = XBRL ShareBasedCompensation, quarter by YTD difference",
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (company non-GAAP (before stock comp))"
+  }
+ },
+ "COHR": {
+  "zacks": "company non-GAAP EPS less stock comp after tax",
+  "model": "company non-GAAP (before stock comp)",
+  "items": [
+   {
+    "item": "sbc",
+    "tax": "quarter"
+   },
+   {
+    "item": "nci",
+    "tax": 0.0,
+    "pretax": 4.2,
+    "how": "net loss attributable to noncontrolling interests (after tax, + = adds to Coherent's earnings): the model formula is consolidated; Coherent's non-GAAP and Zacks are attributable to Coherent. Filed (XBRL NetIncomeLossAttributableToNoncontrollingInterest) Sep-25 -1.2, Dec-25 -2.9, Mar-26 -9.7, Sep-26 -3.1 (NCI share of losses); forecast +4.2 a quarter = mean of those 4 filed quarters"
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 1.8,
+    "company": 2.09,
+    "sbc": 73.2,
+    "shares": 202.0,
+    "tax": 0.19,
+    "check": "non-GAAP NI 422.0 (GAAP 384.7 + SBC 73.2 + amort 69.5 - FX 13.9 + restructuring 8.6 + integration 21.2 - tax impact 121.1); Zacks = 422.0 - 73.2 x 0.81 = 362.7 / 202 = 1.796; model pre-tax 550.3 - 46.3 + 13.3 = 517.3 ties non-GAAP pre-tax 517.4; NCI loss 3.1 added (release Table 6, https://www.sec.gov/Archives/edgar/data/820318/000119312526447200/d176836dex991.htm)",
+    "nci": 3.1
+   }
+  ],
+  "note": "one quarter on the model so far; Sep-26 found 2026-11-17 (2.09 -> 1.80)",
+  "company": {
+   "add": [
+    "nci"
+   ],
+   "note": "the model is consolidated; Coherent's non-GAAP is attributable to Coherent: company = engine + the NCI bridge row (company basis before stock comp otherwise)"
+  }
+ },
+ "CRDO": {
+  "zacks": "company non-GAAP EPS less stock comp",
+  "model": "company non-GAAP (before stock comp)",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-10-31",
+    "zacks": 0.86,
+    "gaap": 0.8,
+    "company": 1.36,
+    "sbc": 101.973,
+    "shares": 195.283,
+    "shares_nongaap": 199.295,
+    "acq_integration": 1.801,
+    "amortization": 14.55,
+    "unrealized_gain": 14.423,
+    "tax_adj": 10.201,
+    "src": "https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/credoq22027ex-991.htm",
+    "nongaap_ni": 271.079,
+    "named": [
+     {
+      "item": "nongaap_tax",
+      "per_share": 0.0203,
+      "src": "Credo non-GAAP NI 271.079 vs model formula numerator 267.11 (model 1% tax on pre-tax 269.8; filed non-GAAP tax = GAAP 8.9 less 'other income tax effects' 10.201): (271.079 - 267.11) / 195.283; https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/credoq22027ex-991.htm"
+     },
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0279,
+      "src": "company EPS on non-GAAP diluted 199.295M vs GAAP diluted 195.283M: 271.079/199.295 - 271.079/195.283; https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/credoq22027ex-991.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-08-01",
+    "zacks": 0.78,
+    "company": 1.2,
+    "sbc": 88.0,
+    "shares": 194.378,
+    "tax": 0.01,
+    "check": "1.20 - 88.0 x 0.99 / 200 = 0.764",
+    "nongaap_ni": 236.262,
+    "shares_nongaap": 197.505,
+    "named": [
+     {
+      "item": "nongaap_ni",
+      "per_share": -0.0005,
+      "src": "Credo non-GAAP NI 236.262 (Aug-26 column) vs model formula numerator 236.35: / 194.378; https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/credoq22027ex-991.htm"
+     },
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0192,
+      "src": "company EPS on non-GAAP diluted 197.505M vs GAAP diluted 194.378M; https://www.sec.gov/Archives/edgar/data/1807794/000162828026076473/credoq22027ex-991.htm"
+     }
+    ]
+   }
+  ],
+  "note": "found 2026-11-17 (Aug-26 1.20 less SBC -> 0.78)",
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (company non-GAAP (before stock comp))"
+  },
+  "zacks_items": [
+   {
+    "item": "sbc",
+    "tax": "quarter"
+   }
+  ],
+  "score": "company",
+  "scored": "company non-GAAP diluted EPS (Kilian card 2026-12-09 'Score on company non-GAAP'); Zacks' measure kept as zacks_items for RULES 25: no combination of Credo's filed reconciling items on either share count rebuilds Zacks' Aug-26 0.78 and Oct-26 0.86 together",
+  "zacks_stopped": "2026-12-21"
+ },
+ "SNOW": {
+  "zacks": "company non-GAAP EPS less stock comp net of the tax effect the company books on it (= GAAP plus after-tax amortization, acquisition and debt-cost items), on GAAP basic shares while a loss",
+  "model": "company non-GAAP (before stock comp), non-GAAP diluted shares",
+  "items": [],
+  "per_share": "basic_if_loss",
+  "basic_key": "gaap_basic_q2_fy27",
+  "quarters": [
+   {
+    "end": "2026-10-31",
+    "zacks": -0.7,
+    "gaap": -0.65,
+    "company": 0.57,
+    "sbc": 470.867,
+    "basic": 353.467,
+    "gaap_tax": 5.0,
+    "other_adj": 47.875,
+    "nongaap_ni": 221.23,
+    "tax_effect": -68.723,
+    "src": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+    "check_prorata": "470.9/518.7 x 68.7 = 62.4 -> (221.2-470.9+62.4)/353.5 = -0.530; GAAP -228.8/353.5 = -0.647",
+    "shares_nongaap": 387.442,
+    "named": [
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0549,
+      "src": "company EPS = non-GAAP NI 221.23 / non-GAAP diluted 387.442M; the formula is on GAAP basic 353.467M (loss quarter): 221.23/387.442 - 221.23/353.467; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-07-31",
+    "zacks": -0.44,
+    "gaap": -0.55,
+    "company": 0.62,
+    "sbc": 456.363,
+    "shares": 377.9,
+    "basic": 349.3,
+    "check": "(235.3 - 456.4 + 67.2) / 349.3 = -0.44; also (-191.7 + 45.7 x 0.83) / 349.3 = -0.44",
+    "gaap_tax": 3.43,
+    "other_adj": 45.67,
+    "check_prorata": "456.4/502.1 x (25% x 313.7 - 3.4) = 68.1 -> (235.3-456.4+68.1)/349.3 = -0.438",
+    "nongaap_ni": 235.3,
+    "shares_nongaap": 377.9,
+    "named": [
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.051,
+      "src": "company EPS = non-GAAP NI 235.3 / non-GAAP diluted 377.9M; the formula is on GAAP basic 349.3M (loss quarter): 235.3/377.9 - 235.3/349.3; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-04-30",
+    "zacks": -0.7,
+    "gaap": -0.86,
+    "sbc": 433.657,
+    "gaap_tax": -1.089,
+    "other_adj": 60.33,
+    "check_prorata": "433.7/494.0 x (25% x 197.3 + 1.1) = 44.3 -> (148.0-433.7+44.3)/345.4 = -0.699",
+    "src_q1": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000027/fy2027q1earnings.htm",
+    "company": 0.39,
+    "nongaap_ni": 148.0,
+    "shares_nongaap": 375.045,
+    "named": [
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0339,
+      "src": "company EPS = non-GAAP NI 148.0 / non-GAAP diluted 375.045M; the formula is on GAAP basic 345.391M (loss quarter): 148.0/375.045 - 148.0/345.391; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000027/fy2027q1earnings.htm"
+     }
+    ]
+   },
+   {
+    "end": "2025-10-31",
+    "zacks": -0.84,
+    "gaap": -0.87
+   }
+  ],
+  "src": [
+   "https://www.businesswire.com/news/home/20260902386235/en/Snowflake-Reports-Financial-Results-for-the-Second-Quarter-of-Fiscal-2027"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (company non-GAAP (before stock comp), non-GAAP diluted shares)"
+  },
+  "zacks_items": [
+   {
+    "item": "sbc",
+    "kind": "prorata_tax",
+    "gaap_tax_pct_rev": 0.00209,
+    "other_adj": {
+     "2026-10-31": 45.91,
+     "2027-01-31": 48.19,
+     "2027-04-30": 38.27,
+     "2027-07-31": 38.44,
+     "2027-10-31": 38.17,
+     "2028-01-31": 37.63,
+     "2028-04-30": 26.01,
+     "2028-07-31": 26.1,
+     "2028-10-31": 26.1,
+     "2029-01-31": 26.1,
+     "2029-04-30": 21.01,
+     "2029-07-31": 21.15,
+     "2029-10-31": 20.43,
+     "2030-01-31": 17.89
+    },
+    "why": "2026-11-25 (Kilian 'if any models cannot accurately model the business fix it'; audit/model_structure_1125.md): Zacks = company non-GAAP NI - SBC x (1 - tau), tau = the company's income tax effect of adjustments spread pro rata over its adjustments. That line = non-GAAP tax at 25% of non-GAAP pre-tax less the GAAP provision (Q2 FY27: 25% x 313.8 = 78.4 - 3.4 = 75.0 filed; Q1 FY27: 25% x 197.3 = 49.3 + 1.1 = 50.4 filed), so the SBC shield moves with profit and GAAP tax: Q2 FY27 456.4 / 502.1 x 75.0 = 68.2 (14.9%) -> Zacks (235.3 - 456.4 + 68.2) / 349.3 = -0.438 (-0.44 reported); Q1 FY27 433.7 / 494.0 x 50.4 = 44.3 (10.2%) -> (148.0 - 433.7 + 44.3) / 345.4 = -0.699 (-0.70 reported). The old fixed 14.7% fit Q2 only (Q1 off ~0.06).",
+    "gaap_tax_src": "GAAP provision / revenue, FY2025 4.1 + FY2026 17.1 + H1 FY2027 2.3 = 23.5 on revenue 3,626.4 + 4,683.9 + 2,937.8 (XBRL IncomeTaxExpenseBenefit, Revenues; 10-K FY26, 10-Q Q2 FY27): 0.209% of revenue; H1 FY27 provision 2.3 on pre-tax loss (484.9): no tax benefit booked on US losses, so the provision is the foreign / state current tax that scales with the business; kept for forecast quarters with GAAP pre-tax above 0 from ~FY2029 (NOL carryforwards shelter it; a valuation-allowance release is a one-off, not forecast).",
+    "other_adj_src": "Amortization of acquired intangibles from the 10-Q Q2 FY27 expected-amortization table (XBRL FiniteLivedIntangibleAssetsAmortizationExpense*: remainder FY27 85.9, FY28 132.8, FY29 86.7, FY30 66.9; by quarter evenly) + amortization of debt issuance costs (Q2 FY27 2.081 on 2,300 of 2027/2029 notes, 2027 share x 888.2/1,150 after the repurchase, to maturities 2027-10-01 / 2029-10-01; new notes ~50 of costs = 3,750 principal - ~3,700 net proceeds (Ex.99.2), by principal over 2026-10-01 to 2029-10-15 / 2031-10-15). Restructuring, impairment and acquisition expenses: 0 (not forecastable). The Q3 FY27 2027-note repurchase premium (548.3 for 261.8, ~286) is left out of both, as the set assumes."
+   }
+  ],
+  "score": "company",
+  "scored": "company non-GAAP diluted EPS (Kilian card 2026-12-09 'Score on company non-GAAP'); Zacks' measure kept as zacks_items for RULES 25: Zacks' Oct-26 -0.70 sits below GAAP -0.65 and equals its Apr-26 figure; no filed line rebuilds it",
+  "zacks_stopped": "2026-12-21"
+ },
+ "AMBQ": {
+  "zacks": "company non-GAAP net loss per share less stock comp (= GAAP net loss plus D&A, which Ambiq's non-GAAP adds back), basic shares",
+  "model": "non-GAAP operating income after D&A, before stock comp; EPS on fully diluted 28.42M",
+  "items": [
+   {
+    "item": "sbc",
+    "tax": 0.0
+   },
+   {
+    "item": "da",
+    "tax": 0.0
+   }
+  ],
+  "per_share": "basic_if_loss",
+  "basic_key": "basic_outstanding",
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": -0.22,
+    "gaap": -0.29,
+    "company": -0.05,
+    "sbc": 4.017,
+    "da": 1.814,
+    "basic": 24.27,
+    "check": "(-7.056 + 1.814) / 24.27 = -0.216"
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": -0.24,
+    "gaap": -0.32,
+    "company": -0.07,
+    "sbc": 3.557,
+    "da": 1.785,
+    "check": "(-7.115 + 1.785) / ~22.5 = -0.24",
+    "named": [
+     {
+      "item": "published rounding: Zacks starts from the published GAAP loss of 0.32 a share; net loss 7.115M / 21.743M basic shares = -0.3272",
+      "per_share": 0.0072,
+      "src": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001500412.json"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": -0.41,
+    "gaap": -0.5
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": -0.39,
+    "gaap": -0.72,
+    "company": -0.22,
+    "note": "pre-IPO share count; not used"
+   }
+  ],
+  "note": "the engine formula sat on Zacks only by offsets: no SBC in model EBIT (~-0.17), no interest/other income on net cash (engine interest is max(net debt, 0); other income +1.5-1.6M/qtr in the reported rows), fully diluted vs basic shares",
+  "src": [
+   "https://www.sec.gov/Archives/edgar/data/0001500412/000119312526454445/ambq-ex99_1.htm"
+  ],
+  "company": {
+   "add": [
+    "da"
+   ],
+   "note": "Ambiq's non-GAAP adds back D&A and stock comp; the model is before stock comp but after D&A: company = engine + the bridge's D&A row"
+  }
+ },
+ "DY": {
+  "zacks": "company Non-GAAP Adjusted EPS (GAAP before intangible amortization, net of tax; stock comp NOT excluded)",
+  "model": "company adjusted",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-08-01",
+    "zacks": 5.29,
+    "gaap": 3.81,
+    "company": 5.29
+   },
+   {
+    "end": "2026-05-02",
+    "zacks": 4.42,
+    "gaap": 3.0,
+    "company": 4.42
+   },
+   {
+    "end": "2025-10-25",
+    "zacks": 3.63,
+    "gaap": 3.63
+   }
+  ],
+  "src": [
+   "https://dycomind.gcs-web.com/node/20776/html"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (company adjusted)"
+  }
+ },
+ "INTC": {
+  "zacks": "company non-GAAP EPS less Intel's own share-based compensation per-share line",
+  "model": "GAAP after stock comp, other company non-GAAP items excluded (the Zacks basis)",
+  "items": [
+   {
+    "item": "sbc",
+    "tax": 0.89,
+    "how": "Zacks = Intel non-GAAP EPS less Intel's own 'Share-based compensation' per-share line, which is PRETAX (Q3-26 release: 586 / 5,307 = 0.11; 0.52 - 0.11 = 0.41). The model is after SBC net of tax, so Zacks sits SBC x Intel's projected non-GAAP tax rate / shares below it: -sbc x (1 - 0.89) / shares. 0.89 = 1 - 11%, Intel's 2026 projected non-GAAP tax rate (release: 'For 2026 and 2025, we determined the projected non-GAAP tax rate to be 11% and 12%'); reset when Intel states 2027's. Fit: Q3-26 -0.0121 vs residual -0.0110, Q2 -0.0148 vs -0.0106, Q1 -0.0134 vs -0.0134."
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-09-26",
+    "zacks": 0.41,
+    "gaap": 0.6,
+    "company": 0.52,
+    "sbc_ps": 0.11,
+    "check": "0.52 - 0.11 = 0.41",
+    "sbc": 586.0
+   },
+   {
+    "end": "2026-06-27",
+    "zacks": 0.3,
+    "gaap": -2.16
+   },
+   {
+    "end": "2026-03-28",
+    "zacks": 0.17,
+    "gaap": -0.73
+   },
+   {
+    "end": "2025-09-27",
+    "zacks": 0.11,
+    "gaap": 0.9,
+    "company": 0.23,
+    "sbc_ps": 0.12,
+    "check": "0.23 - 0.12 = 0.11"
+   }
+  ],
+  "src": [
+   "https://www.sec.gov/Archives/edgar/data/0000050863/000005086326000188/q326earningsrelease.htm",
+   "Intel Q3-26 release reconciliation (8-K 0000050863-26-000188): GAAP NI 3,320 + acq 72 + SBC 586 + restructuring 54 - equity gains 330 + divestiture 4 - escrow MTM 1,005 - NCI adj 37 + tax 92 = non-GAAP 2,756"
+  ],
+  "company": {
+   "add": [
+    "sbc"
+   ],
+   "note": "Intel's non-GAAP EPS excludes share-based comp (its own per-share line); the model is after it: company = engine + SBC x (1 - tax) / shares"
+  }
+ },
+ "NVDA": {
+  "zacks": "company non-GAAP EPS (NVIDIA includes stock comp in non-GAAP from Q1 FY27; excludes equity-security gains, acquisition costs, legal settlement, other)",
+  "model": "NVIDIA non-GAAP basis incl. stock comp",
+  "items": [
+   {
+    "item": "acq_other",
+    "pretax": 252.0,
+    "tax": "quarter",
+    "note": "NVIDIA non-GAAP operating income adds back acquisition-related and other costs that the model's GAAP-basis EBIT carries; + = Zacks above the model. Forecast = trailing four filed quarters 175 / 247 / 222 / 363 (Q4 FY26-Q3 FY27 releases, 'Total impact of non-GAAP adjustments to operating income' less stock comp, which NVIDIA keeps from Q1 FY27) = 252 a quarter; reported quarters use the filed figure (quarter row 'acq_other').",
+    "src": [
+     "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
+     "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27pr.htm"
+    ]
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-10-25",
+    "zacks": 2.68,
+    "gaap": 2.7,
+    "company": 2.68,
+    "acq_other": 363.0,
+    "company_check": "non-GAAP net income 64,870 / 24,186 = 2.6821",
+    "named": [
+     {
+      "item": "tax, filed: non-GAAP tax 13,266M on non-GAAP pre-tax 78,136M (16.98%) vs the model's 17%",
+      "per_share": 0.0007,
+      "src": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-07-26",
+    "zacks": 2.22,
+    "gaap": 2.46,
+    "company": 2.22,
+    "acq_other": 222.0,
+    "company_check": "non-GAAP net income 53,954 / 24,285 = 2.2217",
+    "named": [
+     {
+      "item": "tax, filed: non-GAAP tax 10,302M on non-GAAP pre-tax 64,256M (16.03%) vs the model's 17%",
+      "per_share": 0.0256,
+      "src": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000073/q2fy27pr.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-04-26",
+    "zacks": 1.87,
+    "gaap": 2.39,
+    "acq_other": 247.0,
+    "company_check": "non-GAAP net income 45,548 / 24,391 = 1.8674",
+    "named": [
+     {
+      "item": "tax, filed: non-GAAP tax 8,692M on non-GAAP pre-tax 54,240M (16.03%) vs the model's 17%",
+      "per_share": 0.0217,
+      "src": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000051/q1fy27pr.htm"
+     }
+    ]
+   },
+   {
+    "end": "2025-10-26",
+    "zacks": 1.24,
+    "gaap": 1.3,
+    "company": 1.27,
+    "note": "company 1.27 restated incl. SBC; Zacks then deducted SBC from the old 1.30"
+   }
+  ],
+  "src": [
+   "https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Third-Quarter-Fiscal-2027/default.aspx"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (NVIDIA non-GAAP basis incl. stock comp)"
+  }
+ },
+ "AVGO": {
+  "zacks": "company non-GAAP EPS less stock comp (unconfirmed detail: Zacks sits +0.05 to +0.08 above non-GAAP less SBC at the 16% non-GAAP rate on non-GAAP shares)",
+  "model": "Broadcom non-GAAP operating income less SBC, non-GAAP diluted shares 4,940M",
+  "items": [
+   {
+    "item": "sbc",
+    "tax": "quarter",
+    "sign": 1,
+    "how": "+ SBC x (1 - quarter tax) / shares: engine (non-GAAP operating income less SBC) -> Broadcom non-GAAP EPS"
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-11-01",
+    "gaap": 3.22,
+    "company": 3.91,
+    "sbc": 2041,
+    "shares": 4932,
+    "gaap_shares": 4882,
+    "check": "company 3.91 = non-GAAP net income 19,272 / non-GAAP diluted 4,932 = 3.9075 (rounding +0.0025); engine pre-tax + SBC = 21,510 - 650 + 42 + 2,041 = 22,943 = filed non-GAAP pre-tax 19,272 + 3,671. Zacks' own figure for the quarter not read (Nasdaq feed did not answer; scored on company EPS)",
+    "named": [
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0408,
+      "src": "company EPS on non-GAAP diluted 4,932M vs the engine's filed diluted 4,881M: 19,272 / 4,932 - 19,272 / 4,881; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_tax",
+      "per_share": 0.0,
+      "src": "filed non-GAAP tax 3,671 on non-GAAP pre-tax 22,943 (16.00%) vs the row's 16%; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm"
+     },
+     {
+      "item": "rounding",
+      "per_share": 0.0025,
+      "src": "filed non-GAAP diluted EPS 3.91 vs 19,272 / 4,932 = 3.9075; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-08-02",
+    "zacks": 3.03,
+    "gaap": 2.68,
+    "company": 3.32,
+    "sbc": 2019,
+    "shares": 4937,
+    "gaap_shares": 4887,
+    "check": "(16,372 - 2,019 x 0.84) / 4,937 = 2.973 (+0.057); on GAAP shares 3.003 (+0.027)",
+    "named": [
+     {
+      "item": "debt_extinguishment",
+      "per_share": 0.0129,
+      "src": "loss on debt extinguishment 75 in GAAP interest, excluded from non-GAAP interest; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_tax",
+      "per_share": 0.0001,
+      "src": "filed non-GAAP tax 3118 on non-GAAP pre-tax 19490 (16.00%) vs the row's 16%; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0339,
+      "src": "company EPS on non-GAAP diluted 4937M (GAAP diluted 4887M plus the unrecognized-SBC adjustment); https://www.sec.gov/Archives/edgar/data/1730168/000173016826000076/avgo-08022026x8kxex99.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-05-03",
+    "zacks": 2.17,
+    "gaap": 1.91,
+    "company": 2.44,
+    "sbc": 2092,
+    "shares": 4940,
+    "gaap_shares": 4876,
+    "check": "(12,074 - 2,092 x 0.844) / 4,940 = 2.087 (+0.083); on GAAP shares 2.114 (+0.056)",
+    "named": [
+     {
+      "item": "debt_extinguishment",
+      "per_share": 0.0053,
+      "src": "loss on debt extinguishment 31 in GAAP interest, excluded from non-GAAP interest; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/avgo-05032026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_tax",
+      "per_share": 0.0125,
+      "src": "filed non-GAAP tax 2227 on non-GAAP pre-tax 14301 (15.57%) vs the row's 16%; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/avgo-05032026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.0321,
+      "src": "company EPS on non-GAAP diluted 4940M (GAAP diluted 4876M plus the unrecognized-SBC adjustment); https://www.sec.gov/Archives/edgar/data/1730168/000173016826000051/avgo-05032026x8kxex99.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-02-01",
+    "zacks": 1.76,
+    "gaap": 1.5,
+    "company": 2.05,
+    "sbc": 2176,
+    "shares": 4957,
+    "gaap_shares": 4888,
+    "check": "(10,185 - 2,176 x 0.835) / 4,957 = 1.688 (+0.072); on GAAP shares 1.712 (+0.048)",
+    "named": [
+     {
+      "item": "debt_extinguishment",
+      "per_share": 0.0095,
+      "src": "loss on debt extinguishment 55 in GAAP interest, excluded from non-GAAP interest; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm"
+     },
+     {
+      "item": "excise_tax_benefit",
+      "per_share": -0.0541,
+      "src": "excise tax benefit 315 in GAAP other income, excluded from non-GAAP; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_tax",
+      "per_share": -0.0125,
+      "src": "filed non-GAAP tax 2013 on non-GAAP pre-tax 12198 (16.50%) vs the row's 16%; https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm"
+     },
+     {
+      "item": "nongaap_shares",
+      "per_share": -0.029,
+      "src": "company EPS on non-GAAP diluted 4957M (GAAP diluted 4888M plus the unrecognized-SBC adjustment); https://www.sec.gov/Archives/edgar/data/1730168/000173016826000011/avgo-02012026x8kxex99.htm"
+     }
+    ]
+   }
+  ],
+  "src": [
+   "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000076/avgo-08022026x8kxex99.htm",
+   "https://investors.broadcom.com/news-releases/news-release-details/broadcom-inc-announces-first-quarter-fiscal-year-2026-financial"
+  ],
+  "company": {
+   "add": [
+    "sbc"
+   ],
+   "note": "Broadcom's non-GAAP EPS excludes stock comp; the model is after it: company = engine + SBC x (1 - tax) / shares"
+  },
+  "score": "company",
+  "scored": "company non-GAAP diluted EPS (Kilian card 2026-12-09 'Score on Broadcom's non-GAAP'); Zacks' measure kept as a reference: no combination of the filed reconciliation items, 7 tax treatments and both share counts rebuilds Zacks' last 4 actuals to the cent (best fit misses by 0.034)",
+  "note": "steady +0.03 to +0.08 not explained by a named filed item; candidates: Zacks on GAAP diluted shares (explains ~0.03) and a smaller SBC deduction (e.g. VMware acquisition-related awards left out). Not bridged until found. (closed 2026-12-09: scored on the company basis instead)",
+  "zacks_stopped": "2026-12-21"
+ },
+ "APP": {
+  "zacks": "GAAP diluted EPS (AppLovin reports no non-GAAP EPS)",
+  "model": "GAAP after stock comp",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 4.3,
+    "gaap": 4.3,
+    "named": [
+     {
+      "item": "unrealized gains on investments, filed 46.9M (us-gaap:UnrealizedGainLossOnInvestments, inside other income); GAAP and Zacks keep them, the model's other income is cash interest only, x (1 - 17.49%) / 334.8",
+      "per_share": 0.1156,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/"
+     },
+     {
+      "item": "foreign exchange gain, filed 3.6M (8-K earnings release, inside other income); GAAP and Zacks keep it, the model's other income is cash interest only, x (1 - 17.49%) / 334.8",
+      "per_share": 0.0089,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/"
+     },
+     {
+      "item": "tax, filed: tax 305.0M on pre-tax 1,743.9M (17.49%) vs the model's 17.49% for the quarter",
+      "per_share": 0.0,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/"
+     },
+     {
+      "item": "filed diluted EPS 4.3 vs filed net income 1,438.9M / filed diluted shares 334.8 = 4.2982 (rounding)",
+      "per_share": 0.0018,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/"
+     }
+    ]
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 3.76,
+    "gaap": 3.76,
+    "named": [
+     {
+      "item": "unrealized gains on investments, filed 31.3M (us-gaap:UnrealizedGainLossOnInvestments, inside other income); GAAP and Zacks keep them, the model's other income is cash interest only, x (1 - 15.87%) / 337.0",
+      "per_share": 0.0781,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000059/"
+     },
+     {
+      "item": "foreign exchange gain, filed 4.9M (8-K earnings release, inside other income); GAAP and Zacks keep it, the model's other income is cash interest only, x (1 - 15.87%) / 337.0",
+      "per_share": 0.0122,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000059/"
+     },
+     {
+      "item": "tax, filed: tax 239.0M on pre-tax 1,505.5M (15.88%) vs the model's 15.87% for the quarter",
+      "per_share": -0.0002,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000059/"
+     },
+     {
+      "item": "filed diluted EPS 3.76 vs filed net income 1,266.5M / filed diluted shares 337.0 = 3.7578 (rounding)",
+      "per_share": 0.0022,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000059/"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 3.56,
+    "gaap": 3.56,
+    "named": [
+     {
+      "item": "unrealized gains on investments, filed 19.3M (us-gaap:UnrealizedGainLossOnInvestments, inside other income); GAAP and Zacks keep them, the model's other income is cash interest only, x (1 - 15.77%) / 338.7",
+      "per_share": 0.048,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000044/"
+     },
+     {
+      "item": "foreign exchange gain, filed 2.5M (8-K earnings release, inside other income); GAAP and Zacks keep it, the model's other income is cash interest only, x (1 - 15.77%) / 338.7",
+      "per_share": 0.0062,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000044/"
+     },
+     {
+      "item": "tax, filed: tax 225.8M on pre-tax 1,431.4M (15.77%) vs the model's 15.77% for the quarter",
+      "per_share": -0.0002,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000044/"
+     },
+     {
+      "item": "filed diluted EPS 3.56 vs filed net income 1,205.6M / filed diluted shares 338.7 = 3.5592 (rounding)",
+      "per_share": 0.0008,
+      "src": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000044/"
+     }
+    ]
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 2.45,
+    "gaap": 2.45
+   }
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp)"
+  }
+ },
+ "BKNG": {
+  "zacks": "company adjusted EPS (excludes the FTC matter, investment marks and other non-recurring items; stock comp not excluded)",
+  "model": "GAAP after stock comp, one-offs not forecast",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 4.66,
+    "gaap": 3.61,
+    "company": 4.66,
+    "named": [
+     {
+      "item": "one-offs Zacks drops (company adjusted EPS 4.66): FTC matter $1.0B pre-tax ($900M revenue cut + $100M accrued loss) and the other non-GAAP adjustments; adjusted NI 3,509 vs GAAP 2,717 = +792 / 753 shares",
+      "per_share": 1.05,
+      "src": "https://stocktitan.net/articles/booking-holdings-q3-2026-earnings-ftc-900-million-revenue-cut"
+     },
+     {
+      "item": "non-operating, filed: pre-tax less operating income 5M vs the engine's net-cash interest -90M, x (1 - 20.6%) / 753",
+      "per_share": 0.1001,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/"
+     },
+     {
+      "item": "tax, filed: income tax 706M on pre-tax 3,423M (20.6%) vs the model's year rate 20.63% applied to the reported quarter",
+      "per_share": 0.0002,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/"
+     },
+     {
+      "item": "filed diluted EPS 3.61 vs filed net income 2,717M / filed diluted shares 753.0 = 3.6082 (rounding)",
+      "per_share": 0.0018,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/"
+     }
+    ]
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 2.54,
+    "gaap": 2.53,
+    "named": [
+     {
+      "item": "one-offs Zacks drops (company adjusted EPS 2.54): amortization 35, transformation 29, equity losses 25, Euro debt FX gains -195, discrete tax 79, tax impact 32; adjusted NI 1,958 vs GAAP 1,950",
+      "per_share": 0.01,
+      "src": "https://s201.q4cdn.com/865305287/files/doc_financials/2026/q2/Q2-26-BKNG-Earnings-Release-Final.pdf"
+     },
+     {
+      "item": "non-operating, filed: pre-tax less operating income 60M vs the engine's net-cash interest -99M, x (1 - 20.6%) / 770",
+      "per_share": 0.1639,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/"
+     },
+     {
+      "item": "tax, filed: income tax 610M on pre-tax 2,560M (23.8%) vs the model's year rate 20.63% applied to the reported quarter",
+      "per_share": -0.1063,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/"
+     },
+     {
+      "item": "filed diluted EPS 2.53 vs filed net income 1,950M / filed diluted shares 770.0 = 2.5325 (rounding)",
+      "per_share": -0.0025,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000037/"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 1.14,
+    "gaap": 1.36,
+    "named": [
+     {
+      "item": "one-offs Zacks drops (company adjusted EPS 1.14): litigation settlement gain -89, amortization 36, transformation 23, equity losses 107, Euro debt FX gains -333, other -14, tax impact 90; adjusted NI 902 vs GAAP 1,083",
+      "per_share": -0.22,
+      "src": "https://www.boardroomalpha.com/sec/bkng-8-k-2026-04-28-0001075531-26-000024/q1-26bkngearningsrelease.htm"
+     },
+     {
+      "item": "non-operating, filed: pre-tax less operating income 128M vs the engine's net-cash interest -66M, x (1 - 20.6%) / 794",
+      "per_share": 0.1939,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000025/"
+     },
+     {
+      "item": "tax, filed: income tax 316M on pre-tax 1,399M (22.6%) vs the model's year rate 20.63% applied to the reported quarter",
+      "per_share": -0.0345,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000025/"
+     },
+     {
+      "item": "filed diluted EPS 1.36 vs filed net income 1,083M / filed diluted shares 794.0 = 1.3640 (rounding)",
+      "per_share": -0.004,
+      "src": "https://www.sec.gov/Archives/edgar/data/1075531/000107553126000025/"
+     }
+    ]
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 3.98,
+    "gaap": 3.38,
+    "company": 3.98
+   }
+  ],
+  "src": [
+   "https://stocktitan.net/articles/booking-holdings-q3-2026-earnings-ftc-900-million-revenue-cut"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp, one-offs not forecast)"
+  }
+ },
+ "ABT": {
+  "zacks": "company adjusted diluted EPS (excludes intangible amortization and specified items; stock comp not excluded)",
+  "model": "Abbott adjusted operating earnings",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 1.42,
+    "gaap": 0.53,
+    "company": 1.42
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 1.31,
+    "gaap": 0.53
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 1.15,
+    "gaap": 0.61
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 1.3,
+    "gaap": 0.94
+   }
+  ],
+  "src": [
+   "https://www.biopharmawatch.com/news/ABT/abbott-reports-q3-2026-results-eps-guidance"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (Abbott adjusted operating earnings)"
+  }
+ },
+ "MOD": {
+  "zacks": "company adjusted EPS, whole company (Performance Technologies until the 2026-10-01 spin)",
+  "model": "Climate only (perimeter)",
+  "items": [],
+  "perimeter": true,
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 1.35,
+    "gaap": 0.56,
+    "company": 1.35
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 1.06,
+    "gaap": 0.83,
+    "company": 1.06
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 1.53,
+    "gaap": 1.37
+   }
+  ],
+  "src": [
+   "https://finviz.com/news/414807/modine-reports-second-quarter-fiscal-2027-results"
+  ],
+  "company": {
+   "add": [],
+   "note": "perimeter: model is Climate only (eps_checks blocks the whole-company pairs)"
+  }
+ },
+ "T": {
+  "zacks": "company adjusted EPS (continuing operations, ex impairments, separation costs, other items)",
+  "model": "company adjusted",
+  "items": [
+   {
+    "item": "amortization",
+    "tax": "quarter",
+    "pretax": 80.0,
+    "how": "amortization of intangible assets, added back in AT&T's adjusted EPS (Ex.99.3 'Adjusting Items': Q1-26 57, Q2 84, Q3 80; 2025 9-10 a quarter) but not in the model's EBIT (GAAP OI + Adjustments to Operations and Support Expenses only). Forecast 80 a quarter = the Q3-26 filed amount (latest run rate after the 2026 acquisitions); re-mark at each print."
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 0.65,
+    "gaap": 0.12,
+    "company": 0.65,
+    "note": "release: diluted EPS from continuing operations 0.13 + 0.52 items (Mexico wireless impairment 0.41)",
+    "amortization": 80.0,
+    "named": [
+     {
+      "item": "tax_filed",
+      "per_share": -0.0034,
+      "src": "adjusted tax 1,390 - 34 = 1,356 on adjusted pre-tax 2,696 + 3,502 = 6,198 (21.88%) vs model 21.5%: (0.215 x 6,198 - 1,356) / 6,844 (XBRL IncomeTaxExpenseBenefit, Ex.99.3 https://www.sec.gov/Archives/edgar/data/732717/000073271726000370/t-3q2026exhibit993.htm)"
+     },
+     {
+      "item": "benefit_related_other_income",
+      "per_share": -0.0011,
+      "src": "'Benefit-related (gain) loss, impairments of investments and other' -10 removed from other income in adjusted results: -10 x 0.785 / 6,844 (https://www.sec.gov/Archives/edgar/data/732717/000073271726000370/t-3q2026exhibit993.htm)"
+     }
+    ]
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 0.65,
+    "gaap": 0.66,
+    "amortization": 84.0,
+    "named": [
+     {
+      "item": "tax_filed",
+      "per_share": 0.0133,
+      "src": "adjusted tax 784 + 81 + 365 tax-related = 1,230 on adjusted pre-tax 5,822 + 329 = 6,151 (20.0%) vs model 21.5%: (0.215 x 6,151 - 1,230) / 6,946 (XBRL IncomeTaxExpenseBenefit, Ex.99.3 https://www.sec.gov/Archives/edgar/data/732717/000073271726000294/t-2q2026exhibit993.htm)"
+     },
+     {
+      "item": "benefit_related_other_income",
+      "per_share": -0.0101,
+      "src": "'Benefit-related (gain) loss, impairments of investments and other' -89 removed from other income in adjusted results: -89 x 0.785 / 6,946 (https://www.sec.gov/Archives/edgar/data/732717/000073271726000294/t-2q2026exhibit993.htm)"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 0.57,
+    "gaap": 0.54,
+    "amortization": 57.0
+   }
+  ],
+  "src": [
+   "https://about.att.com/story/2026/3q-earnings.html"
+  ],
+  "company": {
+   "add": [
+    "amortization"
+   ],
+   "note": "AT&T adjusted EPS adds back amortization of intangibles, which the model EBIT does not: company = engine + the amortization bridge row"
+  }
+ },
+ "META": {
+  "zacks": "GAAP diluted EPS excluding one-time items Meta itself calls out (Q3-26 $9.89B state AG charge, $3.57/sh; Q1-26 and Q3-25 one-time tax items)",
+  "model": "GAAP after stock comp, one-offs not forecast",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 7.4,
+    "gaap": 3.83,
+    "company": 7.4,
+    "named": [
+     {
+      "item": "one-off Zacks drops: state attorneys general legal charge $9.89B (after tax $3.57 a share; Meta: GAAP 3.83, ex-charge 7.40)",
+      "per_share": 3.57,
+      "src": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx"
+     },
+     {
+      "item": "non-operating, filed: pre-tax less operating income 13M vs the engine's net-cash interest 400M, x (1 - 6.5%) / 2,573",
+      "per_share": -0.1406,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/"
+     },
+     {
+      "item": "tax, filed: income tax 3,141M on pre-tax 13,001M (24.2%) vs the model's year rate 6.50% applied to the reported quarter",
+      "per_share": -0.8923,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/"
+     },
+     {
+      "item": "filed diluted EPS 3.83 vs filed net income 9,860M / filed diluted shares 2,573.0 = 3.8321 (rounding)",
+      "per_share": -0.0021,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/"
+     }
+    ]
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 6.18,
+    "gaap": 6.18,
+    "named": [
+     {
+      "item": "non-operating, filed: pre-tax less operating income -19M vs the engine's net-cash interest 400M, x (1 - 6.5%) / 2,566",
+      "per_share": -0.1527,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026050705/"
+     },
+     {
+      "item": "tax, filed: income tax 2,908M on pre-tax 18,756M (15.5%) vs the model's year rate 6.50% applied to the reported quarter",
+      "per_share": -0.6582,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026050705/"
+     },
+     {
+      "item": "filed diluted EPS 6.18 vs filed net income 15,848M / filed diluted shares 2,566.0 = 6.1761 (rounding)",
+      "per_share": 0.0039,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026050705/"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 7.31,
+    "gaap": 10.44,
+    "named": [
+     {
+      "item": "one-off Zacks drops: $8.03B tax benefit from U.S. Treasury Notice 2026-7 (CAMT on capitalized R&D; Meta: EPS $3.13 lower without it)",
+      "per_share": -3.13,
+      "src": "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-First-Quarter-2026-Results/default.aspx"
+     },
+     {
+      "item": "non-operating, filed: pre-tax less operating income -1,120M vs the engine's net-cash interest 400M, x (1 - 6.5%) / 2,564",
+      "per_share": -0.5543,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026028526/"
+     },
+     {
+      "item": "tax, filed: income tax -5,021M on pre-tax 21,752M (-23.1%) vs the model's year rate 6.50% applied to the reported quarter",
+      "per_share": 2.5097,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026028526/"
+     },
+     {
+      "item": "filed diluted EPS 10.44 vs filed net income 26,773M / filed diluted shares 2,564.0 = 10.4419 (rounding)",
+      "per_share": -0.0019,
+      "src": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026028526/"
+     }
+    ]
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 7.25,
+    "gaap": 1.05
+   }
+  ],
+  "src": [
+   "https://investor.atmeta.com/investor-news/press-release-details/2026/Meta-Reports-Third-Quarter-2026-Results/default.aspx"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp, one-offs not forecast)"
+  }
+ },
+ "NFLX": {
+  "zacks": "GAAP diluted EPS ex one-off items (Netflix reports no non-GAAP EPS; Q1-26 left out the $2.7B one-off other income)",
+  "model": "GAAP after stock comp",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 0.87,
+    "gaap": 0.87
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 0.8,
+    "gaap": 0.8,
+    "named": [
+     {
+      "item": "tax_filed",
+      "per_share": -0.0086,
+      "src": "filed tax 667.2 on pre-tax 4,068.6 (16.40%) vs model 15.5%: (0.155 - 0.1640) x 4,068.6 / 4,261.3 (XBRL IncomeTaxExpenseBenefit / IncomeLossFromContinuingOperationsBeforeIncomeTaxes, 10-Q https://www.sec.gov/Archives/edgar/data/1065280/000106528026000212/); model pre-tax 4,192.6 - 175.7 + 51.7 = 4,068.6 ties"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 0.7,
+    "gaap": 1.23,
+    "named": [
+     {
+      "item": "one-off Zacks drops: $2.8B Warner Bros. termination fee in interest and other income (letter); Zacks feed 0.70 vs GAAP 1.23 = -0.53 after tax (implied 18.6% tax on the fee; Netflix gives no ex-fee EPS)",
+      "per_share": -0.53,
+      "src": "https://s22.q4cdn.com/959853165/files/doc_financials/2026/q1/FINAL-Q1-26-Shareholder-Letter.pdf"
+     },
+     {
+      "item": "tax, filed: income tax 1,264M on pre-tax 6,547M (19.3%) vs the model's year rate 15.50% applied to the reported quarter",
+      "per_share": -0.058,
+      "src": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000138/"
+     },
+     {
+      "item": "filed diluted EPS 1.23 vs filed net income 5,283M / filed diluted shares 4,298.4 = 1.2290 (rounding)",
+      "per_share": 0.001,
+      "src": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000138/"
+     }
+    ]
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 0.59,
+    "gaap": 0.59
+   }
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp)"
+  }
+ },
+ "GOOGL": {
+  "zacks": "GAAP diluted EPS incl. equity-security marks",
+  "model": "GAAP after stock comp, marks excluded by design",
+  "items": [],
+  "marks": "Q3-26 -$8.2B OI&E (SpaceX unrealized loss); scored against Zacks ex marks",
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp, marks excluded by design)"
+  },
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 2.12,
+    "gaap": 2.12,
+    "named": [
+     {
+      "item": "equity-security marks (gain/loss on equity securities -8,664M, us-gaap:EquitySecuritiesFvNiGainLoss) x (1 - 18.2%) / 12,368; Zacks reports GAAP incl. marks, the model excludes them by design",
+      "per_share": -0.573,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
+     },
+     {
+      "item": "other non-operating, filed: OI&E -8,221M less marks -8,664M = 443M vs the engine's net-cash interest 437M, x (1 - 18.2%) / 12,368",
+      "per_share": 0.0004,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
+     },
+     {
+      "item": "tax, filed: income tax 5,887M on pre-tax 32,355M (18.2%) vs the model's year rate 18.20% applied to the reported quarter",
+      "per_share": 0.0001,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
+     },
+     {
+      "item": "filed diluted EPS 2.12 vs filed net income 26,468M / filed diluted shares 12,368.0 = 2.1400 (two-class EPS allocation and rounding)",
+      "per_share": -0.02,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
+     }
+    ]
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 9.11,
+    "gaap": 9.11,
+    "named": [
+     {
+      "item": "equity-security marks (gain/loss on equity securities 99,031M, us-gaap:EquitySecuritiesFvNiGainLoss) x (1 - 19.1%) / 12,309; Zacks reports GAAP incl. marks, the model excludes them by design",
+      "per_share": 6.5087,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/"
+     },
+     {
+      "item": "other non-operating, filed: OI&E 97,983M less marks 99,031M = -1,048M vs the engine's net-cash interest 46M, x (1 - 19.1%) / 12,309",
+      "per_share": -0.0719,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/"
+     },
+     {
+      "item": "tax, filed: income tax 26,560M on pre-tax 138,753M (19.1%) vs the model's year rate 19.10% applied to the reported quarter",
+      "per_share": -0.0047,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/"
+     },
+     {
+      "item": "filed diluted EPS 9.11 vs filed net income 112,193M / filed diluted shares 12,309.0 = 9.1147 (two-class EPS allocation and rounding)",
+      "per_share": -0.0047,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/"
+     }
+    ]
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 5.11,
+    "gaap": 5.11,
+    "named": [
+     {
+      "item": "equity-security marks (gain/loss on equity securities 36,915M, us-gaap:EquitySecuritiesFvNiGainLoss) x (1 - 19.2%) / 12,238; Zacks reports GAAP incl. marks, the model excludes them by design",
+      "per_share": 2.4373,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/"
+     },
+     {
+      "item": "other non-operating, filed: OI&E 37,716M less marks 36,915M = 801M vs the engine's net-cash interest 848M, x (1 - 19.2%) / 12,238",
+      "per_share": -0.0031,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/"
+     },
+     {
+      "item": "tax, filed: income tax 14,834M on pre-tax 77,412M (19.2%) vs the model's year rate 19.20% applied to the reported quarter",
+      "per_share": 0.0024,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/"
+     },
+     {
+      "item": "filed diluted EPS 5.11 vs filed net income 62,578M / filed diluted shares 12,238.0 = 5.1134 (two-class EPS allocation and rounding)",
+      "per_share": -0.0034,
+      "src": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000048/"
+     }
+    ]
+   }
+  ]
+ },
+ "AMZN": {
+  "zacks": "GAAP diluted EPS incl. equity marks in Q3-26, ex the Anthropic stake gains in Q1/Q2-26",
+  "model": "GAAP after stock comp, marks excluded by design",
+  "items": [],
+  "marks": "Q3-26 -$648M mark (-0.046/sh)",
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp, marks excluded by design)"
+  },
+  "quarters": [
+   {
+    "end": "2026-03-31",
+    "named": [
+     {
+      "item": "Zacks drops the Anthropic gain: 16.8B pre-tax (release) at the 21% US statutory rate; the model leaves it out by design, so this enters only through the tax and other-income pieces",
+      "per_share": 0.0,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm"
+     },
+     {
+      "item": "other non-operating, filed: other income (expense) 15,647M less the dropped gain 16,800M = -1,153M (equity marks, warrants, FX, private-company adjustments), x (1 - 24.0%) / 10,874",
+      "per_share": -0.0806,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm"
+     },
+     {
+      "item": "tax, filed: provision 9,560M less 21% of the dropped gain = 6,032M on pre-tax 23,034M (26.19%) vs the model's 24.00%",
+      "per_share": -0.0463,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm"
+     },
+     {
+      "item": "equity-method investment activity, net of tax -19M (below the tax line)",
+      "per_share": -0.0017,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-06-30",
+    "named": [
+     {
+      "item": "Zacks drops the Anthropic gain: 53.4B pre-tax (release) at the 21% US statutory rate; the model leaves it out by design, so this enters only through the tax and other-income pieces",
+      "per_share": 0.0,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260630xex991.htm"
+     },
+     {
+      "item": "other non-operating, filed: other income (expense) 53,415M less the dropped gain 53,415M = 0M (equity marks, warrants, FX, private-company adjustments), x (1 - 22.5%) / 10,903",
+      "per_share": 0.0,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260630xex991.htm"
+     },
+     {
+      "item": "tax, filed: provision 18,199M less 21% of the dropped gain = 6,982M on pre-tax 27,442M (25.44%) vs the model's 22.51%",
+      "per_share": -0.0738,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260630xex991.htm"
+     },
+     {
+      "item": "equity-method investment activity, net of tax -11M (below the tax line)",
+      "per_share": -0.001,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260630xex991.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-09-30",
+    "named": [
+     {
+      "item": "other non-operating, filed: other income (expense) -703M less the dropped gain 0M = -703M (equity marks, warrants, FX, private-company adjustments), x (1 - 23.0%) / 10,929",
+      "per_share": -0.0495,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm"
+     },
+     {
+      "item": "tax, filed: provision 6,180M less 21% of the dropped gain = 6,180M on pre-tax 26,869M (23.00%) vs the model's 23.00%",
+      "per_share": -0.0,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm"
+     },
+     {
+      "item": "equity-method investment activity, net of tax -4M (below the tax line)",
+      "per_share": -0.0004,
+      "src": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm"
+     }
+    ]
+   }
+  ]
+ },
+ "VST": {
+  "zacks": "Vistra GAAP diluted EPS incl. unrealized hedge marks (Sep-25 1.75, Mar-26 2.87, Sep-26 3.23 = GAAP); Jun-26 Zacks 1.80 vs GAAP 0.76 = GAAP ex the 481 unrealized loss and 15 transition costs at the quarter's 28.6% tax (1.803); Dec-25 feed row 2.18 = Vistra's FY2025 EPS (feed error)",
+  "model": "ongoing adjusted EBIT less interest and preferred (hedge marks excluded by design)",
+  "items": [
+   {
+    "item": "marks",
+    "tax": "quarter",
+    "as_of": "2026-09-30",
+    "schedule": {
+     "2026-12-31": 4.1,
+     "2027-03-31": 274.5,
+     "2027-06-30": 43.9,
+     "2027-09-30": 547.5,
+     "2027-12-31": 1.3,
+     "2028-03-31": 90.4,
+     "2028-06-30": 14.4,
+     "2028-09-30": 180.3,
+     "2028-12-31": 1.3,
+     "2029-03-31": 90.4,
+     "2029-06-30": 14.4,
+     "2029-09-30": 180.3,
+     "2029-12-31": 0.4
+    },
+    "how": "expected pretax reversal ($M, + = gain) of commodity marks booked as of 2026-09-30 on positions settling in each quarter: 10-Q maturity table (<1 yr 870, 1-3 yrs 573, 4-5 yrs 178 net liability) spread by the FY2023-25 calendar shape of filed reversals (Q1 31.6%, Q2 5.0%, Q3 62.9%, Q4 0.5%); new marks 0. Build driver_models/VST/marks_1123/build.py (backtest in values.json: next-quarter error -141..+93M). Roll as_of forward at each 10-Q."
+   },
+   {
+    "item": "sbc",
+    "tax": "quarter",
+    "how": "non-cash compensation (GAAP expense, added back in ongoing Adj. EBITDA): the engine's own forecast quarter 'sbc'; filed 32/35/35 in Q1-Q3 26"
+   },
+   {
+    "item": "asset_closure",
+    "tax": "quarter",
+    "pretax": -20.0,
+    "how": "Asset Closure segment (retired plants, outside ongoing operations): Adj. EBITDA -24/-17/-17/-16/-19/-23/-18 over Q1-25..Q3-26 (mean -19.1), D&A ~0, interest 1 -> -20/qtr. No company guide for the segment; filed range -11..-24 since 2024"
+   },
+   {
+    "item": "decommissioning",
+    "tax": "quarter",
+    "pretax": -19.0,
+    "how": "decommissioning-related activities (PJM nuclear NDT income/loss, ARO accretion 25/qtr per 10-Q ARO note (75 over 9M-26), remediation, Moss Landing): mean of filed Q1-25..Q3-26 GAAP effect (-86, +34, +62, -15, -66, 0, -60) = -18.7. NDT returns are market-driven, so this is the 7-quarter mean, not a forecast of the market"
+   },
+   {
+    "item": "transition",
+    "tax": "quarter",
+    "pretax": -18.0,
+    "how": "transition and merger expenses: filed every quarter since 2023 (Energy Harbor, Lotus, Cogentrix closed 2026-10-30); 2025-26 quarters 18/22/22/13/11/15/26, mean 18.1"
+   },
+   {
+    "item": "purchase_accounting",
+    "tax": "quarter",
+    "pretax": -3.6,
+    "how": "purchase accounting impacts (acquired contract amortization): mean of filed Q1-25..Q3-26 add-backs 14/17/17/3/-1/-26/1 = 3.6; Cogentrix contracts not yet in the filings"
+   },
+   {
+    "item": "insurance",
+    "tax": "quarter",
+    "pretax": 0.0,
+    "how": "Martin Lake insurance: 10-Q Note 9 'we expect to receive additional property damage and business interruption insurance proceeds ... recorded as income in the period they are realized'; amount not disclosed, so 0 (realized 116 PD + 22 BI over 9M-26)"
+   },
+   {
+    "item": "other",
+    "tax": "quarter",
+    "pretax": 3.1,
+    "how": "'Other, net' reconciliation line: mean of filed Q1-25..Q3-26 add-backs (2, -33, -1, -5, 10, -3, 8) = -3.1 -> GAAP +3.1"
+   },
+   {
+    "item": "impairment",
+    "tax": "quarter",
+    "pretax": 0.0,
+    "how": "impairments are event-driven (Q3-26 Moss Landing battery 269, Q2-25 68): none announced, 0"
+   },
+   {
+    "item": "debt_extinguishment",
+    "tax": "quarter",
+    "pretax": 0.0,
+    "how": "loss on extinguishment of debt (us-gaap:GainsLossesOnExtinguishmentOfDebt): in GAAP and kept by Zacks, left out of the model's interest line as a one-off (nonop_1120). Filed FY2024 +6, FY2025 0, Q1-26 0, Q2-26 -35 (10-Q 0001692819-26-000019), Q3-26 0 (10-Q 0001692819-26-000025). Forecast 0: no tender or early redemption announced; a filed one is entered on its quarter row."
+   }
+  ],
+  "marks": "GAAP marks = reversal (scheduled) + new marks (0); Zacks dropped the marks in the Jun-26 loss quarter, so a print may still land ex marks",
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 3.23,
+    "gaap": 3.23,
+    "marks": 583,
+    "check": "unrealized 583 = reversals 605 + new marks -22 (10-Q derivative note); other GAAP items: impairment -269, non-cash comp -35, transition -26, decommissioning -60, insurance +65",
+    "sbc": 35,
+    "asset_closure": -14,
+    "decommissioning": -60,
+    "transition": -26,
+    "purchase_accounting": -1,
+    "insurance": 65,
+    "other": -8,
+    "impairment": -269,
+    "debt_extinguishment": 0.0
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 1.8,
+    "gaap": 0.76,
+    "marks": -481,
+    "check": "Zacks ex marks: 0.76 + (481 + 15) x 0.714 / 339.5 = 1.803; GAAP 0.76 carries the 35 loss on extinguishment of debt (XBRL GainsLossesOnExtinguishmentOfDebt, 10-Q 0001692819-26-000019), which Zacks keeps: -35 x 0.714 / 339.5 = -0.074",
+    "sbc": 35,
+    "asset_closure": -27,
+    "decommissioning": 0,
+    "transition": -15,
+    "purchase_accounting": 26,
+    "insurance": 48,
+    "other": 3,
+    "impairment": 0,
+    "named": [
+     {
+      "item": "marks_dropped",
+      "per_share": 1.0125,
+      "src": "Zacks 1.80 = GAAP 0.76 ex the 481 unrealized hedge loss (Vistra Q2-26 GAAP reconciliation); Zacks keeps marks in every other quarter"
+     },
+     {
+      "item": "transition_dropped",
+      "per_share": 0.0316,
+      "src": "transition and merger expenses 15 (Vistra Q2-26 GAAP reconciliation), dropped by Zacks with the marks"
+     }
+    ],
+    "debt_extinguishment": -35.0
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 2.87,
+    "gaap": 2.87,
+    "marks": 739,
+    "check": "unrealized 739 (commodity 723 + swaps 16)",
+    "sbc": 32,
+    "asset_closure": -22,
+    "decommissioning": -66,
+    "transition": -11,
+    "purchase_accounting": 1,
+    "insurance": 6,
+    "other": -10,
+    "impairment": 0,
+    "debt_extinguishment": 0.0
+   },
+   {
+    "end": "2025-09-30",
+    "zacks": 1.75,
+    "gaap": 1.75,
+    "marks": 174,
+    "sbc": 36,
+    "asset_closure": -17,
+    "decommissioning": 62,
+    "transition": -22,
+    "purchase_accounting": -17,
+    "insurance": 0,
+    "other": 1,
+    "impairment": -5,
+    "debt_extinguishment": 0.0
+   }
+  ],
+  "src": [
+   "https://www.sec.gov/Archives/edgar/data/1692819/000169281926000025/vistra-20260930.htm",
+   "https://investor.vistracorp.com/sec-filings?cat=2",
+   "Vistra GAAP-to-Adjusted EBITDA reconciliations (quarterly decks / 10-Q segment note), consolidated incl. Asset Closure"
+  ],
+  "company": {
+   "add": [],
+   "note": "Vistra reports no adjusted EPS; ours is the model's ongoing basis (hedge marks out), the closest to the LSEG mean"
+  },
+  "note": "Zacks dropped the marks (and transition costs) in the Jun-26 loss quarter; items with no forward figure in the filings use filed 2025-26 means (asset_closure, decommissioning, transition, purchase_accounting, other) or 0 (insurance amount undisclosed, impairments)"
+ },
+ "AMAT": {
+  "zacks": "company non-GAAP EPS (Applied includes stock comp in non-GAAP)",
+  "model": "company non-GAAP",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2025-10-26",
+    "zacks": 2.17,
+    "company": 2.17
+   },
+   {
+    "end": "2026-01-25",
+    "zacks": 2.38,
+    "gaap": 2.54,
+    "named": [
+     {
+      "item": "non-operating, filed: non-GAAP pre-tax 2,134M vs the model's non-GAAP EBIT - interest + other income 2,134M, x (1 - 13%) / 799",
+      "per_share": 0.0,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026007661/exhibit991q12026earningsre.htm"
+     },
+     {
+      "item": "tax, filed: non-GAAP tax 235.0M on pre-tax 2,134.0M (11.01%) vs the model's 13.00% for the quarter",
+      "per_share": 0.0531,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026007661/exhibit991q12026earningsre.htm"
+     },
+     {
+      "item": "published rounding: Applied's non-GAAP diluted EPS 2.38 (= Zacks) vs its non-GAAP net income 1,899M / 799M diluted shares = 2.3767; the release states both in whole millions",
+      "per_share": 0.0033,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026007661/exhibit991q12026earningsre.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-04-26",
+    "zacks": 2.86,
+    "gaap": 3.51,
+    "named": [
+     {
+      "item": "tax, filed: non-GAAP tax 282.0M on pre-tax 2,568.0M (10.98%) vs the model's 13.00% for the quarter",
+      "per_share": 0.0649,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026035071/exhibit991q22026earningsre.htm"
+     },
+     {
+      "item": "published rounding: Applied's non-GAAP diluted EPS 2.86 (= Zacks) vs its non-GAAP net income 2,286M / 799M diluted shares = 2.8611; the release states both in whole millions",
+      "per_share": -0.0011,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026035071/exhibit991q22026earningsre.htm"
+     }
+    ]
+   },
+   {
+    "end": "2026-07-26",
+    "zacks": 3.5,
+    "gaap": 3.17,
+    "named": [
+     {
+      "item": "tax, filed: non-GAAP tax 346.0M on pre-tax 3,141.0M (11.02%) vs the model's 13.00% for the quarter",
+      "per_share": 0.0779,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026056699/exhibit991q32026earningsre.htm"
+     },
+     {
+      "item": "published rounding: Applied's non-GAAP diluted EPS 3.50 (= Zacks) vs its non-GAAP net income 2,795M / 800M diluted shares = 3.4937; the release states both in whole millions",
+      "per_share": 0.0063,
+      "src": "https://www.sec.gov/Archives/edgar/data/6951/000162828026056699/exhibit991q32026earningsre.htm"
+     }
+    ]
+   }
+  ],
+  "note": "only Oct-25 checked against the release; later quarters checked against GAAP only",
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (company non-GAAP)"
+  }
+ },
+ "SPCX": {
+  "zacks": "GAAP diluted EPS (Jun-26 -0.09, Sep-26 0.35 = GAAP), which includes the Cursor and Mesh Optical acquisition-related SBC",
+  "model": "GAAP after ongoing stock comp; Cursor acquisition-related SBC excluded from EBIT (its award shares are in the diluted count; base round row 'Cursor acquisition SBC', open card 2026-11-25)",
+  "items": [
+   {
+    "item": "acq_sbc",
+    "tax": "quarter",
+    "schedule": {
+     "2026-12-31": -1945.0,
+     "2027-03-31": -1945.0,
+     "2027-06-30": -1945.0,
+     "2027-09-30": -1945.0,
+     "2027-12-31": -1945.0,
+     "2028-03-31": -1945.0,
+     "2028-06-30": -1945.0,
+     "2028-09-30": -1945.0,
+     "2028-12-31": -1945.0
+    },
+    "how": "acquisition-related SBC (Cursor and Mesh Optical retention and replacement awards granted 2026-08-14), pretax $M, - = expense: ~$23B attributed to the awards (Q3-26 Ex. 99.1 / CFO, src 1) less $1,217M expensed in Q3-26 (10-Q Q3-26 Note 14: cost of revenue 6, R&D 1,022, SG&A 189) = ~$21.8B straight-line over the 2.8-year weighted-average period (Note 14) = $1,945M a quarter. Zacks (GAAP) deducts it; the model's EBIT does not. Build: driver_models/SPCX/nonop_1125/build.py docstring. If Kilian's card puts the expense into EBIT, this item goes to 0 (no double count)."
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "acq_sbc": -1217.0,
+    "gaap": 0.35,
+    "note": "10-Q Q3-26 Note 14 footnotes: acquisition SBC 6 + 1,022 + 189 = 1,217"
+   },
+   {
+    "end": "2026-06-30",
+    "acq_sbc": 0.0,
+    "gaap": -0.09,
+    "note": "no acquisition awards before the 2026-08-14 close"
+   }
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after ongoing stock comp; Cursor acquisition-related SBC excluded from EBIT (its award shares are in the diluted count; base round row 'Cursor acquisition SBC', open card 2026-11-25))"
+  }
+ },
+ "TT": {
+  "zacks": "company adjusted continuing EPS (GAAP continuing EPS less after-tax M&A transaction costs, acquired-backlog intangible amortization, restructuring, and non-cash gains on acquisitions; stock comp not excluded)",
+  "model": "GAAP after stock comp (the engine's EBIT carries the company's adjusted items; they are small, ~$0.07 a share in Q3 2026)",
+  "items": [],
+  "quarters": [
+   {
+    "end": "2026-09-30",
+    "zacks": 4.86,
+    "gaap": 4.79,
+    "company": 4.86,
+    "check": "release Table 2: GAAP continuing 4.79 + 0.07 adjustments (M&A 0.8, backlog amortization 16.3, restructuring 3.6, tax -6.1; $M) = 4.86 = Zacks"
+   },
+   {
+    "end": "2026-06-30",
+    "zacks": 4.31,
+    "gaap": 4.16
+   },
+   {
+    "end": "2026-03-31",
+    "zacks": 2.63,
+    "gaap": 2.62
+   },
+   {
+    "end": "2025-12-31",
+    "zacks": 2.86,
+    "gaap": 2.65
+   }
+  ],
+  "src": [
+   "https://www.thailand-business-news.com/pr-news/trane-technologies-reports-strong-third-quarter-results-raises-full-year-revenue-guidance-reaffirms-full-year-eps-guidance",
+   "https://finviz.com/news/411189/trane-technologies-reports-strong-third-quarter-results-raises-full-year-revenue-guidance-reaffirms-full-year-eps-guidance"
+  ],
+  "checked": "2026-11-25 (Q3 2026 release relays; sec.gov exhibit 99.1 not fetched from the container); gaap for earlier quarters from XBRL EarningsPerShareDiluted (includes discontinued operations)",
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (GAAP after stock comp (the engine's EBIT carries the company's adjusted items; they are small, ~$0.07 a share in Q3 2026))"
+  }
+ },
+ "MRVL": {
+  "zacks": "company non-GAAP EPS less stock comp after tax at the non-GAAP rate",
+  "model": "company non-GAAP (before stock comp)",
+  "items": [
+   {
+    "item": "sbc",
+    "tax": "quarter"
+   }
+  ],
+  "quarters": [
+   {
+    "end": "2026-08-01",
+    "zacks": 0.62,
+    "gaap": 0.33,
+    "company": 0.94,
+    "sbc": 326.2,
+    "shares": 921.2,
+    "tax": 0.11,
+    "check": "0.94 - 326.2 x 0.89 / 921.2 = 0.625"
+   },
+   {
+    "end": "2026-05-02",
+    "zacks": 0.59,
+    "gaap": 0.04,
+    "company": 0.8,
+    "sbc": 207.6,
+    "shares": 893.3,
+    "tax": 0.11,
+    "check": "0.80 - 207.6 x 0.89 / 893.3 = 0.593"
+   },
+   {
+    "end": "2025-11-01",
+    "zacks": 0.62,
+    "gaap": 2.2,
+    "sbc": 152.1,
+    "note": "GAAP incl. the Automotive Ethernet sale gain"
+   },
+   {
+    "end": "2025-08-02",
+    "zacks": null,
+    "gaap": 0.22,
+    "company": 0.67,
+    "sbc": 153.6,
+    "shares": 870.4
+   }
+  ],
+  "src": [
+   "https://investor.marvell.com/news-events/press-releases/detail/1031/marvell-technology-inc-reports-second-quarter-of-fiscal-year-2027-financial-results"
+  ],
+  "company": {
+   "add": [],
+   "note": "the model is on the company basis (company non-GAAP (before stock comp))"
+  }
+ }
+}

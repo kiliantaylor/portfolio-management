@@ -1,0 +1,1145 @@
+{
+ "symbol": "AVGO",
+ "as_of": "2026-12-23",
+ "research_as_of": "AVGO",
+ "spot": 399.65,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 416.0,
+   "method_text": "Blend of 19x FY28 (Nov-27 to Oct-28) non-GAAP EPS $24.19 = $459.5 (65%) and a DCF of FY28 FCF/share $20.32 at 11% (10y 5.31% + 5.7pt), 3% terminal = $334.9 (35%): 0.65 x 459.5 + 0.35 x 334.9 = $415.9 -> $416 for Oct-2027. FY28 EPS assumes AI revenue $180B (management line of sight $230B), FY27 AI ~$115B per guidance.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 459.5,
+     "weight": 0.65,
+     "inputs": "FY28 EPS $24.19 x 19x. FY28 revenue $235.2B = AI $180B + non-AI semis $18.25B + software $36.92B; op income $144.6B (semis 57.5%, software 83%); net interest -$2.42B; tax 16%; 4.94B shares",
+     "inputs_detail": [
+      {
+       "input": "FY27 AI semiconductor revenue",
+       "value": "~$115B",
+       "basis": "guidance",
+       "source_ids": [
+        6,
+        19
+       ],
+       "derivation": "Hock Tan, Q3 FY26 call: 'In 2027 we have secured the supply to again double AI revenue to approximately $115 billion' (raised from 'in excess of $100 billion' on the Q2 call [10])."
+      },
+      {
+       "input": "FY28 AI semiconductor revenue (base)",
+       "value": "$180B",
+       "basis": "judgment",
+       "source_ids": [
+        6,
+        4,
+        16
+       ],
+       "derivation": "Management: 'line of sight for fiscal 2028 AI semiconductor revenue growth to again double to $230 billion. Here again, we have secured the supply' [6], but Tan also said they judged the GW count 'conservatively' because shells/power limit how many of ~30 GW reach production. Anchors: (a) purchase commitments rise from $52,674M (FY27) to $72,952M (FY28), +38.5% [4]; scaling the $115B FY27 guide by that ratio gives 115 x 72,952/52,674 = $159B, a floor because later-year commitments are still filling in; (b) house capex base 2028 $2,255B [16]: $115B/$1,841B = 6.2% in 2027; $180B = 8.0% of 2028 (+1.8pt share gain, backed by Anthropic +10 GW and OpenAI >5 GW line of sight [6]); $230B would need 10.2%. $180B sits between the commitment floor and management's figure."
+      },
+      {
+       "input": "Non-AI semiconductor revenue FY28",
+       "value": "$18.2B",
+       "basis": "estimate",
+       "source_ids": [
+        6
+       ],
+       "derivation": "Q4 FY26 guide ~$4.3B x 4 = $17.2B, +3%/yr for two years = $18.25B."
+      },
+      {
+       "input": "Infrastructure software revenue FY28",
+       "value": "$36.9B",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "derivation": "Q4 FY26 guide ~$8.7B (Q3 $8,752M, +29% y/y) x 4 = $34.8B, +3%/yr for two years = $36.92B (growth slows as VMware conversion laps)."
+      },
+      {
+       "input": "FY28 revenue",
+       "value": "$235.2B",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        1
+       ],
+       "derivation": "180 + 18.25 + 36.92 = $235.17B."
+      },
+      {
+       "input": "Semiconductor segment operating margin FY28",
+       "value": "57.5%",
+       "basis": "judgment",
+       "source_ids": [
+        6,
+        1
+       ],
+       "derivation": "Q3 semis segment margin 61% [6]; Q4 implied ~60% (66% x $34.8B = $22.97B less software ~84% x $8.7B = $7.31B, leaves $15.66B / $26.1B semis revenue = 60%). XPU memory content and rack mix dilute a further ~2.5pt as AI rises to ~77% of revenue."
+      },
+      {
+       "input": "Software segment operating margin FY28",
+       "value": "83%",
+       "basis": "estimate",
+       "source_ids": [
+        6
+       ],
+       "derivation": "Q3 software operating margin ~84% [6]; trimmed 1pt."
+      },
+      {
+       "input": "FY28 non-GAAP operating income",
+       "value": "$144.6B (61.5% margin)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "derivation": "198.25 x 0.575 + 36.92 x 0.83 = 113.99 + 30.64 = $144.64B; check: segment sum reproduced Q3 (61% x 20.84 + 84% x 8.75 = 20.06 vs reported non-GAAP op income $20,095M [1])."
+      },
+      {
+       "input": "Net interest and other",
+       "value": "-$2.4B/yr",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q3 non-GAAP interest expense -$703M + other income $98M = -$605M x 4 = -$2.42B; held flat (debt paydown offset by no assumed rise in interest income)."
+      },
+      {
+       "input": "Non-GAAP tax rate",
+       "value": "16%",
+       "basis": "guidance",
+       "source_ids": [
+        6,
+        1
+       ],
+       "derivation": "CFO: non-GAAP tax rate for Q4 and FY26 ~16% [6]; Q3 actual 3,118 / (20,095 - 703 + 98) = 16.0% [1]."
+      },
+      {
+       "input": "Diluted share count",
+       "value": "4.94B",
+       "basis": "guidance",
+       "source_ids": [
+        6,
+        2
+       ],
+       "derivation": "Q4 FY26 guide ~4.94B non-GAAP diluted shares excluding buybacks [6]; held flat ($10.1B authorization remaining through 2026-12-31 [2] roughly offsets SBC dilution)."
+      },
+      {
+       "input": "FY28 EPS",
+       "value": "$24.19",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "derivation": "(144.64 - 2.42) x (1 - 0.16) / 4.94 = $24.19. Management says it is 'very much on target to exceed $30 in earnings per share in fiscal 2028' [6]; our figure is 19% lower because of the $180B AI haircut and margin dilution."
+      },
+      {
+       "input": "Forward P/E multiple",
+       "value": "19x",
+       "basis": "judgment",
+       "source_ids": [
+        15,
+        14
+       ],
+       "derivation": "11-peer next-FY forward P/E median 23.64x, range 15.32x-60.27x [15]; AVGO today 377.32/19.39 = 19.46x on FY27 consensus [14]. 19x is inside the range, 20% below the median: by Oct-2027 the NTM year (FY28) grows +25% vs FY27 consensus ($24.19/$19.39) against a peer median 'EPS next Y' of +49.9% [15]; plus customer concentration (six XPU customers, Anthropic expected largest in 2027-28 [6]) and the 10-Q backstop ($29B max) and $42B note facility [3,5]."
+      }
+     ]
+    },
+    {
+     "name": "DCF",
+     "value": 334.9,
+     "weight": 0.35,
+     "inputs": "FY28 FCF/share $20.32 (0.84 x EPS); growth FY29 20%, FY30 12%, FY31 8%, FY32 6%; terminal 3%; discount 11% (10y 5.31% + 5.7pt); valued at Oct-2027",
+     "inputs_detail": [
+      {
+       "input": "FCF / non-GAAP net income",
+       "value": "0.84",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "derivation": "Q3 FY26 FCF $13,665M / non-GAAP NI $16,372M = 0.835 [1]; Q4 capex guide $1.4B (vs $532M in Q3) for semi capacity [6] keeps it from rising; use 0.84."
+      },
+      {
+       "input": "FY28 FCF per share",
+       "value": "$20.32",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "derivation": "$24.19 x 0.84 = $20.32."
+      },
+      {
+       "input": "Discount rate",
+       "value": "11%",
+       "basis": "judgment",
+       "source_ids": [
+        13
+       ],
+       "derivation": "10-year Treasury 5.31% on 2026-10-05 [13] plus ~5.7pt equity/cyclicality premium for an AI-capex-dependent, customer-concentrated semi = 11.0%. Sensitivity: 10.5% gives $358, 11.5% gives $315."
+      },
+      {
+       "input": "Growth fade and terminal growth",
+       "value": "FY29 20%, FY30 12%, FY31 8%, FY32 6%; terminal 3%",
+       "basis": "judgment",
+       "source_ids": [
+        16
+       ],
+       "derivation": "House capex base has 2028 growth of ~22% ($1,841B to $2,255B) with a low case that falls below 2027 [16]; growth fades toward nominal GDP after the build-out peak."
+      },
+      {
+       "input": "DCF value at Oct-2027",
+       "value": "$335",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6,
+        13,
+        16
+       ],
+       "derivation": "FCF/share 20.32, 24.38, 27.30, 29.49, 31.26 for FY28-32 discounted at 11% (years 1-5) = $96.0 + terminal 31.26 x 1.03 / (0.11 - 0.03) / 1.11^5 = $238.8, total $334.9. Net cash built by Oct-2027 (FY27 FCF less dividends) is excluded; it is ~$1-2% of value and offset by unmodelled dilution."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 259.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 416.0,
+     "prob": 0.52
+    },
+    "bull": {
+     "price": 602.0,
+     "prob": 0.23
+    }
+   },
+   "p_gain": 0.542,
+   "median": 417.05,
+   "reasoning": "Round 2 re-checked every figure at the primary source. Q3 FY26 8-K: revenue $29,591M (+86%), non-GAAP op income $20,095M, non-GAAP NI $16,372M, EPS $3.32, FCF $13,665M, 4,937M diluted shares, cash $23,975M, debt $59,419M carrying [1]. AI revenue Q1-Q3 $8.4B/$10.8B/$16.7B [9,8,1], Q4 guided $21.7B [1]. Call: FY27 AI ~$115B supply secured; FY28 line of sight to $230B and, correcting my round-1 claim, Tan says 'here again, we have secured the supply' for FY28; 'on target to exceed $30' EPS in FY28; Q4 report on 2026-12-09 [6]. 10-Q detail the recaps skip: RPO $164.6B (Q2) -> $179.2B (Q3), ~25% due in 12 months [7,2]; purchase commitments $52.7B FY27 / $73.0B FY28 [4]; the Backstop max ~$29B undiscounted and a $42B convertible-note facility with nothing issued [3,5] (the supervisor's finding, confirmed; the press '$60B syndication' and Anthropic S-1 figures are removed). The CEO's 2025 PSU maxes at >= $120B AI revenue in any four quarters of FY28-30 [11], far below the now-guided path. FY28 AI $180B (between the purchase-commitment-scaled $159B floor and management's $230B; 8.0% of house 2028 base capex [16]) with a segment margin build gives EPS $24.19; 19x = $459.5; DCF at 11% (10y 5.31% [13]) = $334.9; FV = 0.65 x 459.5 + 0.35 x 334.9 = $415.9 -> $416 (+10% vs $377.32). This lands close to the supervisor's $420, from my own segment build (61.5% op margin vs its 62%, net interest $2.4B vs $2.0B). Scenarios bear $259 (25%) / base $416 (52%) / bull $602 (23%) give a probability-weighted $419.5. The ladder is a lognormal mixture (sigmas 0.38/0.27/0.24 around 259/416/602): median ~$417, log-s.d. ~0.42 against 47% realized vol, P(>= $377) 0.60. Thesis break $255 unchanged. Research limits: one transcript host (Benzinga via Webull) for call quotes, cross-checked against Platform Aeronaut for $115B/$230B; Finviz values are delayed quotes on 2026-10-06."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 426.0,
+   "method_text": "Estimate. 0.7 x P/E $472 (my FY28 EPS $23.60, built on FY28 AI $180B, total revenue $232B, 61% operating margin, x 20x, inside the 15.3-59.8x CY2027 peer range) + 0.3 x DCF $318 (FY28 FCF/share $19.70 at 0.835 conversion; growth 15/10/6/4%, terminal 3%, 10.5% discount) = $425.9 -> $426.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 472.0,
+     "weight": 0.7,
+     "inputs": "FY28 EPS $23.60 x 20x. FY28 revenue $232B = AI $180B + non-AI semis $17.2B + software $34.8B; op margin 61%; net interest/other $2.72B; tax 16%; 4.94B shares",
+     "inputs_detail": [
+      {
+       "input": "FY28 AI semiconductor revenue",
+       "value": "$180B",
+       "basis": "judgment",
+       "source_ids": [
+        2,
+        4,
+        5,
+        11
+       ],
+       "derivation": "Three cross-checks. (a) Purchase commitments: my FY27 revenue build $167.0B (AI $115B [2] + non-AI $17.2B + software $34.8B) / FY27 commitments $52.674B [4] = 3.170x; x FY28 commitments $72.952B [4] = $231.3B total, less $17.2B and $34.8B = $179.3B AI. (b) Same on semis only: ($115B + $17.2B) / $52.674B = 2.510x; x $72.952B = $183.1B, less $17.2B = $165.9B AI. (c) Share of house 2028 base AI capex $2,255B [11]: FY27 $115B is 6.25% of 2027 base $1,841B [11]; +2pt for the GW ramp (Anthropic +10 GW and OpenAI >5 GW in 2028 vs +5 GW and 1.3 GW in 2027 [2]) = 8.2% x 2,255 = $185B. Band $166-185B; I use $180B (8.0% of 2028 base capex). Note the FY28 commitment bucket was flat over the quarter ($72.870B at 2026-05-03 [5] vs $72.952B at 2026-08-02 [4]), so I do not assume late orders lift it. Management's $230B line of sight [2] is the bull case."
+      },
+      {
+       "input": "FY28 non-AI semiconductor revenue",
+       "value": "$17.2B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 FY26 guide ~$4.3B [2] x 4 = $17.2B, held flat (no growth assumed)."
+      },
+      {
+       "input": "FY28 infrastructure software revenue",
+       "value": "$34.8B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 FY26 guide ~$8.7B [2] x 4 = $34.8B, held flat."
+      },
+      {
+       "input": "FY28 total revenue",
+       "value": "$232.0B",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        4
+       ],
+       "derivation": "180 + 17.2 + 34.8 = 232.0; AI share 77.6%."
+      },
+      {
+       "input": "FY28 non-GAAP operating margin",
+       "value": "61%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "Q3: AI $16.7B of $29.591B revenue = 56.4% AI mix at 67.9% op margin ($20,095M / $29,591M) [1]; Q4 guide: AI $21.7B of $34.8B = 62.4% mix at ~66% [1][2]. Slope -1.9pt margin per +6.0pt AI mix = -0.317. FY28 mix 77.6% (+15.2pt vs Q4) -> -4.8pt -> 61.2%, rounded to 61%. Consistent with non-GAAP GM falling from 75.0% in Q3 ($22,191M / $29,591M [1]) to ~73% guided for Q4 [2]."
+      },
+      {
+       "input": "Net interest and other expense",
+       "value": "$2.72B/yr",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q3 interest expense $778M less other income, net $98M [1] = $680M x 4 = $2.72B, held flat (debt carrying value $2,252M + $57,167M = $59.42B [1])."
+      },
+      {
+       "input": "Tax rate",
+       "value": "16%",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Non-GAAP tax rate ~16% [2], held flat. Build check on Q3: ($20,095M - $778M + $98M) x 0.84 = $16,309M vs reported non-GAAP NI $16,372M [1] (-0.4%)."
+      },
+      {
+       "input": "Diluted shares",
+       "value": "4.94B",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 FY26 guide ~4.94B [2], held flat."
+      },
+      {
+       "input": "FY28 EPS",
+       "value": "$23.60",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        4
+       ],
+       "derivation": "(232.0 x 0.61 - 2.72) x 0.84 / 4.94 = (141.52 - 2.72) x 0.84 / 4.94 = $23.60; +21.7% vs FY27 consensus $19.39 [6]. Management says FY28 EPS will exceed $30 [2]; I do not assume that."
+      },
+      {
+       "input": "P/E multiple at the Oct-2027 horizon (on NTM = FY28 EPS)",
+       "value": "20x",
+       "basis": "judgment",
+       "source_ids": [
+        6,
+        7,
+        8,
+        9,
+        10
+       ],
+       "derivation": "Peer median on one CY2027 basis is 26.0x, range 15.3x (NVDA) to 59.8x (ALAB) [7-10]; large-cap (>$400B) cohort NVDA 15.3x, TSM 21.8x, CSCO 21.9x, AMD 40.9x -> median 21.9x [7]; AVGO today 19.5x FY27 ($377.32 / $19.39 [6]). 20x is inside the peer range, ~23% below the median; reasons it persists through the horizon are in comps_summary."
+      }
+     ]
+    },
+    {
+     "name": "DCF",
+     "value": 318.0,
+     "weight": 0.3,
+     "inputs": "Valued at the Oct-2027 horizon: FY28 FCF/share $19.70 (0.835 x $23.60), growth 15/10/6/4% FY29-32, terminal 3%, discount 10.5% (10-yr 5.31% + 5.2pt)",
+     "inputs_detail": [
+      {
+       "input": "FY28 FCF per share",
+       "value": "$19.70",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "FCF conversion Q3: FCF $13,665M / non-GAAP NI $16,372M [1] = 0.835; x FY28 EPS $23.60 = $19.70."
+      },
+      {
+       "input": "FCF growth FY29-FY32",
+       "value": "15% / 10% / 6% / 4%",
+       "basis": "judgment",
+       "source_ids": [
+        11,
+        2
+       ],
+       "derivation": "House base AI capex grows +22% in 2028 (1,841 -> 2,255) [11] and the file gives no 2029+ path; I fade growth below that rate as AI mix matures and the GW ramp [2] laps."
+      },
+      {
+       "input": "Terminal growth",
+       "value": "3%",
+       "basis": "judgment",
+       "source_ids": [
+        12
+       ],
+       "derivation": "Below the 10-yr nominal Treasury yield 5.31% [12]; a mature-semis/software long-run nominal rate."
+      },
+      {
+       "input": "Discount rate",
+       "value": "10.5%",
+       "basis": "judgment",
+       "source_ids": [
+        12
+       ],
+       "derivation": "10-yr Treasury 5.31% on 2026-10-05 [12] + 5.2pt equity premium for a high-volatility (47% realized, per brief) semiconductor."
+      },
+      {
+       "input": "DCF value at the Oct-2027 horizon",
+       "value": "$318",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        11,
+        12
+       ],
+       "derivation": "PV at 10.5% of FY28 FCF $19.70 and FY29-32 at 15/10/6/4% growth, plus terminal (FY32 FCF x 1.03 / (0.105 - 0.03)) discounted 5 years = $318 (terminal is 72% of value)."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 237.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 426.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 550.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.518,
+   "median": 407.46,
+   "reasoning": "Round 2 follows the supervisor's findings, each re-checked at the primary source. (1) FY28 AI revenue: I cut my $195B to $180B. Three of my own cross-checks bracket it: scaling the 10-Q purchase commitments (FY27 $52.7B, FY28 $73.0B [4]) gives $179B on total revenue and $166B on semis only; an 8.2% share of house 2028 base capex gives $185B [11]. The FY28 commitment bucket did not grow between the Q2 and Q3 10-Qs [4][5]. (2) I dropped the 'FY27 consensus x 21x' leg: at an Oct-2027 horizon the market prices FY28, and stalled earnings belong in the bear scenario, not at a full multiple. A DCF (30% weight) replaces it, at the verified 10-yr of 5.31% [12] and Q3 FCF conversion of 0.835 [1]. (3) The P/E build is now pinned to reported Q3 lines: interest $778M less other income $98M [1], margin slope from Q3 to the Q4 guide [1][2]; the build reproduces Q3 non-GAAP NI within 0.4%. (4) Peers: 11 names on one CY2027 basis from Finviz, with three off-cycle names calendarized [7-10]; the median is 26.0x, not my old 30.6x (mixed NTM) nor the supervisor's 23.7x (which kept CSCO/COHR/CRDO on mid-2028 fiscal years). I use 20x, inside the range, for the persistent reasons in comps_summary. (5) Removed from every number: the Anthropic S-1 figures, press-reported $60B bank financing, and Marvell's targets (context only [15][16]); the $42B is now cited from Broadcom's 10-Q [3]. I did not use the MS SPCX digest's AVGO EV/EBIT/growth bar-chart value (marked unverified). Industry read: Broadcom's Q3 AI revenue $16.7B [1] vs NVIDIA Data Center $89.0B [17] means ~16% of the pair. TSMC calls packaging the binding constraint [13]. Result: FY28 EPS $23.60, P/E leg $472, DCF $318, fair value $426. Scenarios: bear $237 (25%), base $426 (50%), bull $550 (25%), weighted mean $410. The ladder is a mixture of three lognormals centred on the scenario prices (sigmas 0.36/0.30/0.33, giving overall log-sd ~0.45 vs 47% realized). Its median is ~$408 (P(>=415) 0.48), its mean ~$432, and P(>=377) = 0.57. The fair value of $426 sits between the ladder median and mean; the median is below it because the bear case is further from base than the bull is. I trimmed the right tail (P(>=943) 0.044 -> 0.015). Analyst targets were not used as anchors."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 394.8,
+   "method_text": "70% P/E on FY28 (NTM at the horizon) EPS $23.94 x 18x = $431.0, plus 30% DCF at 10.8% on FY28 FCF/share $19.87 fading 15/8/5/4% with 3% terminal = $310.3. Blend 0.7 x 431.0 + 0.3 x 310.3 = $394.8. FY28 EPS rests on AI revenue of $175B (vs management's $230B line of sight) and a 62% operating margin.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 431.0,
+     "weight": 0.7,
+     "inputs": "FY28 EPS $23.94 = (revenue $231B [AI 175 + non-AI 19 + software 37] x 62% - $2.4B net interest) x 0.84 / 4.94B shares; x 18x = $431.0",
+     "inputs_detail": [
+      {
+       "input": "FY27 AI semiconductor revenue (anchor)",
+       "value": "~$115B",
+       "basis": "guidance",
+       "source_ids": [
+        5
+       ],
+       "derivation": "Q3 FY26 call: 'In 2027, we have secured the supply to again double AI revenue to approximately $115 billion.'"
+      },
+      {
+       "input": "FY28 AI semiconductor revenue",
+       "value": "$175B",
+       "basis": "judgment",
+       "source_ids": [
+        5,
+        6,
+        7,
+        4,
+        14
+       ],
+       "derivation": "Management has 'line of sight' to $230B [5]. I haircut it to $175B (+52% y/y, not +100%). (a) Google dual-sourcing: Q2 call 'We fully expect that there will be some diversity of sources for them' [6]; Macquarie models AVGO's Google TPU share at ~95%/80%/65% for 2026/27/28 (sell-side estimate, not a fact) [7]. (b) House capex base: 2028 ex-China customer AI capex $2,255B vs $1,841B in 2027, +22% [14]. FY27 $115B is 6.2% of 2027 capex (115/1841); $175B is 7.8% of 2028 (175/2255), still a 1.6pt share gain, carried by the Anthropic (+10 GW in 2028) and OpenAI (>5 GW in 2028) line of sight [5]. (c) Cross-check with 10-Q purchase commitments [4]: $52,674M due FY27 against FY27 revenue of ~$167B (115 + 4.3x4 + 8.7x4) is a ratio of 0.315; $72,952M due FY28 / 0.315 = ~$231B total FY28 revenue, i.e. ~$175B AI after ~$56B non-AI. Estimate."
+      },
+      {
+       "input": "FY28 non-AI semiconductor revenue",
+       "value": "$19B",
+       "basis": "estimate",
+       "source_ids": [
+        5
+       ],
+       "derivation": "Q4 FY26 guide ~$4.3B [5] x 4 = $17.2B, +~5%/yr for two years = $19.0B."
+      },
+      {
+       "input": "FY28 infrastructure software revenue",
+       "value": "$37B",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        1,
+        10
+       ],
+       "derivation": "Q4 FY26 guide ~$8.7B ('stabilize') [5] x 4 = $34.8B, +~3%/yr for two years = $36.9B. Q3 was $8,752M [1]; slow growth reflects VMware licensing pushback (CISPE complaint to the European Commission) [10]."
+      },
+      {
+       "input": "FY28 total revenue",
+       "value": "$231B",
+       "basis": "estimate",
+       "source_ids": [
+        5
+       ],
+       "derivation": "175 + 19 + 37 = 231."
+      },
+      {
+       "input": "Non-GAAP operating margin FY28",
+       "value": "62%",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        5,
+        6
+       ],
+       "derivation": "Q3 FY26 non-GAAP op margin 67.9% ($20,095M / $29,591M) and gross margin 75.0% ($22,191M / $29,591M) [1]; Q4 guide GM ~73% and op margin ~66% [5]; Q2 GM 77.1% [6]. GM fell ~0.34pt per 1pt of AI revenue share (75.0% at 56.4% AI share in Q3 -> 73% at 62.4% in Q4: 16.7/29.6 and 21.7/34.8 [1][5]). At a 75.8% AI share in FY28 (175/231) that extrapolates to ~68.5% GM; opex ~5.5% of revenue (Q3 non-GAAP opex $2,096M = 7.1% [1], growing slower than revenue) gives ~63%. I take 1pt off for rack-level/memory pass-through mix (the 10-Q backstop is tied to 'AI racks' [3]): 62%. Estimate."
+      },
+      {
+       "input": "Net interest and other expense",
+       "value": "$2.4B",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q3 non-GAAP interest expense $703M [1]; implied other income ~+$98M (non-GAAP net income $16,372M / 0.84 = $19,490M pre-tax vs $20,095M - $703M = $19,392M) [1]. (703 - 98) x 4 = $2.42B."
+      },
+      {
+       "input": "Non-GAAP tax rate",
+       "value": "16%",
+       "basis": "guidance",
+       "source_ids": [
+        5
+       ],
+       "derivation": "Guided for Q4 and FY2026 'due to the impact of the global minimum tax' [5]; held for FY28 (judgment)."
+      },
+      {
+       "input": "Diluted shares",
+       "value": "4.94B",
+       "basis": "guidance",
+       "source_ids": [
+        5,
+        1
+       ],
+       "derivation": "Q4 FY26 non-GAAP diluted share count guide ~4.94B [5] (Q3: 4,937M [1]); held flat."
+      },
+      {
+       "input": "FY28 EPS",
+       "value": "$23.94",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        5
+       ],
+       "derivation": "(231 x 0.62 - 2.4) x 0.84 / 4.94 = $23.94. Sanity check: the same build at $230B AI gives $29.7, matching management's 'on target to exceed $30 in earnings per share in fiscal 2028' [5]. +23% vs FY27 consensus $19.39 [11]."
+      },
+      {
+       "input": "P/E multiple (NTM at horizon)",
+       "value": "18x",
+       "basis": "judgment",
+       "source_ids": [
+        12,
+        11
+       ],
+       "derivation": "Peer median 23.7x on next-fiscal-year EPS (11 peers, range 15.3x-60.9x) [12]; AVGO today 19.46x (377.32 / 19.39 [11]). 18x is inside the range, -24% vs the median; reasons in comps_summary (horizon EPS growth +23% vs a ~50% peer median 'EPS next Y', concentration, contingent financing exposure, margin dilution)."
+      }
+     ]
+    },
+    {
+     "name": "DCF",
+     "value": 310.3,
+     "weight": 0.3,
+     "inputs": "FY28 FCF/share $19.87 (0.83 x $23.94); growth 15/8/5% then 4% to FY37; terminal 3%; discount 10.8% (10y 5.31% + 5.5pt) -> $310.3 at Oct-2027",
+     "inputs_detail": [
+      {
+       "input": "FY28 FCF per share",
+       "value": "$19.87",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "0.83 x FY28 EPS $23.94. Q3 FCF conversion was 0.835 ($13,665M FCF / $16,372M non-GAAP net income) [1]; I round down because receivables and rack-related working capital grow with the ramp."
+      },
+      {
+       "input": "FCF growth after FY28",
+       "value": "FY29 +15%, FY30 +8%, FY31 +5%, FY32-FY37 +4%/yr",
+       "basis": "judgment",
+       "source_ids": [
+        14,
+        5
+       ],
+       "derivation": "House base customer AI capex grows +22% in 2028 [14] and has no 2029 view; management only gives line of sight through FY28 [5]. Growth fades below the 2028 capex rate."
+      },
+      {
+       "input": "Terminal growth",
+       "value": "3%",
+       "basis": "judgment",
+       "source_ids": [
+        13
+       ],
+       "derivation": "Below the 10-year Treasury yield of 5.31% [13]; nominal GDP-like."
+      },
+      {
+       "input": "Discount rate",
+       "value": "10.8%",
+       "basis": "judgment",
+       "source_ids": [
+        13
+       ],
+       "derivation": "10-year Treasury 5.31% on 2026-10-05 [13] + 5.5pt equity risk premium for a concentrated, 47%-realized-vol name (vol from the brief)."
+      },
+      {
+       "input": "Valuation date",
+       "value": "2026-10-06 + 12 months (Oct-2027, start of FY28)",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "FY28 FCF discounted one year; terminal value (~50% of total) at end of FY37. Result $310.3/share. Net debt (debt $59,419M - cash $23,975M = $35.4B, ~$7/share [1]) is already reflected in FCF after interest."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 252.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 395.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 635.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.495,
+   "median": 397.47,
+   "reasoning": "Round 2. What changed: the supervisor showed that two figures in my round-1 multiple and bear reasoning ($161.2B of Anthropic commitments; BofA's $370B peak RVG) were not verified at a primary source, that my Tan quote came from a BigGo recap, that my peer median mixed fiscal windows, and that my 40% FY27-stall leg was too heavy. I re-opened the primary documents. Verified at source: Q3 FY26 revenue $29,591M, AI $16.7B, non-GAAP op income $20,095M, non-GAAP NI $16,372M, EPS $3.32 on 4,937M shares, FCF $13,665M, non-GAAP interest $703M, debt $59,419M, cash $23,975M, Q4 guide $34.8B / AI $21.7B / op margin ~66% [1]; 10-Q R54: $29,000M max undiscounted backstop (5-yr), $42,000M uncommitted convertible-note facility, $0 drawn [3]; R53: purchase commitments $52,674M FY27, $72,952M FY28 [4]; call: $115B FY27 supply secured, $230B FY28 line of sight, FY28 EPS 'exceed $30', 16% tax, GM ~73%, 4.94B shares, report date 2026-12-09, 6 XPU customers / 4 huge, Anthropic largest in 2027, Anthropic 5 GW (2027) + 10 GW (2028), OpenAI 1.3 GW / >5 GW [5]; Q2 call: 'some diversity of sources' and GM 77.1% [6]; Macquarie 95/80/65% Google share and -21% FY28 EPS (sell-side estimates) [7]; FY27 consensus $19.39 [11]; Finviz peer P/Es [12]; 10y 5.31% [13]; house capex [14]. BofA's $370B is correctly quoted in the Investing.com article [8], but it is a sell-side model of a 20 GW build-out, not a disclosed exposure, so it stays out of every number (I agree with the supervisor here). Moody's and S&P comments on contingent obligations come only via a Deep News recap [9]: context, not in numbers. Removed from all numbers and text: $161.2B, $60B/$100B financing, SemiAnalysis/BigGo, Forkast/Finimize, Trefis segment margin, MarketBeat insider-sale figure. Valuation: rebuilt FY28 bottom-up: AI $175B, revenue $231B, op margin 62% (GM extrapolated from the Q2-Q4 mix trend), EPS $23.94; the same build at $230B gives $29.7, matching management's >$30, so the model is calibrated. The 10-Q commitments give an independent check: FY28 commitments are +38% on FY27, and on FY27's commitments/revenue ratio they imply ~$231B FY28 revenue, i.e. ~$175B AI, not $230B. Where I differ from the supervisor: I keep $175B (not $180B), because Google share erosion is on the record from the company itself [6], and the commitments cross-check lands at $175B. I keep 18x (not 19x), because horizon growth is half the peer median. My DCF uses 10.8% (not 10.5%) and a faster post-FY28 fade, so it comes out at $310 (supervisor $338). I replaced the stall leg with that DCF and moved the stall into the bear scenario. Fair value: 0.7 x 431.0 + 0.3 x 310.3 = $394.8. Scenarios 252/395/635 at 25/50/25 (mean ~$419). The ladder mixes three lognormals (sigma 0.32/0.28/0.30) around them: median $397.5 (reconciles with FV $394.8), mean ~$439, log-sd 0.44 (vs 47% realized), P(>=377) 0.549, P(<270) ~0.19. Base rates: a 47%-vol stock's one-year 1-sigma band is roughly $246-$632 around a $395 centre (395 x e^-0.47 to 395 x e^0.47), which the ladder spans. Sell-side targets are not used. Research limits: SEC refused a scripted fetch with a generic User-Agent, so filings were read with WebFetch; transcripts via Motley Fool."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 407.0,
+   "method_text": "0.65 x P/E ($469.1 = 19x estimated FY28 EPS $24.69, built bottom-up on FY28 AI $184B) + 0.35 x DCF ($291.3 at an 11.3% CAPM-based WACC, 0.83 FCF conversion from the 8-K) = $406.9 -> $407 (+7.9% vs $377.32). Scenario-weighted value $403.0 and ladder mean ~$403 reconcile to it within 1%.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 469.1,
+     "weight": 0.65,
+     "inputs": "FY28 revenue $238B (AI $184B + non-AI semis $18B + software $36B); semis op margin 58%, software 84% -> op income $147.4B; less $2.2B net interest; 16% tax; 4.94B shares -> EPS $24.69 x 19x = $469.1",
+     "inputs_detail": [
+      {
+       "input": "FY28 AI semiconductor revenue",
+       "value": "$184B",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        5,
+        12
+       ],
+       "derivation": "Management line of sight $230B for FY28 with supply secured [2], but Tan says the GW roadmap (~30 GW over FY27-28) is 'judged conservatively' because shells/power may slip [2]. I haircut 20% for deployment timing: 230 x 0.80 = $184B. Cross-checks: share of house 2028 base capex 184/2,255 = 8.2% vs FY27 115/1,841 = 6.2% [12], a gain backed by the Anthropic +10 GW / OpenAI >5 GW line of sight [2]; FY28/FY27 purchase commitments 72,952/52,674 = 1.385x [5] gives 115 x 1.385 = $159B as a floor-type anchor (FY28 commitments are less complete this far out)."
+      },
+      {
+       "input": "FY28 non-AI semiconductor revenue",
+       "value": "$18B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 FY26 guide ~$4.3B x 4 = $17.2B; Q3 grew 5% y/y [2]; ~+5% to FY28 = ~$18B."
+      },
+      {
+       "input": "FY28 infrastructure software revenue",
+       "value": "$36B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 FY26 guide ~$8.7B x 4 = $34.8B, guided to 'stabilize' despite ARR +15% [2]; ~+2%/yr for FY27-28 = ~$36B. Not raised further given VMware customer-friction signals (HN 270-point thread on VDDK download removal [15], context only)."
+      },
+      {
+       "input": "Semiconductor segment non-GAAP operating margin FY28",
+       "value": "58%",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q3 semis op margin 61% [2]. Q4 implied: (0.66 x 34.8 - 8.7 x 0.84) / 26.1 = 60.0% with AI at 21.7/26.1 = 83% of semis [2]. In FY28 AI is 184/202 = 91% of semis; extrapolating ~-0.33pt per point of AI mix gives ~57.3%, partly offset by opex leverage -> 58%."
+      },
+      {
+       "input": "Software segment operating margin",
+       "value": "84%",
+       "basis": "reported",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q3 FY26 software operating margin ~84% [2], held flat."
+      },
+      {
+       "input": "Net non-GAAP interest expense",
+       "value": "$2.2B",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q3 non-GAAP interest $703M less other income $98M = $605M x 4 = $2.42B [1]; long-term debt fell from $61,984M to $57,167M since Nov-2025 [1], so ~$2.2B for FY28."
+      },
+      {
+       "input": "Non-GAAP tax rate",
+       "value": "16%",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "derivation": "FY26/Q4 guide ~16% (global minimum tax) [2], held."
+      },
+      {
+       "input": "Diluted shares",
+       "value": "4.94B",
+       "basis": "guidance",
+       "source_ids": [
+        2,
+        1
+       ],
+       "derivation": "Q4 guide ~4.94B ex-buybacks [2]; Q3 non-GAAP diluted 4,937M [1]; held flat."
+      },
+      {
+       "input": "FY28 EPS (NTM at the Oct-2027 horizon)",
+       "value": "$24.69",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "derivation": "Op income = (184+18) x 0.58 + 36 x 0.84 = 117.16 + 30.24 = $147.4B (61.9% margin on $238B); NI = (147.4 - 2.2) x 0.84 = $122.0B; / 4.94B = $24.69. Cross-check: FY27 consensus $19.39 [7] -> +27%."
+      },
+      {
+       "input": "P/E multiple on FY28 EPS",
+       "value": "19x",
+       "basis": "judgment",
+       "source_ids": [
+        8,
+        7
+       ],
+       "derivation": "Peer next-FY P/E median 23.62x, range 15.32x-60.24x (11 peers, Finviz [8]); size-matched (>$400B) peers NVDA 15.32, CSCO 20.85, TSM 21.83, AMD 40.90 -> median 21.34x. AVGO trades at 377.32 / 19.39 [7] = 19.46x today. 19x is inside the range, ~20% below the median; discount argued in comps_summary. 19 x 24.69 = $469.1."
+      }
+     ]
+    },
+    {
+     "name": "DCF",
+     "value": 291.3,
+     "weight": 0.35,
+     "inputs": "FY28 FCF $101.2B (0.83 x NI $122.0B), growth 15/10/6/4% FY29-32, terminal 3%, WACC 11.3% (5.31% + 1.48 x 4.20% equity; 3.2% debt at 3.36% after tax), less net debt $35.44B, / 4.94B shares, valued at the Oct-2027 horizon",
+     "inputs_detail": [
+      {
+       "input": "FY28 free cash flow",
+       "value": "$101.2B",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "FY28 NI $121.97B x 0.83 FCF conversion. Conversion from the 8-K: 9M FY26 FCF $31,937M / non-GAAP NI $38,631M = 0.827; Q3 $13,665M / $16,372M = 0.835 [1]."
+      },
+      {
+       "input": "FCF growth FY29-FY32",
+       "value": "15%, 10%, 6%, 4%",
+       "basis": "judgment",
+       "source_ids": [
+        12,
+        2
+       ],
+       "derivation": "House base customer AI capex 2027 $1,841B -> 2028 $2,255B (+22%) [12]; Tan: Google demand growing 'in 28 and 29' [2]; no capex view beyond 2028, so growth fades to terminal."
+      },
+      {
+       "input": "Discount rate (WACC)",
+       "value": "11.3%",
+       "basis": "estimate",
+       "source_ids": [
+        11,
+        9,
+        10,
+        2,
+        1
+       ],
+       "derivation": "Cost of equity = 10y 5.31% [11] + beta 1.48 [9] x implied ERP 4.20% [10] = 11.53%. Debt weight = 59.42 / (1,810 + 59.42) = 3.2% (debt $59.42B = carrying $2,252M + $57,167M, 8-K balance sheet [1]; market cap $1.81T [9]); after-tax cost of debt = 4.0% weighted coupon [2] x (1 - 0.16) = 3.36%. WACC = 0.968 x 11.53% + 0.032 x 3.36% = 11.27% ~ 11.3%."
+      },
+      {
+       "input": "Terminal growth",
+       "value": "3%",
+       "basis": "judgment",
+       "source_ids": [
+        11
+       ],
+       "derivation": "Below the 5.31% 10y nominal yield [11]; standard mature-growth assumption."
+      },
+      {
+       "input": "Net debt",
+       "value": "$35.44B",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Carrying debt $2,252M + $57,167M = $59,419M less cash $23,975M = $35,444M at 2026-08-02 [1]; held to the horizon. The $29B backstop [4][6] is not charged in the base (fair value not material, nothing paid); it is in the bear case."
+      },
+      {
+       "input": "DCF value per share (at Oct-2027)",
+       "value": "$291.3",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "FCF FY28-32: 101.2, 116.4, 128.1, 135.7, 141.2; PV at 11.3% = $448.9B; terminal 141.2 x 1.03 / (0.113 - 0.03) discounted 5 years = $1,025.7B; equity = 448.9 + 1,025.7 - 35.4 = $1,439.2B / 4.94B = $291.3."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 235.0,
+     "prob": 0.22
+    },
+    "base": {
+     "price": 407.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 528.0,
+     "prob": 0.28
+    }
+   },
+   "p_gain": 0.452,
+   "median": 381.41,
+   "reasoning": "ROUND 2. I re-verified every number I use at its primary source: the Q3 FY26 8-K [1], the 10-Q notes R17/R53/R54 [4][5][6], the call transcript [2], Yahoo consensus [7], the Finviz peer table [8], StockAnalysis beta/debt [9], Damodaran's Oct-1 implied ERP [10] and the Treasury curve [11]. Following the supervisor: (a) FCF conversion is 0.83 (9M FY26 $31,937M / $38,631M), not 0.95; (b) FY28 AI is rebuilt at $184B (20% timing haircut to $230B; 8.2% of house 2028 base capex; purchase commitments give a $159B floor-type anchor); (c) EPS is built by segment ($24.69) instead of a flat 51% net margin; (d) peers are on one next-FY basis (median 23.62x, 11 peers, ARM/MU dropped, CSCO/COHR added), forward EV/EBITDA nulled; (e) unverified claims are out of every number: the Anthropic $125.2B/$161.2B commitments, the $60B bank syndication, the Polymarket $1.8T IPO-cap market and the Macquarie/UBS TPU-share notes. Where I differ from the supervisor: I use a sourced CAPM discount rate (11.3%) rather than 10.5%, so my DCF is $291 not $338 and my FV $407 not $420; I keep it because each input is sourced and the gap is disclosed (at 10.5% my FV would be ~$418). VALUE: 0.65 x $469.1 + 0.35 x $291.3 = $406.9. SCENARIOS: bear $235 (22%), base $407 (50%), bull $528 (28%), mean $403.0. LADDER: a three-component lognormal mixture centred on those scenario values (as means) with within-scenario sigmas 0.34/0.28/0.34; mixture mean ~$403 (= scenario mean; FV within 1%), median ~$381, log-sd 0.43 vs 47% realized vol (slightly below because the scenario structure carries part of the dispersion). P(>=377) = 0.51, P(>=415) = 0.41, P(>=660) = 0.07. LANE: Polymarket (IPO timing only), Hacker News engagement (low on financing stories; high on VMware customer friction, which kept my software estimate flat), Stocktwits 'bearish' retail sentiment, a Substack bull (Monte, $709 on 28.17x EV/aEBITDA, which itself expects the multiple to drift toward ~18x) and TrendForce's March report that Broadcom then guided 2027 AI to '>$100B' (now ~$115B), all context only. The in-lane share is ~6 of 19 sources because the no-unverified-claims rule forces the valuation onto filings; I flag that rather than pad the list."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 382.0,
+   "method_text": "0.6 x P/E (bottom-up FY28 EPS $23.92 x 19x = $454.5) + 0.4 x equity-FCF DCF at 12% ($274.6) = $382.5 -> $382. FY28 EPS rebuilt bottom-up: AI $177B (mean of three anchors: constant 2027 capex share $140.9B, purchase-commitment ratio $159.3B, management $230B) + non-AI $18.2B + software $36.2B = $231.5B revenue at 62% operating margin.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 454.5,
+     "weight": 0.6,
+     "inputs": "FY28 (Nov-2027 to Oct-2028, the NTM year at the horizon) non-GAAP EPS $23.92 x 19x = $454.5",
+     "inputs_detail": [
+      {
+       "input": "FY27 AI revenue",
+       "value": "~$115B (supply secured)",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Hock Tan: 'In 2027 we have secured the supply to again double AI revenue to approximately $115 billion.'"
+      },
+      {
+       "input": "FY28 AI revenue anchor 1: constant share of customer capex",
+       "value": "$140.9B",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        20
+       ],
+       "derivation": "FY27 share 115/1,841 = 6.25% of 2027 ex-China base capex, applied to 2028 base $2,255B: 0.0625 x 2,255 = $140.9B."
+      },
+      {
+       "input": "FY28 AI revenue anchor 2: purchase-commitment ratio",
+       "value": "$159.3B",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        5
+       ],
+       "derivation": "$115B x ($72,952M FY28 / $52,674M FY27 purchase commitments) = $115B x 1.385 = $159.3B. FY28 commitments a year out are likely incomplete, so this leans low; a year earlier total commitments were only $235M [5], so there is no history to calibrate the ratio."
+      },
+      {
+       "input": "FY28 AI revenue anchor 3: management",
+       "value": "$230B",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "derivation": "'We have line of sight for fiscal 2028 AI semiconductor revenue growth to again double to $230 billion.' Backed by GW line of sight: Anthropic +5 GW (2027) and +10 GW (2028), OpenAI 1.3 GW (2027) and >5 GW (2028)."
+      },
+      {
+       "input": "FY28 AI revenue used",
+       "value": "$177B",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        20
+       ],
+       "derivation": "Equal-weight mean (140.9 + 159.3 + 230)/3 = $176.7B -> $177B; = 7.85% of 2028 house base capex ($2,255B)."
+      },
+      {
+       "input": "FY28 non-AI semiconductor revenue",
+       "value": "$18.2B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 guide ~$4.3B x 4 = $17.2B, grown 3%/yr for two years (judgment; Q4 guide is +5% q/q): 17.2 x 1.03^2 = $18.25B."
+      },
+      {
+       "input": "FY28 infrastructure software revenue",
+       "value": "$36.2B",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 guide ~$8.7B ('stabilize') x 4 = $34.8B, grown 2%/yr: 34.8 x 1.02^2 = $36.2B."
+      },
+      {
+       "input": "FY28 non-GAAP operating margin",
+       "value": "62%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "Q3 actual 20,095/29,591 = 67.9%; Q4 guide ~66% with gross margin ~73% vs 78% a year ago (rack/XPU mix). Incremental margin Q3->Q4 = (0.66 x 34.8 - 20.095)/(34.8 - 29.591) = 55.2%; applying it to FY28 growth gives (91.9 + 0.552 x (231.5 - 139.2))/231.5 = 61.7%. Management's '>$30' at $230B AI implies ~63%. 62% sits between."
+      },
+      {
+       "input": "Net interest expense",
+       "value": "$2.81B/yr",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q3 non-GAAP interest expense $703M x 4; other income ignored, which is conservative (citation gate: other income, net of $98M is shown in the 8-K non-GAAP reconciliation [1]; leaving it out is the agent's choice, not a sourcing gap)."
+      },
+      {
+       "input": "Non-GAAP tax rate",
+       "value": "16%",
+       "basis": "guidance",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "CFO guide for Q4/FY26 ~16%; Q3 check 3,118/(16,372+3,118) = 16.0%."
+      },
+      {
+       "input": "Diluted shares",
+       "value": "4.94B",
+       "basis": "guidance",
+       "source_ids": [
+        2
+       ],
+       "derivation": "Q4 non-GAAP diluted share count guide, held flat (buybacks assumed to offset dilution)."
+      },
+      {
+       "input": "FY28 EPS",
+       "value": "$23.92",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        20
+       ],
+       "derivation": "Revenue 177 + 18.25 + 36.2 = $231.5B; (231.5 x 0.62 - 2.81) x (1 - 0.16 tax) / 4.94 = $23.92. Cross-check: +23% on FY27 consensus $19.39 [6]; below management's '>$30' because AI is $177B, not $230B."
+      },
+      {
+       "input": "Forward P/E at horizon",
+       "value": "19x",
+       "basis": "judgment",
+       "source_ids": [
+        6,
+        8
+       ],
+       "derivation": "Equal to AVGO's current next-FY multiple ($377.32 / $19.39 = 19.46x), i.e. the market keeps today's ~18% discount to the 11-peer next-FY median (23.66x). Inside the peer range (15.3x-60.9x), between NVDA 15.32x and TSM 21.84x and below the large-cap cohort median (NVDA, CSCO, TSM, AMD: 21.3x). Discount persists for verified reasons: six XPU customers of which 'four ... are just simply going to be huge' [2], and Broadcom's customer-financing exposure ($29B max backstop + $42B undrawn convertible-note facility [4]). No further discount: peers growing +28-31% next year (TSM, ADI, ANET) trade 21.8x-40.8x, so FY28 growth of +23% does not justify going below today's 19.5x."
+      }
+     ]
+    },
+    {
+     "name": "DCF",
+     "value": 274.6,
+     "weight": 0.4,
+     "inputs": "Equity FCF/share FY28 $19.97, FY29 $23.97 (+20%), FY30 $26.36 (+10%), FY31 $27.68 (+5%), terminal growth 3%, discount rate 12%; valued at the Oct-2027 horizon",
+     "inputs_detail": [
+      {
+       "input": "FCF conversion of non-GAAP net income",
+       "value": "0.835",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "derivation": "Q3 FY26 FCF $13,665M / non-GAAP net income $16,372M = 0.835."
+      },
+      {
+       "input": "FY28 FCF/share",
+       "value": "$19.97",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "derivation": "$23.92 x 0.835."
+      },
+      {
+       "input": "FY29-31 growth fade",
+       "value": "+20%, +10%, +5%",
+       "basis": "judgment",
+       "source_ids": [
+        20
+       ],
+       "derivation": "House base 2028 capex growth 2,255/1,841 - 1 = +22.5%; revisions are pro-cyclical (Meta 2023 -23%), so fade toward GDP-plus. Unchanged from round 1."
+      },
+      {
+       "input": "Discount rate",
+       "value": "12.0%",
+       "basis": "estimate",
+       "source_ids": [
+        15,
+        7
+       ],
+       "derivation": "10y Treasury 5.31% (2026-10-05) + 5Y beta 1.48 x 4.5% equity risk premium (ERP is judgment) = 11.97% -> 12%."
+      },
+      {
+       "input": "Terminal growth",
+       "value": "3%",
+       "basis": "judgment",
+       "source_ids": [
+        15
+       ],
+       "derivation": "Below the 5.31% nominal 10y; conservative for a cyclical semis franchise."
+      },
+      {
+       "input": "DCF arithmetic",
+       "value": "$274.6",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        15,
+        7
+       ],
+       "derivation": "PV at 12% of 19.97, 23.97, 26.36, 27.68 (years 1-4) + terminal 27.68 x 1.03 / (0.12 - 0.03) discounted 4 years = $274.6."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 193.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 382.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 542.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.441,
+   "median": 376.18,
+   "reasoning": "Supervisor findings verified at source and applied: 10y 5.31% not 5.19% [15]; Q4 report 2026-12-09 [2]; the $42B is a 10-Q convertible-note facility ($0 drawn) plus a $29B max backstop [4], not a press 'loan'; FY28 EPS rebuilt bottom-up. Fundamentals: Q3 FY26 revenue $29.6B, non-GAAP op margin 67.9%, FCF conversion 0.835 [1]; Q4 guide $34.8B at ~66% [1][2]; FY27 AI ~$115B secured, FY28 'line of sight' $230B, EPS '>$30' [2]; FY27 consensus $19.39 [6]. FY28 AI = mean of three anchors ($140.9B constant capex share [20], $159.3B commitment ratio [3], $230B management [2]) = $177B -> EPS $23.92. P/E at today's 19x (peers 23.66x median on one next-FY basis [8]) = $454.5; DCF at 12% (beta 1.48 [7], ERP 4.5% judgment) = $274.6; FV 0.6/0.4 = $382 (+1.2% vs spot). I disagree with the supervisor's 10.5% discount rate (its ~5.2pt premium is unsourced; the sourced 5Y beta gives ~12%), which is most of the gap to its $420. Scenarios 25/50/25 at $193/$382/$542 (mean $375). Base rates: AVGO's 117 rolling 12m returns since 2016 have median +38.8% and 12.0% negative [16], but that decade is survivor-biased toward a winner, so I use it only to keep the right tail open; realised vol 47% (24m monthly 47.5% [16]); Cisco 2000-01's ~80% fall [18] bounds the vendor-financing tail [19]. Prediction markets as context only: recession by end-2026 7.0% [10], Taiwan by end-2027 11.5% [13], 'AI bubble burst' by mid-2027 17.5% (thin) [11]. Ladder = 0.75 x scenario mixture (lognormal residuals 0.30/0.24/0.27 around $193/$382/$542) + 0.25 x lognormal(median $382.5, sigma 0.47); median ~$376, mean ~$397; overall log-sd ~0.46 matches realised vol. Ladder median ($376) ~ FV ($382) ~ scenario mean ($375). Research limits: sec.gov refused curl, so filings were read via WebFetch."
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "Build round 2026-10-29: the research target (12m) 516.69 rests on the lab GW haircuts (FY28 AI $195.5B vs the $230B line of sight) and the exit-rule P/E 20.95x; at AVGO's own 19.81x it is 488.51. Confidence stays low: two lab customers hold most of the FY28 GW and both depend on Broadcom-supported financing.",
+  "changes": [
+   {
+    "item": "Quarterly driver set (build)",
+    "from": "line-item set, research target (12m) 490.99",
+    "to": "quarterly driver set, exit P/E 21.9x (8 AI peers) then own 19.81x: research target (12m) 488.51",
+    "why": "2026-10-29 build: see model.reasoning and update.json what_changed."
+   },
+   {
+    "item": "Exit P/E",
+    "from": "21.9x (exit rule)",
+    "to": "19.81x (own)",
+    "why": "Kilian 2026-10-30 17:18Z: growth peers skew the median"
+   },
+   {
+    "item": "Gate fix 2026-11-05 (dc_mor round)",
+    "from": "research target (12m) 473.30 (engine; fair_value.value still read 491.11)",
+    "to": "466.07: Cleanview counts -0.02, software held at ~$8.7B a quarter -6.99, FY29 held at Q4 FY28 run-rate -0.22 net, Q4 FY26 AI 22,177 0.00; dc_mor sourcing rewritten to ERCOT / Texas Governor / NY EO 62 primary sources",
+    "why": "citation gate failures (7 of 114); owner rule: no carried or extrapolated paths without a real-world justification"
+   },
+   {
+    "item": "Model update 2026-11-09 (date roll, re-cites)",
+    "from": "research target (12m) 455.78 (as of 2026-11-05)",
+    "to": "457.85 (as of 2026-11-09)",
+    "why": "2-sigma sector rebound, no Broadcom news: no driver moves; Anthropic S-1/A re-cites four Anthropic rows (values unchanged); date roll +2.07"
+   },
+   {
+    "item": "Lint rebuild 2026-11-09 (forecast_lint guide anchors)",
+    "to": "(engine)",
+    "why": "Q4 FY26 AI, Q4 XPU margin and FY27 AI were set to the guide (or guide x beat), and $11.5B/GW was chosen to match the outlook; rebuilt from TPU units, customer GW x $/GW, and the Q3 filed XPU margin less the HBM step; owner card 2026-11-10 picked $11.5B per GW (Rasgon midpoint), so FY27 = customer GW x $11.5B + Google TPUs; non-AI margin 55% rebuilt from its cost base",
+    "from": "research target (12m) 479.68"
+   },
+   {
+    "item": "Gate fix 2026-11-10 (citation gate, 39 failures)",
+    "from": "research target (12m) 481.73",
+    "to": "475.49",
+    "why": "AI revenue quarter shape (rule 9: base-round ramp rested on FY25-26 only) -> even split of each year; Q1 FY27 XPU share 0.73; Marvell-Lumentum adjustment recomputed; Mizuho, chip-content, HBM and moratorium wording and sources corrected; judgment alternatives added (chip-content $10.7B / $12.8B, Google TPUs $30B, UBS-only Q4 FY26, base-round ramp, software ARR +15%, non-AI margin 52.5/54/59%) and unsupported ones removed"
+   },
+   {
+    "item": "Model update 2026-11-13 (hs_self_funded carve-out) + gate fix 2026-11-16",
+    "from": "research target (12m) 476.06 (engine, 2026-11-11 set with non-AI 4,139 and Marvell-Lumentum at 19.34x)",
+    "to": "485.56",
+    "why": "Kilian 2026-11-16 11:11Z: self-funding hyperscalers' revenue is left untouched by dc_mor; hs_self_funded 0.387 through FY27, 0.294 in FY28-29 from the set's own customer rows (+2.00%). Gate fix: S-1/A figures re-cited to Reuters and Broadcom's 10-Q, S&P Table 26 verified, stale non-AI 4,300 text and Q4 guidance arithmetic corrected, peer EPS basis tested per company (11-peer exit 20.45x -> 20.60x), xpu_margin full-8i and FY29 AI cards added; no booked value moved by the gate fix."
+   },
+   {
+    "item": "Model update 2026-11-16 (source flagged paths)",
+    "from": "research target (12m) 485.56 (2026-11-13 round)",
+    "to": "440.74",
+    "why": "xpu_margin FY27-29 full TPU 8i HBM step on every XPU (gate fix: the non-TPU hold was unsupported) and the TPU v9 HBM4 step FY28-29 (owner card 2026-11-16 12:47Z); FY29 ai_rev from customer GW with OpenAI's end-2029 completion (-1.65%); hs_self_funded FY29 0.294 -> 0.292 (FY29 mix); date roll and growth term re-run (0.9763 -> 0.9719, +0.3%). Both open cards resolved by sourcing (Kilian 2026-11-16 'so source them that's the point')."
+   },
+   {
+    "item": "Carry-trace fix 2026-11-18",
+    "from": "research target (12m) 413.03",
+    "to": "412.79",
+    "why": "Carry-trace fix 2026-11-18 (Kilian 'fix now', carry_trace.py hits): research target (12m) 413.03 -> 412.79 (model_engine.py run). (1) optics_share rebuilt 11.35% -> 14.44% for FY26 (and FY27-29 under the owner's 11-09 hold): DSPs on 2026 AI transceivers $36.3B (2025 $16.5B x LightCounting's +120%, src 162; was TrendForce's April $26B, overtaken by TrendForce 2026-11-02, src 161) and lasers on Lumentum's four Dec-2025 to Sep-2026 Components quarters (src 163, 164), over FY26 AI networking on the booked Q4 FY26 (17,238.7); Marvell-Lumentum adjustment -3,350.1 -> -4,262.2. (2) Q2 FY28 Semiconductor solutions revenue 42,590.7 checked: equal to the base round by coincidence (AI -79.4 from the owner's SemiAnalysis pick, non-AI +79.4 from its own build), logged with the decomposition. (3) Full seven-quarter guide-vs-actual records for non-AI (median +0.2%, Q3 FY26 -8.0% the one large miss) and software (median +1.3%), speakers named on every call source, Kilian's Q1 FY27 'A third (booked)' pick recorded."
+   },
+   {
+    "item": "Model update 2026-11-20 (Kuo TPU 8i cut)",
+    "from": "research target (12m) 407.73 (engine, base round 2026-11-17)",
+    "to": "380.36",
+    "why": "Kuo's Google TPU 8i cut on Google's own fleet (16,554.9 CY2027 XPU revenue; FY28-29 built from the v9 generation change at the 2026-11-23 gate fix), non-operating lines (RULES.md 29), growth term 0.9850"
+   },
+   {
+    "item": "Gate fix 2026-11-23 (citation gate round 1 of the 2026-11-20 update)",
+    "from": "research target (12m) 380.36 (first pass of the update)",
+    "to": "379.30",
+    "why": "Kuo FY28-29 rebuilt from the v9 generation change (FY28 cut 18,856.6, FY29 12,500.0; was a carried 17,969.8 / 16,554.9); ai_rev FY28/29 167,498.3 / 165,376.1; other income re-rolled on the new cash; growth term 0.9855 -> 0.9850 (P/E 19.55x, FCF 4.812%); Marvell-Lumentum -4,333.5; wording and source fixes (no value)"
+   },
+   {
+    "item": "v9 reconciliation 2026-11-23 (Kilian: 'reconcile kuo/trendforce discrepancy')",
+    "from": "research target (12m) 379.30 (gate-fixed set)",
+    "to": "368.53",
+    "why": "TrendForce 2026-10-22 (src 188) and the analyst's 2026-11-16 survey (src 189, src 190) agree: Humufish / Triggerfish MediaTek-designed on a Google-designed Compute Die A, Broadcom's WhaleFish = the 8i Max being cut; Google's own Broadcom TPU line gone from January 2028 (Kuo cut FY28 24,932.9, FY29 25,000.0; ai_rev FY28/29 161,918.3 / 154,247.5); growth term 0.9850 -> 0.9818 (P/E 19.49x, FCF 4.827%); Marvell-Lumentum -4,322.4; xpu_margin left on the owner's 11-16 pick, consequence sized"
+   },
+   {
+    "item": "Owner picks 2026-11-23 (Kilian's cards: Kuo cut, unit survey, xpu_margin)",
+    "from": "research target (12m) 368.53 (v9 reconciliation set)",
+    "to": "391.58",
+    "why": "xpu_margin FY28-29 51.06% / 46.30% -> 55.90% (card cmsg_01HdhANNPxz1f5xqDwR22cfLJpix3hq1zVuAhfJTrJzQoH '8i margin level 55.9%', superseding the 2026-11-16 'v9 HBM4, half of FY28'); xpu_share FY28/29 0.7319 / 0.7571 -> 0.7081 / 0.7088 (8i HBM share); growth term 0.9818 -> 0.9882 (P/E 19.62x, FCF 4.796%); Marvell-Lumentum -4,322.4 -> -4,736.9; Kuo 'Book it, v9 at MediaTek' (cmsg_01HdhANNPxz1f5xqDwR22cfLBoLFW2QNNcJgcZH22bJehu) and 'Keep the GW build' (cmsg_01HdhANNPxz1f5xqDwR22cfLQ8AbFRixFRs4KH1zBaY6Aq) unchanged"
+   },
+   {
+    "item": "optics_share FY27-29 estimated 2026-12-09",
+    "from_": "held 14.44%",
+    "to": "0.1558 / 0.1282 / 0.1760",
+    "why": "RULES 46 (Kilian 2026-12-09): a held level for lack of a source is not allowed; estimated from LightCounting's transceiver path with LPO/CPO DSP dilution; the owner's 11-09 flat pick is re-carded. Source wording fixed: the +76% for 2027 is Lightwave's summary of LightCounting's forecast."
+   },
+   {
+    "item": "optics as its own revenue line 2026-12-10",
+    "to": "optics_rev FY27-29 4,382.4 / 6,057.4 / 7,908.0 $M",
+    "why": "Kilian 2026-12-10: \"none of these move the target, something is wrong\". Optics was a share of networking built from Broadcom XPUs, so its path could not move revenue; now optics_rev from the optics market replaces the optics inside the networking build."
+   },
+   {
+    "item": "41 optics_rev on the shared AI optics market figure 2026-12-22",
+    "to": "optics_rev FY27-29 3,735.0 / 4,181.2 / 4,249.0 $M; Marvell-Lumentum adjustment -2,354.6",
+    "why": "The live round grew optics at LightCounting's upside (+76% / +62% / +48%); every other name uses its base case (Kilian card 2026-12-02), and the 2026-12-11 round was corrected on 2026-12-16. Was 4,382.4 / 6,057.4 / 7,908.0 and -3,661.4. Research target (12m) 398.50 -> 394.86, multiples unchanged."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": 395.34,
+  "median_supervisor": 387.15,
+  "summary": null,
+  "fair_value": {
+   "value": 422.06,
+   "reason": "Owner picks 2026-11-23 (Kilian's three cards, tapped 10:53-10:54 AM ET): the Kuo cut 'Book it, v9 at MediaTek' (cmsg_01HdhANNPxz1f5xqDwR22cfLBoLFW2QNNcJgcZH22bJehu) and 'Keep the GW build' (cmsg_01HdhANNPxz1f5xqDwR22cfLQ8AbFRixFRs4KH1zBaY6Aq) confirm the booked set; xpu_margin '8i margin level 55.9%' (cmsg_01HdhANNPxz1f5xqDwR22cfLJpix3hq1zVuAhfJTrJzQoH) supersedes the 2026-11-16 pick 'v9 HBM4, half of FY28': FY28-29 at the full-8i 55.90% (was 51.06% / 46.30%), since Broadcom builds no Humufish and its FY28-29 TPUs are Anthropic's 8i and what is left of WhaleFish / 8i Max on HBM3e (src 188, src 189, src 190). Carried through the set's own formula: xpu_share FY28/29 0.7081 / 0.7088 on the 8i HBM share 23.4% (was 0.7319 / 0.7571 on the v9 step's 31.5% / 39.5%), growth term re-run 0.9818 -> 0.9882 (P/E 19.85x x 0.9882 = 19.62x, FCF yield 4.796%), Marvell-Lumentum run-rate -4,322.4 -> -4,736.9. Research target (12m) 368.53 -> 391.58 (+6.25%; the margin alone 387.51 as carded, xpu_share +1.57, growth term +2.58, Marvell-Lumentum -0.08; judgment_check.py size). The 11-16 step is kept as a sized alternative (370.90, -5.28%). No gate round for the picks (RULES.md 24). || v9 reconciliation 2026-11-23 (Kilian: 'reconcile kuo/trendforce discrepancy', cmsg_01HdhANNPxz1f5xqDwR22cfL1JYhkbogMzGXpKdouTV6gY): research target (12m) 379.30 -> 368.53 (judgment_check.py size; P/E 19.49x = own 19.85x x growth term 0.9818, FCF yield 4.827%). TrendForce 2026-10-22 (src 188: 'Google-designed Compute Die A'; 'Broadcom-designed WhaleFish, and MediaTek-designed HumuFish and TriggerFish') and analyst Ming-Chi Kuo's 2026-11-16 survey (src 189, src 190: MediaTek 'sole design supplier for v9 (Humufish and Triggerfish)'; 'the main shipments until 2029 will still be from the v8 series', v8 orders from OpenAI and Anthropic) agree, and Kuo's 2026-11-20 'mostly the higher-priced 8i Max / Whalefish' makes WhaleFish the 8i Max being cut; no source gives Broadcom Humufish or Triggerfish. So Google's own Broadcom TPU line ($25B a year of XPU revenue) is gone from January 2028: Kuo cut FY28 -24,932.9, FY29 -25,000.0 (was half of Google's own v9 at MediaTek, -18,856.6 / -12,500.0, now an alternative at 378.11, +2.60%); ai_rev FY27/28/29 99,019.3 / 161,918.3 / 154,247.5 (was 99,019.3 / 167,498.3 / 165,376.1); xpu_share FY28/29 0.7319 / 0.7571; hs_self_funded 0.191 / 0.189; Marvell-Lumentum -4,322.4; growth term 0.9850 -> 0.9818. xpu_margin then stayed on the owner's 11-16 pick (51.06% / 46.30%; re-decided 2026-11-23, above); Broadcom ships no Humufish, so the v9 HBM4 step has no Broadcom part under it: the 8i-level 55.90% is 387.51 (+5.15%), the step re-weighted on the smaller TPU share 370.42 (+0.51%). Cards: Kuo +5.19% (v9 at Broadcom) / +8.38% (2027 only) / +10.12% (no cut); unit survey +6.85% / +9.73%. || Gate fix 2026-11-23, round 2 (19 of 230 figures failed; no booked value moved): research target (12m) 379.30 (model_engine.py check; P/E 19.55x = own 19.85x x growth term 0.9850, FCF yield 4.812%). Stale first-pass text fixed (key_drivers AI revenue FY28 / FY29 167,498.3 / 165,376.1; comps_summary own 19.85x, booked 19.55x); the analyst's X post (robots-blocked) and the 456X relay (unreachable) are now cited through the dated relays that open; JPMorgan's June note (KuCoin relay) relabelled and screened stale (newer: TrendForce 2026-10-19, the analyst's 2026-11-16 survey), and the v9 split re-argued without it (unchanged at half of Google's own v9 at Broadcom); the analyst's 2026-11-16 unit survey added as an ai_rev alternative (Broadcom ~6.9M / ~7.2M TPUs in 2028 / 2029: +4.44% XPU only, +6.29% with networking, carded). || Gate fix 2026-11-23 (citation gate round 1 of the 2026-11-20 update, 16 of 130 figures failed): the Kuo cut's FY28-29 rebuilt from the TPU v9 generation change instead of carrying the 2027 amount (FY28 -18,856.6, FY29 -12,500.0; was 17,969.8 / 16,554.9), the cut reconciled in units, price and the 20% (1M of a ~5.0M-unit series, $13.58k a unit, 24.4% of revenue; 66% of Google's own line because it lands on Google's fleet only), wording fixes, peer P/E re-read 2026-11-23, growth term 0.9855 -> 0.9850; research target (12m) 380.36 -> 379.30 (model_engine.py check; P/E 19.55x, FCF yield 4.812%). || Model update 2026-11-20 (update): analyst Ming-Chi Kuo's (TF International Securities) 2026-11-20 survey of a ~1M-unit (~20%) cut to Google's 2027 Broadcom-designed TPU 8i shipments is booked ground-up on Google's own fleet (16,554.9 of CY2027 XPU revenue, networking held; FY28-29 from the v9 generation change, half of Google's own v9 at MediaTek), and non-operating lines replace rate x net cash (RULES.md 29); research target (12m) 407.73 -> 380.36 on the first pass (P/E 19.56x after growth term 0.9855, FCF yield 4.809%), 379.30 after the gate fix. || Carry-trace fix 2026-11-18 (Kilian 'fix now', carry_trace.py hits): research target (12m) 413.03 -> 412.79 (model_engine.py run). (1) optics_share rebuilt 11.35% -> 14.44% for FY26 (and FY27-29 under the owner's 11-09 hold): DSPs on 2026 AI transceivers $36.3B (2025 $16.5B x LightCounting's +120%, src 162; was TrendForce's April $26B, overtaken by TrendForce 2026-11-02, src 161) and lasers on Lumentum's four Dec-2025 to Sep-2026 Components quarters (src 163, 164), over FY26 AI networking on the booked Q4 FY26 (17,238.7); Marvell-Lumentum adjustment -3,350.1 -> -4,262.2. (2) Q2 FY28 Semiconductor solutions revenue 42,590.7 checked: equal to the base round by coincidence (AI -79.4 from the owner's SemiAnalysis pick, non-AI +79.4 from its own build), logged with the decomposition. (3) Full seven-quarter guide-vs-actual records for non-AI (median +0.2%, Q3 FY26 -8.0% the one large miss) and software (median +1.3%), speakers named on every call source, Kilian's Q1 FY27 'A third (booked)' pick recorded. || Gate fix 2026-11-18 (citation gate of the 2026-11-17 update, after the carry-forward rebuild): research target (12m) 413.03 (model_engine.py check) = P/E 19.25x (AVGO's own calendar-NTM 19.81x x growth term 0.9719) at weight 0.6 and AVGO's own forward FCF yield 4.887% at 0.4 on horizon NTM figures, plus customer-financing (-4,567.6), legal (-1,250) and Marvell-Lumentum (-3,350.1) adjustments. Bridge: 416.09 (fair_value before the 2026-11-17 carry-forward rebuild) -> 413.08 (carry-forward rebuild: xpu_share tied to non-HBM XPU content, Q4 FY26 AI 21,496, non-AI 4,300 as a declared guide use and FY27-29 +3.2% a year, software ARR fade to -5.4% a year, sw_margin and nonai_margin from their cost bases) -> 413.03 (gate fix: software Q4 FY26 8,700 = the company figure as a declared guide use and the path re-based, sw_margin on the same 94% - $919M formula in Q4; AI quarter shares re-computed on the booked Q4 FY26 and Q1 FY27 taking a third of the SemiAnalysis cut since two of its months are calendar 2026, which SemiAnalysis left unchanged; Marvell-Lumentum run-rate rebuilt on the booked Q4 FY28 AI revenue at 19.25x, -4,324.9 -> -3,350.1). No owner decision changed (SemiAnalysis 'Volume net of moratorium', $11.5B per GW, the 11-09 optics hold, v9 HBM4 half of FY28, own FCF yield). || Model update 2026-11-17 (update): SemiAnalysis's Nov 13 cut to Broadcom ASIC revenue (-11% 2026-30) booked per owner card 2026-11-17 as a volume cut on all AI revenue net of the moratorium overlap (-4.0%), and the tech FCF-yield leg added at 40% on AVGO's own forward FCF yield 4.887% (-0.6%); 440.74 -> 416.09. Model update 2026-11-16 (update): the two gate-flagged carried paths of the 2026-11-13 round are now built from evidence. XPU margin 55.90% FY27 / 51.06% FY28 / 46.30% FY29 (was 58.75% held): Broadcom's 2027 TPU units are TPU 8i (Q3 FY26 call), so every XPU takes the full-8i HBM step (non-TPU HBM content unsourced, CFO says memory content rises across XPUs); FY28-29 add the TPU v9 HBM4 step on half of FY28 TPU revenue and all of FY29 (owner card 2026-11-16 12:47Z). FY29 AI revenue 197,110 (+0.8%, was 260,563 = Q4 FY28 held): Anthropic 8.5 GW and others 5.0 GW held, OpenAI 3.64 GW = the 5.2 GW left of its 10 GW agreement due by end-2029 at the FY28 70% realization. Growth term re-run 0.9719 (19.25x). Research target (12m) 485.56 -> 440.74. Model update 2026-11-13 (self-funded hyperscaler carve-out, Kilian 2026-11-16 11:11Z; gate-fixed 2026-11-16): research target (12m) 485.56 (model_engine.py check) = 19.34x (AVGO's own calendar-NTM P/E 19.81x x growth term 0.9763) x horizon NTM EPS after SBC, plus customer-financing, legal and Marvell-Lumentum adjustments. Only modelling change: new driver hs_self_funded (share of exposed AI revenue from self-funding hyperscalers, left untouched by the moratorium haircut); the build applies (1 - hs_self_funded) x dc_mor wherever it used dc_mor. By year: FY2027 and earlier 0.387 (the set's FY27 customer build: Google own TPUs $34.2B + Meta 1.0 GW x $11.5B = $45.7B of $118.15B), FY2028-29 0.294 = 57.5 / 195.5 (the set's FY28 rows: at most the 'others' 5.0 GW are self-funded). dc_mor quarters unchanged. 476.06 -> 485.56 (+2.00%). Sized alternatives: FY27 mix held at 0.387 +0.61%, no carve-out -1.96%, Google TPUs $30B +0.83%, Mizuho $42B Anthropic +0.99%. Gate fix 2026-11-16: text, sources and cards only (no booked value moved); new owner cards for the XPU margin HBM step (full-8i 55.9%: -2.74%) and the FY29 AI level (FY28 average: -0.90%). | Model update 2026-11-11 (2-sigma move, chip rally; gate-fixed 2026-11-11): research target (12m) 476.35 = 19.34x (AVGO's own calendar-NTM P/E 19.81x, owner choice 2026-10-30, x the growth-term factor 0.9763, comps_summary.growth_term) x horizon NTM EPS after SBC, plus customer-financing (-4,567.6), legal (-1,250) and Marvell-Lumentum (-4,430.0) adjustments; AI revenue quarters at the FY24-FY26 average quarter shares (17.93 / 22.00 / 26.75 / 33.32%). The move (+7.07% at 1:47pm ET, z 2.02) traces to CoreWeave's Q3 8-K (2026-11-10) and a rebound after the chip selloff; no AVGO driver moves (model.reasoning). Base 2026-11-09 486.31 -> 476.35 (growth term -2.38%, engine). | Gate fix 2026-11-10 (the even split below was superseded the same day by the FY24-FY26 quarter shape; see the end of this note): AI revenue quarters within FY27 and FY28 split evenly (the Q3 FY26 call gives yearly GW but no within-year timing; year totals 118,150 / 195,500 unchanged; FY29 held at 48,875 a quarter), Q1 FY27 XPU share 0.72 -> 0.73, Marvell-Lumentum adjustment -3,910.8 -> -3,323.8 (Q4 FY28 run-rate at the even split); Mizuho stated as $21B / $42B Anthropic revenue with the per-GW division labelled the set's; stale labels and text corrected. Research target (12m) 481.73 -> 475.49. Model update 2026-11-09 round 2 (rebuild of guide-set years, owner cards): Q4 FY26 AI revenue 22,177 -> 21,620 from Broadcom TPU units (UBS / Morgan Stanley / Epoch) x revenue per unit plus networking at Q3's filed ratio (was the guide x the median beat); Q4 XPU share 0.663 -> 0.73; FY27 AI 115,000 -> 118,150 from customer GW (Anthropic 5.0, OpenAI 1.3, Meta 1.0) x $11.5B per GW plus Google's own TPUs $25B (owner card 2026-11-10 picked $11.5B, Rasgon midpoint; was 10 GW x $11.5B chosen to match the outlook); FY28 195,500 unchanged in total; non-AI semiconductor margin 52.5% -> 55% rebuilt from its gross margin and pre-AI cost base (Q4 FY23 call); XPU margin re-derived on the filed quarters and held from Q4 FY26 at 58.75% (Q3 FY26 filed-derived 59.45% less the HBM step; was 58.6% from the margin guide); optics share 10.4% -> 11.35% (same formula on the rebuilt Q4 networking); Marvell-Lumentum adjustment -3,583.0 -> -3,910.8. Research target (12m) 479.68 -> 481.73. Model update 2026-11-09 (update): owner card held the custom XPU operating margin at the Q4 FY26 guide-implied 58.6% and the optics share at 10.4% in FY27-FY29 (both paths unsupported at the gate), 457.85 -> 479.68; the 2026-11-09 move (+8.8% close to close, 293.69 -> 319.48, intraday high +10.0%; data/daily_AVGO.csv) was a sector rebound (dip-buying after the AI selloff, rotation out of NVDA) with no Broadcom filing or news, so no driver moves; Anthropic's S-1/A (2026-11-02) re-cites the Anthropic GW, lease and SPV rows (Q3 revenue $16.8B as reported by Reuters [src 51]; about $161.2B of Broadcom-related equipment lease obligations, largely non-cancelable, per the prospectus as reported by Reuters [src 140]; the set infers from timing and structure that the customer behind Broadcom's 8-K 2.03 SPV backstop is Anthropic, an inference only: no source re-opened at the 2026-11-16 gate names the customer) and the date roll takes the research target (12m) 455.78 -> 457.85. Model update 2026-11-05 (update): 2-sigma sector selloff; dc_mor moved to a capacity basis for every state (owner 2026-11-05) on dcmap.us pipeline GW: Texas 0.2692 (was 0.1721 by building count), PJM 0.2585 (was 0.3767), New York 0.0176, and Georgia 0.0572 added to the spread scenario (owner card); gate fixes re-sourced xpu_share Q4 FY26, nonai_margin and non_ai_rev; gate round 2 held xpu_share at 0.73 from Q2 FY27 (Q3 FY26 call: networking to 'grow just as fast as XPUs'; was rising to 0.75 on a rack claim the 8-K does not support) and re-based optics_share to 10.4% of FY26 networking (11.1% FY28). Research target (12m) 459.49 -> 455.78 (date roll to 11-05 +1.48, gate fixes +0.53, moratorium re-source -7.74, xpu_share held at 0.73 +2.00, optics_share re-base +0.02). No AVGO filing or company news. Model update 2026-11-04 (dc_mor, gate-fixed 2026-11-05): new driver dc_mor = expected share of AI semiconductor revenue lost to US data-center moratoria (owner decision card 2026-11-05: no Texas pause 0.25 / Texas pause 0.45 / spread to PJM states 0.30, no redirect, NY EO 62 in every scenario): Texas/PJM part 0.0587 in calendar Apr 2027-Jun 2028 (half Jul-Sep 2028) + New York 0.0051 from Apr 2027; window 0.5 and the Apr 2027 start are low-confidence estimates (judgment_calls_for_kilian). Bridge: 492.41 (base, update.json base_fair_value) -> 473.30 (dc_mor as built) -> 473.28 (Cleanview counts re-opened) -> 466.29 (software held at management's 'stabilize at ~$8.7B' a quarter, was +3.5% FY27 / +4% FY28) -> 466.07 (FY29 held at Q4 FY28 run-rate, no extrapolation; Q4 FY26 AI at the record-adjusted 22,177). Research target (12m) 466.07 = 19.81x AVGO's own calendar-NTM P/E on horizon NTM EPS after SBC plus customer-financing and legal expected losses (engine check 2026-11-05). | Earlier: Model update 2026-11-02 (update): Marvell-Lumentum deal (signed 11-02, close 1H CY2028) sized in AVGO's optics, now split out of AI networking (~11-12% of it, ~$2.0B FY26 / ~$5.9B FY28, a labelled estimate: Broadcom does not disclose it); net -5% optics share (gross -10% to bundles, +5% back from module makers and laser customers leaving Marvell/Lumentum) and -3% price at run-rate, p 0.75, counted in full after the horizon: -$0.99 a share. FY2029 added so the horizon NTM stays inside the model (the 3-year set ran out on 11-03); bridge 490.10 (10-29) -> 492.10 (roll to 11-02) -> 491.11 (optics). Model update 2026-10-29 (build): quarterly driver set. Research target (12m) 488.51 = AVGO's own 19.81x calendar-NTM P/E (Kilian 2026-10-30 17:18Z; the exit rule's 21.9x from the 8-peer median 32.73x was set aside because the faster-growing peers skew it) x horizon NTM EPS after SBC (NTM at 2027-10-29 = FY2028: AI $195.5B at ~57.5%, non-AI $18.2B at 55%, software $37.5B at 83.5%, less SBC $9.8B, 16% tax, 4,940M shares; model FY28 EPS 24.21 plus interest on ~$33.7B net cash) + customer-financing (-4,568) and legal (-1,250) expected losses per share. Quarter shape 2026-11-10: AI quarters re-spread by FY24-FY26 average quarter shares (17.93 / 22.00 / 26.75 / 33.32%), replacing the even split; Marvell-Lumentum adjustment -3,323.8 -> -4,430.0. 2026-11-11 thread: Q4 non-AI 4,139 (flat on Q3) and Marvell-Lumentum at 19.34x -> engine 476.06."
+  }
+ }
+}

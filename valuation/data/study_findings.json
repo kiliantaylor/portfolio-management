@@ -1,0 +1,111 @@
+{
+ "about": "Prior study findings a new study must cite when its code touches the topic (RULES 44, routines/study_design.py). pattern: regex on the study's source (case-insensitive); cite: report paths, any one of which satisfies the check. Add a topic in the commit that adds its report.",
+ "topics": [
+  {
+   "topic": "ranking or sorting names by target upside",
+   "pattern": "upside[\\s\\S]{0,300}(nlargest|sort_values|argsort|rank|quintile|qcut|top)|(nlargest|sort_values|argsort|rank|quintile|qcut|top)[\\s\\S]{0,300}upside",
+   "cite": [
+    "audit/pt_phack_1208/report.md",
+    "audit/target_calibration_1208/report.md"
+   ],
+   "finding": "the highest-upside targets do worst (top-quintile consensus upside -6.8%/yr vs bottom, t -3.2) and are reached far less often, so a book sorted on raw upside buys the most over-optimistic targets."
+  },
+  {
+   "topic": "broker target revisions",
+   "pattern": "(target|broker|analyst)[\\s\\S]{0,40}revis",
+   "cite": [
+    "audit/pt_revision_oos_1208/report.md",
+    "audit/pt_phack_1208/report.md"
+   ],
+   "finding": "revision breadth predicts returns and held out of sample by its pre-registered rule; revision level (change in upside) does nothing."
+  },
+  {
+   "topic": "research target following price or re-marking",
+   "pattern": "price_follow|follows? price|target[\\s\\S]{0,40}re-?mark",
+   "cite": [
+    "audit/target_price_follow_1207/report.md",
+    "audit/ito_sizing_1209/report.md"
+   ],
+   "finding": "how much of the target follows price and whether a less price-anchored target forecasts better; read before redesigning the market leg."
+  },
+  {
+   "topic": "Ito / OU / Kalman price-gap models",
+   "pattern": "\\bit[oô]\\b|kalman|ornstein|\\bou_",
+   "cite": [
+    "audit/ito_sizing_1209/report.md"
+   ],
+   "finding": "no Ito-process variant beats live after tax; the gap half-life is 2-4 months but is offset by value momentum by 12 months."
+  },
+  {
+   "topic": "trim and buy-back rules (velocity, ATR, RSI, rally)",
+   "pattern": "\\b(atr|rsi|velocity|rally)\\b",
+   "cite": [
+    "audit/velocity_atr_1207/report.md"
+   ],
+   "finding": "every one of 36 trim-and-buy-back rules loses to holding after tax."
+  },
+  {
+   "topic": "tax-loss harvesting",
+   "pattern": "harvest",
+   "cite": [
+    "audit/tax_harvest_1201/report.md"
+   ],
+   "finding": "harvest by swap is live; read the noise-view results before testing a variant."
+  },
+  {
+   "topic": "trading a peer after a reporter beats",
+   "pattern": "peer[\\s\\S]{0,40}beat",
+   "cite": [
+    "audit/peer_beat_1201/report.md"
+   ],
+   "finding": "no capturable edge in 2,820 beat set-ups; the beat says a little about the peer's EPS and nothing about its stock at the print."
+  },
+  {
+   "topic": "long-only rotation / LFT-MFT edge search",
+   "pattern": "\\blft\\b|\\bmft\\b|rotation",
+   "cite": [
+    "audit/lft_mft_1201/report.md"
+   ],
+   "finding": "every variant trails holding the market after tax in 2013-2025."
+  },
+  {
+   "topic": "position sizing rules (Kelly fraction, ceiling, risk parity, equal weight, HRP, min variance, Black-Litterman, vol overlays)",
+   "pattern": "gamma|kelly|risk.?parity|\\berc\\b|inverse.?vol|equal.?weight|CEILING|tangency|\\bhrp\\b|min.?var|black.?litterman|resampl|max.?div|cvar|moreira|vol.?target",
+   "cite": [
+    "audit/vt_basis_1209/report.md",
+    "audit/live_exit_sizing_1209/report.md",
+    "audit/alloc_strategies_1209/report.md",
+    "audit/kelly_sizing_1209/report.md",
+    "sizing_backtest/report.md"
+   ],
+   "finding": "gamma 1-4 and the options-part ratio do not bind (B hits the 90% reserve cap); no rule beats live at t>=2; risk parity / inverse vol with no ceiling + vol target best at +0.65 pt/yr after tax (t 1.5), held out of sample. 12-09 follow-up: HRP, min variance, max diversification, downside and CVaR risk parity are within +/-0.07 pt/yr of ERC (t<=0.7); Black-Litterman, resampled MV, Tu-Zhou and Kan-Zhou lose 0.13-0.49 pt/yr (t to -1.6); the live 20%/21d vol target beats 63d, 126d, EWMA and Moreira-Muir variance timing; vol target off +0.21 (t 0.2) but drawdown -42% vs -32%. 12-09 re-run with the live exit (audit/live_exit_sizing_1209): ranking unchanged, ERC 7.13%/yr after tax; ERC beats old Kelly by +1.80 (t 2.4); nothing beats ERC (best equal weight +0.05, t 0.2); return-tilted rules (BL, Kan-Zhou, resampled MV, alpha tilt) lose 0.5-1.7 pt/yr; Moreira-Muir costs -0.09 with max DD -24% vs -29% but fails OOS. 12-09 vol-target basis (daily replay, fill lag 0/2, tax band): the held mix at the normal invested total (live) ties normal targets (+0.01, t 0.2); raw held weights feed back on fills (-0.26, turnover x3, DD -35% vs -30%)."
+  },
+  {
+   "topic": "book membership churn (exit/entry rules, hysteresis, trade bands, lot-aware exits)",
+   "pattern": "membership|hysteresis|churn|nfail|lot.?aware|exit rule|trade band",
+   "cite": [
+    "audit/churn_1209/report.md"
+   ],
+   "finding": "12-09: book replays must use the live exit (hold until mu + dividend yield <= rf, review.py take-profit), not 'tangency weight 0'; the old replay exit understated ERC by 1.44 pt/yr after tax (t 1.8; turnover 372% -> 88%, ST share of gains 80% -> 11%). No slower variant (N-month fail, beta-bar exit, lot-aware deferral, 2-month entry, 2-5% bands) beats the live exit (best +0.20, t 1.0; OOS -0.07)."
+  },
+  {
+   "topic": "held-name turnover-penalty trade band (lambda / (gamma* sigma^2), add band, low-vol names)",
+   "pattern": "turnover.?lambda|add.?band|band_lambda|LAMB\\b",
+   "cite": [
+    "audit/band_lambda_1209/report.md"
+   ],
+   "finding": "12-09: no band variant beats live after tax (none clears t 1.3 vs no lambda or vs lambda 3.5%). Narrower lambda (0.5-2%), band prop. to 1/sigma, one flat band, band capped at 25/50% of target all lose 0.02-1.35 pt/yr. Live-scale bands (gamma* 1.35) gain +0.47-0.79 (t <= 0.5) only by almost never trading: cash 1-5%, max DD -44% vs -29%; low-vol names sit above target, not below. Replay gamma* (median 8.2) far above live (1.35-3.78), so live's band is much wider than the replay's lambda 3.5% row."
+  },
+  {
+   "topic": "FCF-yield or EV/FCF leg weight beside a main multiple leg",
+   "pattern": "fcf[_ ]?(yield|leg)|fcfyield|ev/?fcf",
+   "cite": [
+    "wrds/results/nontech_fcf_leg/README.md",
+    "wrds/results/pe_fcf_leg/README.md",
+    "wrds/results/ev_fcf_leg/README.md",
+    "wrds/results/nonpeer_fcf_leg/README.md"
+   ],
+   "finding": "12-13: beside EV/EBITDA, non-tech walk-forward FCF-yield weight 0.35 (0.20-0.45 every year, ~0.1 pt accuracy gain, t 5); utilities incl. IPPs 0.10, a 0.25 leg adds error (t 1.8); tech P/E names 0.4 (METHOD rule 5); gains are small everywhere."
+  }
+ ]
+}

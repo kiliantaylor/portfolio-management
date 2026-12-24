@@ -1,0 +1,456 @@
+{
+ "symbol": "NVDA",
+ "as_of": "2026-12-23",
+ "horizon": "2027-12-23",
+ "spot": 140.81,
+ "target": 190.9755,
+ "expected": 207.4314,
+ "exp_return": 0.4731,
+ "mean_parts": {
+  "market": 161.0957,
+  "research": 244.5207,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02254,
+  "ladder_integral": 208.0688
+ },
+ "p_gain": 0.7015,
+ "take_profit": 276.54,
+ "stop_loss": 91.7688,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.36,
+ "p_touch_sl": 0.287,
+ "reward_risk": 2.63,
+ "quantiles": {
+  "q5": 74.8819,
+  "q10": 91.7688,
+  "q15": 105.3513,
+  "q25": 129.4794,
+  "q50": 190.9755,
+  "q75": 270.0051,
+  "q85": 307.9739,
+  "q90": 336.6489,
+  "q95": 385.8886
+ },
+ "analysts": {
+  "mean": 258.91,
+  "median": 251.25,
+  "low": 180.0,
+  "high": 515.0,
+  "n": 32,
+  "rating": "Strong Buy",
+  "as_of": "2026-12-23",
+  "source": "https://stockanalysis.com/stocks/nvda/forecast/",
+  "effective_n": 29.3,
+  "flat_median": 300.0,
+  "stockanalysis_median": 315.0,
+  "method": "weighted",
+  "top_firms": [
+   {
+    "firm": "Evercore ISI Group",
+    "target": 186.0,
+    "date": "2026-11-12",
+    "tier": "A",
+    "weight": 0.04
+   },
+   {
+    "firm": "Baird",
+    "target": 200.0,
+    "date": "2026-11-12",
+    "tier": "B",
+    "weight": 0.04
+   },
+   {
+    "firm": "Stifel",
+    "target": 205.0,
+    "date": "2026-11-12",
+    "tier": "B",
+    "weight": 0.04
+   },
+   {
+    "firm": "Citigroup",
+    "target": 225.0,
+    "date": "2026-11-12",
+    "tier": "B",
+    "weight": 0.04
+   },
+   {
+    "firm": "BofA Securities",
+    "target": 280.0,
+    "date": "2026-11-12",
+    "tier": "A",
+    "weight": 0.04
+   }
+  ],
+  "weight": 0.0,
+  "target_ex_analysts": 186.719
+ },
+ "market_only": {
+  "target": 143.7933,
+  "q15": 87.734,
+  "q75": 198.3248,
+  "p_gain": 0.5175
+ },
+ "llm_only": {
+  "target": 245.365,
+  "q15": 143.6391,
+  "q75": 298.1207,
+  "p_gain": 0.858
+ },
+ "agents": 5,
+ "agent_targets": [
+  258.49,
+  262.8,
+  261.24
+ ],
+ "research_as_of": "2026-12-04",
+ "agents_horizon": "2027-10-05",
+ "fair_values": [
+  270.0,
+  268.21,
+  216.34,
+  296.0,
+  255.0
+ ],
+ "fair_value_agents": 268.21,
+ "fair_value_median": 245.365,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 245.37",
+ "fair_value_gap": 0.7425,
+ "fair_value_range": [
+  216.34,
+  296.0
+ ],
+ "thesis_triggers": [
+  {
+   "event": "Big-4 first numeric 2027 capex guides (Q4-26 calls, late Jan 2027) sum below ~$888B, the Q4-2026 exit run-rate x 4 (hs_capex Q4 CY2026 221.88 x 4 = 887.5)",
+   "check": "Sum the four companies' 2027 guide midpoints against hs_capex CY2027 1,067.46",
+   "source_ids": [
+    72,
+    73,
+    74,
+    71
+   ]
+  },
+  {
+   "event": "Q4 FY27 print (late Feb 2027): Q1 FY28 revenue outlook below Q4 FY27 revenue on a 13-week basis, or FY28 gross-margin commentary below 72%",
+   "check": "Release outlook vs Q4 FY27 actual x 13/14 and the set's FY28 gm 0.72; Hyperscale vs Big-4 Q4 capex x hs_capture 0.3044, and ACIE vs the booked Q4 FY27 52,603",
+   "source_ids": [
+    143,
+    99
+   ],
+   "history": "Was: Q3 FY27 print outlook at or below Q3 revenue or GM below 71%. Not hit 2026-11-17: Q4 outlook $130.0B vs Q3 $115.8B, GM 71-72% [src 143]."
+  },
+  {
+   "event": "Board investigation finds a security compromise, or Commerce suspends licences to SE Asian intermediaries (Chip Security Act or the Banks/Warren request). FIRED 2026-11-11: Huang left (8-K Item 5.02 [src 130]); booked as the key-person factor x0.7576 (Kilian card 2026-11-12 9:26am ET), re-marked to x0.8153 at the 11-12 close (card 5:40pm ET). Next: the Board's permanent CEO choice (internal and external candidates [src 131]). 2026-11-17: still no permanent CEO (interim CEO Colette Kress signs the release [src 143]); factor x0.8153 stayed. 2026-11-23: the board reinstated Huang as President and CEO (8-K [src 215], release [src 216]); the key-person factor re-marked to x0.9122 at the final 11-23 closes (Kilian 'just do it at close' [src 223]). Also 2026-11-23: BIS put seven entities in Malaysia, Singapore (incl. Alibaba's Singapore subsidiary) and Thailand, three of them carrying the Megaspeed name on the Entity List, all EAR items, presumption of denial [src 228, src 229, src 230]; a listing of named firms, not a country-wide licence suspension. NVIDIA had stopped selling to Megaspeed in June 2025 [src 230, src 232]. Booked: 'Other' region loss x0.978 on FY28-29 Data Center with the floor kept, 0.00% (Kilian cards 2026-11-25). 2026-12-04: NT 10-Q [src 246]: the board investigation also covers 'whether there have been violations of export control rules', material weaknesses, FY26 ICFR conclusion and PwC ICFR opinion withdrawn, Taiwan controlled-product shipments re-evaluated; no misstatement of past statements; no BIS licence action. Booked as the NT 10-Q factor x0.9527; not a security-compromise finding. Re-marked 2026-12-07 to the 12-07 close: x0.9527 (was x0.9736).",
+   "check": "NVIDIA 8-K item 5.02 / board statement; BIS rule or licence action naming Malaysia, Thailand, Vietnam or Singapore",
+   "source_ids": [
+    77,
+    80,
+    137,
+    82,
+    130,
+    131,
+    228,
+    229,
+    230,
+    232,
+    215,
+    216,
+    223,
+    246
+   ]
+  },
+  {
+   "event": "A named NVIDIA GPU customer moves a multi-GW build to TPU or Trainium systems sold outside their clouds, or Big-4 / SemiAnalysis evidence puts NVIDIA's 2028 accelerator share loss above the 11.5% the set books (dc_capture FY29 share term 0.8854)",
+   "check": "Alphabet/Amazon announcements of external TPU/Trainium deployments beyond Anthropic, Oracle and Crux AI",
+   "source_ids": [
+    72,
+    73,
+    145
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "Fix 2026-12-07 (NT 10-Q factor to the 12-07 close): research target (12m) $250.62 (P/E leg $257.19 at weight 0.6, FCF-yield leg $240.76 at weight 0.4; downside P10 $142.09, upside P90 $369.11; model_engine.py run 2026-12-04 NVDA). What moved it: the NT 10-Q factor re-marked from x0.9736 (12-04 session) to x0.9527 (12-03 to 12-07 close, NVDA -13.08% vs SMH ex NVDA/AMD/AVGO -8.76%; the filing was accepted after the 12-04 close). Fix pass 2026-12-07 on the 2026-12-04 update: research target (12m) $256.68 (P/E leg $263.76 at weight 0.6, FCF-yield leg $246.06 at weight 0.4; downside P10 $146.57, upside P90 $377.05; model_engine.py run 2026-12-04 NVDA). What moved it: Kilian's 2026-12-07 cards ('Market median, k 0.9', then the rebook): the FCF-yield leg is booked on the market-median k-rule yield 7.6069% (median NTM FCF yield of the top-1000 US common 4.9652% x (NVDA's own pre-event 5.995% / 4.9652%)^0.9 = 5.8826%, divided by the growth term and the three NVDA-event factors) in place of the AVGO/TSM/MRVL/AMD peer k-rule 7.1607% booked earlier that night, -1.49% on the research target (12m) from this change alone; the leg is re-marked nightly on the market median. That peer build had replaced the 5.0% setting build (-3.06%). His six other 2026-12-07 card answers kept the booked options (no value change). Model update 2026-12-04 (update, news: NT 10-Q): NVIDIA's late 10-Q notice booked as a market-implied factor x0.9736 on both legs (12-04 session vs SMH less NVDA, AMD and AVGO); no driver row moves (no misstatement; Q3 results stand). Model update 2026-11-27 (refresh, Kilian 2026-11-30 'refresh now'; modeler only, no forecaster reruns): the 2026-11-27 changes below. Changes: (1) ACIE's OpenAI/SoftBank own sites by date on Kilian's Epoch pick: Lordstown 0.3 GW over Q3 FY27-Q1 FY28, Milam 1.2 GW over Q3 FY27-Q4 FY29, 1.5 GW in all (the previous even spread put 1.67 GW on ten quarters) [src 261, src 262, src 169]; booked ACIE and every ACIE alternative now computed from the components; the supply-floor factor computed by its rule, k = 1.2998 on FY28 and 1.2407 on FY29. (2) Stale forecasts replaced: Edge gaming on IDC's 2026-11-27 forecast (PCs and tablets 2027 -10.3%, 2028 +3.1% [src 240]) in place of its June 2026 -11.3% held in both years; Meta and Amazon capex cross-checks and alternatives on S&P Global Ratings (2026-10-30 [src 241]) and Morgan Stanley (2026-10-20 [src 242]); consensus re-pulled 2026-11-30 (Zacks FY28 revenue $725.99B [src 238]); Meta capex re-based on its 2026-11-25 revenue consensus (2027 +21.89% [src 244]). (3) Cash taxes = 0.92974 x book tax in the FCF yield leg (filed tax accounts; EPS keeps book tax). Earlier rounds' figures are dropped from this text (RULES.md 24c); the change log is in `changes` and citation_audit.corrections.",
+ "key_drivers": [
+  "split 2026-11-18: hs_capture (Hyperscale per $ Big-4 capex) Q4 FY27 0.3044 / FY28 0.2814 / FY29 0.2492 (Q4 = 9M FY27 ex-China 0.2826 x 14/13; FY28 = Q4's 13-week 0.2826 x Vera Rubin content 1.0182 x 0.978 'Other' region loss (Kilian cards 2026-11-25) = 0.2814, FY29 = FY28 x SemiAnalysis share 0.8854 = 0.2492, Kilian cmsg_01HdhANNPxz1f5xqDwR22cfLRMhAXJPxKmZV5BDrsbd8zd)",
+  "acie ($B, before moratorium and floor; FY28-29 after the x0.978 'Other' region loss, Kilian cards 2026-11-25): FY27 172.6 / FY28 265.9 / FY29 361.5 (named programs + AI-cloud rest x1.238 FY28 on CoreWeave floor + Nebius, x1.375 FY29 on CoreWeave's own contracted figures; Lordstown on Epoch's 2027-03-01, Kilian card cmsg_01HdhANNPxz1f5xqDwR22cfLFiLUan4eCQ4XMPmjRzqkwF; Kilian cmsg_01HdhANNPxz1f5xqDwR22cfLXtaweeecrmsLHZCmcuKf9U, cmsg_01HdhANNPxz1f5xqDwR22cfLSfk8HSQBCtg5q5vipEhwtc, cmsg_01HdhANNPxz1f5xqDwR22cfL9dndoE2UDEruXEUG8eM1Ap)",
+  "supply_floor: k = 1.2998 on FY28, 1.2407 on FY29 Data Center (FY29 measured without the FY28 moratorium haircut, Kilian card 2026-12-14), computed by its rule (FY28 revenue held at the $725.0B floor of the $203B commitments; Kilian card 2026-11-18 'Floor as a level', 'Keep the floor' 2026-11-25); overrides no-redirect in dc_mor for FY28-29 (Kilian cmsg_01HdhANNPxz1f5xqDwR22cfLQWzeeQNUThJm3dg7Ryc3dU)",
+  "hs_capex ($B, CY ~ FY+1): 750.7 / 1,067.5 / 1,246.2 (per company: Amazon 303.5/339.1, Alphabet 298.5/367.7 and Meta 241.3/250.0 = the project's own AMZN, GOOGL and META models (RULES 54), Microsoft 224.3/289.3 RPO)",
+  "edge_rev ($M): 30,635 / 31,500 / 35,124 (Q3 8,218, derived split of the release's rounded $8.2B; Q4 14 weeks of Q3's weekly sales; FY28-29 chained from Q4's 13-week level gaming at IDC's 2026-11-27 forecast, 2027 -10.3% / 2028 +3.1%, non-gaming +27% (Kilian card 2026-11-12))",
+  "gm: 0.7386 / 0.72 / 0.725 (Q3 74.82% actual; Q4 0.715 outlook midpoint, declared guide use)",
+  "opex ($M GAAP): 36,072 / 43,057 / 47,578 (Q3 9,156 actual; Q4 10,887 outlook x record, declared guide use; FY28-29 pay +10.5% from Q4's 13-week level)",
+  "fcf_conv: 0.7004 9M actual / FY28 0.8454 / FY29 0.9587 on the live revenue path (D&A and SBC on the engine's own lines, which grow with revenue; first term on the $6B-a-quarter Q4 FY27 capex commitment (Q4 only in the CFO commentary; held through FY28-29 as the set's extension of the pick), Kilian card cmsg_01HdhANNPxz1f5xqDwR22cfLPzBshTw3X5rS1tPwLmcxiN; 20% working-capital intensity, owner card)",
+  "dc_mor / hs_self_funded: unchanged (no new state document; SemiAnalysis' 5.8 GW delay overlap sized as SA1b/SA4b)"
+ ],
+ "iv30": 0.4698,
+ "iv30_date": "2026-12-23",
+ "atm_iv_1y": 0.4767,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 35.2025,
+   "market": 0.9984,
+   "llm_mean": 0.9992,
+   "llm_sd": 0.0007,
+   "llm_used": 0.9968,
+   "llm_platt": 0.9968,
+   "final": 0.9978
+  },
+  {
+   "K": 56.324,
+   "market": 0.9754,
+   "llm_mean": 0.9976,
+   "llm_sd": 0.0019,
+   "llm_used": 0.9895,
+   "llm_platt": 0.9895,
+   "final": 0.984
+  },
+  {
+   "K": 70.405,
+   "market": 0.9329,
+   "llm_mean": 0.9958,
+   "llm_sd": 0.0029,
+   "llm_used": 0.9806,
+   "llm_platt": 0.9806,
+   "final": 0.9603
+  },
+  {
+   "K": 84.486,
+   "market": 0.8677,
+   "llm_mean": 0.993,
+   "llm_sd": 0.0041,
+   "llm_used": 0.9674,
+   "llm_platt": 0.9674,
+   "final": 0.9235
+  },
+  {
+   "K": 98.567,
+   "market": 0.7859,
+   "llm_mean": 0.9875,
+   "llm_sd": 0.0064,
+   "llm_used": 0.949,
+   "llm_platt": 0.949,
+   "final": 0.8758
+  },
+  {
+   "K": 112.648,
+   "market": 0.6957,
+   "llm_mean": 0.9717,
+   "llm_sd": 0.0098,
+   "llm_used": 0.9247,
+   "llm_platt": 0.9247,
+   "final": 0.8208
+  },
+  {
+   "K": 126.729,
+   "market": 0.6045,
+   "llm_mean": 0.9459,
+   "llm_sd": 0.0135,
+   "llm_used": 0.8943,
+   "llm_platt": 0.8943,
+   "final": 0.7617
+  },
+  {
+   "K": 140.81,
+   "market": 0.5176,
+   "llm_mean": 0.9088,
+   "llm_sd": 0.016,
+   "llm_used": 0.858,
+   "llm_platt": 0.858,
+   "final": 0.7015
+  },
+  {
+   "K": 154.891,
+   "market": 0.4381,
+   "llm_mean": 0.8711,
+   "llm_sd": 0.0165,
+   "llm_used": 0.8163,
+   "llm_platt": 0.8163,
+   "final": 0.6418
+  },
+  {
+   "K": 168.972,
+   "market": 0.3675,
+   "llm_mean": 0.8292,
+   "llm_sd": 0.0155,
+   "llm_used": 0.7703,
+   "llm_platt": 0.7703,
+   "final": 0.5842
+  },
+  {
+   "K": 190.0935,
+   "market": 0.2791,
+   "llm_mean": 0.7697,
+   "llm_sd": 0.0132,
+   "llm_used": 0.696,
+   "llm_platt": 0.696,
+   "final": 0.5032
+  },
+  {
+   "K": 211.215,
+   "market": 0.21,
+   "llm_mean": 0.7037,
+   "llm_sd": 0.013,
+   "llm_used": 0.6193,
+   "llm_platt": 0.6193,
+   "final": 0.4301
+  },
+  {
+   "K": 246.4175,
+   "market": 0.1293,
+   "llm_mean": 0.5658,
+   "llm_sd": 0.0114,
+   "llm_used": 0.494,
+   "llm_platt": 0.494,
+   "final": 0.3271
+  },
+  {
+   "K": 281.62,
+   "market": 0.0793,
+   "llm_mean": 0.4121,
+   "llm_sd": 0.0068,
+   "llm_used": 0.3153,
+   "llm_platt": 0.3153,
+   "final": 0.215
+  },
+  {
+   "K": 352.025,
+   "market": 0.0302,
+   "llm_mean": 0.1809,
+   "llm_sd": 0.0215,
+   "llm_used": 0.1133,
+   "llm_platt": 0.1133,
+   "final": 0.0804
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 161.09567005,
+   "vol": 0.4767,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 245.3650045101463,
+    "side_vol": {
+     "down": 0.53064792718926,
+     "up": 0.30033906582325876
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-12-04",
+     "horizon_value": 245.3650045101463
+    }
+   },
+   "log_shift": 9.933105844033859e-09
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02254
+ },
+ "platt": {
+  "p_up_raw": 0.858,
+  "p_up_platt": 0.858,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-12-04",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": 0.6728,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 0.84,
+  "pct": 0.0252,
+  "quintile": 1,
+  "log_shift": 0.02254,
+  "settle_date": "2026-11-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.0228
+ },
+ "momentum": {
+  "mom": -0.0994,
+  "pct": 0.212,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-23",
+  "cutoff": -0.1077
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 3246820590000.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "position": {
+  "shares": 16,
+  "cost_basis": 2524.15,
+  "market_value": 2252.96,
+  "unrealized": -271.19,
+  "to_target": 802.65,
+  "to_take_profit": 2171.68,
+  "to_stop": -784.66
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-12-04",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 245.3650045101463,
+  "model_fair_value": 245.3650045101463,
+  "quantiles": {
+   "q10": 124.29953211584713,
+   "q25": 174.89036506822455,
+   "q75": 298.1206637999159,
+   "q90": 360.5558672190206
+  },
+  "model_mean": 244.5207321121913,
+  "model_median": 245.3650045101463,
+  "engine_md5": "0c3292455fda30b495b630e72c6e84d5",
+  "file": "runs/2026-12-04/NVDA/model_engine.json",
+  "set_file": "runs/2026-12-04/NVDA/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 245.365,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.4155
+ },
+ "take_profit_q75": 270.0051,
+ "p_touch_tp_q75": 0.391,
+ "take_profit_basis": "expected value: the price where the 12-month expected return (research fixed in dollars, options leg moving with the price) falls to the 4% cash rate (full exit)"
+}

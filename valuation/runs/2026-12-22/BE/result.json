@@ -1,0 +1,395 @@
+{
+ "symbol": "BE",
+ "as_of": "2026-12-22",
+ "horizon": "2027-12-22",
+ "spot": 207.01,
+ "target": 184.2277,
+ "expected": 218.3798,
+ "exp_return": 0.0549,
+ "mean_parts": {
+  "market": 238.0672,
+  "research": 189.2954,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02175,
+  "ladder_integral": 220.1839
+ },
+ "p_gain": 0.4196,
+ "take_profit": 267.7135,
+ "stop_loss": 70.403,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.579,
+ "p_touch_sl": 0.187,
+ "reward_risk": 0.44,
+ "quantiles": {
+  "q5": 53.454,
+  "q10": 70.403,
+  "q15": 84.7091,
+  "q25": 111.2032,
+  "q50": 184.2277,
+  "q75": 267.7135,
+  "q85": 331.1992,
+  "q90": 388.1941,
+  "q95": 506.7687
+ },
+ "analysts": {
+  "mean": 279.81,
+  "median": 290.23,
+  "low": 58.0,
+  "high": 351.0,
+  "n": 20,
+  "rating": "Buy",
+  "as_of": "2026-12-22",
+  "source": "https://stockanalysis.com/stocks/be/forecast/",
+  "effective_n": 17.8,
+  "flat_median": 287.0,
+  "stockanalysis_median": 303.0,
+  "method": "weighted",
+  "top_firms": [
+   {
+    "firm": "RBC Capital",
+    "target": 335.0,
+    "date": "2026-11-09",
+    "tier": "A",
+    "weight": 0.07
+   },
+   {
+    "firm": "Barclays",
+    "target": 289.0,
+    "date": "2026-11-03",
+    "tier": "A",
+    "weight": 0.067
+   },
+   {
+    "firm": "Citigroup",
+    "target": 284.0,
+    "date": "2026-10-29",
+    "tier": "B",
+    "weight": 0.065
+   },
+   {
+    "firm": "Wells Fargo",
+    "target": 182.0,
+    "date": "2026-10-26",
+    "tier": "A",
+    "weight": 0.064
+   },
+   {
+    "firm": "BTIG",
+    "target": 250.0,
+    "date": "2026-10-23",
+    "tier": "C",
+    "weight": 0.063
+   }
+  ],
+  "weight": 0.0,
+  "target_ex_analysts": 180.264
+ },
+ "market_only": {
+  "target": 174.6373,
+  "q15": 77.2333,
+  "q75": 296.9814,
+  "p_gain": 0.4145
+ },
+ "llm_only": {
+  "target": 185.4903,
+  "q15": 88.9158,
+  "q75": 243.6751,
+  "p_gain": 0.3931
+ },
+ "agents": 5,
+ "agent_targets": [
+  274.08,
+  266.17,
+  270.92,
+  280.97,
+  280.79
+ ],
+ "research_as_of": "2026-10-23",
+ "agents_horizon": "2027-09-25",
+ "fair_values": [
+  239.0,
+  240.0,
+  222.0,
+  227.0,
+  245.0
+ ],
+ "fair_value_agents": 239.0,
+ "fair_value_median": 185.4903,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (model update round (update.json, name_update.py), clean citation audit); supervisor narrative 185.49",
+ "fair_value_gap": -0.104,
+ "fair_value_range": [
+  222.0,
+  245.0
+ ],
+ "thesis_triggers": [
+  {
+   "event": "Reviewed 2026-10-23 after the Oct 22 Q3 print (kept at $150): at ~$150 BE would trade at ~29x the build's horizon NTM GAAP EPS (~$5.12) with FY2026 revenue already raised to $4.4-4.6B, which only makes sense with real cuts to product_gw or product_gm. $150 is 22% below the $193.30 close of 2026-10-23 and below the $163.75 post-Q2 close of 2026-07-29 (src 27), and ~28x the post-print FY2027 consensus EPS of $5.31 (src 25), with net debt near zero ($16.2M, converts carried as debt). That only makes sense with real estimate cuts: FERC denying or courts blocking the rerouted Green Chile lateral, or the air permit being denied rather than extended, with no redeployment of the 2.4 GW; a Feb 2027 FY27 guide well below ~$7B revenue; gross margin under ~30%; a scandium supply disruption; or an AI-capex pullback. A permit-deadline extension or a pipeline slip of a few months is not a thesis break.",
+   "legacy": true
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "In the base round (2026-09-25) the five revised forecasts clustered tightly: research targets $222-245 (mean ~$235) and P(>= spot) 0.46-0.49. The one contested fact checks out but is less damaging than it sounds. New Mexico did deny the Jupiter pipeline's state-land crossing twice (Mar 20 and Jul 14), but the denial covers ~0.63 miles, and the rerouted lateral is under FERC review with a Dec 3 decision. Separately, the air-permit hearing has not yet been held, so the Nov 23 deadline will probably be extended. I nudge the middle of the ladder down ~0.5pt for a likelier slip of Jupiter revenue into 2028; confidence is low, and the forecast stays near the mean with a median just below spot. The driver-led build of 2026-10-23 sets the research target (12m) at $185.84, below the $193.30 close.",
+ "key_drivers": [
+  "product_gw: 0.494 -> 1.24 / 1.80 / 2.50 GW (estimate; acceptances not disclosed; FY2027 at 90% of the 2 GW run-rate, FY2028 = agents' implied median)",
+  "product_asp: $3,100 -> $3,195 / $3,250 / $3,250 per kW (judgment estimate, flagged; the 36Kr-implied ~$3,040/kW gives $168.99, open call)",
+  "product_gm: 35.2% -> 37.0% / 37.5% / 37.0% (Q3-2026 37.9%)",
+  "opex: $514.6M -> $723M / $900M / $1,060M GAAP",
+  "factory_gw: 1 -> 2 / 3 / 3 GW (2 GW end-2026 per 10-K; 3 GW not announced: decided by Kilian 2026-10-26)",
+  "Jupiter timing (FERC Dec 3, 2026 decision on the rerouted Green Chile lateral; NM air permit) moves FY2027-28 product_gw; the Feb 2027 first FY2027 guide is the main 12-month event."
+ ],
+ "iv30": 0.7872,
+ "iv30_date": null,
+ "atm_iv_1y": 0.7872,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 51.7525,
+   "market": 0.9388,
+   "llm_mean": 0.9787,
+   "llm_sd": 0.0063,
+   "llm_used": 0.964,
+   "llm_platt": 0.964,
+   "final": 0.9542
+  },
+  {
+   "K": 82.804,
+   "market": 0.8284,
+   "llm_mean": 0.9405,
+   "llm_sd": 0.0145,
+   "llm_used": 0.8722,
+   "llm_platt": 0.8722,
+   "final": 0.8569
+  },
+  {
+   "K": 103.505,
+   "market": 0.7468,
+   "llm_mean": 0.9048,
+   "llm_sd": 0.0212,
+   "llm_used": 0.7945,
+   "llm_platt": 0.7945,
+   "final": 0.7794
+  },
+  {
+   "K": 124.206,
+   "market": 0.6674,
+   "llm_mean": 0.8621,
+   "llm_sd": 0.0272,
+   "llm_used": 0.7141,
+   "llm_platt": 0.7141,
+   "final": 0.7009
+  },
+  {
+   "K": 144.907,
+   "market": 0.5937,
+   "llm_mean": 0.8138,
+   "llm_sd": 0.0311,
+   "llm_used": 0.6361,
+   "llm_platt": 0.6361,
+   "final": 0.626
+  },
+  {
+   "K": 165.608,
+   "market": 0.5269,
+   "llm_mean": 0.762,
+   "llm_sd": 0.0342,
+   "llm_used": 0.5635,
+   "llm_platt": 0.5635,
+   "final": 0.5567
+  },
+  {
+   "K": 186.309,
+   "market": 0.4672,
+   "llm_mean": 0.7099,
+   "llm_sd": 0.0344,
+   "llm_used": 0.4957,
+   "llm_platt": 0.4957,
+   "final": 0.494
+  },
+  {
+   "K": 207.01,
+   "market": 0.4145,
+   "llm_mean": 0.6586,
+   "llm_sd": 0.0321,
+   "llm_used": 0.3931,
+   "llm_platt": 0.3931,
+   "final": 0.4196
+  },
+  {
+   "K": 227.711,
+   "market": 0.368,
+   "llm_mean": 0.6082,
+   "llm_sd": 0.0278,
+   "llm_used": 0.3061,
+   "llm_platt": 0.3061,
+   "final": 0.3518
+  },
+  {
+   "K": 248.412,
+   "market": 0.3272,
+   "llm_mean": 0.5595,
+   "llm_sd": 0.0216,
+   "llm_used": 0.2351,
+   "llm_platt": 0.2351,
+   "final": 0.2946
+  },
+  {
+   "K": 279.4635,
+   "market": 0.2752,
+   "llm_mean": 0.4905,
+   "llm_sd": 0.0127,
+   "llm_used": 0.1555,
+   "llm_platt": 0.1555,
+   "final": 0.2266
+  },
+  {
+   "K": 310.515,
+   "market": 0.2324,
+   "llm_mean": 0.4282,
+   "llm_sd": 0.0113,
+   "llm_used": 0.1014,
+   "llm_platt": 0.1014,
+   "final": 0.1761
+  },
+  {
+   "K": 362.2675,
+   "market": 0.177,
+   "llm_mean": 0.3402,
+   "llm_sd": 0.0213,
+   "llm_used": 0.049,
+   "llm_platt": 0.049,
+   "final": 0.1195
+  },
+  {
+   "K": 414.02,
+   "market": 0.1365,
+   "llm_mean": 0.2705,
+   "llm_sd": 0.0296,
+   "llm_used": 0.0236,
+   "llm_platt": 0.0236,
+   "final": 0.0846
+  },
+  {
+   "K": 517.525,
+   "market": 0.0838,
+   "llm_mean": 0.1737,
+   "llm_sd": 0.0356,
+   "llm_used": 0.0056,
+   "llm_platt": 0.0056,
+   "final": 0.0473
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 238.06721630999996,
+   "vol": 0.7872,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 185.49026848847495,
+    "side_vol": {
+     "down": 0.7094644845879219,
+     "up": 0.40450359643914474
+    },
+    "shape": null,
+    "deal": null,
+    "base": {
+     "horizon": "2027-10-23",
+     "horizon_value": 185.49026848847495
+    }
+   },
+   "log_shift": 2.2204460492503128e-16
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02175
+ },
+ "platt": {
+  "p_up_raw": 0.3931,
+  "p_up_platt": 0.3931,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-10-23",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": 0.9049,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 1.402,
+  "pct": 0.0421,
+  "quintile": 1,
+  "log_shift": 0.02175,
+  "settle_date": "2026-11-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.02199
+ },
+ "momentum": {
+  "mom": 0.6031,
+  "pct": 0.964,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "cutoff": -0.1311
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 61203891190.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-10-23",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 185.49026848847495,
+  "model_fair_value": 185.49026848847495,
+  "quantiles": {
+   "q10": 74.72293691612869,
+   "q25": 114.94754532653805,
+   "q75": 243.67514113298827,
+   "q90": 311.4985355641584
+  },
+  "model_mean": 189.29540013188046,
+  "model_median": 185.49026848847495,
+  "engine_md5": "b844919b3f060de36c1e61ac619d0905",
+  "file": "runs/2026-10-23/BE/model_engine.json",
+  "set_file": "runs/2026-10-23/BE/supervisor.json",
+  "basis": "model update round (update.json, name_update.py), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 185.4903,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.557
+ }
+}

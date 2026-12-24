@@ -1,0 +1,435 @@
+{
+ "symbol": "INTC",
+ "as_of": "2026-11-24",
+ "horizon": "2027-11-24",
+ "spot": 54.8,
+ "target": 63.8953,
+ "expected": 73.7491,
+ "exp_return": 0.3458,
+ "mean_parts": {
+  "market": 63.0334,
+  "research": 81.2352,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02214,
+  "ladder_integral": 73.9098
+ },
+ "p_gain": 0.5758,
+ "take_profit": 98.6144,
+ "stop_loss": 22.6899,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.443,
+ "p_touch_sl": 0.221,
+ "reward_risk": 1.36,
+ "quantiles": {
+  "q5": 16.7086,
+  "q10": 22.6899,
+  "q15": 27.7377,
+  "q25": 37.171,
+  "q50": 63.8953,
+  "q75": 98.6144,
+  "q85": 116.9181,
+  "q90": 131.8431,
+  "q95": 159.7007
+ },
+ "analysts": {
+  "mean": 91.84,
+  "median": 86.86,
+  "low": 50.0,
+  "high": 150.0,
+  "n": 35,
+  "rating": "Buy",
+  "as_of": "2026-12-22",
+  "source": "https://stockanalysis.com/stocks/intc/forecast/",
+  "effective_n": 31.0,
+  "flat_median": 90.0,
+  "stockanalysis_median": 115.0,
+  "method": "weighted",
+  "top_firms": [
+   {
+    "firm": "BofA Securities",
+    "target": 80.0,
+    "date": "2026-11-12",
+    "tier": "A",
+    "weight": 0.039
+   },
+   {
+    "firm": "UBS",
+    "target": 80.0,
+    "date": "2026-10-31",
+    "tier": "A",
+    "weight": 0.036
+   },
+   {
+    "firm": "Freedom Broker",
+    "target": 90.0,
+    "date": "2026-10-31",
+    "tier": "C",
+    "weight": 0.036
+   },
+   {
+    "firm": "Evercore ISI Group",
+    "target": 131.0,
+    "date": "2026-10-30",
+    "tier": "A",
+    "weight": 0.036
+   },
+   {
+    "firm": "KeyBanc",
+    "target": 140.0,
+    "date": "2026-10-30",
+    "tier": "B",
+    "weight": 0.036
+   }
+  ],
+  "weight": 0.0,
+  "target_ex_analysts": 62.4962
+ },
+ "market_only": {
+  "target": 49.3192,
+  "q15": 23.8621,
+  "q75": 79.1064,
+  "p_gain": 0.4402
+ },
+ "llm_only": {
+  "target": 82.5063,
+  "q15": 33.8731,
+  "q75": 105.1875,
+  "p_gain": 0.6897
+ },
+ "agents": 5,
+ "agent_targets": [],
+ "research_as_of": "2026-11-24",
+ "agents_horizon": "2027-11-23",
+ "fair_values": [
+  68.41,
+  68.52,
+  63.55,
+  58.92,
+  67.6
+ ],
+ "fair_value_agents": 67.6,
+ "fair_value_median": 82.5063,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 82.51",
+ "fair_value_gap": 0.5056,
+ "fair_value_range": [
+  58.92,
+  68.52
+ ],
+ "thesis_triggers": [
+  {
+   "event": "DCAI revenue falls q/q in Q1 or Q2 FY2027 beyond the Fab 28 hit (~$300M), i.e. server demand, not supply, becomes the limit",
+   "check": "Q4 FY26 and Q1 FY27 release segment tables vs Q4 8,416 / Q1 8,100 in the set",
+   "source_ids": [
+    13,
+    42
+   ]
+  },
+  {
+   "event": "DCAI operating margin below 33% for two quarters (server pricing reverses or custom-silicon mix dilutes more than the set assumes)",
+   "check": "release segment operating income / revenue each quarter",
+   "source_ids": [
+    13,
+    24
+   ]
+  },
+  {
+   "event": "CCPG decline extends into H2 2027 (y/y down in Q3 FY27 beyond the -10% TAM) or Intel's client share falls more than 3 points further (Mercury)",
+   "check": "release CCPG revenue; IDC/Mercury share data; CFO commentary on H2 recovery",
+   "source_ids": [
+    42,
+    53
+   ]
+  },
+  {
+   "event": "Foundry: no named external 14A customer by the 14A PDK 1.0 (Q1 2027), or quarterly losses widen past -2,500 ex one-offs",
+   "check": "calls and releases; 14A customer announcements",
+   "source_ids": [
+    4,
+    42
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "Research target (12m) 79.79 (engine) on Kilian's card picks 2026-11-24, -12.9% on the round-2 set. DCAI revenue moves to the median of the five revised forecasters (FY2027 36.0B, FY2028 41.0B, FY2029 45.1B): all five sit below a full +40% substrate build because share loss to Arm and AMD (TrendForce, Mercury) offsets part of it. DCAI margin stays on the 40% fall-through, re-chained on that path (FY2028 ~39.0%, FY2029 ~39.1%). Every other row is kept row by row and no mid-cycle leg is added. The revised forecasters (58.92-68.52) still sit lower, mostly on method (no Products-vs-Foundry SOTP with a foundry option) and on CCPG, Foundry and capex medians Kilian chose to decide row by row.",
+ "key_drivers": [
+  "CCPG (client) revenue: 32,228 -> 30,774/27,697/30,889/31,511 (estimate; quarterly, sum)",
+  "DCAI (data center and AI, incl. purpose-built silicon) revenue: 16,919 -> 27,048/36,000/40,991/45,090 (estimate; quarterly, sum)",
+  "CCPG operating margin (segment operating income / revenue): 0.2891 -> 0.2752/0.2451/0.2668/0.2786 (estimate; quarterly, wmean:ccpg_rev)",
+  "DCAI operating margin: 0.2023 -> 0.3784/0.3806/0.3904/0.3913 (estimate; quarterly, wmean:dcai_rev)",
+  "Intel Foundry operating income incl. intersegment eliminations: -9,699 -> -8,424/-8,500/-5,600/-4,180 (estimate; quarterly, sum)",
+  "Gross capital expenditure (additions to PP&E, investing plus financing lines): 17,672 -> 17,741/26,000/27,135/16,477 (estimate; quarterly, sum)",
+  "dc_mor: shared US moratorium haircut on DCAI, FY2027 6.1% / FY2028 7.2% / FY2029 0.9% (gross)",
+  "hs_self_funded: 0.37 of DCAI from self-funding hyperscalers, untouched by dc_mor (estimate: IDC ODM Direct share x Big-4 share)",
+  "int_inc / int_exp: interest income 576 / 1,985 / 1,628 / 1,689 and expense 308 / 966 / 654 / 773 (Q4 FY26 / FY27 / FY28 / FY29; filed rates on the rolled balance sheet; replaces oinc)",
+  "Exit P/E 40.1x = exit rule (peer table 2026-11-23), no growth term (Kilian card 2026-11-23 22:32Z, 'No growth term (40.1x)'; exit_growth.py's x1.2238 with the Zacks consensus is recorded, not applied)"
+ ],
+ "iv30": 0.8376,
+ "iv30_date": "2026-11-24",
+ "atm_iv_1y": 0.7005,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 13.7,
+   "market": 0.9663,
+   "llm_mean": 0.9687,
+   "llm_sd": 0.0,
+   "llm_used": 0.9687,
+   "llm_platt": 0.9687,
+   "final": 0.9692
+  },
+  {
+   "K": 21.92,
+   "market": 0.8765,
+   "llm_mean": 0.9287,
+   "llm_sd": 0.0,
+   "llm_used": 0.9287,
+   "llm_platt": 0.9287,
+   "final": 0.9071
+  },
+  {
+   "K": 27.4,
+   "market": 0.7993,
+   "llm_mean": 0.895,
+   "llm_sd": 0.0,
+   "llm_used": 0.895,
+   "llm_platt": 0.895,
+   "final": 0.8535
+  },
+  {
+   "K": 32.88,
+   "market": 0.7186,
+   "llm_mean": 0.8572,
+   "llm_sd": 0.0,
+   "llm_used": 0.8572,
+   "llm_platt": 0.8572,
+   "final": 0.7958
+  },
+  {
+   "K": 38.36,
+   "market": 0.6401,
+   "llm_mean": 0.8166,
+   "llm_sd": 0.0,
+   "llm_used": 0.8166,
+   "llm_platt": 0.8166,
+   "final": 0.7374
+  },
+  {
+   "K": 43.84,
+   "market": 0.5668,
+   "llm_mean": 0.7745,
+   "llm_sd": 0.0,
+   "llm_used": 0.7745,
+   "llm_platt": 0.7745,
+   "final": 0.6805
+  },
+  {
+   "K": 49.32,
+   "market": 0.5,
+   "llm_mean": 0.7319,
+   "llm_sd": 0.0,
+   "llm_used": 0.7319,
+   "llm_platt": 0.7319,
+   "final": 0.6264
+  },
+  {
+   "K": 54.8,
+   "market": 0.4402,
+   "llm_mean": 0.6897,
+   "llm_sd": 0.0,
+   "llm_used": 0.6897,
+   "llm_platt": 0.6897,
+   "final": 0.5758
+  },
+  {
+   "K": 60.28,
+   "market": 0.3873,
+   "llm_mean": 0.6486,
+   "llm_sd": 0.0,
+   "llm_used": 0.6486,
+   "llm_platt": 0.6486,
+   "final": 0.5289
+  },
+  {
+   "K": 65.76,
+   "market": 0.3407,
+   "llm_mean": 0.6089,
+   "llm_sd": 0.0,
+   "llm_used": 0.6089,
+   "llm_platt": 0.6089,
+   "final": 0.4857
+  },
+  {
+   "K": 73.98,
+   "market": 0.2814,
+   "llm_mean": 0.553,
+   "llm_sd": 0.0,
+   "llm_used": 0.553,
+   "llm_platt": 0.553,
+   "final": 0.4279
+  },
+  {
+   "K": 82.2,
+   "market": 0.233,
+   "llm_mean": 0.5018,
+   "llm_sd": 0.0,
+   "llm_used": 0.5018,
+   "llm_platt": 0.5018,
+   "final": 0.3777
+  },
+  {
+   "K": 95.9,
+   "market": 0.1713,
+   "llm_mean": 0.3367,
+   "llm_sd": 0.0,
+   "llm_used": 0.3367,
+   "llm_platt": 0.3367,
+   "final": 0.2694
+  },
+  {
+   "K": 109.6,
+   "market": 0.1272,
+   "llm_mean": 0.2164,
+   "llm_sd": 0.0,
+   "llm_used": 0.2164,
+   "llm_platt": 0.2164,
+   "final": 0.184
+  },
+  {
+   "K": 137.0,
+   "market": 0.0724,
+   "llm_mean": 0.0891,
+   "llm_sd": 0.0,
+   "llm_used": 0.0891,
+   "llm_platt": 0.0891,
+   "final": 0.0874
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 63.03337196,
+   "vol": 0.7005,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 82.50629805944706,
+    "side_vol": {
+     "down": 0.8822809578600651,
+     "up": 0.374545990114742
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-11-24",
+     "horizon_value": 82.50629805944706
+    }
+   },
+   "log_shift": 1.651526346475868e-08
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.02214
+ },
+ "platt": {
+  "p_up_raw": 0.6897,
+  "p_up_platt": 0.6897,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-11-24",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-11-19",
+  "pct": 0.1363,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 1.177,
+  "pct": 0.0338,
+  "quintile": 1,
+  "log_shift": 0.02214,
+  "settle_date": "2026-10-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-10-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.02239
+ },
+ "momentum": {
+  "mom": null,
+  "pct": null,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "cutoff": -0.1311,
+  "reason": "momentum file dated 2026-12-22 is after 2026-11-24"
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 272553200000.0,
+  "log_shift": 0.0,
+  "as_of": "2026-11-23",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "position": {
+  "shares": 16,
+  "cost_basis": 878.4,
+  "market_value": 876.8,
+  "unrealized": -1.6,
+  "to_target": 145.53,
+  "to_take_profit": 701.03,
+  "to_stop": -513.76
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-11-24",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 82.50629805944706,
+  "model_fair_value": 82.50629805944706,
+  "quantiles": {
+   "q10": 26.63393321974138,
+   "q25": 46.98941857870759,
+   "q75": 105.18751919788099,
+   "q90": 133.3363163135696
+  },
+  "model_mean": 81.23518708365813,
+  "model_median": 82.50629805944706,
+  "engine_md5": "d1993a2a0e446e5b105d0491cf601d4d",
+  "file": "runs/2026-11-24/INTC/model_engine.json",
+  "set_file": "runs/2026-11-24/INTC/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 82.5063,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.6284
+ }
+}

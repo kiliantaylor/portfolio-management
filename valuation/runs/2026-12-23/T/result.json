@@ -1,0 +1,393 @@
+{
+ "symbol": "T",
+ "as_of": "2026-12-23",
+ "horizon": "2027-12-23",
+ "spot": 24.18,
+ "target": 25.0528,
+ "expected": 26.22,
+ "exp_return": 0.0844,
+ "mean_parts": {
+  "market": 25.6077,
+  "research": 26.3267,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.00969,
+  "ladder_integral": 26.2106
+ },
+ "p_gain": 0.5515,
+ "take_profit": 28.5,
+ "stop_loss": 17.4134,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.599,
+ "p_touch_sl": 0.213,
+ "reward_risk": 0.9,
+ "quantiles": {
+  "q5": 15.5318,
+  "q10": 17.4134,
+  "q15": 18.7344,
+  "q25": 20.7874,
+  "q50": 25.0528,
+  "q75": 30.2902,
+  "q85": 33.6372,
+  "q90": 36.1904,
+  "q95": 40.537
+ },
+ "analysts": {
+  "mean": 27.59,
+  "median": 27.0,
+  "low": 20.0,
+  "high": 34.0,
+  "n": 24,
+  "rating": "Buy",
+  "as_of": "2026-11-04",
+  "source": "https://stockanalysis.com/stocks/t/forecast/",
+  "method": "flat",
+  "weight": 0.0,
+  "target_ex_analysts": 24.8112
+ },
+ "market_only": {
+  "target": 24.6878,
+  "q15": 18.652,
+  "q75": 29.6291,
+  "p_gain": 0.5306
+ },
+ "llm_only": {
+  "target": 24.9384,
+  "q15": 18.4405,
+  "q75": 30.4024,
+  "p_gain": 0.5443
+ },
+ "agents": 5,
+ "agent_targets": [
+  22.73,
+  21.66,
+  21.76,
+  22.79,
+  22.16
+ ],
+ "research_as_of": "2026-11-16",
+ "agents_horizon": "2027-10-23",
+ "fair_values": [
+  24.39,
+  22.24,
+  22.46,
+  23.48,
+  22.83
+ ],
+ "fair_value_agents": 22.83,
+ "fair_value_median": 24.9384,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 24.94",
+ "fair_value_gap": 0.0314,
+ "fair_value_range": [
+  22.24,
+  24.39
+ ],
+ "thesis_triggers": [
+  {
+   "event": "Free cash flow path breaks: FY2027 FCF guided or tracking well under $18B, or the buyback/dividend is cut",
+   "check": "Q4 2026 release (Jan 2027) FY2027 outlook and the quarterly FCF in Ex.99.3",
+   "source_ids": [
+    4,
+    6
+   ]
+  },
+  {
+   "event": "A priced national fourth carrier: SpaceX/Starlink Mobile launches US direct-to-cell service with phone plans priced at or under AT&T postpaid",
+   "check": "SpaceX/FCC filings and launch pricing; AT&T postpaid phone net adds and churn in Ex.99.2",
+   "source_ids": [
+    15,
+    16,
+    17,
+    18
+   ]
+  },
+  {
+   "event": "Advanced Connectivity EBITDA growth falls under 5% (guide mid-to-high single digit) for two quarters",
+   "check": "Ex.99.3 segment EBITDA y/y",
+   "source_ids": [
+    4,
+    6
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "AT&T's research target (12m) is $23.42, the engine value of the driver set after the 2026-11-17 carry-forward rebuild, the 2026-11-18 citation-gate fix and the 2026-11-24 rebuild of interest, other income and NCI in the quarter EPS (FY2027-29 $2.62 / $2.90 / $3.36 vs Zacks $2.57 / $2.84 / $3.15). The retiree health plan's prior-service credit, which props up adjusted EPS, runs out during 2027 (other income ~2,290 in 2026 -> ~1,189 in 2027 and ~551 after; 1,166 after tax left at mid-2026, Q2 10-Q), and SpaceX's mobile entry takes about 0.44M / 0.67M of AT&T's 2028-29 phone adds on top of the post-SpaceX 6.1x multiple Kilian kept. Revenue per phone is built from price actions, fiber adds from a 5.5% take rate on unconnected fiber locations, Internet Air adds fade, and AC EBITDA follows a 0.844 flow-through on service revenue from a Q4 2026 base of 11,699 built from its causes; AC D&A comes from the dep_engine.py vintage book. The result sits below management and consensus on cash: 2028 adjusted EPS $2.90 vs the $2.82 floor, FCF $17.7B / $20.0B vs $19B+ / $21B+, consolidated EBITDA 1.5% under consensus in 2028 (51,145 vs 51,933, MarketScreener 2026-11-24). Kilian kept the driver-built EBITDA path and the booked Q4 2026 capex, Internet Air and Legacy paths (cards 2026-11-18/19).",
+ "key_drivers": [
+  "Average postpaid phone subscribers (AT&T, Advanced Connectivity): 74.91 / 76.32 / 77.49 / 78.25 (FY2026-29; estimate; quarterly)",
+  "AC wireless service revenue per average postpaid phone: 77.74 / 78.51 / 79.37 / 79.65 (FY2026-29; estimate; quarterly)",
+  "Average consumer AT&T Fiber + Internet Air connections: 14.06 / 16.53 / 18.73 / 20.80 (FY2026-29; estimate; quarterly)",
+  "Advanced home internet revenue per average connection: 69.55 / 66.54 / 66.05 / 66.05 (FY2026-29; estimate; quarterly)",
+  "Advanced Connectivity EBITDA margin: 0.4041 / 0.4160 / 0.4268 / 0.4345 (FY2026-29; estimate; quarterly)",
+  "Capital investment (capex + vendor financing payments): 22,023 -> 24,273/23,273/23,273/23,273 (estimate; quarterly, sum)"
+ ],
+ "iv30": 0.2417,
+ "iv30_date": "2026-12-23",
+ "atm_iv_1y": 0.2705,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 6.045,
+   "market": 1.0,
+   "llm_mean": 0.9983,
+   "llm_sd": 0.0007,
+   "llm_used": 0.9991,
+   "llm_platt": 0.9991,
+   "final": 0.9995
+  },
+  {
+   "K": 9.672,
+   "market": 0.9997,
+   "llm_mean": 0.9935,
+   "llm_sd": 0.0032,
+   "llm_used": 0.9939,
+   "llm_platt": 0.9939,
+   "final": 0.997
+  },
+  {
+   "K": 12.09,
+   "market": 0.9958,
+   "llm_mean": 0.9775,
+   "llm_sd": 0.0069,
+   "llm_used": 0.9825,
+   "llm_platt": 0.9825,
+   "final": 0.9898
+  },
+  {
+   "K": 14.508,
+   "market": 0.9753,
+   "llm_mean": 0.9206,
+   "llm_sd": 0.0043,
+   "llm_used": 0.9558,
+   "llm_platt": 0.9558,
+   "final": 0.9676
+  },
+  {
+   "K": 16.926,
+   "market": 0.9185,
+   "llm_mean": 0.8131,
+   "llm_sd": 0.007,
+   "llm_used": 0.9021,
+   "llm_platt": 0.9021,
+   "final": 0.9153
+  },
+  {
+   "K": 19.344,
+   "market": 0.8164,
+   "llm_mean": 0.6826,
+   "llm_sd": 0.0185,
+   "llm_used": 0.8117,
+   "llm_platt": 0.8117,
+   "final": 0.8229
+  },
+  {
+   "K": 21.762,
+   "market": 0.6795,
+   "llm_mean": 0.531,
+   "llm_sd": 0.0356,
+   "llm_used": 0.6866,
+   "llm_platt": 0.6866,
+   "final": 0.6954
+  },
+  {
+   "K": 24.18,
+   "market": 0.5306,
+   "llm_mean": 0.3701,
+   "llm_sd": 0.0394,
+   "llm_used": 0.5443,
+   "llm_platt": 0.5443,
+   "final": 0.5515
+  },
+  {
+   "K": 26.598,
+   "market": 0.3914,
+   "llm_mean": 0.2316,
+   "llm_sd": 0.0332,
+   "llm_used": 0.4121,
+   "llm_platt": 0.4121,
+   "final": 0.4152
+  },
+  {
+   "K": 29.016,
+   "market": 0.2752,
+   "llm_mean": 0.1333,
+   "llm_sd": 0.0238,
+   "llm_used": 0.302,
+   "llm_platt": 0.302,
+   "final": 0.3004
+  },
+  {
+   "K": 32.643,
+   "market": 0.1509,
+   "llm_mean": 0.0503,
+   "llm_sd": 0.0119,
+   "llm_used": 0.1826,
+   "llm_platt": 0.1826,
+   "final": 0.1752
+  },
+  {
+   "K": 36.27,
+   "market": 0.0775,
+   "llm_mean": 0.0186,
+   "llm_sd": 0.0064,
+   "llm_used": 0.1091,
+   "llm_platt": 0.1091,
+   "final": 0.0987
+  },
+  {
+   "K": 42.315,
+   "market": 0.0232,
+   "llm_mean": 0.0044,
+   "llm_sd": 0.0021,
+   "llm_used": 0.0479,
+   "llm_platt": 0.0479,
+   "final": 0.0379
+  },
+  {
+   "K": 48.36,
+   "market": 0.0065,
+   "llm_mean": 0.0018,
+   "llm_sd": 0.0009,
+   "llm_used": 0.0228,
+   "llm_platt": 0.0228,
+   "final": 0.0156
+  },
+  {
+   "K": 60.45,
+   "market": 0.0005,
+   "llm_mean": 0.0004,
+   "llm_sd": 0.0002,
+   "llm_used": 0.0066,
+   "llm_platt": 0.0066,
+   "final": 0.0038
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 25.60769637,
+   "vol": 0.2705,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 24.938356089240692,
+    "side_vol": {
+     "down": 0.29915560453504897,
+     "up": 0.3055280883946401
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-11-16",
+     "horizon_value": 24.938356089240692
+    }
+   },
+   "log_shift": 5.599841685774443e-09
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.00969
+ },
+ "platt": {
+  "p_up_raw": 0.5443,
+  "p_up_platt": 0.5443,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-11-16",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": 0.667,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 3.365,
+  "pct": 0.2972,
+  "quintile": 2,
+  "log_shift": 0.00969,
+  "settle_date": "2026-11-30",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-11-30); FINRA consolidated short interest, public data",
+  "excess_12m": 0.00974
+ },
+ "momentum": {
+  "mom": -0.0385,
+  "pct": 0.286,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-23",
+  "cutoff": -0.1077
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 161338538720.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-22",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "position": {
+  "shares": 98,
+  "cost_basis": 2070.5,
+  "market_value": 2369.64,
+  "unrealized": 299.14,
+  "to_target": 85.53,
+  "to_take_profit": 423.36,
+  "to_stop": -663.13
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-11-16",
+  "blocked_newer": []
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 24.938356089240692,
+  "model_fair_value": 24.938356089240692,
+  "quantiles": {
+   "q10": 16.996776188808756,
+   "q25": 20.6048490975982,
+   "q75": 30.40244964748373,
+   "q90": 36.89060912700453
+  },
+  "model_mean": 26.326670076700424,
+  "model_median": 24.938356089240692,
+  "engine_md5": "4a5c41d4f4b979df528727e16afa8997",
+  "file": "runs/2026-11-16/T/model_engine.json",
+  "set_file": "runs/2026-11-16/T/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 24.9384,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.3023
+ },
+ "take_profit_q75": 30.2902,
+ "p_touch_tp_q75": 0.467,
+ "take_profit_basis": "expected value: the price where the 12-month expected return (research fixed in dollars, options leg moving with the price) falls to the 4% cash rate (full exit)"
+}

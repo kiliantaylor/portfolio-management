@@ -1,0 +1,657 @@
+{
+ "symbol": "META",
+ "update_date": "2026-11-24",
+ "base": "2026-11-16",
+ "mode": "update",
+ "mode_reason": "base 2026-11-16 is a driver model (no full runs: Kilian 2026-11-04)",
+ "trigger": "news: Class C issuance on hold pending Delaware suits",
+ "playbook": "software_internet",
+ "base_fair_value": 530.6069548069212,
+ "base_fair_value_source": "driver model",
+ "filings_since_base": [],
+ "created_utc": "2026-11-24T23:30Z",
+ "changed_inputs": [
+  "net interest in core EPS",
+  "diluted shares (now and at the horizon)",
+  "financing_events: Class C ATM program (planned ~$60B), probability and effect by the horizon",
+  "driver_build.ntm (NTM window at the horizon)",
+  "quarter lines net_interest_q and pref_div_q (driver_build.quarters.interest / .preferred)"
+ ],
+ "what_changed": "News, no print: Meta's 8-K Item 8.01 (filed 2026-11-23) says no Class C shares will be issued, by dividend or otherwise, during the pre-trial and trial proceedings of the Delaware Class C suits (trial set for 2027-04-19), and the ~$60B ATM will not launch until the Class C dividend is paid. The base round booked $22.0B of ATM sales by the 2027-10-27 horizon at p 0.80 from ~2027-02-01. Now none is booked by the horizon (no Class C can be issued before a post-trial ruling that permits the dividend, trial from 2027-04-19, date and outcome unknown; starts from 2027-05-15 and 2027-07-01 are sized as alternatives at +0.05% and +0.03%). The net debt roll had also credited the $17.6B of expected ATM cash while the engine credited its interest again through the financing event; with the ATM gone, the roll funds that gap with debt at 4.5% and net interest rises to 5,520 / 8,284 / 13,148 (was 4,712 / 7,462 / 12,294). Engine value on 2026-11-24: 528.39 -> 525.83 (-0.5%): -0.07% from dropping the ATM shares and cash, -0.41% from the higher net interest. Operating drivers, multiples, guidance_check and thesis triggers unchanged; the driver news log had no driver moves for META.",
+ "driver_model": true,
+ "flags": [
+  "structural news (litigation shift): Delaware Class C suits pause the Class C dividend and ATM; reflected in financing_events (ATM removed by the horizon) and the net interest row; no driver change"
+ ],
+ "gate_rounds": [
+  {
+   "utc": "2026-11-24T23:39Z",
+   "why": "first round"
+  },
+  {
+   "utc": "2026-11-25T02:06Z",
+   "why": "trigger: new rows 'quarter lines net_interest_q and pref_div_q' (driver_build.quarters.interest/.preferred, new 10-Q source) and the consensus_gaps / guidance_check / reasoning EPS figures they move (FY2027-29 booked EPS); reason: these are new sourced figures from Kilian's 'fix it' (not his card picks); round 1's checker never saw them, a fix agent cannot certify its own work, and carding a sourced interest build would hand Kilian arithmetic the gate can check",
+   "trigger": "new rows 'quarter lines net_interest_q and pref_div_q' (driver_build.quarters.interest/.preferred, new 10-Q source) and the consensus_gaps / guidance_check / reasoning EPS figures they move (FY2027-29 booked EPS)",
+   "reason": "these are new sourced figures from Kilian's 'fix it' (not his card picks); round 1's checker never saw them, a fix agent cannot certify its own work, and carding a sourced interest build would hand Kilian arithmetic the gate can check",
+   "changed": [
+    "model.reasoning",
+    "model.reconciled_inputs.driver_build",
+    "model.reconciled_inputs.reference",
+    "supervisor.json sizing",
+    "supervisor.json small_flag_notes",
+    "guidance_check Reality Labs operating loss FY2027",
+    "guidance_check total expenses FY2026",
+    "judgment_alternatives imp_idx",
+    "judgment_alternatives ppa_idx",
+    "judgment_alternatives foa_other",
+    "judgment_alternatives foa_margin",
+    "judgment_alternatives rl_loss",
+    "judgment_alternatives capex",
+    "judgment_alternatives P/E multiple on core NTM EPS",
+    "judgment_alternatives FoA EV/EBIT multiple (SOTP)",
+    "judgment_alternatives financing_events: Class C ATM program (planned ~$60B), probability and effect by the horizon",
+    "judgment_alternatives quarter constant rl_rev",
+    "judgment_calls_for_kilian #0 (ppa_idx)",
+    "judgment_calls_for_kilian #1 (foa_margin)",
+    "judgment_calls_for_kilian #2 (imp_idx)",
+    "judgment_calls_for_kilian #3 (capex)",
+    "judgment_calls_for_kilian #4 (foa_other)",
+    "judgment_calls_for_kilian #5 (rl_loss)",
+    "inputs_detail row \"financing_events: Class C ATM program (planned ~$60B), probability and effect by the horizon\"",
+    "inputs_detail row \"quarter constant rl_rev\"",
+    "inputs_detail row \"quarter lines net_interest_q and pref_div_q (driver_build.quarters.interest / .preferred)\""
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "utc": "2026-12-10T08:07Z",
+   "build": "../../attach/project-files/valuation/driver_models/META/share_1210/build.py",
+   "touched": {
+    "paths": [
+     "drivers.foa_other.derivation",
+     "drivers.foa_other.quarter_derivation",
+     "drivers.foa_other.quarters.7",
+     "drivers.foa_other.years.0",
+     "inputs_detail.driver:foa_other.derivation",
+     "inputs_detail.driver:foa_other.quarter_derivation",
+     "inputs_detail.driver:foa_other.value"
+    ],
+    "n_paths": 7,
+    "rows": [
+     "driver:foa_other"
+    ],
+    "drivers": [
+     "foa_other"
+    ],
+    "items": [
+     "foa_other"
+    ],
+    "cards": [
+     4
+    ],
+    "sources": [
+     1,
+     31,
+     33,
+     51
+    ],
+    "top": [
+     "source_trace"
+    ]
+   },
+   "open_before": 3,
+   "model_value_before": 524.6280056909138
+  },
+  {
+   "utc": "2026-12-10T15:13Z",
+   "build": "../../attach/project-files/valuation/driver_models/META/share_1210/noop.py",
+   "touched": {
+    "paths": [],
+    "n_paths": 0,
+    "rows": [],
+    "drivers": [],
+    "items": [
+     "foa_other"
+    ],
+    "cards": [
+     4,
+     6
+    ],
+    "sources": [
+     1,
+     31,
+     33,
+     51
+    ],
+    "top": []
+   },
+   "open_before": 5,
+   "model_value_before": 524.6280056909138
+  },
+  {
+   "utc": "2026-12-10T15:21Z",
+   "build": "../../attach/project-files/valuation/driver_models/META/ppa_rebase_1210/build.py",
+   "touched": {
+    "paths": [
+     "drivers.ppa_idx.derivation",
+     "drivers.ppa_idx.quarters.10",
+     "drivers.ppa_idx.quarters.11",
+     "drivers.ppa_idx.quarters.12",
+     "drivers.ppa_idx.quarters.13",
+     "drivers.ppa_idx.quarters.14",
+     "drivers.ppa_idx.quarters.15",
+     "drivers.ppa_idx.quarters.16",
+     "drivers.ppa_idx.quarters.17",
+     "drivers.ppa_idx.quarters.18",
+     "drivers.ppa_idx.quarters.19",
+     "drivers.ppa_idx.quarters.8",
+     "drivers.ppa_idx.quarters.9",
+     "drivers.ppa_idx.source",
+     "drivers.ppa_idx.years.1",
+     "drivers.ppa_idx.years.2",
+     "drivers.ppa_idx.years.3",
+     "inputs_detail.driver:ppa_idx.derivation",
+     "inputs_detail.driver:ppa_idx.source",
+     "inputs_detail.driver:ppa_idx.value",
+     "reference.consensus_gaps.0.source_ids.0",
+     "reference.consensus_gaps.0.source_ids.1",
+     "reference.consensus_gaps.0.why",
+     "reference.consensus_gaps.1.source_ids.0",
+     "reference.consensus_gaps.1.why",
+     "scenarios.base.story"
+    ],
+    "n_paths": 26,
+    "rows": [
+     "driver:ppa_idx"
+    ],
+    "drivers": [
+     "ppa_idx"
+    ],
+    "items": [
+     "ppa_idx"
+    ],
+    "cards": [
+     0
+    ],
+    "sources": [
+     1,
+     6,
+     25,
+     31,
+     34,
+     38,
+     39,
+     52
+    ],
+    "top": [
+     "source_trace",
+     "thesis_triggers"
+    ]
+   },
+   "open_before": 2,
+   "model_value_before": 524.6259524195046
+  },
+  {
+   "utc": "2026-12-10T15:29Z",
+   "build": "../../attach/project-files/valuation/driver_models/META/ppa_rebase_1210/q1_note.py",
+   "touched": {
+    "paths": [
+     "drivers.ppa_idx.quarter_derivation",
+     "inputs_detail.driver:ppa_idx.quarter_derivation"
+    ],
+    "n_paths": 2,
+    "rows": [
+     "driver:ppa_idx"
+    ],
+    "drivers": [
+     "ppa_idx"
+    ],
+    "items": [
+     "ppa_idx"
+    ],
+    "cards": [
+     0
+    ],
+    "sources": [
+     1,
+     6,
+     25,
+     31,
+     34,
+     38,
+     52
+    ],
+    "top": []
+   },
+   "open_before": 2,
+   "model_value_before": 524.6259524195046
+  },
+  {
+   "utc": "2026-12-23T00:46Z",
+   "build": "../../attach/project-files/valuation/driver_models/META/joint_1222/put_options.py",
+   "touched": {
+    "paths": [],
+    "n_paths": 0,
+    "rows": [],
+    "drivers": [],
+    "items": [
+     "ppa_idx"
+    ],
+    "cards": [
+     0,
+     7
+    ],
+    "sources": [
+     1,
+     4,
+     25,
+     38,
+     52
+    ],
+    "top": []
+   },
+   "open_before": 2,
+   "model_value_before": 547.21991366616
+  },
+  {
+   "utc": "2026-12-23T02:42Z",
+   "build": "driver_models/META/pe_k09_1223/book_pe.py",
+   "touched": {
+    "paths": [
+     "comps_summary.exit_k",
+     "comps_summary.exit_multiple",
+     "comps_summary.exit_peer_median",
+     "comps_summary.growth_term.G_H_cons",
+     "comps_summary.growth_term.G_H_ours",
+     "comps_summary.growth_term.G_now_cons",
+     "comps_summary.growth_term.G_now_ours",
+     "comps_summary.growth_term.carried.P/E#0.booked",
+     "comps_summary.growth_term.carried.P/E#0.pre",
+     "comps_summary.growth_term.carried.sotp:Family of Apps.booked",
+     "comps_summary.growth_term.carried.sotp:Family of Apps.pre",
+     "comps_summary.growth_term.consensus_eps.2026-12-31",
+     "comps_summary.growth_term.consensus_eps.2027-12-31",
+     "comps_summary.growth_term.consensus_eps.2028-12-31",
+     "comps_summary.growth_term.consensus_eps.2029-12-31",
+     "comps_summary.growth_term.consensus_source",
+     "comps_summary.growth_term.dG_cons",
+     "comps_summary.growth_term.dG_ours",
+     "comps_summary.growth_term.factor",
+     "comps_summary.growth_term.fy1",
+     "comps_summary.growth_term.not_carried.adj:AG agreement contingent payments",
+     "comps_summary.growth_term.not_carried.adj:Accrued legal liabilities (cash still to pay)",
+     "comps_summary.growth_term.not_carried.adj:New Mexico privacy civil penalty (unaccrued part)",
+     "comps_summary.growth_term.not_carried.adj:Non-marketable equity investments",
+     "comps_summary.growth_term.not_carried.adj:Other youth litigation not accrued (school districts, PI bellwethers, FL/USVI AGs)",
+     "comps_summary.growth_term.not_carried.adj:Reality Labs venture value",
+     "comps_summary.growth_term.note",
+     "comps_summary.growth_term.refreshed",
+     "comps_summary.growth_term.retrieved_utc",
+     "comps_summary.own_multiple",
+     "horizon_multiples.0.peer_basis",
+     "horizon_multiples.0.remark.booked_value",
+     "horizon_multiples.0.remark.by",
+     "horizon_multiples.0.remark.date",
+     "horizon_multiples.0.remark.flags",
+     "horizon_multiples.0.remark.gap_struck",
+     "horizon_multiples.0.remark.k",
+     "horizon_multiples.0.remark.k_booked",
+     "horizon_multiples.0.remark.mode",
+     "horizon_multiples.0.remark.multiplier"
+    ],
+    "n_paths": 121,
+    "rows": [
+     "FoA EV/EBIT multiple (SOTP)",
+     "P/E multiple on core NTM EPS"
+    ],
+    "drivers": [],
+    "items": [
+     "FoA EV/EBIT multiple (SOTP)",
+     "P/E multiple on core NTM EPS",
+     "ppa_idx"
+    ],
+    "cards": [
+     0,
+     7
+    ],
+    "sources": [
+     1,
+     20,
+     25,
+     38,
+     52
+    ],
+    "top": [
+     "comps_review"
+    ]
+   },
+   "open_before": 1,
+   "model_value_before": 547.21991366616
+  },
+  {
+   "utc": "2026-12-23T06:23Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-24/META/fixes/bonds_1223.py",
+   "touched": {
+    "paths": [
+     "balance.interest_rate",
+     "balance.net_debt",
+     "balance.preferred",
+     "derived_lines.constant net_interest_q.args.build",
+     "derived_lines.constant net_interest_q.booked.Q1 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q1 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q1 FY2029",
+     "derived_lines.constant net_interest_q.booked.Q2 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q2 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q2 FY2029",
+     "derived_lines.constant net_interest_q.booked.Q3 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q3 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q3 FY2029",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2026",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2029",
+     "derived_lines.constant net_interest_q.recipe",
+     "derived_lines.constant net_interest_q.row",
+     "driver_build.quarters.constants.net_interest_q.10",
+     "driver_build.quarters.constants.net_interest_q.11",
+     "driver_build.quarters.constants.net_interest_q.12",
+     "driver_build.quarters.constants.net_interest_q.13",
+     "driver_build.quarters.constants.net_interest_q.14",
+     "driver_build.quarters.constants.net_interest_q.15",
+     "driver_build.quarters.constants.net_interest_q.16",
+     "driver_build.quarters.constants.net_interest_q.17",
+     "driver_build.quarters.constants.net_interest_q.18",
+     "driver_build.quarters.constants.net_interest_q.19",
+     "driver_build.quarters.constants.net_interest_q.7",
+     "driver_build.quarters.constants.net_interest_q.8",
+     "driver_build.quarters.constants.net_interest_q.9",
+     "driver_build.quarters.constants.pref_div_q.10",
+     "driver_build.quarters.constants.pref_div_q.11",
+     "driver_build.quarters.constants.pref_div_q.12",
+     "driver_build.quarters.constants.pref_div_q.13",
+     "driver_build.quarters.constants.pref_div_q.14",
+     "driver_build.quarters.constants.pref_div_q.15",
+     "driver_build.quarters.constants.pref_div_q.16",
+     "driver_build.quarters.constants.pref_div_q.17"
+    ],
+    "n_paths": 102,
+    "rows": [
+     "Horizon roll (bridge values on the valuation date)",
+     "Series A mandatory convertible preferred (balance.preferred)",
+     "diluted shares (now and at the horizon)",
+     "driver_build.ntm (NTM window at the horizon)",
+     "forward sale agreements (Class A)",
+     "horizon_multiples per-share terms: per-year share denominators (2026-11-03)",
+     "interest rate on net debt (balance.interest_rate)",
+     "net debt (pro forma for the 10-26 raise)",
+     "net interest in core EPS",
+     "quarter lines net_interest_q and pref_div_q (driver_build.quarters.interest / .preferred)"
+    ],
+    "drivers": [],
+    "items": [
+     "constant:net_interest_q"
+    ],
+    "cards": [],
+    "sources": [
+     1,
+     2,
+     25,
+     26,
+     27,
+     28,
+     29,
+     38,
+     39,
+     41,
+     43,
+     45,
+     50,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62
+    ],
+    "top": [
+     "fair_value",
+     "reasoning",
+     "source_trace",
+     "summary"
+    ]
+   },
+   "open_before": 2,
+   "model_value_before": 538.6006080444218
+  },
+  {
+   "utc": "2026-12-23T07:15Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-24/META/fixes/revenue_call_1223.py",
+   "touched": {
+    "paths": [],
+    "n_paths": 0,
+    "rows": [],
+    "drivers": [],
+    "items": [
+     "constant:net_interest_q",
+     "ppa_idx"
+    ],
+    "cards": [
+     0,
+     7
+    ],
+    "sources": [
+     1,
+     2,
+     25,
+     26,
+     38,
+     50,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62
+    ],
+    "top": [
+     "thesis_triggers"
+    ]
+   },
+   "open_before": 1,
+   "model_value_before": 534.9508621037694
+  },
+  {
+   "utc": "2026-12-23T07:26Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-24/META/fixes/joint_call_1223.py",
+   "touched": {
+    "paths": [],
+    "n_paths": 0,
+    "rows": [],
+    "drivers": [],
+    "items": [
+     "constant:net_interest_q"
+    ],
+    "cards": [],
+    "sources": [
+     2,
+     26,
+     50,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62
+    ],
+    "top": [
+     "thesis_triggers"
+    ]
+   },
+   "open_before": 1,
+   "model_value_before": 534.9508621037694
+  },
+  {
+   "utc": "2026-12-23T10:37Z",
+   "build": "../../attach/project-files/valuation/runs/2026-11-24/META/fixes/escrow_1223.py",
+   "touched": {
+    "paths": [
+     "balance.net_debt",
+     "inputs_detail.net debt (pro forma for the 10-26 raise).derivation",
+     "inputs_detail.net debt (pro forma for the 10-26 raise).value",
+     "structure_note"
+    ],
+    "n_paths": 4,
+    "rows": [
+     "net debt (pro forma for the 10-26 raise)"
+    ],
+    "drivers": [],
+    "items": [
+     "constant:net_interest_q"
+    ],
+    "cards": [],
+    "sources": [
+     2,
+     26,
+     50,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62
+    ],
+    "top": [
+     "fair_value",
+     "reasoning",
+     "summary"
+    ]
+   },
+   "open_before": 1,
+   "model_value_before": 534.9508621037694
+  },
+  {
+   "utc": "2026-12-23T12:11Z",
+   "build": "runs/2026-11-24/META/fixes/interest_1223.py",
+   "touched": {
+    "paths": [
+     "adjustments.6.name",
+     "adjustments.6.note",
+     "adjustments.6.overlap",
+     "adjustments.6.per_turn",
+     "adjustments.6.probability",
+     "adjustments.6.remark.booked_value",
+     "adjustments.6.remark.by",
+     "adjustments.6.remark.coupled",
+     "adjustments.6.remark.date",
+     "adjustments.6.remark.fixed",
+     "adjustments.6.remark.terms.0.coef",
+     "adjustments.6.remark.terms.0.leg",
+     "adjustments.6.remark.terms.0.leg_booked",
+     "adjustments.6.remark.terms.0.leg_now",
+     "adjustments.6.remark.value",
+     "adjustments.6.value",
+     "balance.interest_rate",
+     "balance.net_debt",
+     "balance.preferred",
+     "derived_lines.constant net_interest_q.booked.Q1 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q1 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q1 FY2029",
+     "derived_lines.constant net_interest_q.booked.Q2 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q2 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q2 FY2029",
+     "derived_lines.constant net_interest_q.booked.Q3 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q3 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q3 FY2029",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2026",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2027",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2028",
+     "derived_lines.constant net_interest_q.booked.Q4 FY2029",
+     "driver_build.quarters.constants.net_interest_q.10",
+     "driver_build.quarters.constants.net_interest_q.11",
+     "driver_build.quarters.constants.net_interest_q.12",
+     "driver_build.quarters.constants.net_interest_q.13",
+     "driver_build.quarters.constants.net_interest_q.14",
+     "driver_build.quarters.constants.net_interest_q.15",
+     "driver_build.quarters.constants.net_interest_q.16",
+     "driver_build.quarters.constants.net_interest_q.17"
+    ],
+    "n_paths": 87,
+    "rows": [
+     "Horizon roll (bridge values on the valuation date)",
+     "Series A mandatory convertible preferred (balance.preferred)",
+     "accrued legal liabilities",
+     "diluted shares (now and at the horizon)",
+     "driver_build.ntm (NTM window at the horizon)",
+     "horizon_multiples per-share terms: per-year share denominators (2026-11-03)",
+     "interest rate on net debt (balance.interest_rate)",
+     "net debt (pro forma for the 10-26 raise)",
+     "net interest in core EPS",
+     "quarter lines net_interest_q and pref_div_q (driver_build.quarters.interest / .preferred)"
+    ],
+    "drivers": [],
+    "items": [
+     "constant:net_interest_q"
+    ],
+    "cards": [],
+    "sources": [
+     1,
+     2,
+     25,
+     26,
+     27,
+     29,
+     38,
+     39,
+     41,
+     43,
+     45,
+     50,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69
+    ],
+    "top": [
+     "fair_value",
+     "reasoning",
+     "source_trace",
+     "summary"
+    ]
+   },
+   "open_before": 2,
+   "model_value_before": 537.2189033408827
+  }
+ ]
+}

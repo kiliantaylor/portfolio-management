@@ -1,0 +1,1324 @@
+{
+ "symbol": "INTC",
+ "as_of": "2026-12-23",
+ "research_as_of": "INTC",
+ "spot": 58.0,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 68.41,
+   "method_text": "Engine base horizon value of the quarterly GAAP segment build: P/E leg 40.5x on our horizon NTM EPS ~$1.87 (= $75.87, weight 0.7) and mid-cycle EPS $2.19 x 23.3x peer median (= $51.0, weight 0.3) give $68.41.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 75.87,
+     "weight": 0.7,
+     "inputs": "Horizon NTM EPS ~$1.87 (FY2028 ~$1.89: revenue ~$76.0B, GAAP EBIT ~$12.7B, 12% tax, 5.44B shares) x 40.5x (peer median 23.3x at 11-23 closes, k = 0.8)",
+     "inputs_detail": [
+      {
+       "input": "driver:ccpg_rev",
+       "value": "base 32228, years [31001, 26400, 28700]",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        4,
+        5,
+        17,
+        20,
+        9
+       ],
+       "fact_ids": [],
+       "derivation": "Q4 FY2026 6,300 = Q3 8,097 x 0.78 (CFO: CCPG down 'greater than 20%' sequentially, src 17). FY2027 26,400 (-15% on FY2026 31,001): industry PC units 2027 between IDC -3.1% for all personal computing devices (src 20) and the CFO's -10% planning view (src 17), about -5% to -6%; on top of that Intel's FY2026 ran on an H1 sell-in pull-in (Q1-Q3 averaged 8,234 a quarter vs the 6,300 Q4 exit) and Intel is moving Oregon wafers from client to Intel 3 Xeon (CEO, src 17), partly offset by memory-driven price increases (IDC, src 20). Quarters are built off the 6,300 exit, not a past seasonal shape: Q1 6,100 (CFO: H1 2027 the more challenging half, src 17), Q2 6,300, then H2 6,900 / 7,100 as substrate and Intel 3 capacity eases (src 17). FY2028 28,700 (+9%): IDC +2.0% devices 2028 (src 20) plus a full year at the H2 2027 run-rate and the 14-week Q1 FY2028 (7,200). Other evidence-based builds: CFO -10% units applied to the FY2026 base (~$28B, no pull-in reversal); consensus total revenue (src 9) implies ~$27-28B; Omdia -7% and Counterpoint ~flat for 2027 (supervisor review) bracket the unit view.",
+       "confidence": "medium",
+       "variant_view": "Consensus-like path (CCPG ~$28.5B in FY2027): FY2028 EPS ~+$0.08, research target (12m) about +$3."
+      },
+      {
+       "input": "driver:ccpg_margin",
+       "value": "base 0.2891, years [0.267, 0.2187, 0.25]",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        4,
+        3,
+        2,
+        6,
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "Q4 FY2026 18%: a ~$1.75B revenue drop at a ~60% decremental (CFO fall-through 40-60%, src 6) takes segment profit from $2,285M to ~$1,150M. FY2027 19% rising to 24% as 18A Panther Lake costs fall (src 11) and volumes recover in H2; FY2028 25%, still below the FY2025 28.9% because volumes stay ~14% below FY2025. Alternative anchors: FY2025 28.9% (reported history, src 5) and the 2026 YTD 28.9%.",
+       "confidence": "medium",
+       "variant_view": "Back to 28% by FY2028 (FY2025 level): FY2028 EBIT +$0.8B, research target (12m) about +$4."
+      },
+      {
+       "input": "driver:dcai_rev",
+       "value": "base 16919, years [26982, 36700, 42000]",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        4,
+        5,
+        17,
+        18,
+        19
+       ],
+       "fact_ids": [],
+       "derivation": "Supply build (supervisor asked for a capacity path into 2028). Q4 FY2026 8,350 = Q3 7,318 x 1.14 (CFO: 'mid-teens percent sequentially', src 17), after the ~$300M Fab 28 hit that is almost all 10nm server (CFO, src 17). FY2027 36,700 (+36%): H1 capped (CFO: 'still constrained on Intel 3'; market share 'a function of supply', src 17): Q1 8,200 (Fab 28 recovery), Q2 8,700. H2 is where capacity lands: +40% substrate capacity, 'a lot of that' in the back half (CFO), and Oregon Intel 3 for Xeon in production in H2 2027 (CEO, src 17): Q3 9,500, Q4 10,300, i.e. the Q4 exit is +18% on Q2, less than the +40% substrate add because wafers (Intel 3) and materials (Unimicron: 20% substrate material gap in 2027, src 18) still bind. FY2028 42,000 (+14%): supply roughly flat at the Q4 2027 exit rate (10,300 a quarter) with the 14-week Q1 (10,800) and no further large wafer or substrate step dated before end-2028 (equipment lead times up to 30 months, src 18); the CFO expects the industry constrained 'into 2028' (src 17), so supply rather than demand caps volume, while Arm (~30% of server CPUs in 2027) and AMD (~27% in 2026, rising) take the rest of a market growing >40% in 2027 (TrendForce, src 19). Other evidence-based builds: TrendForce units x an Intel share of ~40% (100 - Arm 30 - AMD ~30, low-confidence derivation) gives Intel units ~+6% in 2027 (1.40 x 40/53) and ~$31-33B with ~10% price; capacity at the full +40% substrate add from Q4 2027 would give ~$46-48B in 2028 (near the supervisor's booked $47.9B).",
+       "confidence": "medium",
+       "variant_view": "Share loss bites as soon as supply loosens (FY2028 ~$38B): research target (12m) about -$6; full +40% substrate add converts to units (FY2028 ~$47B): about +$6."
+      },
+      {
+       "input": "driver:dcai_margin",
+       "value": "base 0.2023, years [0.3791, 0.4032, 0.3701]",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        4,
+        12,
+        11,
+        17,
+        19
+       ],
+       "fact_ids": [],
+       "derivation": "Q2-Q3 2026 39.5% / 41.5% (src 3, 2) on scarcity pricing. Q4 2026 38% (Fab 28 hit on 10nm server, CFO src 17). 2027 39-41%: price held while the industry stays supply-constrained (CFO src 17; KeyBanc ~10% server CPU price rises, src 12) and Intel 3 cost down ~15% (src 11). FY2028 fades to 36-38%: Arm ~30% and AMD rising (src 19) compete for incremental hyperscaler sockets as supply loosens, and Diamond Rapids ramps on a new node (18A-P) with start-up costs. Other builds: the supervisor's booked ~39% (40% fall-through) and the forecaster median ~35%; Q1 2026 30.5% is the price-war floor.",
+       "confidence": "medium",
+       "variant_view": "Margin back to 30% (Q1 2026 level) in a 2028 price war: FY2028 EBIT -$3.0B, research target (12m) about -$20; held at 40%: about +$7."
+      },
+      {
+       "input": "driver:fnd_ebit",
+       "value": "base -9435, years [-7763, -7400, -6000]",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        4,
+        3,
+        2,
+        6,
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "Q4 FY2026 -2,300 (18A underloading, Israel outage, src 6). FY2027 -7,400 (-2,000 to -1,700): Intel 3 turns profitable and 18A costs fall (src 6, 11) against higher depreciation from capex up strongly (src 6) and 14A start-up. FY2028 -6,000: 14A production start (src 6) adds start-up cost while 18A matures; no external 14A wafer revenue assumed. Alternatives: management's earlier breakeven-by-end-2027 ambition (not restated on the Q3 call, src 6) would cut the FY2028 loss to ~0 (+$1.0/share EPS); the FY2025 run-rate of -9.4B (src 5).",
+       "confidence": "low",
+       "variant_view": "Breakeven by end-2027 as once targeted: FY2028 EPS +$0.98, research target (12m) about +$35 on the P/E leg."
+      },
+      {
+       "input": "diluted shares and yearly change",
+       "value": "5,440M (Q4 FY2026 fully diluted, CFO); 0% a year",
+       "basis": "estimate",
+       "source_ids": [
+        17,
+        1
+       ],
+       "fact_ids": [
+        "F33",
+        "F85"
+       ],
+       "derivation": "CFO on the Q3 call: 'we expect Q4 fully diluted share count of 5.44 billion' (src 17), which includes a full quarter of the 242M shares sold in the Q3 offering (10-Q, src 1); the Q3 weighted 5,307M (F33) had only part of that quarter. 0% a year: SBC is expensed in GAAP EBIT (sbc_treatment cost), so its dilution is not added again; no buyback. Not added: further escrowed CHIPS/DOC shares beyond those in the 5.44B (10-Q shows 24M issued YTD and 5M contingent escrowed shares in Q3 diluted count, src 1; the supervisor's 132M remaining could not be confirmed in my read of the 10-Q; at half of 132M it would be -1.2% on the target).",
+       "anchor": {
+        "value": 5440,
+        "kind": "company_stated",
+        "as_of": "2026-10-29",
+        "source_ids": [
+         17
+        ],
+        "fact_ids": [
+         "F33"
+        ],
+        "note": "CFO Q4 2026 fully diluted share guide; F33 5,307M is the Q3 weighted count before a full quarter of the offering"
+       }
+      },
+      {
+       "input": "other_income constant (interest income less NCI income)",
+       "value": "Q4 FY2026 210; FY2027 160/150/140/130; FY2028 110/100/90/80 a quarter",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        17
+       ],
+       "fact_ids": [
+        "F97"
+       ],
+       "derivation": "Interest income Q3 461 (F97) on $54.0B cash + ST investments (F80 + F81) = 3.4% a year. Cash falls with 2027 FCF ~-$4-5B (CFO: 'probably not' positive FCF, src 17) and 2027 maturities: avg ~$49B in 2027 -> ~$1.67B (~415 a quarter), ~$45B in 2028 -> ~$1.53B (~383). Less NCI: CFO guides ~$250M in Q4 and ~$1.1B in both 2027 and 2028 (~275 a quarter, src 17). Q4 461 - 250 = ~210; 2027 ~415 - 275 = ~140 avg (160 falling to 130); 2028 ~383 - 275 = ~108 avg (110 to 80). Round 1 used NCI ~$200M a quarter (Q3 actual); the CFO's 2027-28 figure is higher.",
+       "anchor": {
+        "value": 461,
+        "kind": "reported_history",
+        "as_of": "2026-09-26",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F97"
+        ],
+        "note": "Q3 2026 interest income; NCI guide $1.1B a year 2027-28 (CFO, src 17)"
+       }
+      },
+      {
+       "input": "P/E horizon multiple",
+       "value": "40.5x (weight 0.7)",
+       "basis": "estimate",
+       "source_ids": [
+        15,
+        16
+       ],
+       "fact_ids": [],
+       "derivation": "Exit rule at 2026-11-23 closes (src 16) and Zacks consensus opened 2026-11-24 (src 15): peer median 23.3x (AMD 30.0x, QCOM 23.3x, NVDA 11.0x, AVGO 17.5x, MRVL 26.3x; each = close / calendar-NTM EPS, arithmetic in comps) x (own 46.5x / 23.3x)^0.8 = 23.3 x 1.996^0.8 = 23.3 x 1.738 = 40.5x. Own 46.5x = $59.66 / ($1.04 x 0.104 + $1.31 x 0.896 = $1.282). Applied to our horizon NTM EPS (~$1.87; FY2028 ~$1.89).",
+       "confidence": "medium",
+       "variant_view": "k = 0.6 (own multiple sits on a cyclically depressed FY2027): 23.3 x 1.996^0.6 = 35.4x, P/E leg ~$66, research target (12m) ~$61.6 (-10%). Flagged for Kilian."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 51.0,
+     "weight": 0.3,
+     "inputs": "Mid-cycle EPS $2.19 x 23.3x peer median",
+     "inputs_detail": [
+      {
+       "input": "Mid-cycle normalised EPS leg",
+       "value": "$51.0/share (weight 0.3)",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        4,
+        5,
+        15,
+        16,
+        17
+       ],
+       "fact_ids": [],
+       "derivation": "$2.19 mid-cycle EPS x 23.3x peer median (arithmetic in the custom leg explanation).",
+       "confidence": "low",
+       "variant_view": "Through-cycle Intel P/E of ~15x (pre-2021 history): $33, research target (12m) -$5."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 29.24,
+     "prob": null
+    },
+    "base": {
+     "price": 68.41,
+     "prob": null
+    },
+    "upside": {
+     "price": 123.45,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 68.41,
+   "reasoning": "Round 2 rebuild on the supervisor's findings. Shares: restated to the CFO's 5.44B Q4 fully diluted count (transcript, src 17) with 0% a year, since GAAP EBIT already expenses SBC (round 1 counted SBC twice). Peers re-struck at 11-23 closes (src 16) on Zacks consensus opened 11-24 (src 15): median 23.3x (was 22.4x on 10-30 prices), own 46.5x, exit 40.5x by the k=0.8 rule. DCAI rebuilt from capacity: H1 2027 capped (CFO: constrained on Intel 3; share a function of supply), H2 steps up with the +40% substrate add and Oregon Intel 3 wafers (CFO/CEO), and FY2028 runs flat at the Q4 2027 exit plus the 14th week because further wafer/substrate steps need up to 30-month tool lead times (Unimicron, src 18) and Arm/AMD take the rest of a market TrendForce sees >40% larger in 2027 (src 19); FY2028 DCAI $42.0B (round 1 $41.8B) with margin fading to 37%. CCPG re-based on IDC's 10-30 forecast (-3.1% devices 2027, +2.0% 2028) against the CFO's -10% plan: $26.4B / $28.7B. NCI raised to the CFO's ~$1.1B a year. Net: FY2027 EPS ~$1.36 (consensus $1.31), FY2028 ~$1.89; research target (12m) $68.41 (round 1 $69.29). Scenario deltas kept (P10 $29.2, P90 $123.5): an 86%-vol name needs wide tails. Research was limited to ~8 follow-ups.",
+   "revisions": [
+    {
+     "item": "a fact",
+     "from": "diluted shares 5,307M (Q3 weighted), +0.8% a year",
+     "to": "5,440M (CFO Q4 fully diluted), 0% a year",
+     "why": "Supervisor: pre-offering weighted count and SBC counted twice; verified in the transcript (src 17)."
+    },
+    {
+     "item": "a method",
+     "from": "P/E exit 38.1x on 22.4x peer median (10-30 prices), own 43.5x",
+     "to": "40.5x on 23.3x median (11-23 closes, Zacks consensus opened 11-24), own 46.5x",
+     "why": "Supervisor: peer table stale; re-struck myself (src 15, 16); agent_5-type newer consensus confirmed."
+    },
+    {
+     "item": "a fact",
+     "from": "DCAI FY2027/28 $36.0B / $41.8B (+3-5% a quarter)",
+     "to": "$36.7B / $42.0B from a capacity path (H2 2027 substrate +40% and Intel 3 Oregon; FY2028 flat at the exit rate + 14th week), margin FY2028 40% -> 37%",
+     "why": "Supervisor asked for a 2028 capacity argument; transcript (src 17), Unimicron lead times (src 18), TrendForce Arm/AMD shares (src 19)."
+    },
+    {
+     "item": "a fact",
+     "from": "CCPG FY2027/28 $26.0B / $27.8B",
+     "to": "$26.4B / $28.7B",
+     "why": "IDC forecast 2026-10-30 (-3.1% 2027, +2.0% 2028, src 20) vs the CFO's -10%; quarters built off the Q4 exit, not a past seasonal shape."
+    },
+    {
+     "item": "a fact",
+     "from": "other income (interest less NCI ~$200M a quarter)",
+     "to": "NCI ~$275M a quarter per CFO $1.1B 2027-28; other_inc 210 -> 80",
+     "why": "CFO NCI guide (src 17)."
+    },
+    {
+     "item": "a method",
+     "from": "mid-cycle EPS $2.40 x 22.4x = $53.8",
+     "to": "$2.19 x 23.3x = $51.0",
+     "why": "5.44B shares, NCI $1.1B, DCAI mid-cycle margin 37%, new peer median."
+    },
+    {
+     "item": "research target (12m)",
+     "from": "69.29",
+     "to": "68.41",
+     "why": "Net of the above: higher exit multiple and CCPG offset by more shares, higher NCI and the DCAI 2028 margin fade."
+    },
+    {
+     "item": "a scenario",
+     "from": "P10 30.27 / P90 124.36",
+     "to": "P10 29.24 / P90 123.45",
+     "why": "Same driver and multiple deltas on the revised base."
+    },
+    {
+     "item": "P(close >= K)",
+     "from": "round-1 ladder",
+     "to": "unchanged",
+     "why": "No supervisor finding or new event inside the 1-month window."
+    }
+   ],
+   "round1": {
+    "fair_value": 69.29,
+    "p_gain": null,
+    "median": null
+   }
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 68.52,
+   "method_text": "Quarterly driver build (PC units x Intel revenue per unit; supply-bound DCAI on the CFO's +40% substrate path; segment margins; Foundry/corporate loss) gives FY2027 revenue ~$69.8B / EPS ~$1.41 and FY2028 ~$78.0B / ~$1.95; NTM EPS at the horizon ~$1.92. P/E 40.0x (peer median 22.1x at 11-23 closes shrunk toward own 46.4x, k 0.8) = $76.79 (w 0.65); SOTP (Products 15x EV/EBIT on $23.5B, Foundry loss x6, 14A option 30% x $60B, net debt and NCI) = $53.16 (w 0.35). Engine base $68.52.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 76.79,
+     "weight": 0.65,
+     "inputs": "NTM EPS at horizon ~$1.92 (build: FY2028 EBIT ~13.5B, net interest ~0, 12% tax, NCI 1.1B, 5,506M shares) x 40.0x; no 14A option added (already in the multiple)",
+     "inputs_detail": [
+      {
+       "input": "P/E horizon multiple",
+       "value": "40.0x",
+       "basis": "estimate",
+       "source_ids": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+       ],
+       "fact_ids": [],
+       "derivation": "NTM window 2026-11-23 to 2027-11-23, time-weighted fiscal-year Zacks EPS (after SBC), 2026-11-23 closes [44]: AMD 0.104x6.50+0.896x14.14=13.35, 453.46/13.35=34.0x [41]; QCOM 0.852x7.17+0.148x9.41=7.50, 165.50/7.50=22.1x [42]; NVDA 0.189x9.28+0.811x15.63=14.43, 165.05/14.43=11.4x [39]; AVGO 0.937x17.31+0.063x28.08=17.99, 313.55/17.99=17.4x [40]; MRVL 0.189x3.05+0.811x6.08=5.51, 144.74/5.51=26.3x [43]. Median 22.1x. INTC own on the same basis: 0.090x1.04+0.910x1.31=1.286, 59.66/1.286=46.4x [38]. Exit = 22.1 x (46.4/22.1)^0.8 = 40.0x (k=0.8, METHOD.md). Round 1 used 10-30 prices (22.4x median, own 42.9x on my build): stale.",
+       "confidence": "medium",
+       "variant_view": "k = 0.6 on a trough-EPS own multiple: 22.1 x 2.10^0.6 = 34.6x, about -8%."
+      },
+      {
+       "input": "tax rate",
+       "value": "12% FY2026-FY2028",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        5
+       ],
+       "fact_ids": [
+        "F113",
+        "F111"
+       ],
+       "derivation": "Company non-GAAP Q4 2026 rate 11% [1]; Q3 2026 GAAP 11.6% (F113). GAAP FY2025 98.3% (F111) was valuation-allowance driven (F115), a one-off. 12% = the stated 11% plus one point for lower R&D credit share as profits rise.",
+       "anchor": {
+        "value": 0.11,
+        "kind": "company_stated",
+        "as_of": "2026-10-29",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "Q4 2026 non-GAAP tax rate outlook 11%"
+       },
+       "confidence": "medium"
+      },
+      {
+       "input": "diluted shares and yearly change",
+       "value": "5,440M Q4 2026 fully diluted (CFO), 5,506M at the horizon, 0% a year otherwise",
+       "basis": "estimate",
+       "source_ids": [
+        33,
+        5,
+        45
+       ],
+       "fact_ids": [
+        "F85",
+        "F33"
+       ],
+       "derivation": "CFO: Q4 2026 fully diluted share count 5.44B [33], which includes a full quarter of the August offering (5,315M outstanding at 2026-10-23, F85; Q3 weighted 5,307M F33 held it for half a quarter). Horizon 5,506 = 5,440 + 66M: half of the ~132M Department of Commerce escrowed shares (143M at 2026-06-27 [45] less ~11M released in Q3 per the 10-Q [5]) released by the horizon as Secure Enclave disbursements arrive (estimate). annual_change 0: SBC is costed in GAAP EBIT (sbc_treatment cost), so no SBC dilution is added on top (round 1 added +1% a year and counted SBC twice); no buyback (dividend and buyback suspended, F57).",
+       "anchor": {
+        "value": 5440,
+        "kind": "company_stated",
+        "as_of": "2026-10-29",
+        "source_ids": [
+         33
+        ],
+        "fact_ids": [],
+        "note": "CFO Q4 2026 fully diluted share guide 5.44B"
+       },
+       "confidence": "high",
+       "variant_view": "All 132M escrowed shares released: 5,572M, about -1.2%; none: 5,440M, about +1.2%. The 241M DOC warrants (Intel < 51% of Foundry, ~10%) are not added (below 20%, gap_note)."
+      },
+      {
+       "input": "quarter interest expense / interest & other income / NCI lines",
+       "value": "interest 324 (Q4 26), 330 (2027), 340 (2028); other income 430/400/330; NCI 250 (Q4 26), 275 a quarter 2027-2028",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        5,
+        22,
+        33
+       ],
+       "fact_ids": [
+        "F65",
+        "F97",
+        "F101"
+       ],
+       "derivation": "Q3 2026 interest expense 324 (F65); interest income 461 and other -12 (F97, F101) = 449; NCI 200 [1]. Interest edges up as negative FCF in 2027 [22] adds borrowing; interest income falls as cash is spent (build's net debt goes from -3,871 to about +565 at the horizon); NCI per the CFO: ~$250M in Q4 2026 and ~$1.1B in both 2027 and 2028 [33] = 275 a quarter (round 1 had 220/240, judgment).",
+       "confidence": "high"
+      }
+     ]
+    },
+    {
+     "name": "SOTP",
+     "value": 53.16,
+     "weight": 0.35,
+     "inputs": "Products 23,500 x 15 = 352.5B; Foundry/other -10,105 x 6 = -60.6B; 14A option 18B; net debt at H 0.5B; NCI 16.6B; / 5,506M shares",
+     "inputs_detail": [
+      {
+       "input": "net debt and minorities",
+       "value": "net debt -3,871; minorities 16,642",
+       "basis": "reported",
+       "source_ids": [
+        5,
+        1
+       ],
+       "fact_ids": [
+        "F87",
+        "F80",
+        "F81",
+        "F86"
+       ],
+       "derivation": "Debt 50,134 - cash 21,846 - short-term investments 32,159 = -3,871 (F87). NCI on the balance sheet 16,642 at Sep 26 2026 [1].",
+       "confidence": "high"
+      },
+      {
+       "input": "SOTP Products EV/EBIT",
+       "value": "15x on 23,500",
+       "basis": "judgment",
+       "source_ids": [
+        27,
+        17,
+        19
+       ],
+       "fact_ids": [
+        "QCOM.ev_ebitda_ttm",
+        "QCOM.pe_ntm"
+       ],
+       "derivation": "QCOM (closest mature client-SoC peer) trades 22.4x NTM P/E and 15.1x trailing EV/EBITDA [27]; Intel Products are losing server share to Arm and AMD [17,19], so 15x EV/EBIT (~17x P/E at 12% tax) sits below the peer median. Metric revised to 23,500 = FY2028 CCPG 7,542 + DCAI 15,978 EBIT from the revised build.",
+       "confidence": "low"
+      },
+      {
+       "input": "SOTP Foundry/other loss multiple",
+       "value": "6x on the NTM loss",
+       "basis": "judgment",
+       "source_ids": [
+        1,
+        18
+       ],
+       "fact_ids": [],
+       "derivation": "Losses narrowing (Foundry -3,168 Q2 2025 -> -1,853 Q3 2026 [1,2]; 18A cost -40% [18]); capitalising the loss at 6x assumes it fades over ~6 years.",
+       "confidence": "low"
+      },
+      {
+       "input": "SOTP 14A / external foundry option",
+       "value": "30% x $60B = 18,000 (EV, SOTP only)",
+       "basis": "judgment",
+       "source_ids": [
+        18,
+        24,
+        35,
+        36
+       ],
+       "fact_ids": [
+        "F85"
+       ],
+       "derivation": "Tan: 14A customers could be ready to announce over the next two quarters [18]; Intel signed a first external 18A-P customer (unnamed, no volume) in Nov 2026 [35,36], a step but not 14A; BofA: little evidence of major external foundry customers [24]. 30% probability; $60B ~ 18% of the ~$317B market cap (59.66 x 5,315M, F85). Kept only in the SOTP (round 1 added it to both legs): the P/E exit keeps 80% of INTC's 46.4x-vs-22.1x premium, which already prices foundry optionality.",
+       "confidence": "low",
+       "variant_view": "No option: -18,000/5,506 x 0.5 SOTP weight = about -$1.6/share on the blend; supervisor's $115B option: about +$4."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 26.62,
+     "prob": null
+    },
+    "base": {
+     "price": 68.52,
+     "prob": null
+    },
+    "upside": {
+     "price": 120.16,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 68.52,
+   "reasoning": "Industry lane. Round 2 keeps the round-1 PC-side build (Gartner/IDC/Omdia/Counterpoint units [6,13,14,15], TrendForce OEM inventories [16], Intel revenue per unit fading after the 2026 price step) and fixes what the supervisor found: (1) shares: 5,440M CFO Q4 guide [33] + 66M escrow by the horizon, 0% a year, SBC costed once; (2) DCAI built from the capacity path: CFO +40% substrate mostly H2 2027 and industry supply-constrained into 2028 [32,34], less share to AMD/Arm [17,19] -> FY2027 36.0B, FY2028 43.2B (round 1 34.5/37.6B; supervisor booked 37.2/47.9B; its card 41.0B), DCAI margin ~37% in 2028 (round 1 ~35%; booked ~39%) because the shortage runs into 2028; I keep a fade below the booked 39% since Arm/AMD add supply. (3) 14A option (30% x $60B) moved into the SOTP only, since the P/E exit keeps 80% of a premium that already prices foundry optionality; an 18A-P customer signed in November [35,36] supports keeping 30%. (4) Peers re-priced at 11-23 closes on current Zacks EPS: median 22.1x, own 46.4x, exit 40.0x. (5) NCI per CFO ~$1.1B a year. Versus consensus: FY2027 revenue ~69.8B vs Zacks 68.05B (+2.6%), EPS ~1.41 vs 1.31 (+8%, higher DCAI); FY2028 EPS ~1.95 vs one Zacks estimate 3.23 (-40%, I keep Foundry losses ~$10B). Base $68.52 (+15%), P10 $26.62, P90 $120.16 against 86% realized vol. The SOTP Products metric (23,500) is not driver-linked (computed from the build's FY2028 segment EBIT). Morgan Stanley's SPCX digest carries only a chart-read INTC ratio; not used.",
+   "revisions": [
+    {
+     "item": "research target (12m)",
+     "from": "56.62",
+     "to": "68.52",
+     "why": "Net of the fixes below: DCAI capacity path (+), share count and SBC (-), current peers and exit 40.0x (+), 14A option out of the P/E leg (-), NCI (-)."
+    },
+    {
+     "item": "a fact: diluted shares",
+     "from": "5,307M, +1.0% a year (SBC dilution on top of expensed SBC)",
+     "to": "5,440M now (CFO Q4 guide), 5,506M at horizon, 0% a year",
+     "why": "Supervisor: pre-offering weighted count and SBC counted twice; CFO Q4 5.44B [src 33]; escrow 424B5 [src 45]."
+    },
+    {
+     "item": "DCAI revenue (driver)",
+     "from": "FY2027 34.5B / FY2028 37.6B (+9%)",
+     "to": "FY2027 36.0B / FY2028 43.2B (+20%)",
+     "why": "Supervisor: FY2028 ignored the +40% substrate capacity landing mostly H2 2027; Futurum 10-30 CFO quote: supply constrained into 2028 [src 34]; less ~6% share to AMD/Arm (TrendForce [17])."
+    },
+    {
+     "item": "DCAI margin (driver)",
+     "from": "FY2028 ~35%",
+     "to": "FY2028 ~37%",
+     "why": "Shortage runs into 2028 (CFO via Futurum [src 34]); supervisor found no pricing evidence for a deep fade. Still below booked 39% (Arm/AMD supply)."
+    },
+    {
+     "item": "a method: P/E",
+     "from": "37.7x (10-30 prices, peer median 22.4x, own 42.9x on my build), 14A option added; $61.96",
+     "to": "40.0x (11-23 closes, median 22.1x, own 46.4x on Zacks), no option; $76.79",
+     "why": "Supervisor: stale peer prices and own multiple must be on the peers' (Zacks) basis; option already inside the premium the k-rule keeps."
+    },
+    {
+     "item": "a method: SOTP",
+     "from": "$46.69 (Products 20,700 x 15; option as an adjustment on both legs)",
+     "to": "$53.16 (Products 23,500 x 15; 14A option 18B as a SOTP part only)",
+     "why": "Supervisor: keep the 14A option in one place; Products EBIT from the revised DCAI build."
+    },
+    {
+     "item": "a fact: NCI",
+     "from": "220/240 a quarter (judgment)",
+     "to": "250 Q4 2026, 275 a quarter 2027-2028",
+     "why": "CFO: NCI ~$1.1B in both 2027 and 2028 [src 33]."
+    },
+    {
+     "item": "a scenario",
+     "from": "P10 26.33 / P90 99.12; downside SOTP multiples +20% (sign error)",
+     "to": "P10 26.62 / P90 120.16; SOTP multiples -15% / +10%",
+     "why": "Fixed the multiple_pct sign that raised the Products multiple in the downside; upside now full substrate capture (FY2028 ~48B)."
+    },
+    {
+     "item": "thesis trigger",
+     "from": "DCAI below ~$8.5B a quarter by Q3 2027",
+     "to": "substrate slips or share ceded: DCAI below ~$9.3B in Q3 2027 / ~$10B a quarter in 2028; 14A trigger notes the 18A-P customer",
+     "why": "Follows the revised capacity path and the 2026-11-18 18A-P customer news."
+    },
+    {
+     "item": "P(close >= K)",
+     "from": "symmetric lognormal at 24.6% monthly vol",
+     "to": "unchanged",
+     "why": "No scheduled Intel event in the window; nothing in the supervisor file moves the 1-month view."
+    }
+   ],
+   "round1": {
+    "fair_value": 56.62,
+    "p_gain": null,
+    "median": null
+   }
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 63.55,
+   "method_text": "Driver build (PC TAM x client revenue per unit, supply-limited DCAI, foundry loss, corporate incl. NCI, SBC and net interest) gives horizon NTM EPS ~$1.80 on the peers' Zacks basis x 40.5x (k=0.8 shrink of INTC's 46.5x toward the 23.4x peer median at 11-23 closes) = $72.77, weight 0.75; mid-cycle EPS $1.535 (stated segment margins 28/30/16%) x 23.4x = $35.92, weight 0.25; blend $63.55.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 72.77,
+     "weight": 0.75,
+     "inputs": "horizon NTM EPS ~$1.80 (engine: NTM NOPAT at 11% tax / 5,469M shares; FY2027 $1.36, FY2028 $1.84) x 40.5x",
+     "inputs_detail": [
+      {
+       "input": "horizon P/E",
+       "value": "40.5x",
+       "basis": "estimate",
+       "source_ids": [
+        12,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+       ],
+       "fact_ids": [],
+       "derivation": "Own calendar NTM P/E: 59.66 / (0.104 x FY Dec 2026 1.04 + 0.896 x FY Dec 2027 1.31 = 1.282, Zacks annual consensus retrieved 2026-11-24, src 12) = 46.5x. Peers on the same basis (calendar NTM from 2026-11-23, Zacks EPS after SBC, 11-23 closes): AMD 30.0x, QCOM 23.4x, NVDA 11.0x, AVGO 17.4x, MRVL 26.3x; median 23.4x (round-1 used 10-30 prices, stale per supervisor). Exit = 23.4 x (46.5/23.4)^0.8 = 40.5x. The round-1 extra -2.6 turns for long-dated risks is dropped: the supervisor showed it double-counts what the k-rule and the downside case carry, and its size had no evidence; long-dated risks now sit in the downside deltas.",
+       "confidence": "medium",
+       "variant_view": "Round-1 own 53.0x (quarterly Zacks sum 1.126) gives a 44.6x exit at the stale 22.4x median; the peers.md 10-30 median 22.4x with own 46.5x gives 39.6x."
+      },
+      {
+       "input": "tax rate",
+       "value": "11% every year",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        22
+       ],
+       "fact_ids": [],
+       "derivation": "Set at the company's stated fixed long-term non-GAAP rate (Q4 2026 guide 11%, CFO on the call [src 22], release src 1) because the forecast EBIT is now on the peers' Zacks basis (non-GAAP after SBC; one-offs, impairments and escrowed-share marks out). Round-1 15% mixed a GAAP-rate argument into that basis without evidence (supervisor finding). Variant: GAAP Q4 guide 31% reflects valuation-allowance discretes that do not belong in normalized EPS.",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.11,
+        "kind": "company_stated",
+        "as_of": "2026-10-29",
+        "source_ids": [
+         1,
+         22
+        ],
+        "fact_ids": [],
+        "note": "Q4 2026 outlook: non-GAAP tax rate 11% (release); CFO 'a tax rate of 11%' on the call"
+       }
+      },
+      {
+       "input": "diluted shares now",
+       "value": "5,440M (2026-10-29, Q4 guide)",
+       "basis": "estimate",
+       "source_ids": [
+        22,
+        7
+       ],
+       "fact_ids": [
+        "F85",
+        "F33"
+       ],
+       "derivation": "CFO: 'we expect Q4 fully diluted share count of 5.44 billion', i.e. a full quarter of the August offering [src 22]. Round-1 5,307M (Q3 weighted, F33) predated a full quarter of the offering (supervisor finding); cover count 5,315M at 2026-10-23 (F85) plus dilutive awards and contingent escrowed shares bridges to 5.44B.",
+       "confidence": "high",
+       "anchor": {
+        "value": 5440.0,
+        "kind": "company_stated",
+        "as_of": "2026-10-29",
+        "source_ids": [
+         22
+        ],
+        "fact_ids": [
+         "F85",
+         "F33"
+        ],
+        "note": "Q4 2026 fully diluted share count guide 5.44B (CFO)"
+       }
+      },
+      {
+       "input": "shares annual change",
+       "value": "+0.5% a year (no SBC dilution: SBC is expensed)",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        22
+       ],
+       "fact_ids": [
+        "F36",
+        "F57"
+       ],
+       "derivation": "SBC is costed in EBIT (corp_other), so it is NOT also counted as dilution (round-1 +1.0% double-counted it, supervisor finding). The +0.5% is only the Department of Commerce escrowed shares released as grant money arrives: 11M Escrowed Shares issued in Q3 2026 and 5M contingent escrowed shares in Q3 diluted EPS (10-Q, src 7) ~ 44M a year at the Q3 pace = 0.8%, halved because part sits in the 5.44B guide and releases follow disbursements; no buybacks or dividends (F57 = 0). Confidence low; spread 0-0.8% is under $1/share.",
+       "confidence": "low",
+       "anchor": {
+        "value": 0.0,
+        "kind": "reported_history",
+        "as_of": "2026-09-26",
+        "source_ids": [
+         7
+        ],
+        "fact_ids": [
+         "F57"
+        ],
+        "note": "no buybacks; SBC expensed so 0% before escrow releases"
+       }
+      },
+      {
+       "input": "driver:dcai_rev",
+       "value": "base 16900.0; FY2026-28 [26932.0, 34700.0, 38500.0]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        10,
+        22,
+        31,
+        29,
+        30
+       ],
+       "fact_ids": [],
+       "derivation": "Base 16,900 = FY2025 DCAI (src 4). FY2026 26,932 = 5,052 + 6,262 + 7,318 (src 1-3) + Q4 est 8,300 (+13.4% q/q, just under the CFO's 'mid-teens' guide [src 22], because Fab 28 cut ~$300M of 10nm server output, src 10). FY2027 34,700 = quarters 8,300 / 8,400 / 8,800 / 9,200: Q4 FY2026 run-rate 8,300 x 4 = 33,200, flat through H1 (CFO: H1 still constrained, Fab 28 hit 'similar' in Q1) then +40% substrate capacity 'mostly in the back half' [src 22] lifts H2. That is 4.5% above the exit run-rate (round-1 33,000 sat below it, which the supervisor rightly flagged) but ~1% under the 'mid-30s' framing an analyst (Vivek Arya, BofA) put to the CFO, who called it 'a good starting point' [src 22]: we stay at the low end because TrendForce has Intel's next-gen in limited supply through 2027 and its unit share falling as Arm reaches ~30% and AMD rises from ~27% [src 31]. FY2028 38,500 (+11%): industry units still growing (>+40% in 2027, TrendForce) and supply loosens, but once customers are no longer allocation-bound AMD EPYC and Arm custom CPUs take share (BofA cites AMD/Arm competition, Morgan Stanley wants a credible server roadmap [src 29]). Cross-check (low confidence): Intel unit share ~51% 2026 -> ~40% 2027 (100 - Arm - AMD from TrendForce, an estimate TrendForce does not state) x units 1.40 = Intel units ~+10%, x ~+10% price (DigiTimes via Tom's Hardware [src 30]) = ~+21% -> ~32.6B: our 34.7B is above that because supply, not demand, binds. Alternatives (engine-sized below): booked-style 37.2B / 47.9B; CFO-framing 35.5B / 41.0B.",
+       "confidence": "medium",
+       "variant_view": "Booked-style 37.2B / 47.9B (supply build with no share loss) or the CFO-endorsed mid-30s as a floor with 41.0B in FY2028: both above ours; TrendForce-derived unit share (~32.6B) below. Engine-sized in gap_note."
+      },
+      {
+       "input": "driver:corp_other",
+       "value": "base -5518.0; FY2026-28 [-8279.0, -5000.0, -5200.0]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        7,
+        22
+       ],
+       "fact_ids": [
+        "F13",
+        "F14",
+        "F39",
+        "F64",
+        "F80",
+        "F81"
+       ],
+       "derivation": "FY2026 GAAP: corporate unallocated + eliminations YTD -7,149 incl. the $4,070M Mobileye impairment (src 3) -> FY2026 -8,279 (not in the horizon NTM). FY2027-28 on the peers' Zacks basis (non-GAAP after SBC, one-offs out): non-GAAP corporate unallocated -355/quarter (Q3 2026: GAAP corporate -1,058 + SBC 586 + acquisition-related 72 + restructuring 54 = -346, src 1) = -1,420 (FY2028 -1,450); intersegment eliminations -70/quarter = -280 (src 1); SBC -2,450 / -2,500 (TTM 2,432, F39, costed here, not as dilution); NCI pre-tax -1,236 = CFO 'NCI of approximately $1.1 billion in both 2027 and 2028' [src 22] / (1 - 11%); net interest +400 / +250 (estimate, low confidence: cash + ST investments 54,005 (F80 + F81) at ~3.5% less TTM interest expense 1,191 (F64) = ~+700 at Q3 balances, cut as 2027 capex burns ~$7-10B of cash). FY2027 = -1,420 - 280 - 2,450 - 1,236 + 400 = -4,986 ~ -5,000; FY2028 = -1,450 - 280 - 2,500 - 1,236 + 250 = -5,216 ~ -5,200. Round 1 had NCI at -950 (too low vs the CFO's $1.1B) and GAAP restructuring/amortization in.",
+       "confidence": "medium",
+       "variant_view": "Leave net interest out (cash yield unverified at the filing): -400/-250 pre-tax, about -$2/share on the P/E leg."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 35.92,
+     "weight": 0.25,
+     "inputs": "normalized mid-cycle EPS $1.535 x 23.4x through-cycle (peer median) P/E",
+     "inputs_detail": [
+      {
+       "input": "mid-cycle EPS",
+       "value": "$1.535",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        22
+       ],
+       "fact_ids": [],
+       "derivation": "Normalized-earnings cross-check (playbook 0.2-0.4), rebuilt on stated mid-cycle segment margins from Intel's own recent cycle instead of round-1's blended 12.5% GAAP margin (which mixed in the Mobileye impairment): CCPG 28% (FY2025 28.9%, FY2026 ~27.5%: trough-to-normal client years, src 1-4) on FY2028 revenue 28,073; DCAI 30% (midpoint of FY2025 20.3% trough-recovery and FY2026 38.4% shortage-priced, src 1-4) on 38,500; All other 16% on 4,500; = 20,130; less foundry loss 5,500 (the build's FY2028, not breakeven) and corporate/NCI/SBC/net interest 5,200 (corp_other FY2028) = EBIT 9,430 (mid-cycle operating margin 13.3%); x (1 - 11% company non-GAAP tax) / 5,467M horizon shares = $1.535 x 23.4x peer-median NTM P/E as the through-cycle multiple (no Intel-specific through-cycle P/E history was sourced) = $35.92. Not driver-linked (static per-share value).",
+       "confidence": "medium",
+       "variant_view": "Intel's pre-2022 cycle had DCAI margins in the 40s; a 35% DCAI mid-cycle adds ~$0.35 EPS (~+$8 on this leg, +$2 on the target)."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 28.73,
+     "prob": null
+    },
+    "base": {
+     "price": 63.55,
+     "prob": null
+    },
+    "upside": {
+     "price": 119.86,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 63.55,
+   "reasoning": "Skeptic lane, round 2. Round-1 errors fixed per the supervisor: (a) shares 5,307M + 1%/yr SBC dilution while SBC was also expensed -> 5,440M (CFO Q4 fully diluted guide) and +0.5%/yr only for escrowed-share releases; (b) the ad hoc -2.6 turn haircut dropped, exit back on the k-rule at refreshed 11-23 prices and Zacks consensus (median 23.4x, own 46.5x, exit 40.5x); (c) tax 15% -> the company's 11% non-GAAP rate, with EBIT moved to the peers' Zacks basis and NCI raised to the CFO's ~$1.1B; (d) the mid-cycle leg rebuilt on stated segment margins (28/30/16%) instead of a blended GAAP margin with the Mobileye impairment; (e) DCAI FY2027 raised from 33.0B (below the 33.2B exit run-rate) to 34.7B for H2 substrate relief. Skeptic evidence I keep: BofA's downgrade to Neutral (weaker PCs with inventory adjustment into 1H27, server supply limits, no major external foundry customer, AMD/Arm competition, 2030 earnings power cut to $5-6), Morgan Stanley's demand for a credible server roadmap, TrendForce (Arm ~30% and AMD rising in 2027, Intel next-gen in limited supply), Fab 28, the class action, NCI and escrow dilution. Against: ~10% CPU price increases (DigiTimes), demand above supply into 2028, net cash $3.9B, the CEO's open-market buy. Result: FY2027 EPS ~$1.36 on the Zacks basis (+4% vs consensus $1.31, inside 5%), FY2028 ~$1.84 (well below the single $3.23 estimate). Research target (12m) $63.55 vs $59.66; P10 $28.73 carries the long-dated share-loss and foundry risks (DCAI -10%, margin -4 pts, -12 turns), P90 $119.86. The research target rose from $53.42 mostly through the corrections (tax, NCI basis, haircut), not a more bullish view. Not driver-linked: the mid-cycle custom leg. Research limited: credit-rating pages found were from 2025 (Fitch BBB, Aug 2025) and not used.",
+   "revisions": [
+    {
+     "item": "research target (12m)",
+     "from": "53.42",
+     "to": "63.55",
+     "why": "Sum of the supervisor-driven fixes below: haircut dropped, refreshed peers/own multiple, 11% tax on the peers' basis, NCI at the CFO guide, net interest, share count, DCAI FY2027 above the exit run-rate, rebuilt mid-cycle leg."
+    },
+    {
+     "item": "a method: P/E exit multiple",
+     "from": "42.0x (44.6x k-rule less 2.6 turns; 22.4x median at 10-30 prices; own 53.0x)",
+     "to": "40.5x (23.4x median at 11-23 closes and Zacks consensus retrieved 2026-11-24; own 46.5x)",
+     "why": "Supervisor: the haircut double-counts the k-rule and downside case with no evidence for its size; peers at 10-30 prices were stale."
+    },
+    {
+     "item": "a method: P/E leg value",
+     "from": "62.14",
+     "to": "72.77",
+     "why": "Exit multiple above and the rebuilt EPS (tax, NCI, net interest, shares, DCAI)."
+    },
+    {
+     "item": "a method: mid-cycle leg",
+     "from": "27.25 (12.5% blended GAAP margin incl. Mobileye impairment, 15% tax, 22.4x)",
+     "to": "35.92 (segment mid-cycle margins 28/30/16% from Intel's own FY2025-26, 11% tax, 23.4x)",
+     "why": "Supervisor: the margin mixed in the impairment and start-up losses, tax off the company's 11% without argument."
+    },
+    {
+     "item": "a fact: diluted shares and SBC",
+     "from": "5,307M, +1.0%/yr (SBC dilution on top of expensed SBC)",
+     "to": "5,440M (CFO Q4 guide), +0.5%/yr escrow releases only",
+     "why": "Supervisor: pre-offering weighted count and SBC counted twice."
+    },
+    {
+     "item": "a fact: tax rate",
+     "from": "15%",
+     "to": "11%",
+     "why": "Supervisor: off the company-stated non-GAAP rate without argument; EBIT now on the peers' basis."
+    },
+    {
+     "item": "a fact: corp_other (NCI, net interest)",
+     "from": "-5,350 / -5,450 (NCI ~950 pre-tax, GAAP one-offs in, no net interest)",
+     "to": "-5,000 / -5,200 (NCI 1,236 pre-tax per the CFO's $1.1B, one-offs out, net interest +400/+250)",
+     "why": "CFO NCI guide on the Q3 call (fool.com transcript) and the move to the Zacks basis."
+    },
+    {
+     "item": "a fact: DCAI revenue",
+     "from": "33.0B / 36.5B",
+     "to": "34.7B / 38.5B",
+     "why": "Supervisor: FY2027 sat below the 33.2-33.7B Q4 run-rate though substrates add capacity in H2; CFO called 'mid-30s' a good starting point; TrendForce share loss keeps us at the low end."
+    },
+    {
+     "item": "a fact: DCAI margin",
+     "from": "38.4% / 36% / 34%",
+     "to": "38.4% / 38% / 36%",
+     "why": "New evidence: ~10% server CPU price increases (DigiTimes via Tom's Hardware); supervisor found no pricing evidence for the deeper fade."
+    },
+    {
+     "item": "a scenario: downside (P10)",
+     "from": "25.80 (DCAI -7%, margin -3 pts, -10 turns)",
+     "to": "28.73 (DCAI -10%, margin -4 pts, -12 turns)",
+     "why": "Long-dated AMD/Arm share-loss and no-anchor-14A risks moved from the dropped multiple haircut into the downside case."
+    },
+    {
+     "item": "a scenario: upside (P90)",
+     "from": "104.91",
+     "to": "119.86",
+     "why": "Same deltas on the rebuilt base."
+    },
+    {
+     "item": "thesis trigger",
+     "from": "4 triggers",
+     "to": "5 (added: server CPU price increases reverse)",
+     "why": "DCAI margin path now leans on the 2026 price increases."
+    },
+    {
+     "item": "a fact: downgrade sourcing",
+     "from": "Stocktwits relay",
+     "to": "Beinsure 2026-10-31 (BofA, MS, Bernstein reasoning)",
+     "why": "Supervisor source_review: downgrades cited only through a Stocktwits relay."
+    }
+   ],
+   "round1": {
+    "fair_value": 53.42,
+    "p_gain": null,
+    "median": null
+   }
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 58.92,
+   "method_text": "Research target (12m) $58.92: 80% P/E leg (build NTM GAAP after-SBC EPS after the NCI share ~$1.644 at the horizon x 40.1x, the k=0.8 shrink of INTC's own 46.5x toward the 22.1x peer median at 11-23 closes) = $65.92; 20% mid-cycle leg (mid-cycle EPS $1.40 from Intel's 2016-2025 average 14.7% operating margin x 22.1x through-cycle peer P/E) = $30.9. Shares 5,506M flat, SBC expensed once.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 65.92,
+     "weight": 0.8,
+     "inputs": "NTM EPS at 2027-11-23 ~$1.644 (FY2027 $1.19, FY2028 $1.69; GAAP after SBC, after NCI ~$1.1B) x 40.1x",
+     "inputs_detail": [
+      {
+       "input": "NTM EPS at horizon (build, GAAP after SBC and NCI)",
+       "value": "~$1.644",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        21
+       ],
+       "fact_ids": [
+        "F85",
+        "F33"
+       ],
+       "derivation": "Engine rows: NOPAT FY2027 6552 / FY2028 9312 (EBIT includes the NCI share as a pre-tax cost: CFO's ~$1.1B a year / 0.88 = 1,250, src 21) over 5,506M shares; the leg weights FY2027/FY2028 by the NTM window. Net cash earns nothing in the annual leg (interest only on positive net debt).",
+       "confidence": "medium",
+       "variant_view": "Treating NCI at book (16,642, src 26) instead of at 40.1x its earnings would add ~$5/share; I keep earnings-based because the own multiple (46.5x) is on attributable consensus EPS."
+      },
+      {
+       "input": "Horizon P/E",
+       "value": "40.1x",
+       "basis": "judgment",
+       "source_ids": [
+        26
+       ],
+       "fact_ids": [],
+       "derivation": "22.1 x (46.5/22.1)^0.8 = 22.1 x 1.813 = 40.1x (k = 0.8, METHOD.md rule).",
+       "confidence": "medium",
+       "variant_view": "k = 0.7: 22.1 x 2.104^0.7 = 37.2x (about -6% on the leg); peer median alone 22.1x (~-45% on the leg)."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 30.9,
+     "weight": 0.2,
+     "inputs": "Mid-cycle EPS $1.40 (68.1B revenue x 14.7% 2016-2025 average GAAP operating margin x 0.88 - NCI 1.1B, / 5,506M) x 22.1x through-cycle peer P/E",
+     "inputs_detail": [
+      {
+       "input": "Mid-cycle operating margin",
+       "value": "14.7%",
+       "basis": "estimate",
+       "source_ids": [
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Average of Intel's annual operating margins 2016-2025 (22.11, 28.76, 32.91, 30.62, 30.41, 24.62, 3.70, 0.17, -21.99, -4.46) = 146.85 / 10 = 14.7% (src 23; 2025 is TTM Sep-2025).",
+       "confidence": "medium",
+       "variant_view": "2016-2021 only (leadership era) 28.2% would more than double the leg; 2022-2025 only (foundry build-out) is negative."
+      },
+      {
+       "input": "Through-cycle P/E",
+       "value": "22.1x",
+       "basis": "judgment",
+       "source_ids": [
+        26
+       ],
+       "fact_ids": [],
+       "derivation": "Peer median NTM P/E at 11-23 closes used as the through-cycle anchor; no foundry option.",
+       "confidence": "low",
+       "variant_view": "Own k-rule multiple on mid-cycle EPS (59.66/1.40 = 42.6x -> 37.4x) gives ~$52."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 27.18,
+     "prob": null
+    },
+    "base": {
+     "price": 58.92,
+     "prob": null
+    },
+    "upside": {
+     "price": 103.55,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 58.92,
+   "reasoning": "Round 2 rebuild after the supervisor's feedback. Kept: the alt-data driver build (IDC Q3 PC units -20.1%, src 10; TrendForce PC DRAM +13-18% QoQ in 4Q26, src 9; Mercury Q3 shares, src 11; Steam survey, src 12; Polymarket had no Intel market, src 13) mapped through PC unit TAM x CCPG capture and server CPU unit TAM x DCAI capture, with FY2028 DCAI ~$41.0B (the build the supervisor carded as the recommended option, now also backed by TrendForce 2026-10-22: Arm ~30% of server CPUs in 2027, AMD rising, Intel's next-gen in limited supply, src 22). Fixed: (1) shares 5,307M +1.5%/yr -> 5,506M flat (CFO Q4 5.44B, src 21, plus half of the 132M escrowed DoC shares, src 26), so SBC is counted once as a cost; (2) NCI: the $16B equity deduction is replaced by the CFO's ~$1.1B a year NCI share (src 21) inside EBIT as a pre-tax cost (1,250), so the P/E leg runs on attributable EPS like the 46.5x own multiple, counted once; (3) peer median re-struck at 11-23 closes (22.1x, src 26; round 1's 22.4x was on 10-30 prices) and exit 40.1x; (4) the normalised leg is now genuinely independent: mid-cycle EPS from Intel's 2016-2025 average 14.7% operating margin (src 23) x a 22.1x through-cycle peer P/E, weight 0.2; (5) Substack figures (TradingToni, Beyond The Hype) are colour only, no number rests on them; the Q4 DCAI estimate is now guide arithmetic (15.5B mid - CCPG ~6.2B - Other ~0.7B ~ 8.6B, src 1, src 21). Result: P/E leg $65.92 (x0.8) and mid-cycle $30.9 (x0.2) = $58.92, ~flat to the $59.66 close and below the S&P Global mean analyst target $90.65 (src 24, evidence not the answer); the gap to the street is the NCI drag, the share count and my supply-limited DCAI path. Scenarios: P10 $27.18 / P90 $103.55 (drivers + margin + multiple, a fatter left tail consistent with the 86% realised vol). Alt signals: CEO's family trust bought 150k shares at $64.73 on 11-02 (src 24), mildly positive; the 11-23 +16% was a sector move with no Intel news (src 25).",
+   "revisions": [
+    {
+     "item": "research target (12m)",
+     "from": "69.53",
+     "to": "58.92",
+     "why": "Share count and NCI fixes plus an independent mid-cycle leg (supervisor feedback_for agent_4: shares/double SBC, NCI, non-independent normalised leg)."
+    },
+    {
+     "item": "a fact",
+     "from": "diluted shares 5,307M, +1.5% a year",
+     "to": "5,506M flat",
+     "why": "Supervisor: pre-offering weighted count and SBC counted twice; CFO Q4 5.44B guide (src 21) + 66M escrowed shares."
+    },
+    {
+     "item": "a method",
+     "from": "NCI -$16.0B equity adjustment (Q3 x4 x20)",
+     "to": "NCI share ~$1.1B a year inside EBIT (pre-tax 1,250), no adjustment",
+     "why": "Supervisor asked to show NCI once; CFO's NCI guide (src 21) and the own multiple on attributable EPS make the earnings route the consistent single count."
+    },
+    {
+     "item": "a method",
+     "from": "P/E 40.0x (peer median 22.4x at 10-30 prices), weight 0.75, $72.24",
+     "to": "P/E 40.1x (22.1x at 11-23 closes, own 46.5x), weight 0.8, $65.92",
+     "why": "Supervisor comps_review: 10-30 prices stale; leg value lower on the share and NCI fixes."
+    },
+    {
+     "item": "a method",
+     "from": "Normalised leg avg FY2027-28 EPS $1.535 x 40.0x = $61.4 (w 0.25)",
+     "to": "Mid-cycle EPS $1.40 (2016-2025 avg 14.7% margin) x 22.1x = $30.9 (w 0.2)",
+     "why": "Supervisor: old leg reused the exit multiple, not an independent check."
+    },
+    {
+     "item": "a scenario",
+     "from": "downside 34.46 / upside 111.30",
+     "to": "downside 27.18 / upside 103.55",
+     "why": "Rebuilt on the fixed base; downside adds TrendForce Arm ~30% / AMD rising (src 22) via capture -6% and EBIT -2pt."
+    },
+    {
+     "item": "a fact",
+     "from": "Substack figures (TradingToni Q4/FY2027, capex; Beyond The Hype) in derivations",
+     "to": "colour only; Q4 DCAI now guide arithmetic",
+     "why": "Supervisor source_review discounted single-author Substack numbers."
+    },
+    {
+     "item": "P(close >= K)",
+     "from": "0.834 ... 0.214 (median 59.66, sigma ~24.6%)",
+     "to": "0.838 ... 0.196 (median 59.3, sigma 22%)",
+     "why": "11-23 +16% was a sector rebound with no Intel news (src 25); slight reversal tilt; HP/Dell 11-24 in window (src 24)."
+    },
+    {
+     "item": "thesis trigger",
+     "from": "DCAI stall on Mercury >40% AMD",
+     "to": "adds TrendForce Arm share >30% in 2027",
+     "why": "TrendForce 2026-10-22 (src 22) established by the supervisor and re-opened."
+    }
+   ],
+   "round1": {
+    "fair_value": 69.53,
+    "p_gain": null,
+    "median": null
+   }
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 67.6,
+   "method_text": "Engine base horizon value: P/E leg $71.89 (40.1x = 22.1x peer median x (46.5/22.1)^0.8 on build NTM EPS, less an NCI claim of ~$4.7/share) at 0.75, plus a normalised-earnings leg $54.73 (mid-cycle EPS $2.48 x 22.1x) at 0.25 = $67.6.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 71.89,
+     "weight": 0.75,
+     "inputs": "Build EPS after SBC and NCI: FY2027 ~$1.49 (Zacks $1.31), FY2028 ~$1.73; revenue FY2027 67.3B, FY2028 71.2B; 5,440M shares +0.4%/yr; x 40.1x; NCI -25.6B",
+     "inputs_detail": [
+      {
+       "input": "driver:dcai_price_idx",
+       "value": "base 1.0; FY2026-28 [1.25, 1.375, 1.265]",
+       "basis": "estimate",
+       "source_ids": [
+        33,
+        34,
+        17,
+        2
+       ],
+       "fact_ids": [],
+       "derivation": "2026: 1.25 = server CPU list prices +10-20% since March 2026 [src 33] (about +15% on the year) and richer Xeon 6 / custom mix (~+9%). 2027: +10% (1.375): supply stays short through 2027 (CFO [src 2]; TrendForce Intel next-gen limited supply [src 17]) and the 2026 hikes carry into the full-year average. 2028: -8% (1.265): AMD substantially raises supply in 2027 (Lisa Su via TrendForce [src 34]) and Arm reaches ~30% [src 17], so as Intel's substrate adds land the shortage premium is partly given back (base rate: Intel DCG discounting in 2021-23 once AMD supply caught up). ONE price path: the same index sets DCAI revenue and, through dcai_unit_cost, the DCAI margin. Alternatives: hold 1.375 in 2028 (DCAI +8.7%, margin ~42%), full give-back to 1.25 (margin ~36%).",
+       "confidence": "low",
+       "variant_view": "price held at 1.375 in 2028 lifts DCAI margin to ~41% and FY2028 EPS ~$0.25 (~+$10/share); full give-back to 1.25 cuts ~$0.10"
+      },
+      {
+       "input": "diluted shares now",
+       "value": "5,440M (Q4 2026)",
+       "basis": "estimate",
+       "source_ids": [
+        32,
+        3
+       ],
+       "fact_ids": [
+        "F85",
+        "F33"
+       ],
+       "derivation": "Set at the CFO's Q4 2026 fully diluted count of 5.44B [src 32] (company-stated anchor), after a full quarter of the August 2026 offering; replaces round-1's 5,315M cover-page count (pre-offering weighted Q3 5,307M, F33).",
+       "anchor": {
+        "value": 5440,
+        "kind": "company_stated",
+        "as_of": "2026-10-29",
+        "source_ids": [
+         32
+        ],
+        "fact_ids": [],
+        "note": "CFO: Q4 fully diluted share count 5.44B"
+       }
+      },
+      {
+       "input": "horizon P/E",
+       "value": "40.1x",
+       "basis": "judgment",
+       "source_ids": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        36
+       ],
+       "fact_ids": [],
+       "derivation": "peer median calendar-NTM P/E 22.1x (AMD 34.0, QCOM 22.1, NVDA 11.4, AVGO 17.4, MRVL 26.3; Zacks project snapshots [src 12-16] on 2026-11-23 closes [src 36]) x (INTC 59.66 / NTM Zacks EPS 1.282 = 46.5x / 22.1)^0.8 = 40.1x (k = 0.8). Round 1 used live Nasdaq pages the supervisor could not open (40.5x); switched to the gate-openable snapshots (-1%). k 0.6 would give 35.6x.",
+       "confidence": "medium",
+       "variant_view": "peer median 22.1x would cut the P/E leg ~45%; k 0.6 about -11% on the leg"
+      },
+      {
+       "input": "NCI deduction (adjustment)",
+       "value": "-25,630 ($M) = -1,100 x 23.3x",
+       "basis": "estimate",
+       "source_ids": [
+        32,
+        13
+       ],
+       "fact_ids": [],
+       "derivation": "CFO: NCI ~1.1B in both 2027 and 2028 [src 32]. Peer EPS (Zacks) and INTC's own 46.5x are on attributable EPS, so the consolidated-NOPAT P/E leg must deduct the minority claim; valued at ~peer median P/E (partner fab streams carry no turnaround premium): 1,100 x 23.3 = 25,630 (~$4.7/share). Round 1 left it out (gap_note said ~$5 generous).",
+       "confidence": "medium",
+       "variant_view": "at book NCI 16,642 the deduction is ~$3.0/share; at 40.1x it is ~$8.1"
+      },
+      {
+       "input": "FY2027 EPS (model)",
+       "value": "$1.49 vs Zacks consensus $1.31",
+       "basis": "estimate",
+       "source_ids": [
+        11,
+        32
+       ],
+       "fact_ids": [],
+       "derivation": "(NOPAT 9,232 - NCI 1,100) / 5,462M = $1.49; net interest ~0. +14% vs consensus: our DCAI margin is 41.7% on the 2027 price path (consensus carries 12 downward revisions in 30 days, mostly on PC).",
+       "confidence": "medium",
+       "variant_view": "consensus $1.31 is the DCAI-margin ~36% case"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 54.73,
+     "weight": 0.25,
+     "inputs": "Mid-cycle EPS x through-cycle P/E (playbook cross-check, weight 0.25, judgment, untested): FY2028 build revenue x Intel's FY2016-25 median operating margin 23.35% (src 31: 22.1, 28.8, 32.9, 30.6, 30.4, 24.6, 3.7, 0.2, -22.0, -4.2) x (1 - 12% tax) less NCI 1,100, / horizon shares, x 22.1x peer median: (71,152 x 0.2335 x 0.88 - 1,100) / 5,460 = $2.48 x 22.1 = $54.73 (between the S&P 500 Semiconductors forward P/E of 14.7x on 2026-10-30 and ~33x a year earlier, LSEG via Benzinga [src 35]). Not driver-linked (computed from the engine's FY2028 revenue).",
+     "inputs_detail": [
+      {
+       "input": "Normalised-earnings leg",
+       "value": "$54.73 (weight 0.25)",
+       "basis": "estimate",
+       "source_ids": [
+        31,
+        35,
+        13,
+        32
+       ],
+       "fact_ids": [],
+       "derivation": "Mid-cycle EPS x through-cycle P/E (playbook cross-check, weight 0.25, judgment, untested): FY2028 build revenue x Intel's FY2016-25 median operating margin 23.35% (src 31: 22.1, 28.8, 32.9, 30.6, 30.4, 24.6, 3.7, 0.2, -22.0, -4.2) x (1 - 12% tax) less NCI 1,100, / horizon shares, x 22.1x peer median: (71,152 x 0.2335 x 0.88 - 1,100) / 5,460 = $2.48 x 22.1 = $54.73 (between the S&P 500 Semiconductors forward P/E of 14.7x on 2026-10-30 and ~33x a year earlier, LSEG via Benzinga [src 35]). Not driver-linked (computed from the engine's FY2028 revenue).",
+       "confidence": "low",
+       "variant_view": "at the S&P semis 14.7x the leg is ~$36 (-$4.6 on the target); at 2016-21 average margin ~28% it is ~$66"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 28.81,
+     "prob": null
+    },
+    "base": {
+     "price": 67.6,
+     "prob": null
+    },
+    "upside": {
+     "price": 126.42,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 67.6,
+   "reasoning": "Base-rates lane. Setup: INTC closed $59.66 after a round trip from $142.35 (June) and ~$120 (early Oct): the Q4 guide on Oct 29 ($15-16B, GM 38%) and the CFO's 2027 PC TAM -10% plan triggered a ~28% one-day fall [src 21,1,2]; NVIDIA turmoil and a securities suit followed [src 22,24]. Base rates (own computation on 38 surviving US semis/tech large caps [src 29]): after a >=50% fall from the 12-month high within 6 months of the peak, with the trailing year still positive (n=40, mostly 2000-01), 12-month returns had median +23% (ex-1990s n=29: +13%), P10 -32% (ex-1990s -48%), P90 +450% (ex-1990s +220%), and 1 in 3 were lower a year later; INTC's own Dec-2000 case returned +3%. Survivorship bias inflates the upside, so I center below the raw medians. Round 2: the supervisor found my DCAI revenue (+20% ASP 2027) and margin fade (to 33%) assumed opposite price paths, my Intel share 53->40% was a derivation TrendForce does not state, and my share count double-counted SBC. Rebuilt DCAI on one price index: industry units (TrendForce) x Intel relative supply (CFO substrate ramp) x price/mix (+10% 2027 on Commercial Times-reported 2026 hikes and a 2027 shortage; -8% 2028 as AMD adds supply per Lisa Su via TrendForce 2026-10-12), with margin = 1 - unit cost / price (unit cost up with TSMC 2027 wafer/packaging prices). Shares: CFO's 5.44B fully diluted, +0.4%/yr escrow only. Added the NCI claim (~1.1B/yr, CFO) the P/E leg had ignored, and a normalised-earnings cross-check leg (FY2016-25 median Intel operating margin 23.4% at a 22.1x peer median; S&P semis 14.7x on 10-30, ~33x a year before). Exit 40.1x on the gate-openable Zacks snapshots. FY2027 EPS $1.49 is +14% vs Zacks $1.31 because our DCAI margin rides the 2027 price path; FY2028 $1.73 is below the lone $3.23 estimate. Base $67.6; P10 $28.8 / P90 $126.4 sized to base rates (-48% ex-1990s P10) and 86% vol. I keep my DCAI FY2028 (~37.1B) below the supervisor's booked 47.9B: the booked path needs Intel to roughly keep unit share against AMD's 2027 supply surge and Arm ~30%, which no source supports.",
+   "revisions": [
+    {
+     "item": "research target (12m)",
+     "from": "77.17",
+     "to": "67.6",
+     "why": "DCAI single price path, NCI deduction, corrected share count, normalised cross-check leg, exit 40.1x (supervisor feedback)"
+    },
+    {
+     "item": "a method: DCAI revenue/margin drivers",
+     "from": "capture driver with +20% 2027 ASP; margins 37.7/36/33% set by hand",
+     "to": "units x Intel relative supply x one price index (1.25/1.375/1.265); margin = 1 - unit cost/price = 37.7/41.7/36.1%; DCAI 27.0/35.1/37.1B",
+     "why": "supervisor: revenue and margin assumed opposite price paths; new price evidence (Tom's Hardware 2026-04-24, TrendForce 2026-10-12)"
+    },
+    {
+     "item": "a fact: Intel server unit share 53%->40%",
+     "from": "used as a driver (derived 100 - Arm - AMD)",
+     "to": "low-confidence derivation only; Intel units built from supply (+18%/+15%), implied share ~45%/43%",
+     "why": "supervisor source_review: TrendForce gives no Intel figure"
+    },
+    {
+     "item": "a fact: diluted shares",
+     "from": "5,315M, +1.6%/yr (SBC dilution with SBC expensed)",
+     "to": "5,440M (CFO Q4 fully diluted), +0.4%/yr escrow issuance only",
+     "why": "supervisor: pre-offering count and SBC counted twice"
+    },
+    {
+     "item": "a method: NCI",
+     "from": "not deducted in the P/E leg",
+     "to": "-1,100 x 23.3 = -25.6B adjustment (~$4.7/share)",
+     "why": "CFO NCI ~1.1B in 2027 and 2028 (call highlights); peer and own multiples are on attributable EPS"
+    },
+    {
+     "item": "a method: normalised-earnings leg",
+     "from": "none (P/E weight 1.0)",
+     "to": "$54.73 at weight 0.25 (P/E 0.75)",
+     "why": "supervisor: no sector-method or normalised cross-check leg"
+    },
+    {
+     "item": "a method: horizon P/E",
+     "from": "40.5x on live Nasdaq pages (median 23.3x)",
+     "to": "40.1x on gate-openable Zacks snapshots (median 22.1x)",
+     "why": "supervisor could not open the live pages"
+    },
+    {
+     "item": "a scenario",
+     "from": "P10 31.63 / P90 140.11",
+     "to": "P10 28.81 / P90 126.42",
+     "why": "scenarios now move the DCAI share and price drivers through one price path; NCI and the normalised leg lower both tails"
+    },
+    {
+     "item": "thesis trigger",
+     "from": "server share loss faster than TrendForce",
+     "to": "DCAI shortage premium unwinds early (price cuts / AMD supply surge)",
+     "why": "price path is now the key DCAI driver"
+    },
+    {
+     "item": "P(close >= K)",
+     "from": "ladder 0.822-0.200",
+     "to": "unchanged",
+     "why": "no new event in the window; nothing in the supervisor findings bears on one month"
+    }
+   ],
+   "round1": {
+    "fair_value": 77.17,
+    "p_gain": null,
+    "median": null
+   }
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "Round 2 settled method and count questions (shares, escrow, mid-cycle leg, k), none of which bears on the next month; the 1-month ladder stays at the revised forecasters' mean.",
+  "changes": [
+   {
+    "item": "judgment card: dcai_rev (revised forecaster builds vs decided row)",
+    "from": "round-1 card: agent_4 FY2028 41.0B -12.41%, median 34.5/41.0B -12.92%",
+    "to": "round-2 card: agent_1 capacity path 36.7/42.0B -10.68% (recommended), revised median 36.0/41.0B -12.65%; agent_4 41.0B dropped (unsourced +10% 2028 units, gate fix 2026-11-24)",
+    "why": "Four forecasters revised DCAI after round-1 feedback; the card now carries the revised builds and the Unimicron lead-time evidence."
+   },
+   {
+    "item": "judgment card: dcai_margin",
+    "from": "median 35% FY2028-29, -9.11%",
+    "to": "revised median 36.1%, -6.70% (booked recommended)",
+    "why": "Revised forecasters fade less (36-37%) and cite 2026-27 price hikes."
+   },
+   {
+    "item": "judgment card: forecaster medians (all drivers)",
+    "from": -25.61,
+    "to": -23.33,
+    "why": "Re-sized on the revised medians (DCAI 36.0/41.0B, margin 36.1%, capex 25.8/23.7B)."
+   },
+   {
+    "item": "judgment card: Mid-cycle normalized-earnings leg (new)",
+    "from": "not listed",
+    "to": "carded: median-margin leg 0.25 -7.46%, mean-margin leg -14.42%; recommend no leg (booked)",
+    "why": "Four revised forecasters added the playbook cross-check leg; sized on the set's own numbers."
+   },
+   {
+    "item": "judgment_alternatives: Diluted shares (fully counted) 2026-10-30 (new)",
+    "from": "not listed",
+    "to": "5,440M +1.21%, 5,572M -1.18%",
+    "why": "agent_1 could not confirm the 132M escrow in the 10-Q; both ends sized, set's 66M kept."
+   },
+   {
+    "item": "judgment_alternatives: forecaster rows",
+    "from": "round-1 builds",
+    "to": "round-2 builds for ccpg_rev, dcai_rev, dcai_margin, capex, tax; unchanged rows relabelled",
+    "why": "Every forecaster-derived alternative is sized against the revised files."
+   },
+   {
+    "item": "P(close on 2026-12-23 >= K), K = 47.73-71.59",
+    "from": "round-1 forecasters' mean (0.83 to 0.213)",
+    "to": "revised forecasters' mean (0.83 to 0.209)",
+    "why": "Only agent_4 changed its ladder; no 1-month fact settled."
+   },
+   {
+    "item": "research target (12m)",
+    "from": "forecasters 58.92-68.52 (revised)",
+    "to": 91.58,
+    "why": "Every decided row kept; the forecasters' lower DCAI rows go to Kilian as cards, not silent changes."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": null,
+  "median_supervisor": 83.30350283944992,
+  "summary": "Research target (12m) 79.79 (engine) on Kilian's card picks 2026-11-24, -12.9% on the round-2 set. DCAI revenue moves to the median of the five revised forecasters (FY2027 36.0B, FY2028 41.0B, FY2029 45.1B): all five sit below a full +40% substrate build because share loss to Arm and AMD (TrendForce, Mercury) offsets part of it. DCAI margin stays on the 40% fall-through, re-chained on that path (FY2028 ~39.0%, FY2029 ~39.1%). Every other row is kept row by row and no mid-cycle leg is added. The revised forecasters (58.92-68.52) still sit lower, mostly on method (no Products-vs-Foundry SOTP with a foundry option) and on CCPG, Foundry and capex medians Kilian chose to decide row by row.",
+  "fair_value": {
+   "value": 83.3,
+   "reason": "Engine base horizon value of model.reconciled_inputs after Kilian's four card picks 2026-11-24 (P/E 40.1x leg 79.72 x 0.5 on horizon NTM EPS ~$1.99, SOTP 79.85 x 0.5). DCAI revenue is now the median of the five revised forecasters (FY2027 36.0B, FY2028 41.0B, FY2029 45.1B; card 'Median of revised five 36.0B / 41.0B'): share loss to Arm and AMD (TrendForce [src 83], Mercury [src 84]) offsets part of the +40% substrate capacity, and a further capacity step faces 30-month equipment lead times [src 92]. DCAI margin stays on the 40% fall-through (card 'Keep 40% fall-through (booked)'), re-chained on that path: FY2028 ~39.0%, FY2029 ~39.1%. Every other row is kept as booked (card 'Decide row by row (booked)') and no mid-cycle leg is added (card 'No mid-cycle leg (booked)')."
+  }
+ },
+ "supervisor_round1": {
+  "summary": "Research target (12m) stays 91.58 (engine, set unchanged): every decided row is kept. The five forecasters (53-77) all sit lower, mostly on DCAI: TrendForce (Arm ~30% of server CPUs in 2027, AMD rising, Intel supply-limited) and all five builds put FY2028 DCAI at 36.5-41.8B against the booked 47.9B; that is carded for Kilian with a recommended FY2028 41.0B (-12.4% to ~80). A margin-fade card (-9.1%) is recommended to stay as booked, since no forecaster brings pricing evidence. The forecasters' share counts (5.31B plus SBC dilution on top of expensed SBC) are wrong and go back to them.",
+  "feedback": [
+   {
+    "agent": "agent_1",
+    "missed": [
+     "Share count: 5,307M is the Q3 weighted diluted count before a full quarter of the August offering; the CFO guides 5.44B fully diluted for Q4 [src 42], plus up to 132M escrowed DOC shares (10-Q).",
+     "SBC counted twice: shares +0.8% a year for SBC while EPS already expenses SBC (sbc_treatment cost, Zacks basis).",
+     "Peer table on 10-30 prices (AMD 504.80, MRVL 196.40; median 22.4x); the 11-23 closes give 22.1x.",
+     "DCAI FY2028 41.8B (+16%) is supply-capped with no capacity path for 2028: the +40% substrate add lands in H2 2027 (CFO), so say what supply does in 2028."
+    ],
+    "revisit": "Restate shares to the CFO's 5.44B (+ escrow) with 0% annual change, re-strike the peers at 11-23 closes, and argue FY2028 DCAI from capacity (substrates, Intel 3/18A wafers) rather than a flat +3-5% a quarter."
+   },
+   {
+    "agent": "agent_2",
+    "missed": [
+     "Same share-count and double SBC errors (5,307M, +1.0% a year with SBC expensed).",
+     "DCAI 34.5B / 37.6B nets a second Fab 28 hit and AMD gains, but FY2028 +9% ignores the +40% substrate capacity the CFO says mostly lands in H2 2027 [src 42].",
+     "The 14A option (30% x $60B) is added inside both legs on top of a SOTP Foundry loss multiple of 6x: say why the option is not already in the 37.7x exit.",
+     "Peer prices are from 10-30 (stale by three weeks); it did not lean on the Morgan Stanley digest (the SPCX note carries only a chart-read INTC ratio)."
+    ],
+    "revisit": "Fix shares, build FY2028 DCAI from the capacity path, and keep the 14A option in one place only."
+   },
+   {
+    "agent": "agent_3",
+    "missed": [
+     "Same share-count and double SBC errors.",
+     "The extra -2.6 turns on the exit P/E for long-dated risks double-counts what the k=0.8 rule and your downside case already carry; no evidence for the size.",
+     "The mid-cycle leg uses a 12.5% GAAP operating margin with the Mobileye impairment and foundry start-up losses mixed in; the 15% tax is off the company's 11% non-GAAP rate with no argument.",
+     "DCAI FY2027 33.0B sits below the Q4 FY2026 run-rate x4 (33.7B) although the CFO adds substrate capacity in H2 2027 [src 42]."
+    ],
+    "revisit": "Drop the ad hoc multiple haircut, rebuild the normalised leg on a stated mid-cycle margin from Intel's own cycle, and show why FY2027 DCAI falls below the exit run-rate."
+   },
+   {
+    "agent": "agent_4",
+    "missed": [
+     "Same share-count and double SBC errors (+1.5% a year, the largest).",
+     "NCI subtracted as -$16.0B (Q3 NCI income x4 x20) from the P/E leg: check that the build's EPS is not already after the NCI share, or NCI is counted twice.",
+     "The normalised leg multiplies average FY2027-28 EPS by the same 40.0x exit, so it is not an independent cross-check.",
+     "Substack (TradingToni, Beyond The Hype) figures are single anonymous-ish posts: fine as colour, not as a number source."
+    ],
+    "revisit": "Fix shares, show the NCI treatment once, and make the second leg a genuine mid-cycle check (mid-cycle EPS x through-cycle P/E). Your FY2028 DCAI build (capture flat, Mercury share loss) is the one carded as the recommended option."
+   },
+   {
+    "agent": "agent_5",
+    "missed": [
+     "Internally inconsistent DCAI: revenue assumes ASP/mix +20% in 2027 and +5% in 2028 (supply-short pricing) while dcai_margin fades 37.7% -> 33% on pricing returning to normal; the two rows assume opposite price paths.",
+     "Intel unit share ~53% -> ~40% is derived as 100 - Arm - AMD from TrendForce [src 83]; TrendForce does not state it, and Arm's ~30% includes hyperscaler in-house CPUs Intel did not sell into. Label it a derivation with low confidence.",
+     "Same share-count and double SBC errors (+1.6% a year with SBC expensed).",
+     "One P/E leg at weight 1.0: no sector-method or normalised cross-check leg."
+    ],
+    "revisit": "Make the DCAI price path one assumption used in both revenue and margin, fix shares, and add a cross-check leg. Your 11-23 peer consensus is useful: cite the dated page so the gate can open it."
+   }
+  ],
+  "disagreements": [
+   {
+    "topic": "DCAI revenue FY2027-28 (largest value gap)",
+    "resolution": "Booked value kept (decided row). Opened TrendForce 2026-10-22 [src 83]: units +31% 2026, >+40% 2027, Arm ~30% in 2027, AMD ~27% in 2026 rising, Intel next-gen in limited supply 2027; no 2028 figure, no pricing. Every forecaster build sized and carded (agent_4 -12.4%, agent_5 -12.9%, median -12.9%, agent_1 -11.5%, agent_2 -19.0%, agent_3 -21.5%)."
+   },
+   {
+    "topic": "DCAI margin FY2028",
+    "resolution": "Booked kept; no forecaster cites margin or pricing evidence (TrendForce has none; on the call only an analyst raised pricing). Carded (median -9.1%, agent_3 -11.8%)."
+   },
+   {
+    "topic": "Share count and SBC",
+    "resolution": "Set kept. The agents count SBC twice and start from a pre-offering weighted count; both errors go back in feedback."
+   },
+   {
+    "topic": "Peer multiples and exit P/E",
+    "resolution": "Set kept. Spot-checked the 11-23 closes for AMD 453.46, QCOM 165.38, NVDA 165.05, AVGO 313.55, MRVL 144.74 against SEC-XBRL/Yahoo (secfacts.py peers) and they match src 75. agent_5's newer consensus could not be opened here (Nasdaq API refused); on its figures the exit is 40.5x, about +1% on the target, under 5%. agent_3's -2.6 turn haircut double-counts long-dated risks already in the k-rule."
+   },
+   {
+    "topic": "Foundry loss and option value",
+    "resolution": "Booked kept; forecaster foundry paths sized -2.3% to +4.0%, none over 5%. The SOTP foundry option stays at $115B (alternatives $90B / $140B, +/-2.5%)."
+   },
+   {
+    "topic": "CCPG revenue and margin",
+    "resolution": "Booked kept; all forecaster builds sized -3.7% to +4.5% (none over 5%)."
+   }
+  ]
+ }
+}

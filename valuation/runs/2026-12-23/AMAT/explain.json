@@ -1,0 +1,985 @@
+{
+ "symbol": "AMAT",
+ "as_of": "2026-12-23",
+ "research_as_of": "AMAT",
+ "spot": 302.12,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 401.35,
+   "method_text": "Driver build (CY27 WFE ~$200B, CY28 ~$220B x 18.0-18.3% capture; SS margin 39.5-40%) valued at 19.3x NTM GAAP EPS (0.45), 2.31% LTM FCF yield (0.30) and normalized EPS $17.5 x 19.3x (0.25).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 389.46,
+     "weight": 0.45,
+     "inputs": "NTM GAAP EPS at horizon from the build (~FY2028 ~$20.5) x 19.3x (peer median 24.95x shrunk k=0.8 toward own 18.6x, less China haircut)",
+     "inputs_detail": [
+      {
+       "input": "driver:wfe_win",
+       "value": "base 147.6; [192.5, 216.7, 225.0]",
+       "basis": "estimate",
+       "source_ids": [
+        8,
+        2,
+        3,
+        13,
+        14
+       ],
+       "fact_ids": [],
+       "derivation": "CY25 = 155 / 1.37 = 113 (Hill: SS +40%+ in CY26 'slightly above WFE growth' -> WFE ~+37%; Archer CY26 mid-$150B). CY26 155, CY27 200 (Archer '>$200B'; Dickerson '>30%' -> >201; below Goldman 218), CY28 220 (+10%: conservative vs Goldman 281/+29%; AMAT doubling output by 2028 says customers want more), CY29 226 (+3%: mid-cycle flattening year, rule 0c conservative). FY window: FY26 = 113x2/12+155x10/12 = 147.6; FY27 = 155x2/12+200x10/12 = 192.5; FY28 = 200x2/12+220x10/12 = 216.7; FY29 = 220x2/12+226x10/12 = 225.0.",
+       "confidence": "medium",
+       "variant_view": "Goldman 2026-08-23 path (CY27 218, CY28 281) puts FY28 window at ~270 (+25%): research target (12m) ~ +20%; a CY28 digestion year (-15%) ~ -20%."
+      },
+      {
+       "input": "driver:ss_capture",
+       "value": "base 0.1771; [0.18, 0.182, 0.183]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        9,
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "base 26.142 / 147.6 = 0.1771. +0.3pt FY27 (Hill expects to outgrow WFE again; DRAM and advanced packaging fastest, AMAT >50% of HBM packaging steps per Cantor), +0.2pt FY28, +0.1pt FY29: ~0.6pt by FY29, below the pace of the 2pt-by-2030 target (haircut: share targets are management statements). Cross-check: FY27 SS = 192.5 x 0.180 x 53/52 = $35.3B vs Q1 guide $8.7B (14 wk) rising every quarter (8.7+8.5+8.9+9.3 = 35.4).",
+       "confidence": "medium",
+       "variant_view": "Hold at FY26 0.177 (no share gain): ~ -3%."
+      },
+      {
+       "input": "driver:ss_margin",
+       "value": "base 0.355; [0.395, 0.4, 0.385]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "FY27 39.5% = Q4 run-rate 38.8% + ~0.7pt leverage on +35% revenue, net of capacity-ramp hiring; FY28 40.0% at peak volume; FY29 38.5% as WFE flattens and the doubled capacity is underabsorbed (mid-cycle). Alternative: hold at Q4 38.8% all years (~-2% value); 2030-target path to 42% (+~4%).",
+       "confidence": "medium",
+       "variant_view": "Mid-cycle at FY26 35.5%: ~ -9%."
+      },
+      {
+       "input": "horizon P/E",
+       "value": "19.3x NTM GAAP EPS",
+       "basis": "judgment",
+       "source_ids": [
+        17,
+        12,
+        20
+       ],
+       "fact_ids": [
+        "LRCX.pe_ntm",
+        "KLAC.pe_ntm",
+        "ONTO.pe_ntm",
+        "NVMI.pe_ntm"
+       ],
+       "derivation": "Peer median NTM P/E (LRCX 23.1, KLAC 26.8, ONTO 20.1, NVMI 31.5) = 24.95x; own NTM 349.23 / 18.75 (consensus FY27, TIKR 2026-11-13) = 18.6x; shrink k = 0.8: 24.95 x (18.6/24.95)^0.8 = 19.7x; less ~0.4 turn for China export-rule risk (long_dated_risks) = 19.3x.",
+       "confidence": "medium",
+       "variant_view": "Snap to peer median 24.95x: ~ +20%; hold own 18.6x: ~ -3%."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 472.82,
+     "weight": 0.3,
+     "inputs": "LTM levered FCF per share at horizon from the build / 2.31%",
+     "inputs_detail": [
+      {
+       "input": "capex % revenue",
+       "value": "7.5% / 6.5% / 5.5%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        15
+       ],
+       "fact_ids": [
+        "F60",
+        "F6",
+        "F57",
+        "F3"
+       ],
+       "derivation": "FY26 capex = CFO 8.87B - FCF 6.20B = 2.67B = 7.8% of revenue; TTM Jul 2,773/30,837 = 9.0%; FY25 2,260/28,368 = 8.0%. Capacity doubling by 2028 keeps capex high in dollars; % falls as revenue grows.",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.078,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "(8.87-6.20)/34.45 = 7.75%"
+       }
+      },
+      {
+       "input": "NWC % incremental revenue",
+       "value": "30% / 30% / 20%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        16
+       ],
+       "fact_ids": [
+        "F43"
+       ],
+       "derivation": "FY26: NI ~ 12.62 x 799 = 10.08B + D&A ~0.55B + SBC ~0.72B = 11.35B vs CFO 8.87B -> WC use ~2.48B on +6.08B revenue = 41%; upcycle inventory build continues but eases.",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.41,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "2.48/6.08 = 0.41"
+       }
+      },
+      {
+       "input": "horizon FCF yield",
+       "value": "2.31% LTM levered",
+       "basis": "judgment",
+       "source_ids": [
+        17,
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "Peer TTM FCF yield (secfacts 2026-11-18): LRCX 2.5%, KLAC 2.1%, ONTO 2.5% -> median 2.5%; AMAT FY26 FCF 6.20B / (349.23 x 787M = 274.8B) = 2.26%; shrink k = 0.8: 2.5 x (2.26/2.5)^0.8 = 2.31%.",
+       "confidence": "medium",
+       "variant_view": "Peer median 2.5%: ~ -3% on this leg."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 337.0,
+     "weight": 0.25,
+     "inputs": "normalized EPS $17.5 x 19.3x",
+     "inputs_detail": [
+      {
+       "input": "normalized-earnings leg",
+       "value": "$337",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        15,
+        16
+       ],
+       "fact_ids": [
+        "F8",
+        "F9",
+        "F10",
+        "F1",
+        "F2",
+        "F3"
+       ],
+       "derivation": "Mid-cycle EPS = avg FY27-29 build revenue ~$48.6B x mid-cycle GAAP op margin 32% (FY23-25 28.9/28.9/29.2% from F8-F10/F1-F3; FY26 32.2%; FY27-29 build ~36%) + 0.2B interest, x (1-0.14) / 775M = $17.5; x 19.3x through-cycle P/E = $337. Not driver-linked.",
+       "confidence": "medium",
+       "variant_view": "Mid-cycle margin 29% (FY23-25 history): $306."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 250.47,
+     "prob": null
+    },
+    "base": {
+     "price": 401.35,
+     "prob": null
+    },
+    "upside": {
+     "price": 544.93,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 401.35,
+   "reasoning": "Primary-lane build. AMAT's Q4 FY26 release and prepared remarks (2026-11-12) give FY26 revenue $34.45B (SS $26.1B, AGS $6.9B), Q1 FY27 guide $11.1B in 14 weeks with SS ~$8.7B, GM ~50.8%, and Dickerson's CY27 WFE '>30%'; Lam's Archer (2026-10-21) independently sets CY26 at mid-$150B and CY27 at >$200B. I book CY27 at $200B (no premium over the two CEO views, below Goldman's Aug 23 $218B), then CY28 +10% and CY29 +3% (moderately conservative per rule 0c; Goldman's +29% for 2028 is the upside case). AMAT capture rises 0.6pt by FY29 (CFO expects to outgrow WFE; haircut to the 2pt-by-2030 target). FY27 SS $35.3B cross-checks to the Q1 guide with output rising every quarter. Company GAAP op margin ~36-37% FY27-28 then ~36% FY29; FY27 GAAP EPS ~$17.7 vs consensus $18.75 (TIKR 2026-11-13, non-GAAP), ~3-4% below on a like basis because of the conservative capture and ramp costs. Guidance record (4 quarters FY26): revenue always inside, +1.6% to +3.4% above mid; EPS +3.5% to +9.2%. The stock fell from $540 (early Oct) to $349 on the Oct 13 investor day lacking a WFE number and AI-capex worries, not on fundamentals: the Q4 print beat and raised. Valuation: P/E leg 19.3x on NTM (FY28) GAAP EPS, FCF yield 2.31% on LTM levered FCF, and a normalized-earnings leg ($337) as cycle discipline; the base sits modestly above spot because the market already prices a sub-peer multiple and our CY28 path is conservative. Downside P10 is a CY28 digestion year with margin back to FY26 and a 14x trough multiple; upside P90 a Goldman-like CY28. Research was limited by the shared WebFetch budget (exhausted mid-run)."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 372.66,
+   "method_text": "Driver build (WFE x AMAT share + AGS fleet index) valued at the horizon: P/E 19.7x on NTM GAAP EPS (~$17.3) = $340 (w 0.48), FCF yield 3.2% on NTM levered FCF = $455 (w 0.32), mid-cycle FY2029 EPS $16.15 x 19.7x = $318 (w 0.20); blend $372.66 = engine base.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 340.44,
+     "weight": 0.48,
+     "inputs": "NTM (FY2028-weighted) GAAP NOPAT / 785M horizon shares ~ $17.3 x 19.7x (peer median 24.95x shrunk to own 18.6x, k=0.8)",
+     "inputs_detail": [
+      {
+       "input": "driver:wfe",
+       "value": "base 157; 205 / 213 / 200 ($B, CY2027-29)",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        8,
+        9,
+        6,
+        10,
+        11,
+        12,
+        13,
+        14
+       ],
+       "fact_ids": [],
+       "derivation": "Base CY26 = midpoint of Lam 'mid-150s' and TEL '~160' = 157. CY27 = 205: Lam >200, TEL >210, AMAT >+30% on 157 = >204; set at 205, below TEL, because Lam and AMAT both say cleanroom/component supply caps 2027 deliveries. CY28 = 213 (+4%): TSMC 2028 capex per brokers +10-17% over 2027 (MS 83->92, UBS 90->105), SK hynix books DRAM/HBM sold out through 2029 and Yongin ramps from 2027; offset by hyperscaler-capex durability risk (no hyperscaler has given 2027 numbers; political risk after the midterms), so well under the foundry path. CY29 = 200 (-6%): a digestion year after three up years, set as the mid-cycle year the horizon multiple can capitalise. Alternatives: TEL path (CY27 210) and a TSMC-capex-led CY28 (+12%) are listed in judgment_alternatives.",
+       "confidence": "medium",
+       "variant_view": "TEL >$210B CY27 and a TSMC-led CY28 +12% add 1.8-3.0%; a pause (downside case) cuts WFE 25%."
+      },
+      {
+       "input": "driver:ss_share",
+       "value": "base 0.1665; 0.165 / 0.165 / 0.166",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6,
+        7,
+        9,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Base 26,142/157,000 = 0.1665. FY27 0.165: China (where AMAT's mature-node share is high) falls from 27% of revenue to <25% per CFO Hill, and DRAM leads 2027 WFE growth (Lam, TEL), a segment where etch-heavy Lam gains more; partly offset by GAA/backside power and advanced packaging (+90% CY26) where AMAT is strongest. Held 0.165 in FY28 on the same mix, 0.166 in FY29 because a digestion year usually cuts memory and China tools first while leading-edge logic, AMAT's largest mix (58% of Q4 systems), holds. TrendForce (2026-10-07) adds that China is accelerating domestic equipment substitution. Variant: management's 'outperform WFE' claim (0.170+) adds ~3% to SS revenue.",
+       "confidence": "medium",
+       "variant_view": "Management's outperform claim (0.170) adds 2.2%."
+      },
+      {
+       "input": "driver:ss_m",
+       "value": "base 0.355; 0.385 / 0.385 / 0.360",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "FY27 38.5%: the Q4 FY26 exit run-rate (38.8%) on revenue ~8.4B a quarter, a level FY27 averages; held 38.5% in FY28 on similar volume (tool inflation offsets volume leverage); FY29 36.0% on revenue -6%: decremental margin ~70% on the lost revenue, back near the FY26 average.",
+       "confidence": "medium",
+       "variant_view": "FY26 average 35.5% all years: -5.7% (card)."
+      },
+      {
+       "input": "tax_rate",
+       "value": "0.14",
+       "basis": "estimate",
+       "source_ids": [
+        22,
+        1
+       ],
+       "fact_ids": [
+        "F88",
+        "F95"
+       ],
+       "derivation": "TTM GAAP tax 1,460 / pretax 10,727 = 13.6%; Q1 FY27 guide includes a $0.04 one-off tax benefit, excluded; 14% sits within 1pt of the anchor.",
+       "anchor": {
+        "value": 0.136,
+        "kind": "reported_history",
+        "as_of": "2026-07-26",
+        "source_ids": [
+         22
+        ],
+        "fact_ids": [
+         "F88",
+         "F95"
+        ],
+        "note": "1,460 / 10,727 = 13.6% TTM to Q3 FY26"
+       }
+      },
+      {
+       "input": "shares annual_change",
+       "value": "-0.015",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        21
+       ],
+       "fact_ids": [
+        "F29",
+        "F30"
+       ],
+       "derivation": "Diluted shares 834 (FY24) -> 808 (FY25) = -3.1%; 808 -> 799 (FY26) = -1.1%. Q4 FY26 buyback $2.0B with $10.8B authorization left; at $6.5-7B a year of returns incl. ~$1.7B dividends, ~$5B of buybacks at $350-450 retires ~1.5% net of SBC dilution.",
+       "anchor": {
+        "value": -0.021,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1,
+         21
+        ],
+        "fact_ids": [
+         "F29",
+         "F30"
+        ],
+        "note": "mean of -3.1% and -1.1%"
+       }
+      },
+      {
+       "input": "P/E horizon multiple",
+       "value": "19.7x NTM",
+       "basis": "judgment",
+       "source_ids": [
+        19,
+        17
+       ],
+       "fact_ids": [
+        "LRCX.pe_ntm",
+        "KLAC.pe_ntm",
+        "ONTO.pe_ntm",
+        "NVMI.pe_ntm"
+       ],
+       "derivation": "Peer median NTM P/E (23.1, 26.8, 20.1, 31.5) = 24.95x; AMAT own = 349.23 / consensus FY27 EPS 18.75 = 18.6x; exit = 24.95 x (18.6/24.95)^0.8 = 19.7x."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 455.17,
+     "weight": 0.32,
+     "inputs": "NTM levered FCF (FY28 FCFF ~11.4B: NOPAT 13.7B + D&A 0.9B - capex 2.5B - NWC 0.6B) / 3.2% / 785M shares",
+     "inputs_detail": [
+      {
+       "input": "da_pct_rev",
+       "value": "0.018 / 0.020 / 0.022",
+       "basis": "estimate",
+       "source_ids": [
+        22
+       ],
+       "fact_ids": [
+        "F39",
+        "F6"
+       ],
+       "derivation": "TTM D&A 527 / revenue 30,837 = 1.7%; rises as FY25-26 capex (EPIC center) depreciates.",
+       "anchor": {
+        "value": 0.017,
+        "kind": "reported_history",
+        "as_of": "2026-07-26",
+        "source_ids": [
+         22
+        ],
+        "fact_ids": [
+         "F39",
+         "F6"
+        ],
+        "note": "527/30,837"
+       }
+      },
+      {
+       "input": "capex_pct_rev",
+       "value": "0.065 / 0.055 / 0.050",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        21,
+        16
+       ],
+       "fact_ids": [
+        "F55",
+        "F56",
+        "F57",
+        "F1",
+        "F2",
+        "F3"
+       ],
+       "derivation": "FY26 capex = CFO 8,868 - FCF 6,196 = 2,672 = 7.8% of revenue (EPIC build); FY23-24 4.2-4.4% (1,106/26,517; 1,190/27,176); EPIC spend scaling to ~$5B total (24/7 Wall St) tapers, so the ratio steps down toward pre-EPIC levels.",
+       "anchor": {
+        "value": 0.078,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "(8,868-6,196)/34,446"
+       }
+      },
+      {
+       "input": "nwc_pct_incr_rev",
+       "value": "0.30",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "FY26 CFO 8,868 vs GAAP NI 10,088 + D&A ~0.56B + SBC ~0.72B implies ~2.5B of working capital and non-cash gains absorbed on +6,078 revenue (~40%); part is non-cash investment gains, so 30% for inventory/receivables on growth.",
+       "anchor": {
+        "value": 0.4,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "(10,088+560+720-8,868)/(34,446-28,368) = 0.41; includes non-cash gains, hence below"
+       }
+      },
+      {
+       "input": "FCF yield horizon",
+       "value": "3.2% NTM levered",
+       "basis": "judgment",
+       "source_ids": [
+        20,
+        19,
+        1,
+        17
+       ],
+       "fact_ids": [
+        "LRCX.fcf_yield",
+        "KLAC.fcf_yield",
+        "ONTO.fcf_yield",
+        "LRCX.eps_growth_fwd",
+        "KLAC.eps_growth_fwd",
+        "ONTO.eps_growth_fwd"
+       ],
+       "derivation": "Peer forward FCF yield = trailing (secfacts) x (1 + fwd EPS growth): LRCX 2.5% x 1.215 = 3.04%, KLAC 2.1% x 1.221 = 2.56%, ONTO 2.5% x 1.458 = 3.65%; median 3.04%. AMAT own = FY26 FCF 6,196 / (349.23 x 793.6M = 277.2B) = 2.24% x 1.45 = 3.24%. Shrunk: 3.04 x (3.24/3.04)^0.8 = 3.20%."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 318.0,
+     "weight": 0.2,
+     "inputs": "Mid-cycle normalized P/E: FY2029 (WFE -6% digestion year) EPS $16.15 x 19.7x",
+     "inputs_detail": [
+      {
+       "input": "custom: mid-cycle normalized P/E",
+       "value": "$318",
+       "basis": "estimate",
+       "source_ids": [
+        9,
+        10,
+        11,
+        15,
+        18
+       ],
+       "fact_ids": [],
+       "derivation": "Engine FY2029 NOPAT 12,318 / FY29 shares ~762.6M = $16.15 x 19.7x = $318; FY2029 is the digestion year (WFE -6%), used as mid-cycle EPS. Scenario custom_pct: downside 8,758/762.6 x 14.7 = $169 (-47%); upside 14,257/762.6 x 23.7 = $443 (+39%).",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 198.08,
+     "prob": null
+    },
+    "base": {
+     "price": 372.66,
+     "prob": null
+    },
+    "upside": {
+     "price": 511.42,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 372.66,
+   "reasoning": "Industry lane. The rest of the chain says 2027 WFE grows ~30%: Lam (CY26 mid-150s, CY27 >$200B), Tokyo Electron (~$160B -> >$210B), AMAT's CEO (+30%+), TSMC capex $83-90B in 2027 per brokers, SK hynix's 2027 capex 'significantly' up with DRAM/HBM sold out to 2029, and hyperscalers guiding 2027 capex higher. Against that, AMAT and Lam both say cleanroom/components cap 2027 deliveries, TSMC's CEO is 'prudent' on 2027, and the Oct-Nov selloff (AMAT -54% from June high; midterm data-center politics, AI pacing talk, crowded positioning) is a sentiment shock, not a demand cut. Build: WFE 205/213/200 x share 16.5% (China falling, DRAM-led mix) + AGS fleet index +13/+10/+4% + Other; SS margin 38.5% from the Q4 exit, 36% in the digestion year. FY27 revenue $43.1B (+25%), GAAP EPS ~$16.4, 12% under consensus by design (rule 0c, supply caps). Q1 FY27 guide 11.1B checks against four FY26 quarters all inside, median +2.1% revenue beat. Valuation: P/E 19.7x via the k=0.8 shrink, FCF yield 3.2%, a mid-cycle FY29 leg (not driver-linked); research target (12m) $372.66 (+6.7%). P10 $198.1: WFE 25% lower (a 2027 pause), margin -4pt, multiple 14.7x; P90 $511.4. Left tail fatter, consistent with 64% realized vol. Peer set only 4; annual not quarterly set; SS margin alternative -5.7% is a card. Research was limited: several transcripts (Nasdaq, MarketBeat, Chartmill) were rate-limited or blocked; no option data was used."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 363.69,
+   "method_text": "Driver build (WFE x share x margin) valued at the horizon: P/E 19.7x on NTM EPS ~$18.84 = $371.12 (0.45), FCF yield 3.95% = $386.14 (0.30), normalized $16.17 EPS x 20x = $323.39 (0.25); engine base horizon value $363.69.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 371.12,
+     "weight": 0.45,
+     "inputs": "NTM EPS at horizon ~$18.84 (mostly FY2028, GAAP after SBC) x 19.7x (peer median 24.95x shrunk at k=0.8 toward own 18.6x)",
+     "inputs_detail": [
+      {
+       "input": "exit P/E",
+       "value": "19.7x",
+       "basis": "estimate",
+       "source_ids": [
+        20,
+        9,
+        10,
+        13
+       ],
+       "fact_ids": [
+        "LRCX.pe_ntm",
+        "KLAC.pe_ntm",
+        "ONTO.pe_ntm",
+        "NVMI.pe_ntm"
+       ],
+       "derivation": "peer median (20.1, 23.1, 26.8, 31.5) = 24.95x; AMAT own 349.23 / $18.75 FY2027 consensus = 18.6x; 24.95 x (18.6/24.95)^0.8 = 19.7x (k = 0.8)",
+       "confidence": "medium",
+       "variant_view": "AMAT 5-year average forward P/E ~21x (TIKR); peer median snap 24.95x lifts the P/E leg ~+27%; the 2018/2022 lows of 8.2-9.6x are the downside reference."
+      },
+      {
+       "input": "driver:wfe",
+       "value": "base 143.1; FY2027 183.8, FY2028 200.3, FY2029 209.0 ($B, FY-weighted SEMI 300mm series)",
+       "basis": "estimate",
+       "source_ids": [
+        15,
+        8,
+        13,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "CY2025 = 149/1.31 = 113.7; CY2026 = 149; CY2027 = 149 x 1.28 = 190.7 (2pt under the CEO's '>30%' for the cleanroom limit Hill and Chan both name); CY2028 = 190.7 x 1.06 = 202.2; CY2029 = 202.2 x 1.04 = 210.3 (below SEMI's 2029 $227B: memory price peak and data-center permitting risk). FY = 2/12 prior CY + 10/12 CY: FY2026 = 18.95 + 124.17 = 143.1; FY2027 = 24.83 + 158.92 = 183.8; FY2028 = 31.78 + 168.50 = 200.3; FY2029 = 33.70 + 175.25 = 209.0. Other evidence-based builds: (a) SEMI path CY2027 +30% (CEO) then a straight line to SEMI 2029 $227B (~+8.6%/yr) gives FY2027 187.6, FY2028 212.6, FY2029 223.5; (b) Lam/TEL >$200-210B CY2027 on their own WFE definition; (c) downside: digestion CY2027 +10%, CY2028 -5%.",
+       "confidence": "medium",
+       "variant_view": "SEMI straight-line path (a) lifts FY2028 SSG ~6% and the research target (12m) roughly +6-7%; digestion path (c) is the downside case."
+      },
+      {
+       "input": "driver:ssg_share",
+       "value": "base 18.27%; 18.8% FY2027-29",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        11,
+        10,
+        8,
+        23,
+        27
+       ],
+       "fact_ids": [],
+       "derivation": "base 26,142 / 143,100 = 18.27%. FY2027 18.8%: Q4 FY2026 SSG grew 64% y/y ($7,996M vs $4,879M) against WFE +31%, so the exit share is above the FY average (+~1pt, UBS), less ~0.5pt for litho budget share (ASML +30% capacity 2027) and a falling China mix (Hill). FY2028-29 18.8%: GAA/backside-power/packaging wins (UBS, company +2pt target) offset by China domestic substitution (Naura/AMEC, Mizuho share data) and lower China mix; skeptic case puts only +0.5pt of the company's +2pt by 2029",
+       "confidence": "medium",
+       "variant_view": "Company target +2pt share CY2025-30 (Oct-13 release) taken at face value is ~19.5% by FY2029: +$15-20/share; Mizuho-style China share loss of 2-4pt a year in PVD would cut ~0.5pt: -$10/share."
+      },
+      {
+       "input": "driver:ssg_margin",
+       "value": "35.5% base; 38.0%, 38.5%, 36.0%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "FY2027 38.0%: Q4 exit 38.8% on +32% volume, less the cost of doubling tool output and the 53rd-week spread; FY2028 38.5% leverage on +9%; FY2029 36.0%: fade toward mid-cycle as WFE growth slows to ~4% (AMAT company op margin FY2023-26 29-32%)",
+       "confidence": "medium",
+       "variant_view": "Holding 38.8% Q4 exit through FY2029 adds ~$14/share; a fade to the FY2023-26 company average (~30% company, ~33% SSG) by FY2029 takes ~-$20/share."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 386.14,
+     "weight": 0.3,
+     "inputs": "NTM levered FCF per share ~$15.25 / 3.95%",
+     "inputs_detail": [
+      {
+       "input": "exit FCF yield",
+       "value": "3.95%",
+       "basis": "estimate",
+       "source_ids": [
+        21,
+        20
+       ],
+       "fact_ids": [],
+       "derivation": "exit earnings yield 1/19.7 = 5.08% x peer median FCF conversion 0.78 (LRCX 2.5%/3.19%, KLAC 2.1%/2.78%, ONTO 2.5%/1.53%) = 3.95%",
+       "confidence": "medium",
+       "variant_view": "Shrinking the peer NTM-equivalent FCF yield (2.5% x 1.2555 = 3.14%) toward AMAT own (~3.2%) gives ~3.2% and a FCF leg ~$475 (+~7% to the research target (12m)): a judgment call for Kilian."
+      },
+      {
+       "input": "capex % revenue",
+       "value": "6.5%, 5.5%, 5.0%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6
+       ],
+       "fact_ids": [
+        "F57"
+       ],
+       "derivation": "FY2026 capex = OCF 8,868 - non-GAAP FCF 6,196 = 2,672 = 7.8% of revenue; dollars stay ~2.5-2.9B (2,853 / 2,632 / 2,509) while revenue grows 27% then 9%, so intensity falls; FY2025 2,260 (8.0%)",
+       "confidence": "medium",
+       "variant_view": "Capex held at 7.8% of revenue costs ~$1.0/share of FCF a year, ~-$9/share on the FCF leg.",
+       "anchor": {
+        "value": 0.078,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "(8,868 - 6,196) / 34,446; off-anchor because dollars, not intensity, follow the capacity plan"
+       }
+      },
+      {
+       "input": "NWC % incremental revenue",
+       "value": "30%",
+       "basis": "estimate",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [],
+       "derivation": "FY2026: revenue +6,078 while OCF 8,868 trailed GAAP net income (~$12.62 x 803M = ~10,130) plus D&A and SBC by ~2.5B, ~40% of the revenue increase; 30% assumes inventory days ease from the ramp peak",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.4,
+        "kind": "reported_history",
+        "as_of": "2026-10-25",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [],
+        "note": "(NI ~10,130 + D&A ~560 + SBC ~720 - OCF 8,868) / revenue increase 6,078"
+       }
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 323.39,
+     "weight": 0.25,
+     "inputs": "normalized mid-cycle EPS $16.17 x 20x",
+     "inputs_detail": [
+      {
+       "input": "normalized EPS and multiple",
+       "value": "$16.17 x 20x = $323.39",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        6,
+        10,
+        13
+       ],
+       "fact_ids": [
+        "F8",
+        "F9",
+        "F10"
+       ],
+       "derivation": "FY2028 revenue 47,854 x 30% (FY2023 28.9%, FY2024 28.9%, FY2025 29.2%, FY2026 32.2%: average 29.8%) + 4% on horizon net cash 5,973, x 0.87, / 785.3M horizon shares; 20x vs 5-year average forward ~21x",
+       "confidence": "medium",
+       "variant_view": "Using 32% (FY2026 actual) as mid-cycle adds ~$22 to this leg (+1.5% to the target)."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 220.36,
+     "prob": null
+    },
+    "base": {
+     "price": 363.69,
+     "prob": null
+    },
+    "upside": {
+     "price": 504.73,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 363.69,
+   "reasoning": "Skeptic lane. The stock is 53% below its June high: forward P/E fell from 49x to ~21x (TIKR) after the Nov-5 post-midterm chip rout (Democratic AI/data-center crackdown, Ives estimate), and a Q1 guide of $11.1B just under the $11.41B consensus brought ten target cuts (Jefferies $770 -> $580, UBS $695 -> $640, Needham $470) and a Summit downgrade on cleanroom limits and litho budget share. CEO Dickerson sold 71.7k shares at $594 in June; the $252M BIS export settlement is closed (DOJ/SEC closed). Against that, results are strong (Q4 revenue +53%, SSG +64%), management's quarterly guides were met or beaten in all four recent quarters (median +2.1%), and ASML/SK hynix/Samsung all describe supply short of demand into 2028. Build: CY2027 WFE +28% on the SEMI series (2pt under the CEO for the cleanroom limit), slowing to +6%/+4% as memory and policy risks bite, x 18.8% SSG share (exit-rate gains offset by China and litho), SSG margin 38% fading to 36%. This sits 5.6% under consensus FY2027 revenue and ~20% under consensus FY2028 EPS ($24.07), mostly from the slower CY2028-29 WFE path. Valued at 19.7x (k-rule) on NTM EPS ~$18.8, a 3.95% FCF yield and a mid-cycle cross-check, the research target (12m) is ~$364, ~4% above the last close: the de-rating already prices a slowdown, so the skeptic view lands near the price, not far below it. Downside (P10 ~$220): WFE -20% vs base, -0.6pt share, -5pt margin, ~14x. Upside (P90 ~$505): WFE +10%, +0.4pt share, +2pt margin, ~24x. Research limits: several pages rate-limited (Nasdaq transcript, FourWeekMBA, Trefis); Twelve Data estimates/insider endpoints not in plan."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 420.27,
+   "method_text": "Engine base horizon value $420.27: P/E 19.2x on the build's NTM EPS at Nov-2027 (~$20.4, FY28-weighted) = $391 (w 0.45), FCF yield 3.35% on NTM FCF = $485 (w 0.30), mid-cycle FY29 EPS $19.75 x 20x = $395 (w 0.25).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 390.94,
+     "weight": 0.45,
+     "inputs": "NTM EPS at horizon ~$20.4 (FY28 $20.65 / FY27 $17.34 time-weighted) x 19.2x (peer median 23.3x shrunk k=0.8 from own 18.3x)",
+     "inputs_detail": [
+      {
+       "input": "Interest rate on net debt",
+       "value": "4.0%",
+       "basis": "estimate",
+       "source_ids": [
+        33
+       ],
+       "fact_ids": [
+        "F78",
+        "F104"
+       ],
+       "derivation": "Interest expense FY25 269 / debt 7,743 = 3.5%; 4% blends the cost of debt and cash yields (net cash: no P/E effect in an annual set).",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.035,
+        "kind": "reported_history",
+        "as_of": "2025-10-26",
+        "source_ids": [
+         33
+        ],
+        "fact_ids": [
+         "F78",
+         "F104"
+        ],
+        "note": "269 / 7,743"
+       }
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 485.31,
+     "weight": 0.3,
+     "inputs": "NTM FCFF at horizon ~$12.6B / ~784M shares at 3.35% yield",
+     "inputs_detail": [
+      {
+       "input": "Horizon P/E",
+       "value": "19.2x NTM",
+       "basis": "estimate",
+       "source_ids": [
+        24,
+        22,
+        23,
+        21
+       ],
+       "fact_ids": [
+        "LRCX.pe_ntm",
+        "KLAC.pe_ntm",
+        "ONTO.pe_ntm",
+        "NVMI.pe_ntm"
+       ],
+       "derivation": "Peer median NTM P/E 23.27x (6 peers: 19.7, 20.1, 23.1, 23.44, 26.8, 31.5); AMAT own 349.23/19.10 = 18.28x; exit = 23.27 x (18.28/23.27)^0.8 = 19.19x (k = 0.8 default).",
+       "confidence": "medium",
+       "variant_view": "Snap to peer median 23.3x: P/E leg +21%, target ~+9% (card-sized). A trough multiple (~14-15x) is the downside case."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 395.0,
+     "weight": 0.25,
+     "inputs": "mid-cycle FY29 EPS $19.75 x 20x through-cycle P/E",
+     "inputs_detail": [
+      {
+       "input": "Horizon FCF yield",
+       "value": "3.35% NTM",
+       "basis": "estimate",
+       "source_ids": [
+        24,
+        21
+       ],
+       "fact_ids": [
+        "LRCX.fcf_yield_ttm",
+        "KLAC.fcf_yield_ttm",
+        "ONTO.fcf_yield_ttm"
+       ],
+       "derivation": "Peer TTM median 2.5% x 1.22 (peer fwd EPS growth ~+22%, LRCX 21.5%, KLAC 22.1%) = 3.05% (32.8x); AMAT own NTM: FY27 FCFF $9.59B / $279.8B mkt cap = 3.43% (29.2x); exit 32.8 x (29.2/32.8)^0.8 = 29.9x = 3.35%.",
+       "confidence": "low",
+       "variant_view": "Using the TTM peer yield (2.5%) unadjusted would lift the FCF leg by a third (target ~+10%); flagged in gap_note."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 235.01,
+     "prob": null
+    },
+    "base": {
+     "price": 420.27,
+     "prob": null
+    },
+    "upside": {
+     "price": 630.62,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 420.27,
+   "reasoning": "Alternative lane: newsletters (Diligence Stack, BEP Research, TIKR, SimianX, FourWeekMBA relay of TEL), prediction markets (Polymarket: AI bubble by mid-2027 18.5%, Taiwan invasion by end-2027 7.5%, US recession 2027 31% on thin volume), Stocktwits sentiment and the Earnings Whispers whisper number; company releases for facts and the guidance record. Facts: FY26 revenue $34.4B (+21%), Q4 $10.41B, Q1 FY27 guide $11.1B +/- 0.5B (14 weeks), CEO sees 2027 WFE >30%, CFO doubling output by 2028 and says cleanroom space limits intake. The stock fell from $739.67 (June) to $316.95 (Nov 5) on AI-overcapacity/pacing fears and a sector crash, not on AMAT fundamentals. Build: WFE CY27 $205B (below TEL >$210B and GS $218B), CY28 +12% and CY29 -5% (conservative mid-cycle year 3), AMAT SS share 17.6% -> 18.35%, SS margin 38.5/39/36.5%, AGS +15/12/8%. FY27 revenue $44.6B and GAAP EPS ~$17.3 sit 6% and 9% below consensus ($47.65B / $19.10). Valuation: P/E 19.2x (peer median 23.3x shrunk k=0.8 from 18.3x) on NTM EPS ~$20.4, FCF-yield leg 3.35%, mid-cycle $19.75 x 20x; base $420. Downside (P10 $235) = 2027 digestion with WFE ~flat, margins -4.5pt and a ~14.7x trough multiple; upside (P90 $631) = Goldman's path and peer-median multiple. Guidance record: inside the revenue range 6/6 quarters, median +1.7%; EPS median +4.85%, one beat. Research limited: web-fetch budget ran out (Q4 transcript, extra peers unread); Reddit blocked; X not attempted. Custom leg is not driver-linked."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 415.83,
+   "method_text": "Driver build (FY-mapped WFE x Semi Systems share, plus installed-base services) valued at the horizon: P/E 19.1x on the build's GAAP NTM (~FY2028) EPS of ~$19.4 = $370 (weight 0.6) and a 3.3% levered FCF yield on ~$15.9 NTM FCF/share = $484 (0.4); blended research target (12m) $415.83 (engine base horizon value).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 370.49,
+     "weight": 0.6,
+     "inputs": "NTM (~FY2028) GAAP EPS from the build x 19.1x (peer median 20.2x shrunk k=0.8 from own 18.8x)",
+     "inputs_detail": [
+      {
+       "input": "P/E horizon multiple",
+       "value": "19.1x",
+       "basis": "judgment",
+       "source_ids": [
+        15,
+        5,
+        7
+       ],
+       "fact_ids": [
+        "LRCX.pe_ntm",
+        "KLAC.pe_ntm",
+        "ONTO.pe_ntm"
+       ],
+       "derivation": "Peer median 20.2x (KLAC 23.3, LRCX 20.2, ONTO 16.8); own 352.53/18.75 = 18.80x; 20.2 x (18.80/20.2)^0.8 = 19.1x. Cross-check: AMAT forward P/E 8.2x (Oct-2018 trough) to 49x (Jun-2026 peak), 21x on 2026-11-02 (src 7). Alternatives: own multiple flat 18.8x (-1.6%); peer median exactly 20.2x (+5.8% on the P/E leg); KLAC-only 23.3x.",
+       "confidence": "medium",
+       "variant_view": "Peer median exactly (20.2x) -> ~+6% on the P/E leg; the k rule keeps ~80% of the small discount."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 483.83,
+     "weight": 0.4,
+     "inputs": "NTM levered FCF per share / 3.3%",
+     "inputs_detail": [
+      {
+       "input": "FCF yield horizon multiple",
+       "value": "3.3%",
+       "basis": "judgment",
+       "source_ids": [
+        16,
+        15
+       ],
+       "fact_ids": [
+        "LRCX.eps_growth_fwd",
+        "KLAC.eps_growth_fwd",
+        "ONTO.eps_growth_fwd"
+       ],
+       "derivation": "Peers' trailing FCF yields (secfacts 2026-11-18: LRCX 2.5%, KLAC 2.1%, ONTO 2.5%) x (1 + forward EPS growth 21.9%, 19.4%, 18.5%) = 3.05%, 2.5%, 2.96%: median 3.0%. AMAT own forward 3.4%; k=0.8 -> 3.3%.",
+       "confidence": "low",
+       "variant_view": "Trailing peer median 2.5% would raise the FCF leg ~30% (not like-for-like on forward FCF)."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 336.0,
+     "weight": 0.0,
+     "inputs": "Cross-check only: normalized (FY2029 mid-cycle) EPS x through-cycle 17x (midpoint of AMAT's 8x-25x forward P/E history excluding the 2026 spike, src 7). FY2029 build NOPAT ~$14.97B + interest on net cash over ~763M shares = ~$19.75 x 17x = ~$336 (weight 0: shows the base case still assumes the market pays near today's multiple on a non-peak year).",
+     "inputs_detail": [
+      {
+       "input": "through-cycle P/E",
+       "value": "17x",
+       "basis": "judgment",
+       "source_ids": [
+        7
+       ],
+       "fact_ids": [],
+       "derivation": "AMAT forward P/E 8.2x at the Oct-2018 trough, 21x on 2026-11-02, 49x at the Jun-2026 peak; 17x sits between the trough and today's level, below the peer median.",
+       "confidence": "low"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 226.74,
+     "prob": null
+    },
+    "base": {
+     "price": 415.83,
+     "prob": null
+    },
+    "upside": {
+     "price": 613.54,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 415.83,
+   "reasoning": "Base-rates lane. (1) Setup: AMAT ran from ~$203 (Nov-2025 low) to a $739.67 intraday high (week of 2026-06-29), then fell ~51% on month-end closes ($723 Jun -> $352 Nov) while fundamentals kept rising: FY2026 revenue $34.45B (+19%), Q4 $10.41B (+53%), Q1 FY27 guide $11.1B +/-0.5B (14 weeks) vs $11.41B consensus (srcs 1, 5, 6). The drawdown is a multiple reset (forward P/E 49x on 2026-06-30 to 21x on 2026-11-02, src 7) triggered by the investor-day omission of a WFE number (src 10), the post-midterm AI-capex scare (src 7) and a guide below consensus. (2) Base rate from AMAT's own 33-year monthly history (src 12): the first month a drawdown crossed -40% from the prior peak close occurred six times before now: Sep-2000 (-52% over the next 12 months), Jul-2002 (+31%), Oct-2008 (-5%), Sep-2015 (+105%), Oct-2018 (+65%), Jun-2022 (+59%). Median +45%, 4 of 6 positive, range -52% to +105%; the two losses came when industry revenue itself was rolling over (2001, 2009). Today revenue is rising and the 2027 WFE outlook is +30% or more (AMAT CEO Dickerson, TEL, Lam, Goldman: srcs 5-9), so the setup resembles 2015/2018/2022 more than 2000/2008. I still center below the base rate (+19%) because the 2026 spike left the stock with a peak-cycle earnings base, Kalshi prices a 20% chance of a 2027 US recession (src 14), and the project rule asks for a moderately conservative base. The wide historical dispersion sets the scenario widths: P10 $227 (-35% vs today), P90 $614 (+76%). (3) Model: Semi Systems = FY-mapped WFE (CY26 $155B, CY27 $205B, CY28 $225B, CY29 $220B; FY27 includes the 53rd week) x share 17.7-18.0%; AGS at 75% of the investor-day >$12B-by-2030 services path; Semi margin 38% / 38.5% / 37%; GAAP basis, SBC costed. FY2027 EPS ~$17.2 vs $18.75 consensus (-8%): we hold share flat and margin below the Q4 exit because output is supply-constrained and China falls below 25% (CFO Hill, src 6). CY28 WFE +10% vs Goldman +29% is the largest judgment call (GS path ~+18% on the target). (4) Valuation: P/E 19.1x (peer median 20.2x of KLAC/LRCX/ONTO, rebuilt table 2026-11-19, shrunk k=0.8 from own 18.8x) x NTM GAAP EPS ~$19.4 = $370; FCF yield 3.3% = $484; blend $415.83. Peer set is only 3 after the table rebuild (NVMI dropped; gap_note). (5) Sources: outside WFE forecasts are all from Aug-23 to Nov-13 2026 (GS 87 days, sell-side window 90; TEL 2026-10-30; Lam Oct-2026; AMAT CEO 2026-11-12); SEMI's Dec-2025 and Jul-2026 forecasts were not used since company statements overtook them, and SEMI publishes its next forecast in December 2026. Research was limited: the web-fetch budget ran out (Polymarket Taiwan and Kalshi Fed pages, Nasdaq consensus API and the full call transcript could not be read), so the 8-quarter guide record is thin (one period) and the set is annual, not quarterly."
+  }
+ ],
+ "supervisor": {
+  "confidence": "medium",
+  "used": false,
+  "confidence_reason": "The round-2 forecasters converged on the round-1 fact-checks, so the mean already carries them. My one new fact is SEMI's Sept 1 upgrade of 2028 WFE to $220B (a named SEMI director, reported by Digitimes). It undercuts the specific reason three agents gave for 8-10% EPS haircuts, which justifies a small ~1.5% upward shift. But consensus likely already reflects it, and the Sept-2027 multiple, which no search can settle, dominates. The agents' convergence is also partly herding on one supervisor's inputs.",
+  "changes": [
+   {
+    "item": "exit multiple (k=0.8 rule, Kilian card 2026-10-26 12:16Z)",
+    "from": "P/E 22.62x",
+    "to": "P/E 21.13x",
+    "why": "Exit = peer median x (own NTM multiple on the peers' basis / median)^0.8; research target (12m) $473.91 -> $443.36. See inputs_detail and comps_summary (own_multiple, exit_k)."
+   },
+   {
+    "item": "P(close >= K) for K = 256-461",
+    "from": [
+     0.925,
+     0.8654,
+     0.7914,
+     0.7068,
+     0.6194
+    ],
+    "to": [
+     0.928,
+     0.87,
+     0.799,
+     0.716,
+     0.631
+    ],
+    "why": "A ~1.5% log-shift up: SEMI's Sept upgrade of 2028 WFE to $220B removes the stated basis for the 8-10% EPS haircuts that pulled three agents' centres down."
+   },
+   {
+    "item": "P(close >= K) for K = 512-1280",
+    "from": [
+     0.533,
+     0.4496,
+     0.3742,
+     0.2802,
+     0.208,
+     0.1248,
+     0.0742,
+     0.0268
+    ],
+    "to": [
+     0.545,
+     0.463,
+     0.387,
+     0.292,
+     0.218,
+     0.133,
+     0.08,
+     0.03
+    ],
+    "why": "The same ~1.5% shift; spread unchanged."
+   },
+   {
+    "item": "Fair value",
+    "from": 511.4,
+    "to": 523.0,
+    "why": "NTM EPS ~$22.8 (4.5% haircut, vs agents' 1.5-10%) x 22.5x + $10.0 net cash (10-Q; $8 before the citation gate), given SEMI's $220B 2028 WFE upgrade."
+   },
+   {
+    "item": "Thesis break",
+    "from": 336.0,
+    "to": 335.0,
+    "why": "~15x a ~$22.8 NTM EPS and 19% below the $415.38 September closing low; within the agents' $330-340."
+   },
+   {
+    "item": "Fact: SEMI 2028 WFE forecast used by agents 1-4",
+    "from": 200,
+    "to": 220,
+    "why": "SEMI (Clark Tseng) at SEMICON Taiwan, reported by Digitimes 2026-09-01."
+   },
+   {
+    "item": "Fact: truce extension status",
+    "from": "single secondary report",
+    "to": "confirmed: the truce runs to 2027-01-10 (Bessent, Sep 23) and BIS extended the Affiliates Rule suspension through 2027-01-10 (FR Doc. 2026-22793, filed for public inspection 2026-11-05, published and effective 2026-11-09; src 113, Nixon Peabody src 114)",
+    "why": "NBC News / Yahoo Finance reports; Federal Register FR Doc. 2026-22793 (src 113) and Nixon Peabody (src 114)."
+   },
+   {
+    "item": "Horizon multiples: FCF yield leg",
+    "from": "P/E 1.0",
+    "to": "P/E 0.6 + FCF yield 3.7007% 0.4",
+    "why": "Tech FCF-leg rule, Kilian 2026-11-17 (data/fcf_leg_policy.json); peers src 156, 131."
+   },
+   {
+    "item": "cx_fl / cx_mem AI-linked parts + mor_in_cut",
+    "from": "customer plans only, dc_mor in full",
+    "to": "SemiAnalysis year-ahead volume revision, dc_mor off Q3 FY27-Q4 FY28",
+    "why": "Kilian card 2026-11-17 9:37am ET 'Full cut, no double count' (cmsg_01HdhANNPxz1f5xqDwR22cfLQd5HZ2bAbennsXCqRtwra1)"
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": null,
+  "median_supervisor": 337.19244007922964,
+  "summary": "MODEL UPDATE 2026-11-24 (model structure fix, Kilian 2026-11-25): net cash 7,563 now in balance.net_debt (was an equity adjustment); quarter EPS, P/E leg and levered FCF leg carry Applied's own interest expense and interest income lines (RULES.md 29); FY2026 reported quarters tie to filed EPS (Q4 from the 8-K release until the 10-K, Kilian's card). Q1 FY2027 EPS 4.60 (was 4.51). Research target (12m) 435.71 -> 434.26 (-0.33%): the structure fix +0.15%, then citation gate round 1 (2026-11-25) rebuilt interest expense from the notes outstanding (coupons, maturities, refinancing at the 10-year Treasury + Applied's last 10-year spread) and moved the cash yield to the 2026-11-24 Treasury curve (-0.16%). Then the Besi stake purchase was built into the interest-income cash path (est. $1,443M off the interest-earning balance from ~2026-11-26; net debt unchanged): -0.33%, to 434.26. Drivers unchanged. || CITATION GATE FIX 2026-11-18 (round 3): research target (12m) +0.84%. Two booked values changed on source checks: (1) SK hynix's Q4 CY2026 capex was held at its Q3 level with no evidence (rule 4); it is now its 2026 plan ('high-40 trillion won', taken at KRW 48.0T, Q2 2026 call, src 174, 175) less Q1-Q3 cash capex 31.0T = 17.0T, which lifts the CY2026 memory base and so CY2027-29 memory capex by 2.7% and lowers the Q4 FY2026 memory ratio the CFO's mix rule carries into FY2027 (s_mem 0.0793 -> 0.0780); gm and opex re-derived by their booked rules. (2) The FCF yield multiple mixed providers (MarketScreener FCF with Zacks / MarketScreener P/E); it is now the one-provider build, the policy's peer FCF / market cap (3.7007% -> 3.6584%, src 164). FY2027 revenue 45,877 (was 45,646), FY2028 51,680 (51,536); Engine: P/E leg 439.01 (w 0.6), FCF yield leg 409.32 (w 0.4). || MODEL UPDATE 2026-11-17 (Kilian card 2026-11-17 9:37am ET 'Full cut, no double count'; FCF-yield leg per Kilian 2026-11-17): research target (12m) 459.99 -> 421.06 (-8.5%). FCF yield leg 40% next to P/E 60% (data/fcf_leg_policy.json; peer exit yield 4.05% plain, 3.701% on the engine's SBC-expensed FCF): -4.1% on the pre-pick set. SemiAnalysis's Nov 13 accelerator & HBM model volume revision booked on the AI-linked customer capex (logic x 0.68 at the wafer-area revision, memory x 0.221 at the HBM bit revision, tools a year ahead of output), with the dc_mor pause haircut switched off Q3 FY27-Q4 FY28 because SemiAnalysis already counts the 5.8 GW delays (mor_in_cut): -4.5% (440.97 -> 421.06). || MODEL UPDATE 2026-11-16 (driver change, Kilian 2026-11-16 11:11Z): new driver hs_self_funded 0.57 (self-funding hyperscalers left untouched by dc_mor); research target (12m) 448.69 -> 459.99 (+2.5%). || MODEL UPDATE 2026-11-13 (driver change, Kilian cards): Semiconductor Systems from customer capex x AMAT share + China dollars; research target (12m) 427.45 -> 448.69. Multiples and values quoted in the older text below are superseded. || EXIT k=0.8 RE-SET 2026-10-26 (Kilian card 12:16Z: exit = peer median x (own / median)^0.8): P/E 22.62x -> 21.13x. Research target (12m) $473.91 -> $443.36 (engine: multiple: P/E (ntm) $443.36 x 1.0; scenarios bear $258.69 / base $453.61 / bull $697.45, median $453.44). Multiples and values quoted in the older text below are superseded by these. In round 2 the five forecasters took up the round-1 corrections and converged: fair values $505-515 (mean $511), P(>=512) 0.515-0.56. The remaining spread is the size of the FY28 EPS haircut. Three agents justified 8-10% with SEMI's July 2028 WFE figure, which SEMI raised from ~$200B to $220B on Sept 1, so I nudge the centre up ~1.5% (fair value ~$523, P(>=512) 0.545), with medium confidence because the Sep-2027 multiple dominates and the convergence is partly herding. Micron reports tonight (not out when checked); then the October customer capex prints, AMAT's FQ4 report in mid-November, and the Jan-10-2027 end of both the truce and the Affiliates Rule suspension (extended by FR Doc. 2026-22793, src 113, 114).",
+  "fair_value": {
+   "value": 337.19,
+   "reason": "Besi stake purchase in the interest-income cash path (2026-11-25, coordinator under Kilian's standing order 'if any models cannot accurately model the business fix it'): Applied's 2026-10-26 agreement to raise its Besi stake to ~20% (8-K, src 102, 103; 8,760,898 shares from the AFM notifications, src 196, 197) takes an estimated $1,443M (x EUR 147.25 x ECB 1.1188 on 2026-10-26, src 198, 202) off the interest-earning balance from ~2026-11-26 (after the HSR wait, src 200); interest income FY2027 546.4 (-50.4), FY2028 736.1 (-55.6), FY2029 1,048.8 (-56.6); no equity-method income (not stated by Applied; open for the FY2026 10-K); net debt unchanged (cash swapped for an investment inside cash + investments); research target (12m) 434.26 (-0.33% for this change). Size alternatives: EUR 159.20 -0.03%, EUR 141.93 +0.02%, paid at signing 0.00%. || Model update 2026-11-24 (update): model structure fix (Kilian 2026-11-25): net cash of 7,563 moved from an equity adjustment into balance.net_debt, and the quarter EPS, P/E leg and levered FCF leg now carry Applied's own interest expense and interest income lines (RULES.md 29), so the FY2026 reported quarters tie to the filed EPS; research target (12m) 435.71 -> 434.26 in this update (-0.33%): the structure fix itself +0.15%, then citation gate round 1 (2026-11-25): interest expense rebuilt from the notes outstanding (nine senior notes at their filed effective rates, the 3.300% notes maturing 2027-04-01 and the 4.800% notes 2029-06-15 refinanced at the 10-year Treasury + Applied's last 10-year spread, 5.51%; commercial paper at the bill path) in place of one FY2026 cost rate on every quarter, and the cash yield moved to the 2026-11-24 Treasury curve, -0.16%. then the Besi stake purchase in the cash path, -0.33%. Engine: P/E leg 447.71 (w 0.6), FCF yield leg 414.07 (w 0.4). Drivers unchanged. CITATION GATE FIX 2026-11-18 (round 3): research target (12m) +0.84%. Two booked values changed on source checks: (1) SK hynix's Q4 CY2026 capex was held at its Q3 level with no evidence (rule 4); it is now its 2026 plan ('high-40 trillion won', taken at KRW 48.0T, Q2 2026 call, src 174, 175) less Q1-Q3 cash capex 31.0T = 17.0T, which lifts the CY2026 memory base and so CY2027-29 memory capex by 2.7% and lowers the Q4 FY2026 memory ratio the CFO's mix rule carries into FY2027 (s_mem 0.0793 -> 0.0780); gm and opex re-derived by their booked rules. (2) The FCF yield multiple mixed providers (MarketScreener FCF with Zacks / MarketScreener P/E); it is now the one-provider build, the policy's peer FCF / market cap (3.7007% -> 3.6584%, src 164). FY2027 revenue 45,877 (was 45,646), FY2028 51,680 (51,536); Engine: P/E leg 439.01 (w 0.6), FCF yield leg 409.32 (w 0.4). || MODEL UPDATE 2026-11-17 (Kilian card 2026-11-17 9:37am ET 'Full cut, no double count'; FCF-yield leg per Kilian 2026-11-17): research target (12m) 459.99 -> 421.06 (-8.5%). FCF yield leg 40% next to P/E 60% (data/fcf_leg_policy.json; peer exit yield 4.05% plain, 3.701% on the engine's SBC-expensed FCF): -4.1% on the pre-pick set. SemiAnalysis's Nov 13 accelerator & HBM model volume revision booked on the AI-linked customer capex (logic x 0.68 at the wafer-area revision, memory x 0.221 at the HBM bit revision, tools a year ahead of output), with the dc_mor pause haircut switched off Q3 FY27-Q4 FY28 because SemiAnalysis already counts the 5.8 GW delays (mor_in_cut): -4.5% (440.97 -> 421.06). || Model update 2026-11-16 (update, driver change, Kilian 2026-11-16 11:11Z: 'leave the estimated portion from self-funding hyperscalers untouched and then apply dc_mor on the remaining share of revenue', src 154): research target (12m) 448.69 -> 459.99 (+2.5%) at the unchanged 20.4261x exit. New driver hs_self_funded 0.57 flat (Big-4 share of US AI data-center silicon spend, silicon-weighted, adhoc/nvda_customer_capex.md section 8 base: 0.568 in CY2027 and CY2028, src 153); the Systems build now applies (1 - hs_self_funded) x dc_mor, so the net AI-linked cut is 0.43 of the shared gross dc_mor (FY2027-29 gross 0.0366 / 0.0931 / 0.0085, net 0.0157 / 0.0400 / 0.0037). FY2027 revenue 47,198 (was 46,868), EPS ~18.69 (18.50; MarketScreener consensus 19.03, read 2026-11-17, src 162; Yahoo FY2027 revenue avg 46.5B, 36 analysts, src 121); FY2028 revenue 54,457 (53,433), EPS ~21.82 (21.24; MarketScreener 24.71, src 162). Sized alternatives for hs_self_funded: capex basis 0.617 +0.2%, NVIDIA DC revenue mix 0.43 -0.6%, no carve-out -2.45% (448.69); none of the evidence-based alternatives for it moves the target >5%. No other driver changed. || Model update 2026-11-13 (update, driver change): research target (12m) 427.45 -> 448.69 (+5.0%) at the unchanged 20.4261x exit. Semiconductor Systems is now built from customer capex (Kilian cards 2026-11-13 'Customer-capex build' and 'MS +36.3%, China +11.8% then flat'): AMAT's FY2026 shares (0.1530 of non-China foundry/logic capex, 0.0733 of non-China memory capex) times TSMC + Intel + GlobalFoundries + 25% of Samsung and Micron + SK hynix + 75% of Samsung in AMAT's months (6-month window), plus China Systems in dollars (7,123 FY2026, +11.8% FY2027, flat after); it replaces SEMI WFE x share and the KLA-only Q1 read. Backtest over 17 quarters: 4.1-4.5% MAE vs KLA's 4.8% (src 149). FY2027 revenue 46,868 (was 45,475; Yahoo avg 46.5B, 36 analysts, src 121), EPS 18.50 (17.78; MarketScreener 19.03 on the 2026-11-17 read, src 162); FY2028 revenue 53,433 (51,308), EPS 21.24 (20.25; MarketScreener 24.71 on the 2026-11-17 read, src 162); Morgan Stanley FY27-29 revenue 48.4 / 57.9 / 61.7B (src 146). Q1 FY2027 Systems 9,079 vs the CFO's ~8.7B (+4.4%, flagged: lumpy year-end customer capex and a supply-limited Q1); Q1 gross margin 51.01% on the same mix method (was 50.86%). After the gate: China FY2027-29 and an AMAT share-gain build re-carded to Kilian. || Model update 2026-11-13 (Kilian card picks) (cards of 2026-11-12 10:42-11:14pm ET): research target (12m) 426.37 -> 441.98 (+3.66%). 2027-29 WFE on AMAT's '>30%' on SEMI's base: 187.07 / 234.77 / 258.25 (was 175.3 / 220 / 242), with the FY2027 systems bridge re-applied and opex at the booked ratio: +5.05% (447.89); opex held at 15% of revenue after Q2 FY2027 (was the glide to 14%): -1.32%; FY2027 systems Q2-Q4 the even bridge to the FY2028 Q1 level on 234.77: 9,004 / 9,328 / 9,664 (+3.60% a quarter; was 8,859 / 9,030 / 9,204 at +1.93%); share 0.18167 flat FY28-29 and AGS +15% a year recorded as decided (already booked). Q1 FY2027 revenue 11,059 and EPS 4.29 unchanged; FY2027 revenue 45,475, EPS ~17.78; FY2028 revenue 51,308. Exit 21.1363x and peers unchanged. Open cards: 2028-29 WFE (300mm -20.7%, SEMI 220/242 -4.8%, Lam face value +7.7%), dc_mor timing (+2.1%), Other FY28-29 (-1.1%). || Model update 2026-11-13 (update, Q4 FY26 call transcript, src 125): research target (12m) 426.54 -> 426.37 (-0.04%). The call moved several inputs that roughly offset: non-GAAP tax 11% -> 13% (CFO, global minimum tax; -2.3%), AGS +11.5% -> +15% a year (CFO's restated split; +0.9%), Q1 GM from the Q4 segment-margin mix 50.61% -> 50.86% with the shift carried forward (+0.7%), opex rebuilt on the CFO's plan (Q1 1,700, Q2 15% of revenue, then 15% -> 14% of revenue by FY29; ~-0.1% net), and FY2027 systems Q2-Q4 now rise each quarter to the FY2028 level ('increase output every quarter'; ~+0.06%). WFE and share stay booked; the 2027 WFE card now recommends AMAT's '>30%' on SEMI's base (+7.2%). Citation gate fix 2026-11-12: research target (12m) 435.71 -> 426.54 (-2.1%): non-GAAP opex rebuilt from the CFO's hiring statement (Q1-Q2 FY27 +85 steps, Q1 x 14/13; then +1% a quarter, carded; FY27 7,124.5 vs 6,453, FY28 7,350.2 vs 6,969); no other value change (systems quarters and the 2027 WFE stay booked and carded; Lam '>$200B' at face value added as a sized option, +15.5%). Model update 2026-11-12 (update): research target (12m) 430.41 -> 435.71 (+1.2%) after the Q4 FY26 print (revenue 10,409 vs our 10,681; EPS 4.16 vs our 4.23, Street 4.06), with the base rolled to FY2026 actual: systems share re-based to FY2026's reported 0.18167 (-1.4%) offset by the reported FY2026 share-count pace -1.11% a year (+0.9%), the higher Q4 GM exit (+0.35%) and AGS base (+0.2%), and the growth term re-run on the rolled set (factor 0.9878 -> 1.0003, +1.2%); exit multiple 21.13x and peers unchanged. Citation gate fix 2026-11-10: research target (12m) 432.47 -> 430.30 from the thread's recast and driver fixes (Q4 FY25 200mm reclass ~117 from the CFO's Q3-call y/y rates, so AGS base 5,744 and Q4 FY26 AGS 1,836; systems share FY27-29 = FY2026's own 0.18403, Kilian card 'Keep 0.183 (SEMI WFE)'; AGS FY27-29 +11.5% a year on the company's split of installed base 5-10% x revenue per tool +20% by 2030, src 65, card pending) -> 430.41 from the gate's GM/opex rebuild: Q4 FY26 GM 50.43% (Q3 reported, ramp costs and display mix offset volume, CFO src 110; was a 50.5% q/q step), Q4 FY26 opex 1,584 (Q3 + the FY26 hiring step; was Q3 x 1.06), FY2029 GM 51.3% (FY2028 +0.5 pt as the cited FY27-28 cost headwinds end, KLA src 50, CFO src 110; was the FY27-28 pace continued). Q4 FY26 revenue 10,681 vs guide 10,250 +/- 500 and Yahoo consensus 10,300 (src 115). Model update 2026-11-09 (update): research target (12m) 430.38 -> 432.47 before the gate (+0.5%; +0.2% is the roll to 2026-11-09): Q4 FY26 rebuilt by segment from peers' Aug-Oct months and the CFO's Q3 statements instead of the guide x usual beat; AGS FY27-29 first rebuilt as a 7-year shipment base x flat revenue per tool (+15.0/+15.0/+14.2%, Kilian's pick before the gate, judgment_calls_resolved; replaced at the gate as above); Other 510 in Q4 and 400 a quarter FY27-29 per the CFO (src 110); exit P/E x 0.988 growth term (METHOD.md, Kilian 2026-11-10). Model update 2026-11-05 (update): research target (12m) 453.89 -> 430.38 (-5.2%): Kilian's card 2026-11-06 11:36am ET ('Logic + DRAM') added the shared US data-center-pause driver dc_mor (driver_models/shared/dc_mor.json; AMAT quarters 0.144-0.152 in Q4 FY27-Q2 FY28, FY2028 0.095) on the AI-linked share of WFE, s = 0.528 (foundry/logic 0.5235 x TSMC HPC 0.68 + DRAM 0.2845 x Micron data-center revenue share 0.606, Micron FY2026 10-K), so FY2028 Semiconductor Systems revenue is ~5% lower; no other driver year changed (no AMAT filing since the base; FQ4 FY26 prints 2026-11-12). Citation gate fix 2026-11-05: research target (12m) 454.01 -> 453.89 (-0.03%): opex FY2029 re-argued from a carried +6% fade (7,386) to AMAT's own ~14% opex/revenue 2030 model (7,769); Q4 EPS consensus now Zacks 4.06 (src 67); the dc_mor read-through proposal re-stated on NVDA's gate-fixed mapping (-3.9% to -8.9%); the 2028 WFE judgment-call alternative re-stated at SEMI's 300mm level (restated again at the 2026-11-10 gate from the release's stated 2026 and 2029 levels: ~$190.5B 2028). Model update 2026-11-04 (update): research target (12m) 443.60 -> 454.01 (+2.3%): +0.7% from rolling the horizon to 2027-11-04 (446.80 on the unchanged set) and +1.6% from AGS growth re-set to +14% a year FY27-29 (was a +12% / +8% / +5.5% fade no evidence supports while fab utilization is tight: AMAT AGS +21.7% y/y, KLA services +14%, SK hynix supply short through 2030); WFE 2029 242.0 (SEMI 2026-10-13 'double-digit through 2029', was a 13.9% trend rate; ~0 value), every other driver year re-checked and kept. The 11-05 semis/AI-capex selloff (AMAT -10.65% intraday, below the $335 thesis break) brought no AMAT or customer fundamental change: the October customer prints raised 2027 capex (Intel, SK hynix) and KLA sees 2027 WFE above $200B; the new risk, US data-center construction pauses (Reuters/UBS: ~30% of 2028 US capacity additions at risk), is proposed as a read-through driver for Kilian (-2.7% to -6.2% then; -3.9% to -8.9% after the 2026-11-05 gate), not in the base until approved. EXIT k=0.8 RE-SET 2026-10-26 (Kilian card 12:16Z: exit = peer median x (own / median)^0.8): P/E 22.62x -> 21.13x. Research target (12m) $473.91 -> $443.36 (engine: multiple: P/E (ntm) $443.36 x 1.0; scenarios bear $258.69 / base $453.61 / bull $697.45, median $453.44). Multiples and values quoted in the older text below are superseded by these. Model update 2026-10-23 (update): peer set refresh (Kilian 2026-10-26 06:07Z): the P/E multiple moves from 22.5x (agents' band, no peer table) to the 10-peer WFE median 22.62x; drivers, net cash and scenarios unchanged. NTM EPS at Sep-2027 ~$22.8 (FY28 consensus $23.85 (MarketScreener, which states no EPS basis; Zacks non-GAAP 23.40 on 2026-11-05, src 67) less ~4.5%; SEMI's Sept upgrade to $220B 2028 WFE removes the case for the 8-10% haircuts used by agents 1, 3 and 4) x 22.5x = ~$512.5, plus $10.0/share net cash (10-Q, July 26, 2026: cash and investments $14,501M less debt $6,544M = $7,957M on 793.6M shares) = ~$523. Excluding the $2.42B of equity investments ($7.0/share) it would be ~$519.5. Agent mean is $511.4 (range $505-515); the agents used ~$8/share net cash, a partial discount of the equity stakes (citation_audit.json agent_leg_issues)."
+  }
+ }
+}

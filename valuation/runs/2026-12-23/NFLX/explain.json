@@ -1,0 +1,1194 @@
+{
+ "symbol": "NFLX",
+ "as_of": "2026-12-23",
+ "research_as_of": "NFLX",
+ "spot": 64.75,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 72.59,
+   "method_text": "Quarterly members x ARM build; FY2027/28 revenue 56.3B/61.4B, operating margin 33.7%/34.4%, GAAP EPS 3.90/4.53; NTM EPS at the horizon ~4.35 x 16.75x P/E (peer median 18.56x shrunk k=0.8 toward NFLX's 16.33x) = $72.59.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 72.59,
+     "weight": 1.0,
+     "inputs": "NTM GAAP EPS at 2027-11-17 ~$4.35 (engine, from the driver build: FY2027 3.90, FY2028 4.53) x 16.75x",
+     "inputs_detail": [
+      {
+       "input": "driver:mem_g",
+       "value": "base 0.0775; years [0.0668, 0.055, 0.0435]",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        4,
+        1,
+        2
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "FY2025 = 325/301.63 - 1 = 7.75% (company milestone; quarterly counts no longer reported since Q1'25, so each 2025 quarter carries the year figure, flagged). 2026 6.3-7.0%: slower than 2025 as UCAN matures, offset by India's record paid net adds and lower churn (Q3'26 letter). 2027 5.2-5.8%: ad tier launches in 15 new countries from March 2027 (Q3'26 letter) adds a low-price entry point; 2028 4.2-4.5% as penetration rises. Alternatives: hold 2025's 7.75% (paid-sharing tail still running) or 4% flat (engagement +2% H1'26 says time spent is near saturation).",
+       "confidence": "medium",
+       "variant_view": "Holding 2025's 7.75% through 2028 = +15.2% on the research target (12m); 4% flat = -5.2%."
+      },
+      {
+       "input": "driver:arm_g",
+       "value": "base 0.0746; years [0.0612, 0.045, 0.045]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        8,
+        10
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Actual quarters = (1 + reported revenue growth) / (1 + mem_g) - 1. Q4'26 4.8% (Q3'26 residual 5.0%, FX-neutral growth a point below reported). 2027-28 4.5%: periodic price rises (~3% a year contribution, as in 2025-26 per the letters) plus ads ($2.7B growing ~50% adds ~2.5 pts of revenue) less mix toward lower-ARM APAC/India (~1 pt). Alternatives: 6% (ads double again as in 2025-26) or 3% (price rises paused after the 2026 round).",
+       "confidence": "medium",
+       "variant_view": "6% (ads doubling again) = +8.2%; 3% (price rises paused) = -8.1%."
+      },
+      {
+       "input": "driver:cor_g",
+       "value": "base 0.1054; years [0.0817, 0.085, 0.08]",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        4,
+        8,
+        10
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Q4'26 8.8% = guide-consistent: Q4 revenue 13.44B less operating income 3.50B less opex ~2.80B leaves ~7.10B cost of revenues vs 6.52B. 2027 8.5% and 2028 8.0%: amortization growth a little below 2026's ~10% guide as the slate is built out, plus live sports (NFL final-week games 2027, MLB) at ~5% of content spend. Alternatives: 10% (2026 pace held) or 7% (2024-25 ex-Brazil pace).",
+       "confidence": "medium",
+       "variant_view": "10% (2026 amortization pace held) = -4.4%; 7% = +3.2%."
+      },
+      {
+       "input": "driver:opex_g",
+       "value": "base 0.1355; years [0.1561, 0.0275, 0.075]",
+       "basis": "estimate",
+       "source_ids": [
+        10,
+        4,
+        1
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Q4'26 8.9% from the Q4 guide arithmetic (2.80B vs 2.57B). 2027: Q1 0% laps Q1'26 G&A of 602.6M (WBD deal costs), Q2 +4%, Q3 +5%, Q4 +2% laps ~160M Q4'26 severance; ~1,000 job cuts lower the run rate; FY +2.7%. 2028 +7.5% (ad tech and technology build). Alternatives: +6% in 2027 (savings reinvested; Neumann would not quantify) or +0% (cuts fully kept).",
+       "confidence": "medium",
+       "variant_view": "2027 +6% (savings reinvested) = -1.8%; 0% = +1.4%."
+      },
+      {
+       "input": "horizon multiple P/E (ntm)",
+       "value": 16.75,
+       "basis": "estimate",
+       "source_ids": [
+        12,
+        11
+       ],
+       "fact_ids": [
+        "DIS.pe_ntm",
+        "META.pe_ntm",
+        "GOOGL.pe_ntm"
+       ],
+       "derivation": "Peer median of DIS 16.64x, SONY 17.66x, META 18.56x, GOOGL 19.29x, SPOT 38.86x = 18.56x (2026-11-18 refresh rows). Own NTM P/E on the same basis 59.68 / 3.655 = 16.33x. Exit = 18.56 x (16.33/18.56)^0.8 = 16.75x.",
+       "confidence": "medium",
+       "variant_view": "Peer median exactly (18.56x) would add ~11%; DIS-only (16.6x) about -1%."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 74.2,
+     "weight": 0.0,
+     "inputs": "Cross-check: Zacks FY2028 EPS 4.43 x 16.75x = 74.2 (consensus NTM at the horizon is ~0.12 x 3.74 + 0.88 x 4.43 = 4.35, x 16.75 = 72.9)",
+     "inputs_detail": [
+      {
+       "input": "Zacks FY2027 / FY2028 EPS",
+       "value": "3.74 / 4.43",
+       "basis": "consensus",
+       "source_ids": [
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "Nasdaq.com earnings forecast page opened 2026-11-18 (15 and 9 estimates)."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 42.89,
+     "prob": null
+    },
+    "base": {
+     "price": 72.59,
+     "prob": null
+    },
+    "upside": {
+     "price": 105.3,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 74.26,
+   "reasoning": "Primary documents first: the four 2026 letters, the Q3 10-Q and the Q3 call. Q3 FY2026: revenue 12.87B (+12%), margin 34.6%, FY2026 guide 51.1B / 31.5%, ad revenue cut to ~2.7B, ~1,000 job cuts, record $4.8B buyback; H1 view hours +2% (Q2 letter). The stock fell 46% in a year (WBD bid and walk-away, then growth/engagement worries and the ad cut); it trades at 16.3x Street NTM EPS. Build: revenue = members x ARM by quarter (members 301.6M end-2024 -> 325M end-2025; 2026-28 growth slowing to ~4.5%), ARM +4.5% from price rounds and ads less mix; cost of revenues +8.5%/+8% (content amortization +9.5% YTD), opex nearly flat in 2027 after the cuts. Result: margin 31.6%/33.7%/34.4%, GAAP EPS FY2027 3.90 (Zacks 3.74, +4%), FY2028 4.53 (4.43, +2%). Guidance record: margin guides beaten 3 of 3 years (median +8.5%), quarterly revenue guides within 1%; we sit inside the FY guides because the 9M actuals fix them. Multiple: 5 peers, median 18.56x, shrunk k=0.8 to 16.75x. Downside (P10) cuts member and ARM growth by 2.5 and 2 pts and the multiple by 4 turns; upside (P90) adds 1.5/1.5 pts, lower opex and 3.5 turns. Moderately conservative per project rules; research done mostly by WebFetch of filings."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 67.82,
+   "method_text": "NTM P/E 16.59x (peer median 17.66x shrunk toward NFLX's 16.33x with k = 0.8) on our own NTM GAAP EPS of ~$4.09 at 2027-11-17 (mostly FY2028 EPS $4.27, 3.7% below the $4.43 consensus), from a quarterly UCAN/International revenue build (FY2027 +8.3%, FY2028 +7.6%) and content-amortization/cost build (EBIT margin 32.6% / 33.3%).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 67.82,
+     "weight": 1.0,
+     "inputs": "NTM EPS at horizon ~$4.09 (engine, 3,985M shares at H) x 16.59x",
+     "inputs_detail": [
+      {
+       "input": "horizon P/E",
+       "value": 16.59,
+       "basis": "judgment",
+       "source_ids": [
+        20
+       ],
+       "fact_ids": [],
+       "derivation": "Whole-company peer median NTM P/E = median(DIS 16.64, SONY 17.66, SPOT 38.86) = 17.66x (peers.md 2026-11-18 refresh). NFLX own NTM P/E 16.33x on the same Zacks basis. Exit = 17.66 x (16.33 / 17.66)^0.8 = 16.59x (k = 0.8, the tested default; no reason for a different k: earnings are not distorted in the NTM window since the termination fee sits in FY2026 Q1).",
+       "confidence": "medium",
+       "variant_view": "Including META and GOOGL (attention platforms; segment-only for Netflix's ads, 5% of revenue) gives a 18.56x median and 17.1x exit, +3% to the research target (12m)."
+      },
+      {
+       "input": "driver:ucan_g",
+       "value": "FY2025 quarters 9% / 15% / 17.3% / 18.2%; 2026 13.6% / 10.2% / 11.0% / 11.0%e; 2027 9.5 / 7.5 / 4.5 / 4.5%; 2028 5.5 / 7.0 / 7.0 / 6.5%",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        1,
+        9,
+        4,
+        6,
+        14,
+        21,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "UCAN = paid members x ARM. Members: Antenna data (Reuters, source 9) show monthly US subscriber losses through September 2026 and no net adds in 2026; Netflix disputes it, so we take members at about -0.5% y/y through 2027 and ~0% in 2028 (not the steeper decline Antenna implies). ARM: the 2026 US price change landed in Q2'26 ('partial-quarter impact', Q2'26 letter, source 4) and Q3'26 UCAN grew +11.0% with flat members, so ARM ~+11% until the change laps: Q4'26 +11.0%, Q1'27 +9.5%, Q2'27 +7.5% (partial lap). After the lap ARM growth = ads + plan mix only: Netflix ads ~$2.7B in 2026 (source 14) growing to ~$4.2B in 2027 adds ~2.5-3 pts in UCAN where ads are concentrated, so H2'27 +4.5%. Netflix's US price steps came in Jan 2025 and spring 2026 (sources 6, 4), ~15 months apart, so we place the next one in early 2028: Q1'28 +5.5%, Q2-Q3'28 +7.0%, Q4'28 +6.5% (ads maturing). Other evidence-based builds: (a) Antenna's no-net-adds reading taken at face value as members -2% a year: UCAN FY2027 growth ~4.5% instead of ~6.4%; (b) a second US price change in H2 2027 (Netflix's 15-month cadence from spring 2026): FY2027 UCAN ~+8%; (c) Spotify's Q3'26 ARPU +7.5% cc on price increases with 6M net adds (source 21) shows subscription price power still works in a mature market. The upside and downside cases move this driver by +2.5 / -3.5 pts.",
+       "confidence": "medium",
+       "variant_view": "Antenna's member losses taken literally (-2%/yr) cut FY2027 UCAN to ~+4.5% and the research target (12m) by ~4%; a 2027 US price step lifts it ~+5%."
+      },
+      {
+       "input": "driver:intl_g",
+       "value": "2026 18.2% / 15.9% / 12.6% / 12.0%e; 2027 10.5 / 10.0 / 9.5 / 9.0%; 2028 8.5 / 8.5 / 8.5 / 8.0%",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        1,
+        14,
+        24
+       ],
+       "fact_ids": [],
+       "derivation": "Q3'26 International grew +12.6% reported, ~+10.9% F/X neutral (EMEA 9%, LATAM 12%, APAC 15% F/X neutral, weighted by Q3 revenue; source 1). We hold F/X flat from here, so reported ~ F/X neutral after Q4'26. Members: APAC/India view hours +24% and India revenue +18% (source 1), and the ad tier launches in 15 more countries from March 2027 (9 EMEA + Colombia, Peru, New Zealand first; source 14), so members grow ~5-6% in 2027. ARM +3-4% from the H1'26 price changes in Mexico and Spain lapping and ads. Path: Q4'26 +12.0% (some F/X tailwind left), 2027 +10.5% / +10.0% / +9.5% / +9.0% (decelerating as the 2026 price changes lap), 2028 +8.5% and +8.0% in Q4 (ad-tier countries in the base). Other evidence-based builds: (a) hold the Q3'26 F/X-neutral +10.9% through 2027: FY2027 International ~+11% instead of ~+9.7%; (b) EMEA's slower F/X-neutral 9% across all regions as markets mature (Greenlight/Hub on churn, source 24): ~+8.5%.",
+       "confidence": "medium",
+       "variant_view": "Holding the Q3'26 F/X-neutral ~10.9% through 2027 adds ~+2% to the research target (12m)."
+      },
+      {
+       "input": "driver:content_amort",
+       "value": "FY2025 16,422; FY2026 17,965e (Q4 5,250); FY2027 +6.5%; FY2028 +6.0%",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        3,
+        1,
+        4,
+        9,
+        18
+       ],
+       "fact_ids": [],
+       "derivation": "Q4'26 5,250 = +10.2% y/y: Netflix guided FY2026 content amortization ~+10% (Q2'26 letter, source 4), which needs Q4 ~5,300; Q3'26 grew only +5.8% and 'higher growth in H1 than H2', so slightly below the guide-implied Q4 (FY2026 17,965, +9.4%). 2027 +6.5% and 2028 +6.0% per quarter: content cash spend runs ~1.1x amortization (source 1), the new content chief and ~6% headcount cut point to discipline, while live sports (three NFL games in Q4'26, source 9/Reuters) and the Paramount+HBO Max combination (~200M subs, source 18) bid up rights. Other builds: (a) ~+10% a year as in 2026 (rights inflation): FY2027 EBIT -$0.65B; (b) +5.8% (Q3'26 run-rate): +$0.12B.",
+       "confidence": "medium",
+       "variant_view": "Content amortization growing ~10% a year (rights inflation after the Paramount-WBD merger) cuts FY2028 EBIT ~$1.3B, ~-7% to the research target (12m)."
+      },
+      {
+       "input": "driver:opex_ratio",
+       "value": "2026 33.3 / 32.3 / 32.5 / 35.3%e; 2027 33.0 / 32.0 / 32.2 / 33.8%; 2028 32.8 / 31.8 / 32.0 / 33.6%",
+       "basis": "estimate",
+       "source_ids": [
+        5,
+        3,
+        1,
+        4,
+        9
+       ],
+       "fact_ids": [
+        "F7",
+        "F14",
+        "F6",
+        "F13"
+       ],
+       "derivation": "2026 actual ratios 33.3% / 32.3% / 32.5% ran ~1 pt above 2025's 32.0% / 31.3% / 31.6% ex Brazil (ad-tech, live and games build-out). Q4'26 35.3%: Q4'25 35.9% held Q4 marketing and WBD deal costs; +1.2 pts restructuring in Q4'26 (source 1) less the absent deal costs and underlying 2026 creep; this gives Q4'26 EBIT ~$3.45B vs the $3.50B guide, i.e. slightly below, because Q1-Q3 beats were 'timing of expenses' (sources 4, 1) that fall into Q4. 2027: each 2026 quarter -0.3 pt (the ~1,000-job / ~6% headcount cut, Reuters source 9, ~$0.3B a year, partly reinvested in ad sales and tech), Q4'27 also drops the 1.2 pt restructuring. 2028: a further -0.2 pt (scale). Other builds: (a) no savings (2026 creep continues +0.5 pt): FY2027 EBIT -$0.45B; (b) full $0.3B savings kept (-0.55 pt): +$0.14B.",
+       "confidence": "medium",
+       "variant_view": "No headcount savings (2026's ~+1 pt creep continues at +0.5 pt) is ~-3% to the research target (12m)."
+      },
+      {
+       "input": "interest rate on net debt",
+       "value": 0.057,
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [
+        "F74",
+        "F96"
+       ],
+       "derivation": "TTM interest expense 856.9 / total debt 15,132.4 = 5.66%.",
+       "confidence": "high",
+       "anchor": {
+        "value": 0.0566,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F74",
+         "F96"
+        ],
+        "note": "gross interest over gross debt; interest income on the $8.2B cash is not netted, the conservative reading."
+       }
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 72.17,
+     "weight": 0.0,
+     "inputs": "Cross-check only: consensus NTM EPS at the horizon ~$4.35 (FY2027 $3.74 x ~0.12 + FY2028 $4.43 x ~0.88, Nasdaq/Zacks) x 16.59x",
+     "inputs_detail": [
+      {
+       "input": "consensus EPS FY2027 / FY2028",
+       "value": "$3.74 / $4.43 (15 / 9 estimates)",
+       "basis": "consensus",
+       "source_ids": [
+        19
+       ],
+       "fact_ids": [],
+       "derivation": "Nasdaq (Zacks) consensus page, retrieved 2026-11-18; NTM weight by days in the window Nov 2027-Nov 2028.",
+       "confidence": "high"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 46.53,
+     "prob": null
+    },
+    "base": {
+     "price": 67.82,
+     "prob": null
+    },
+    "upside": {
+     "price": 90.72,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 69.2,
+   "reasoning": "Industry lane. The chain says Netflix's demand is flat in the US and still growing abroad: Antenna (via Reuters) shows no US net adds through September 2026, Apptopia shows non-openers up 16.6% y/y, H1 view hours rose only 2%, and YouTube holds 2x Netflix's TV time in Nielsen's Gauge. Pricing still works (Q3 UCAN +11% on the spring price change; Spotify's +7.5% cc ARPU shows the subscription model holds), but the US price step laps in Q2 2027. Competitors: Disney's streaming profit doubled (11.5% margin) and Paramount will merge HBO Max with Paramount+ (~200M subs), both raising content-rights pressure; YouTube's own ad growth slowed to 9%, so the CTV ad pool is not booming for anyone, and Netflix cut its 2026 ad outlook 10% to $2.7B. Build: two-region quarterly revenue (UCAN growth 11% -> ~4.5% in H2 2027 -> ~7% in 2028 with a next price step; International ~10% -> 8.5%), content amortization +6.5%/+6%, non-content costs down ~0.3 pt on the headcount cut. FY2027 revenue $55.4B (+8.3%) is below the 'sustained double-digit' aim; FY2027 EPS $3.73 matches the $3.74 consensus because our margin is higher, and FY2028 EPS $4.27 is 3.7% below the $4.43 consensus. Value: P/E 16.59x (whole-company peers DIS/SONY/SPOT median 17.66x shrunk to NFLX's 16.33x, k = 0.8) on NTM EPS ~$4.09 gives the research target (12m). Downside (P10) and upside (P90) move the regional growth drivers, costs and the multiple; the left tail is wider, matching the -46% year. Outside ad forecasts (WARC Feb 2026, Motley Fool Sept 2026) were overtaken by the Oct 20 cut and are reconciled, not used as the path. Research was limited by blocked consensus pages (no revenue consensus) and paywalled trade press (Puck, MediaPost)."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 66.01,
+   "method_text": "Driver build to FY2028 (revenue 59.6B, EBIT margin 33.1%), valued on GAAP NTM EPS at the horizon x 16.75x (peer median 18.56x shrunk toward NFLX's 16.33x, k = 0.8); research target (12m) = engine base horizon value.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 66.01,
+     "weight": 1.0,
+     "inputs": "Horizon NTM GAAP EPS from the build (FY27 revenue 55.4B, +8.5%; FY28 59.6B; EBIT margin FY27 32.4%, FY28 33.1%; tax 16.5%; net-debt interest 8%; shares -4.2%/yr) x 16.75x",
+     "inputs_detail": [
+      {
+       "input": "driver:ucan_rev",
+       "value": "base 19957.2; years [22231.8, 23810.5, 25273.2]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        4,
+        5,
+        9,
+        13,
+        14,
+        15,
+        18,
+        22
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Built from price, members and ads, not from a past trend. Price: the US list-price rise posted 2026-03-26 (ads $7.99 -> $8.99, +12.5%; Standard +$2 to $19.99, +11%; Premium +$2 to $26.99, +8%; src 18) lifts UCAN ARM from Q2'26 and laps in Q2'27. That is why Q3'26 grew 11.0%, and growth steps down to about 6% in Q2'27 when only members and ads remain. Members: Antenna shows monthly US subscriber losses through September (src 22), and Bloomberg/Wells Fargo show viewing per member falling (src 14, 13), so I assume US household growth is flat to +1% and ARM mix shifts toward the ads plan. Ads: the 2026 ad forecast was cut to $2.7B from $3.0B on slower ad-product rollout (src 1); UCAN is most of it, adding about 2 points of UCAN growth in FY27. I give a further US price rise in H2'27 about 50% weight (cadence: Jan 2025 and Mar 2026), which supports FY27 Q3-Q4 at +6.5-7%. Q4'26 at +11.0% (Q3'26 +11.0%; price still in the base; NFL Thanksgiving Eve and Christmas games, src 15). Path: Q4 FY26 +11.0%; FY27 Q1-Q4 +9.0%, +6.0%, +6.5%, +7.0%; FY28 Q1-Q4 +6.2%, +6.4%, +6.1%, +5.9% y/y. Alternatives sized: (a) Street FY27 revenue $56.6B (+10.7%, src 9) applied pro rata is about +2.2% on UCAN; (b) the Q3'26 rate held (+11%) is a carried trend and is rejected.",
+       "confidence": "medium",
+       "variant_view": "Street FY27 revenue $56.6B (+10.7%) vs ours; if price increases keep landing every ~14 months with no churn, the regions run 1-2 points faster and the research target (12m) rises about 6%"
+      },
+      {
+       "input": "driver:emea_rev",
+       "value": "base 14514.7; years [16379.1, 17750.1, 19045.1]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4,
+        5
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Q3'26 grew 11% reported, 9% F/X neutral (src 1), so about 2 points was currency, which I do not carry into FY27 (no F/X forecast, neutral). FY27: price and member growth of about 7% F/X neutral, plus the ad tier launching in nine new EMEA countries from March 2027 (src 1), worth about 1 point from Q2'27. FY28 fades toward 7% as the ad launch laps. Path: Q4 FY26 +9.5%; FY27 Q1-Q4 +8.3%, +8.8%, +8.4%, +8.0%; FY28 Q1-Q4 +7.6%, +7.4%, +7.2%, +7.0% y/y. Alternative: the Street total of +10.7% pro rata is about +2.3% on EMEA.",
+       "confidence": "medium",
+       "variant_view": "Street FY27 revenue $56.6B (+10.7%) vs ours; if price increases keep landing every ~14 months with no churn, the regions run 1-2 points faster and the research target (12m) rises about 6%"
+      },
+      {
+       "input": "driver:latam_rev",
+       "value": "base 5357.4; years [6300.3, 6976.9, 7639.3]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4,
+        5
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Q3'26 grew 17% reported, 12% F/X neutral (src 1). Inflation-linked price rises carry LATAM's F/X-neutral growth. I take about 11% for FY27 (the F/X-neutral rate less about 1 point as the Q1'26 price rounds lap), plus Colombia and Peru ad-tier launches in March 2027 (src 1), and no currency gain. Path: Q4 FY26 +14.0%; FY27 Q1-Q4 +11.5%, +10.2%, +10.8%, +10.5%; FY28 Q1-Q4 +9.8%, +9.6%, +9.4%, +9.2% y/y.",
+       "confidence": "medium",
+       "variant_view": "Street FY27 revenue $56.6B (+10.7%) vs ours; if price increases keep landing every ~14 months with no churn, the regions run 1-2 points faster and the research target (12m) rises about 6%"
+      },
+      {
+       "input": "driver:apac_rev",
+       "value": "base 5353.8; years [6154.6, 6891.0, 7614.3]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4,
+        5
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Q3'26 grew 12% reported, 15% F/X neutral (src 1), with India view hours +24% (src 1). Member growth is fastest here at low ARM. I take about 12% for FY27 (below the 15% F/X neutral, since India adds at low ARM), plus the New Zealand ad launch (src 1), and 10-11% for FY28. Path: Q4 FY26 +12.5%; FY27 Q1-Q4 +12.2%, +12.6%, +11.7%, +11.4%; FY28 Q1-Q4 +10.8%, +10.6%, +10.4%, +10.2% y/y.",
+       "confidence": "medium",
+       "variant_view": "Street FY27 revenue $56.6B (+10.7%) vs ours; if price increases keep landing every ~14 months with no churn, the regions run 1-2 points faster and the research target (12m) rises about 6%"
+      },
+      {
+       "input": "driver:cor_pct",
+       "value": "base 0.5151; years [0.491, 0.488, 0.483]",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3,
+        4,
+        12
+       ],
+       "fact_ids": [
+        "F3",
+        "F7",
+        "F14"
+       ],
+       "derivation": "Content amortization is the margin lever. FY26 amortization growth was guided at about 10% vs revenue +13% (src 4). That leverage gave 2026 Q1-Q3 ratios of 48.1%, 48.1%, 47.2% vs 49.9%, 48.1%, 53.6% in 2025 (Q3'25 includes Brazil's ~$0.6B non-income tax charge; about 48.2% without it). Skeptic case for FY27: the new content leadership and Wolfe's 'higher spending fails to lift engagement' (src 12) point to amortization growing about as fast as the slower revenue, so I allow only about 0.3 points of leverage (FY27 48.8% vs FY26 49.1%) and about 0.5 points in FY28. Q4 is seasonally high (54.1% Q4'25, live sports). Alternative: amortization +10% on the Street's +10.7% revenue gives about 48.4% (-0.4 point, roughly +1.5% on EPS).",
+       "confidence": "medium",
+       "variant_view": "Street-style 1 point a year of margin expansion lifts FY28 EPS about 3%"
+      },
+      {
+       "input": "driver:opex_pct",
+       "value": "base 0.1899; years [0.1943, 0.1884, 0.1856]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        3,
+        4,
+        15,
+        16
+       ],
+       "fact_ids": [
+        "F3",
+        "F7",
+        "F14"
+       ],
+       "derivation": "Q4'26 is set at 21.3%, which includes the about 120bp severance from roughly 1,000 layoffs in the Q4 margin guide of 26.0% (src 1, 15). FY27 takes part of the layoff savings (about 6% of headcount; src 16). Against that sit ad-tech and ad-sales build-out in 15 new countries and marketing to rebuild engagement. Net, FY27 is 18.8% vs FY26 19.4%, and FY28 18.6%.",
+       "confidence": "medium",
+       "variant_view": "Street-style 1 point a year of margin expansion lifts FY28 EPS about 3%"
+      },
+      {
+       "input": "tax_rate",
+       "value": "17.0% FY26, 16.5% FY27-28",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "fact_ids": [
+        "F81",
+        "F88",
+        "F78",
+        "F85"
+       ],
+       "derivation": "9M FY26 provision 2,584.4 / pretax 14,932.6 = 17.3% (it includes the taxed termination fee). Q3'26 was 15.1% (653.0 / 4,316.9). The Q4 guide implies about 17% (net income 2,787 on operating income 3,500 less about 140 of non-operating cost). FY25 was 13.7% (1,741.4 / 12,722.6). FY27-28 at 16.5%, between the Q3 rate and the 9M rate.",
+       "anchor": {
+        "value": 0.173,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F81",
+         "F88"
+        ],
+        "note": "9M 2026: 2,584.4 / 14,932.6 = 17.3%; within 1 point of 16.5-17.0%"
+       },
+       "confidence": "high"
+      },
+      {
+       "input": "shares.annual_change",
+       "value": "-4.2%/yr",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2
+       ],
+       "fact_ids": [
+        "F33",
+        "F29",
+        "F68"
+       ],
+       "derivation": "Buybacks: Q3'26 63.9M shares for $4,797M (about $75); $22.3B authorization left. At my shareholder returns of $12.2-13.5B a year and a $62-70 price, that retires 180-215M shares (4.3-5.1%). Option dilution is about 0.3-0.5% a year (diluted shares fell 3.3% y/y, 4,340.4 -> 4,195.1, on $12.9B TTM buybacks at higher prices). Net -4.2%.",
+       "anchor": {
+        "value": -0.033,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F33"
+        ],
+        "note": "Q3'25 4,340.4 -> Q3'26 4,195.1 diluted = -3.3%; buybacks now buy more shares at a lower price"
+       },
+       "confidence": "medium"
+      },
+      {
+       "input": "horizon P/E",
+       "value": "16.75x",
+       "basis": "judgment",
+       "source_ids": [
+        21
+       ],
+       "fact_ids": [
+        "DIS.pe_ntm",
+        "SONY.pe_ntm",
+        "META.pe_ntm",
+        "GOOGL.pe_ntm",
+        "SPOT.pe_ntm"
+       ],
+       "derivation": "Peer median 18.56x (DIS 16.64, SONY 17.66, META 18.56, GOOGL 19.29, SPOT 38.86); own NTM 16.33x (peers.md NFLX row); exit = 18.56 x (16.33/18.56)^0.8 = 16.75x (brief's k = 0.8 rule). Alternatives sized: true-streaming peers only (DIS, SONY, SPOT; median 17.66x) gives 16.59x, -1%; the peer median itself (18.56x) gives +11% and is rejected by the shrink evidence; today's 16.33x gives -2.5%.",
+       "confidence": "medium",
+       "variant_view": "A de-rating to a 'mature media' multiple like DIS at 16.6x/SONY's 17.7x is already about where it sits; a 13-14x 'ex-growth' multiple is my downside"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 82.22,
+     "weight": 0.0,
+     "inputs": "Cross-check only: peer median 18.56x x Zacks FY2028 consensus EPS 4.43 = $82.2 (consensus-anchored; not the valuation, since the consensus revenue path is the debate)",
+     "inputs_detail": [
+      {
+       "input": "FY2028 consensus EPS",
+       "value": "$4.43 (9 estimates)",
+       "basis": "consensus",
+       "source_ids": [
+        8
+       ],
+       "fact_ids": [],
+       "derivation": "Zacks via Nasdaq.com, read 2026-11-18"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 43.2,
+     "prob": null
+    },
+    "base": {
+     "price": 66.01,
+     "prob": null
+    },
+    "upside": {
+     "price": 91.06,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 67.45,
+   "reasoning": "Skeptic lane. The downside evidence is broad and current. Revenue growth has slowed four quarters running (Q1'26 16.2%, Q2 13.4%, Q3 11.8%, Q4 guide 11.5%). The FY26 range ended below its first midpoint. Ad revenue was cut 10% ($3.0B -> $2.7B). Bloomberg and Wells Fargo show viewing per member falling (Wells: about -8% per household in H1), and Antenna shows US subscriber losses through September. YouTube has twice Netflix's US TV time (Nielsen, August). HSBC, Wells Fargo, Needham and Wolfe downgraded, a Seeking Alpha Sell followed, and hedge-fund holders fell (146 -> 121). Insider sales (Hastings, Neumann, March 2026) are routine option exercises and carry little signal. Credit is not a risk: net debt is 6.9B on about 16B of EBITDA, the July 2026 10-year priced at 5.25%, and the revolver covenant is 3x EBITDA/interest, well clear. Weighed honestly, the business is still growing about 11% with a 31.5% margin and buying back about 5% of its shares a year, so the risk is a de-rating and estimate cuts, not distress. Model: four regional drivers built from price (the March-2026 US rise laps in Q2'27), members (flat to +1% in the US) and the 2027 ad-tier launches, with no currency gain carried forward. FY27 revenue comes to 55.4B (+8.5%), 2.1% below the Street's 56.6B. Content-amortization leverage is limited (cost ratio -0.3 points), so the EBIT margin is 32.4% in FY27 and 33.1% in FY28. EPS is about $3.59 and $4.14, 4% and 7% below Zacks (3.74 and 4.43). Value: NTM GAAP EPS at the horizon x 16.75x (peer median 18.56x shrunk to NFLX's 16.33x with k = 0.8). Downside and upside move the drivers (revenue levels -6%/+3.5%, cost ratios +2.5/-1.5 points) and the multiple (-4.0/+4.5 turns); the downside sits further from base, a fatter left tail. Research was limited: Twelve Data's estimate, insider and price-target endpoints require a paid plan; SEC folder indexes refused plain requests, so filings were read through WebFetch; Puck, NST and MarketBeat pages could not be read."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 69.32,
+   "method_text": "Quarterly driver build (memberships x subscription ARM + ad revenue, less content cost and opex) gives NTM GAAP EPS of about $4.18 at 2027-11-17. Valued at a 16.59x P/E: the whole-company peer median of 17.66x shrunk toward Netflix's own 16.33x with k = 0.8. Result $69.32.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 69.32,
+     "weight": 1.0,
+     "inputs": "NTM (Nov-2027 to Nov-2028) GAAP EPS ~$4.18 from the driver build (FY2027 revenue $55.7B +9.0%, margin 33.0%; FY2028 $60.3B, 34.1%; shares -4%/yr) x 16.59x",
+     "inputs_detail": [
+      {
+       "input": "driver:members",
+       "value": "base 325.0M (FY2025 end); 340.0 / 352.0 / 362.0M at FY2026-28 ends",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        8,
+        4,
+        13,
+        14,
+        15,
+        5,
+        22
+       ],
+       "fact_ids": [],
+       "derivation": "Actual-quarter values are estimates (Netflix stopped reporting memberships in 2025): 2025 path 308/313/318/325 joins the reported 301.63M (Q4 2024) to the stated >325M (Q4 2025). 2026: +15M (4.6%) to 340M: Q1-Q3 2026 revenue grew 16%/13%/12% reported (11% FX-neutral in Q3) while the US price rise of Mar-2026 (ads $7.99->$8.99, Standard $17.99->$19.99, src 22) and UCAN +11% (src 4) leave little room for US volume, so most adds are international. 2027: +12M (3.5%) to 352M, with +3.5M in Q2 for the ad-tier launch in 12 countries in March 2027 (src 4, 21); 2028: +10M (2.8%). Alternative-data read: Apptopia shows US non-openers +16.6% y/y in Q3 2026 (src 13), Nielsen has Netflix at 7.7% of US TV vs YouTube 15.8% (src 14, 15), H1 2026 view hours only +2% (src 5): all point to saturating volume, hence the deceleration.",
+       "confidence": "low",
+       "variant_view": "If the Apptopia and Nielsen engagement slide (src 13, 14) turns into churn, 2027 adds could halve to ~6M: revenue -1.5% by FY2028 and the research target (12m) -6.2% (engine: 65.00 vs 69.32)."
+      },
+      {
+       "input": "driver:arm",
+       "value": "FY2025 ~$11.62, FY2026 ~$12.15, FY2027 +3.0%, FY2028 +3.5% (quarter values in drivers)",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        4,
+        5,
+        6,
+        22,
+        13,
+        19,
+        26
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Actual quarters are the residual that reproduces filed revenue (src 3) given the members and ad_rev estimates. Q4 2026 $12.415 (+1.9% q/q) gives revenue $13,419M, 0.2% under the $13,442M guide (src 4) for the stronger dollar since the guide (DXY at a 19-month high, src 26) and the record of near-zero recent revenue beats (guidance_check). 2027: +3.0% y/y per quarter: no US price step is due until about two years after Mar-2026 (prior US steps Jan-2025 and Mar-2026, src 22), international price rounds continue (Mexico, Spain in H1 2026, src 5, 6), and the March 2027 ad-tier launch in 15 lower-ARM markets dilutes mix. 2028: +3.5% with a likely next US price step. Alternatives: (a) 2026 realized ARM growth (~+4.5% Q4/Q4) held; (b) +2% if price rises meet the churn that the engagement data warns of (src 13, 19).",
+       "confidence": "medium",
+       "variant_view": "+2% ARM growth (price rises meet churn): target -6.3% (engine 64.95); +4.5% (2026 pace): +6.6% (73.89)."
+      },
+      {
+       "input": "driver:ad_rev",
+       "value": "FY2025 $1,500M, FY2026 $2,700M, FY2027 $3,780M, FY2028 $4,839M",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        4,
+        21,
+        20,
+        25
+       ],
+       "fact_ids": [],
+       "derivation": "Quarter split of 2025 ($1.5B) and 2026 ($2.7B) is an estimate weighted to Q4 (NFL Christmas games, holiday CPMs; Thanksgiving Eve and Christmas games in 2026, src 25). 2027 = +40% ($3.78B): ad-tier monthly active viewers 250M+ at the May 2026 upfront (src 21) growing ~15-20% with 15 launch markets, plus ~20% yield from programmatic and the in-house ad suite; 2028 +28% ($4.84B). Alternatives: Omdia $8B by 2030 (~31%/yr from $2.7B, src 20, stale and reconciled); the Oct-2026 rollout delay (src 4) repeating, -25%.",
+       "confidence": "medium",
+       "variant_view": "Another rollout slip (-25% on 2027-28 ads): target -6.1% (engine 65.10)."
+      },
+      {
+       "input": "driver:cor",
+       "value": "FY2026 $25,104M, FY2027 $26,987M, FY2028 $28,741M",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        4,
+        7,
+        19
+       ],
+       "fact_ids": [
+        "F7"
+       ],
+       "derivation": "Q4 2026 $7,100M = Q4 2025 $6,522.6M (src 3) x 1.089, the 9M-2026 content amortization growth (+9.5%, src 4) less a small step for the Q3 expense-timing shift the letter names (src 4); it gives Q4 operating income $3,479M vs the $3,500M guide. 2027 +7.5% and 2028 +6.5% y/y: cash content spend stays ~1.1x amortization (src 4, 7), the new content leadership is tasked with hit rate, not volume (src 19 relays BofA), and the 6% headcount cut (src 4) points to cost discipline. Alternative: +10% a year (2026 pace) as Netflix spends to answer the engagement slide (src 13, 14), -1.2pt margin.",
+       "confidence": "medium",
+       "variant_view": "+10% a year (content push to defend engagement): target -7.7% (engine 64.00)."
+      },
+      {
+       "input": "driver:opex",
+       "value": "FY2026 $9,912M, FY2027 $10,336M, FY2028 $10,956M",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        4
+       ],
+       "fact_ids": [
+        "F14"
+       ],
+       "derivation": "Q4 2026 $2,840M includes ~$160M of severance (~120bp of Q4 revenue, src 4); this sets Q4 operating margin at 25.9% vs the 26.0% guide. 2027 $10,336M = 2026 ex severance ($9,751M) +6%: the ~1,000-role cut saves cost (src 4) but ad-tier launches in 15 markets and the ad-tech build add marketing and engineering; 2028 +6%. Alternative: +9% (2025-26 pace ex severance) costs ~0.5pt of margin.",
+       "confidence": "medium",
+       "variant_view": "+9% a year: target -4.0% (engine 66.58)."
+      },
+      {
+       "input": "tax_rate",
+       "value": 0.155,
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        1
+       ],
+       "fact_ids": [
+        "F82",
+        "F89",
+        "F78",
+        "F85"
+       ],
+       "derivation": "Q3 2026 effective rate 653.0 / 4,316.9 = 15.1% (F82/F89); FY2025 1,741.4 / 12,722.6 = 13.7% (F78/F85). 15.5% sits between them; Q1 2026 (27% on the fee quarter) is a one-off.",
+       "anchor": {
+        "value": 0.151,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F82",
+         "F89"
+        ],
+        "note": "Q3 2026 653.0/4,316.9 = 15.1%, no discrete items flagged; FY2025 13.7%"
+       }
+      },
+      {
+       "input": "interest_rate",
+       "value": 0.058,
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        26
+       ],
+       "fact_ids": [
+        "F74",
+        "F96"
+       ],
+       "derivation": "Cost of net debt: TTM interest expense 856.9 (F74) / gross debt 15,132.4 (F96) = 5.66%; new debt prices off a 10-year Treasury above 5% (src 26), so 5.8% on incremental net debt.",
+       "anchor": {
+        "value": 0.0566,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F74",
+         "F96"
+        ],
+        "note": "TTM interest expense / gross debt; interest income on cash is small after the buybacks"
+       }
+      },
+      {
+       "input": "da_pct_rev",
+       "value": 0.0085,
+       "basis": "estimate",
+       "source_ids": [
+        3
+       ],
+       "fact_ids": [
+        "F39",
+        "F6"
+       ],
+       "derivation": "TTM D&A 392.2 / TTM revenue 49,734.6 = 0.79% (F39/F6), rising with capex (TTM 932.9, +36%): 0.85%.",
+       "anchor": {
+        "value": 0.0079,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         3
+        ],
+        "fact_ids": [
+         "F39",
+         "F6"
+        ],
+        "note": "392.2/49,734.6"
+       }
+      },
+      {
+       "input": "capex_pct_rev",
+       "value": 0.02,
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        4
+       ],
+       "fact_ids": [
+        "F60",
+        "F6"
+       ],
+       "derivation": "TTM capex 932.9 / revenue 49,734.6 = 1.88% (F60/F6); studio build-outs and ad-tech keep it near 2%.",
+       "anchor": {
+        "value": 0.0188,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         3
+        ],
+        "fact_ids": [
+         "F60",
+         "F6"
+        ],
+        "note": "932.9/49,734.6"
+       }
+      },
+      {
+       "input": "sbc_pct_rev",
+       "value": 0.011,
+       "basis": "estimate",
+       "source_ids": [
+        3
+       ],
+       "fact_ids": [
+        "F46",
+        "F6"
+       ],
+       "derivation": "TTM SBC 540.1 / revenue 49,734.6 = 1.09% (F46/F6); already in GAAP operating income, so it is not deducted again.",
+       "anchor": {
+        "value": 0.0109,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         3
+        ],
+        "fact_ids": [
+         "F46",
+         "F6"
+        ],
+        "note": "540.1/49,734.6"
+       }
+      },
+      {
+       "input": "nwc_pct_incr_rev",
+       "value": 0.0,
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        7
+       ],
+       "fact_ids": [],
+       "derivation": "Working capital is carried in other_uses as the content cash-over-amortization gap instead.",
+       "anchor": {
+        "value": 0.0,
+        "kind": "company_stated",
+        "as_of": "2026-10-20",
+        "source_ids": [
+         4
+        ],
+        "fact_ids": [],
+        "note": "content cash spend ~1.1x amortization; gap modelled in other_uses"
+       }
+      },
+      {
+       "input": "other_uses",
+       "value": "FY2026 1,700 / FY2027 1,800 / FY2028 1,900 $M",
+       "basis": "estimate",
+       "source_ids": [
+        4,
+        7
+       ],
+       "fact_ids": [],
+       "derivation": "Cash content spend ~1.1x amortization (src 4, 7): amortization ~70% of cost of revenues (9M 2026 $12.76B of $18.0B, src 4) -> ~$17.5-20B a year, x 0.1 = $1.7-2.0B of cash content in excess of the P&L charge, plus the Q4 2026 real-estate purchase in the FY2026 FCF guide."
+      },
+      {
+       "input": "shareholder_returns",
+       "value": "FY2026 14,800 / FY2027 12,500 / FY2028 14,000 $M",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4,
+        25
+       ],
+       "fact_ids": [
+        "F67",
+        "F68"
+       ],
+       "derivation": "FY2026: 9M buybacks $10.8B (F67 TTM 12,861; src 4) + ~$4B in Q4 at the Q3 pace; 2027-28 about equal to free cash flow after content cash, keeping gross debt near the $15B top of Netflix's range; $22.3B authorization left (src 25)."
+      },
+      {
+       "input": "shares.annual_change",
+       "value": -0.04,
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        4
+       ],
+       "fact_ids": [
+        "F33",
+        "F95",
+        "F46"
+       ],
+       "derivation": "Q3 2026 retired 63.9M shares for $4.8B (src 4) and diluted shares fell 4,261.3 -> 4,195.1 q/q (-1.6%, F33). $12.5-14B a year at ~$60-70 retires ~190-210M shares (4.6-5.0% of 4,106M outstanding, F95) less ~0.6% from options and SBC (TTM SBC $540M, F46): -4.0%.",
+       "confidence": "medium",
+       "variant_view": "If buybacks slow to ~$8B a year (-2.5%/yr): target -1.7% (engine 68.12).",
+       "anchor": {
+        "value": -0.034,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         3
+        ],
+        "fact_ids": [
+         "F30",
+         "F33"
+        ],
+        "note": "diluted wavg 4,343.9 (FY2025) -> 4,195.1 (Q3 2026) = -3.4% in ~9 months at higher prices; lower price now buys more"
+       }
+      },
+      {
+       "input": "shares.diluted_now",
+       "value": 4195.1,
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [
+        "F33"
+       ],
+       "derivation": "Q3 2026 weighted diluted shares (F33).",
+       "anchor": {
+        "value": 4195.1,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F33"
+        ],
+        "note": "10-Q"
+       }
+      },
+      {
+       "input": "balance.net_debt",
+       "value": 6909.4,
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [
+        "F97",
+        "F96",
+        "F90",
+        "F91"
+       ],
+       "derivation": "Debt 15,132.4 - cash 8,194.3 - short-term investments 28.7 (F97); the letter's $7.1B counts debt at $15.3B face."
+      },
+      {
+       "input": "horizon P/E (NTM, GAAP)",
+       "value": 16.59,
+       "basis": "judgment",
+       "source_ids": [
+        12,
+        9,
+        10
+       ],
+       "fact_ids": [
+        "DIS.pe_ntm"
+       ],
+       "derivation": "Whole-company peers DIS 15.5x (DIS.pe_ntm), SONY 17.66x, SPOT 38.86x (peers.md refresh) -> median 17.66x. Own NTM P/E 16.33x (price 59.68 / NTM consensus EPS 3.655, peers.md; we checked the Zacks quarters: Q4-26 0.67, 2027 0.92/0.96/1.00/0.86, src 9). Exit = 17.66 x (16.33/17.66)^0.8 = 16.59x (k = 0.8 default). Alternatives: the run's booked 16.83x (META/GOOGL median, src 12) +1.4%; DIS alone (15.5x) -7%; Netflix's own NTM 16.33x held -1.6%.",
+       "confidence": "medium",
+       "variant_view": "A media-style de-rating to DIS's 15.5x takes the target about -7%; a return of the growth premium (~20x) +20%."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 42.24,
+     "prob": null
+    },
+    "base": {
+     "price": 69.32,
+     "prob": null
+    },
+    "upside": {
+     "price": 102.86,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 70.83,
+   "reasoning": "Start: the stock is at $59.68, down 46% in a year, at 16.3x NTM consensus EPS. The fall followed three things: revenue growth slowing each quarter (16% -> 13% -> 12% -> ~11.5% guided for Q4), the cut to the 2026 ad target ($3.0B -> $2.7B), and evidence of weaker engagement. Lane work (alternative data) tested whether the engagement worry is real. It is, but it shows up mostly in volume, not yet in churn. Apptopia (via Bloomberg/A.V. Club) has US subscribers not opening the app up 16.6% y/y in Q3. Nielsen's Gauge (TheWrap, Tubefilter) puts Netflix at 7.7% of US TV against YouTube's record 15.8%. The Entertainment Strategy Guy and Hub Intel Substack show returning shows losing audiences and per-user viewing falling. Stocktwits retail sentiment is extremely bearish. On the other side, Antenna data still shows strong Premium uptake among cord-cutters, and the company says price rises in the US, Mexico and Spain went as expected. My read: pricing still works but member growth is saturating, so the base case decelerates memberships (+4.6% in 2026, +3.5%, +2.8%) and keeps ARM at +3-3.5%, below the 2026 pace. Ads come from company statements (250M+ monthly active ad viewers, 15 new markets in 2027), not the stale Omdia path, which I reconciled. Guidance record: quarterly revenue beats have shrunk to about zero in 2026 and margin beats came from expense timing, so Q4 sits just under the guide. Content cost (+7.5%/+6.5%) and opex give 33.0%/34.1% margins. EPS ends 2-3% under consensus. Valuation follows the playbook: P/E on our own GAAP EPS with the k = 0.8 shrink toward a thin 3-name whole-company peer median (17.66x), giving 16.59x and $69.32 (+16%). That is mostly buyback-driven EPS growth at a flat multiple. Downside (P10, $42.24) has the engagement slide turning into churn, an ad slip, a content push and a de-rating to ~13.6x. Upside (P90, $102.86) has ads and pricing working and a partial return of the premium. Engine-sized judgment calls over 5% are listed in gap_note for Kilian. Research used about 25 searches and fetches; X/Twitter, Reddit and several data-vendor pages (Apptopia, MediaPost/Antenna, Puck, eMarketer, MarketBeat) blocked fetching, so I relied on reachable relays of them and flagged each relay. No option prices were consulted."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 71.9,
+   "method_text": "P/E 16.82x (peer median 18.92x shrunk toward NFLX's own 16.33x, k = 0.8) on the driver model's own NTM GAAP EPS at 2027-11-17 (~$4.27: FY2028 revenue $60.6B, EBIT margin 34.5%, ~3.96B shares) = $71.90.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 71.9,
+     "weight": 1.0,
+     "inputs": "NTM GAAP EPS at the horizon ~$4.27 (FY2027 EPS ~$3.85, FY2028 ~$4.40 vs Zacks consensus 3.74 / 4.43 [11], on revenue $55.9B / $60.6B and EBIT margin 33.5% / 34.5%, tax 16%, shares -4.3%/yr) x 16.82x",
+     "inputs_detail": [
+      {
+       "input": "tax_rate",
+       "value": 0.16,
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        3
+       ],
+       "fact_ids": [
+        "F81",
+        "F88",
+        "F78",
+        "F85"
+       ],
+       "derivation": "TTM effective rate 2,933.7 / 17,700.3 = 16.6% (F81/F88), which includes tax on the $2.85B WBD termination fee; Q3'26 653.0/4,316.9 = 15.1% (F82/F89); FY2025 1,741.4/12,722.6 = 13.7%. 16% sits inside that range and within 1pt of the TTM anchor (global minimum tax keeps it from returning to 2025's 13.7%).",
+       "confidence": "high",
+       "anchor": {
+        "value": 0.166,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F81",
+         "F88"
+        ],
+        "note": "2,933.7 / 17,700.3"
+       }
+      },
+      {
+       "input": "balance.net_debt",
+       "value": 6909.4,
+       "basis": "reported",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [
+        "F97"
+       ],
+       "derivation": "Debt 15,132.4 (F96) - cash 8,194.3 (F90) - ST investments 28.7 (F91). Leases not included (operating leases are in operating cash flow)."
+      },
+      {
+       "input": "shares.diluted_now",
+       "value": 4167.0,
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        10
+       ],
+       "fact_ids": [
+        "F95",
+        "F33"
+       ],
+       "derivation": "Cover-page shares 4,106.3M (F95) + option/RSU dilution 60.6M (Q3'26 diluted wavg 4,195.1M F33 - basic wavg 4,134.5M from XBRL [10]).",
+       "confidence": "high",
+       "anchor": {
+        "value": 4167.0,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         2,
+         10
+        ],
+        "fact_ids": [
+         "F95",
+         "F33"
+        ],
+        "note": "4,106.3 + (4,195.1 - 4,134.5)"
+       }
+      },
+      {
+       "input": "shares.annual_change",
+       "value": -0.043,
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        10
+       ],
+       "fact_ids": [
+        "F67",
+        "F68",
+        "F46"
+       ],
+       "derivation": "Buybacks: Q3'26 63.9M shares for $4.8B [1]; TTM $12.9B (F67); $22.3B authorization left [1]. Path: FCF from Q4'26 to the horizon (~$2.5B Q4'26 + ~$11.8B of 2027 to mid-Nov) plus ~$0.6B of cash draw = ~$14.9B at a stated ~$66 average price (between today's $59.68 and the base value) = ~226M retired; issuance ~25M (SBC $540M TTM F46 at ~$60 plus option exercises). Net -201M over 1.13 years from 4,167M = -4.3%/yr.",
+       "confidence": "medium",
+       "variant_view": "At today's $59.68 the same dollars retire ~250M shares (-4.8%/yr), about +$0.4/share; if buybacks slow to FCF minus a cash rebuild, -3%/yr, about -$1/share.",
+       "anchor": {
+        "value": -0.033,
+        "kind": "reported_history",
+        "as_of": "2026-09-30",
+        "source_ids": [
+         10
+        ],
+        "fact_ids": [
+         "F28",
+         "F30"
+        ],
+        "note": "Q3'26 diluted wavg 4,195.1 vs Q3'25 4,340.4 = -3.3% y/y; the path is faster because 2026 buybacks ran at a record rate and the price is lower"
+       }
+      },
+      {
+       "input": "P/E horizon multiple",
+       "value": 16.82,
+       "basis": "estimate",
+       "source_ids": [
+        14,
+        15,
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "Peer median NTM P/E 18.92x (refresh table: DIS 16.64, SONY 17.66, META 18.56, GOOGL 19.29, AMZN 24.73, SPOT 38.86 [14]); own NTM 16.33x (59.68/3.655 [14]); exit = 18.92 x (16.33/18.92)^0.8 = 16.82x (k = 0.8 default). Base-rate cross-check: NFLX's 2022 trough was ~15.6x trailing (Jun-2022 close $17.49 [15] / FY2021 EPS $1.124 split-adjusted [10]), so 16.8x is near the bottom of its own history, as fits revenue growth slowing to high single digits.",
+       "confidence": "medium",
+       "variant_view": "Legacy-media de-rating (DIS ~16.6x [14], PYPL-style compression to ~12x as growth slowed in 2022-23 [16]) is the downside case; a re-rating back to 20x+ needs re-accelerating engagement."
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 82.7,
+     "weight": 0.0,
+     "inputs": "Cross-check only: peer median 18.92x x consensus NTM EPS at the horizon ~$4.37 (0.12 x FY2027 3.74 + 0.88 x FY2028 4.43, Nasdaq/Zacks [11]) = $82.7",
+     "inputs_detail": [
+      {
+       "input": "consensus FY2027/FY2028 EPS",
+       "value": "3.74 / 4.43",
+       "basis": "consensus",
+       "source_ids": [
+        11
+       ],
+       "fact_ids": [],
+       "derivation": "0.121 x 3.74 + 0.879 x 4.43 = 4.35 rounded; x 18.92 = 82.3-82.7"
+      }
+     ]
+    },
+    {
+     "name": "other",
+     "value": 97.0,
+     "weight": 0.0,
+     "inputs": "Base-rate cross-check only: median 12-month return after a -40%+ year in six analog episodes (NFLX 2004-10, 2011-11, 2022-05; META 2022-10; PYPL 2022-05; DIS 2022-12) is +63% (range -27% to +223%) [15][16]; $59.68 x 1.63 = $97. Not weighted: the sample is small and picked from famous rebounds; the two maturity de-ratings (PYPL -27%, DIS +4%) fit today's setup (earnings still growing ~20%, revenue growth slowing) better.",
+     "inputs_detail": [
+      {
+       "input": "analog 12m returns",
+       "value": "+179%, +27%, +100%, +223%, -27%, +4%",
+       "basis": "estimate",
+       "source_ids": [
+        15,
+        16
+       ],
+       "fact_ids": [],
+       "derivation": "NFLX 2004-10 0.135->2005-10 0.377; 2011-11 0.922->2012-11 1.167; 2022-05 19.74->2023-05 39.52; META 2022-10 93.16->2023-10 301.27; PYPL 2022-05 85.21->2023-05 61.99; DIS 2022-12 86.88->2023-12 90.29 (monthly closes, Twelve Data)",
+       "confidence": "medium"
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 43.24,
+     "prob": null
+    },
+    "base": {
+     "price": 71.9,
+     "prob": null
+    },
+    "upside": {
+     "price": 104.37,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 73.57,
+   "reasoning": "Lane: base rates, history, events. (1) What happened: revenue growth slowed four quarters running (16.2% to 11.8%, Q4 guide 11.5%), the 2026 ad goal was cut to ~$2.7B, H1 view hours grew 2% and Netflix's US TV share fell from 8.8% to 7.7% while YouTube hit 15.8% [1][6][18][19]; the stock fell 46% in a year to a 52-week low. Earnings still grow ~20% and FCF (~$12B) all goes to buybacks. (2) Guidance record: first annual revenue guides were beaten by +1.5% (FY2024) and +3.9% (FY2025), margins by 2.7 and 1.5pts, but FY2026 lands inside its first range and on its 31.5% margin guide, and quarterly beats have shrunk to ~0.1-0.8%: the beat habit has ended, so we do not add one [4][7][8][9]. (3) Build: regional y/y growth (members, price, ads) fading by ~1pt a year per the growth-persistence evidence [23] to +9.4% in 2027 and +8.4% in 2028 (1-2.5% under consensus [13]); cost of revenues +7.5%/+7%, opex +6% on a base cleared of deal and layoff costs, giving 33.5% / 34.5% margins (consensus 33.3% / 35.1%). (4) Value: P/E 16.82x on our NTM EPS ~$4.27 (3.97B shares at the horizon; consensus NTM ~$4.35) = $71.90. NFLX's own 2022 trough was ~15.6x trailing [10][15], so the exit multiple already sits at the low end of its history. (5) Distribution: after -40%+ years the six analogs returned a median +63% but the two maturity de-ratings (PYPL -27%, DIS +4%) are the closer fit [15][16]; Kalshi prices a 2027 recession at 20% [17]. Downside (P10) $43.24 cuts growth 3pts and the multiple to ~11.8x; upside (P90) $104.37 adds 2pts of growth and re-rates to ~21.8x. The left tail is fatter. Not driver-linked: none (one P/E leg). Research limits: Zacks, MarketBeat, chartmill and Northeast Times pages were blocked; consensus revenue came from MarketScreener, EPS from Nasdaq/Zacks."
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "My searches settled one stale fact: Paramount-WBD closed on 2026-10-06, which agents 1, 3 and 5 and the round-1 supervisor still treated as pending. Its value effect is about -$0.4 a share. The reconciled set ($72.74) is within 0.9% of the forecasters' mean fair value ($73.35), so nothing justifies replacing the mean ladder.",
+  "changes": [
+   {
+    "item": "fair value",
+    "from": 73.35,
+    "to": 72.74,
+    "why": "Engine value of the reconciled set replaces the mean of the five fair values; the gap is the Paramount-WBD margin trim and the 0.8 P/E weight. (Forecasters' mean $73.35 after the gate corrected agent_1's capex path: agent_1 $72.47 -> $72.73.)"
+   },
+   {
+    "item": "fact: Paramount-WBD merger status (agents 1, 3, 5 and the round-1 supervisor)",
+    "from": "pending (state AG suit, outside date 2027-06-04, p 0.55-0.65)",
+    "to": "closed 2026-10-06 (probability 1.0)",
+    "why": "WBD 8-K Item 2.01 of 2026-10-06 says Skydance Corporation completed the merger at $31.01666668 a share; the judge approved the 12-state settlement on 2026-09-30 (AP)."
+   },
+   {
+    "item": "FY2028-FY2030 GAAP EBIT margin (reconciled set vs agents 1, 2, 4 at 36.0% FY30 and agent_5 at 36.5%)",
+    "from": "34.3/35.3/36.0% (round-1 reconciled path)",
+    "to": "34.1/35.0/35.7%",
+    "why": "Closed Skydance-WBD combination raises content and sports bidding; about -$0.4 a share."
+   },
+   {
+    "item": "UCAN FY2027 revenue growth (agent_4)",
+    "from": 0.07,
+    "to": 0.09,
+    "why": "The cut rested on a newsletter claim of a merged 200M-subscriber service that no primary source confirms; the merger effect goes into margins instead."
+   },
+   {
+    "item": "multiple leg weights (agents 1, 4)",
+    "from": "P/E 0.55 / EV/EBITDA 0.25 (agent_1); P/E 0.7 / EV/EBITDA 0.1 (agent_4)",
+    "to": "P/E 0.8, EV/EBITDA 0 (cross-check)",
+    "why": "No tested evidence for an EV/EBITDA weight; forward P/E is the most accurate single multiple (Liu, Nissim & Thomas 2002); $71.57 under agent_1's split (engine)."
+   },
+   {
+    "item": "M&A adjustment probability (vs agent_1 0.25 and agent_3 -$15B x 0.15)",
+    "from": "-$4B x 0.25 / -$15B x 0.15",
+    "to": "-$4B x 0.20",
+    "why": "WBD now belongs to Skydance and the Q3 call was silent on M&A."
+   },
+   {
+    "item": "reconciled peer median NTM P/E",
+    "from": 22.4,
+    "to": 20.4,
+    "why": "Citation gate 2026-10-21: the 21.8x recheck mixed bases (0.2/0.8 NTM blends, single Sept-FY2027 years, GOOGL and SPOT on calendar FY2027). Rebuilt on the run table's single NTM fiscal-year blend: FOXA 11.1, DIS 15.2, WMG 18.5, META 22.2, AMZN 28.2, TKO 35.4 = 20.4x; GOOGL (stake gains) and SPOT (EUR, outside the table) dropped. 18x unchanged."
+   },
+   {
+    "item": "thesis break",
+    "from": 47.4,
+    "to": 48.0,
+    "why": "12.6x FY27 consensus and just under the reconciled bear value ($49.25); the forecasters range from $45 to $50."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": null,
+  "median_supervisor": 71.97452206700291,
+  "summary": "Netflix beat Q3 but cut the 2026 ad outlook to ~$2.7B and FCF to ~$12.0B and guided Q4 below the street. The stock is $64.89 after hours (17.1x FY27 EPS), below its 52-week low. After revision all five forecasters sit at 18x NTM P/E and fair values of $72.4-74.3; I re-derived the multiple and peer median (20.4x on one basis after the citation gate) myself rather than relying on that convergence. The one new fact I settled is that Paramount-WBD closed on 2026-10-06 (WBD 8-K), which three agents still treated as pending. Its modest margin effect gives a reconciled fair value of $72.74 (bear $49.25 / bull $91.65), within 1% of the mean. The ladder therefore stays at the mean (P(>= $69) 0.49), with the thesis break at $48 and the January FY27 guide as the next test.",
+  "fair_value": {
+   "value": 71.97,
+   "reason": "Model update 2026-11-24 (non-operating lines, 2026-11-30; RULES.md 29 EPS tie-out, Kilian 2026-11-30 'just non-op interest fix is fine'): the quarter EPS and the P/E / levered FCF legs now carry the set's own interest expense (the 13 senior notes by coupon and maturity, the 4.375% notes repaid 2026-11-15 from the July 2026 5.250% issue, later maturities refinanced at 5.66%) and interest and other income (cash x the 3-month bill path + a fitted spread) in place of 5.6% x net debt; the Q1 2026 $2.8B WBD termination fee is named in balance.nonop_excluded. Research target (12m) $67.60 -> $67.33 (-0.4%). No other input changed. Model update 2026-11-17 (update): carry-forward and guide-anchor fixes (Kilian 2026-11-17). Q4 2026 content amortization rebuilt from filed content balances and the 10-K schedule; Q4 revenue at the guide x the record's median beat (declared, flagged); Q4 other costs scaled with revenue plus the headcount charge (flagged, carded). FY2027-29 rebuilt from evidence: subscription = members x ARM with FY27 ARM only the carry-over of the 2026 US and UK rises (no new rise booked); ads below WARC/Omdia; content amortization from the production pipeline and licensed live rights; other costs by line (with revenue, 6% headcount cut in FY27). Peer consensus refreshed 2026-11-18 (median 18.92x, NFLX 16.33x) for an exit of 16.83x with the growth term. The research target (12m) fell 10.6% in that update: about -10% from the peer refresh and -6% from the conservative subscription path, partly offset by lower content amortization. Model update 2026-10-23 (update): peer set refreshed per Kilian 2026-10-26 06:07Z (DIS, SONY, META, GOOGL, AMZN, SPOT on one EPS basis with NFLX; median 21.82x, NFLX 18.44x); the horizon P/E moves 18.0x -> 19.07x by the default exit rule (median x (own/median)^0.8, Kilian card 12:16Z), so the engine value moves $71.93 -> $76.22. No other input changed (the 10-Q filed 2026-10-21 repeats the Q3 letter's figures already in the set). The text from here on is the base round's. Engine base horizon value of model.reconciled_inputs ($72.74): four-region driver DCF $65.21 (w 0.2; WACC 9.4%, g 3%) and 18x NTM GAAP P/E on ~$4.15 model EPS $74.63 (w 0.8). Net debt at the horizon is $7.5B, shares fall 3% a year from 4,195M, less a -$0.8B probability-weighted M&A adjustment. The forecasters' mean fair value is $73.35 (after the gate's agent_1 capex correction). No agent has a share-count, EPS-base or SBC error (all cost SBC in GAAP EBIT). The change from round 1 ($73.11) is the Paramount-WBD margin trim (-$0.4) and the M&A probability 0.25 -> 0.2 (+$0.05)."
+  }
+ }
+}

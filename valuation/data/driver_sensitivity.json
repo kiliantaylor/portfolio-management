@@ -1,0 +1,4788 @@
+{
+ "as_of": "2026-12-23",
+ "method": "Driver sensitivity table (Kilian 2026-11-09, replaces the assumption grade).\nFor each driver of a name's live driver set that has a measured history:\n  annual change c_t = ln(x_t / x_t-1) for levels, x_t - x_t-1 for fractions (history: data/driver_history_*.json)\n  half-width per year  hw = max(2 sd(c), max |c_t - mean c|)   (covers every past annual move, and at least 2 sd)\n  a forecast quarter j quarters past the last reported one is moved by hw * sqrt(j/4) (uncertainty grows with horizon):\n    levels x * exp(+-hw sqrt(h)), fractions x +- hw sqrt(h)\n  low/high research target (12m) = engine re-run with the whole forecast path of that one driver at its low/high path.\n  elast_pct per driver-year = % move in the target per +1% (levels) or +1pt (fractions) in that year's forecast quarters.",
+ "names": {
+  "ABT": {
+   "symbol": "ABT",
+   "round": "2026-11-27",
+   "research_target": 116.97,
+   "rows": [
+    {
+     "driver": "cgm",
+     "label": "Diabetes Care sales (FreeStyle Libre CGM)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0011
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0262
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2341
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Libre sales grew ~+17-20%/yr 2023-25, slowing (Medicare competitive-bid pricing); proposed +-6%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.06,
+     "basis": null,
+     "note": "",
+     "rt_low": 114.63,
+     "rt_high": 119.51,
+     "low_if": "driver low",
+     "move_pct": 2.08
+    },
+    {
+     "driver": "cv_other",
+     "label": "Other Medical Devices sales (Rhythm Mgmt, Heart Failure, Vascular, Structural Heart, Neuromodulation)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0015
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.033
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.293
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Other devices grew ~+5-8%/yr 2023-26; proposed +-3%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 115.48,
+     "rt_high": 118.53,
+     "low_if": "driver low",
+     "move_pct": 1.3
+    },
+    {
+     "driver": "ep",
+     "label": "Electrophysiology sales (Volt PFA, mapping, Amulet LAA from 2026)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0005
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0117
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1105
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "EP grew ~+10-16%/yr 2023-26 (PFA launch); proposed +-6%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.06,
+     "basis": null,
+     "note": "",
+     "rt_low": 115.87,
+     "rt_high": 118.16,
+     "low_if": "driver low",
+     "move_pct": 0.98
+    },
+    {
+     "driver": "cancer_dx",
+     "label": "Cancer Diagnostics sales (Exact Sciences: Cologuard, precision oncology), as consolidated by Abbott",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0003
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0074
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0663
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Exact Sciences comparable growth +13-14% with blood-test competition ahead; proposed +-8%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 116.1,
+     "rt_high": 117.95,
+     "low_if": "driver low",
+     "move_pct": 0.79
+    },
+    {
+     "driver": "dx_base",
+     "label": "Core Laboratory + Rapid/Molecular Diagnostics sales (ex Cancer Dx)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0008
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0179
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1398
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Core Lab +5%, rapid/molecular ~flat after the COVID unwind (2023-26); proposed +-3%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 116.25,
+     "rt_high": 117.73,
+     "low_if": "driver low",
+     "move_pct": 0.63
+    },
+    {
+     "driver": "epd",
+     "label": "Established Pharmaceuticals sales (branded generics, ~76% Key Emerging Markets)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0005
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0107
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1172
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "EPD +7-9%/yr ex-FX 2023-25; FX swings ~+-2pt; proposed +-3%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 116.39,
+     "rt_high": 117.58,
+     "low_if": "driver low",
+     "move_pct": 0.51
+    }
+   ],
+   "n_drivers": 6,
+   "n_ranged": 6,
+   "sigma_target_pct": 1.44
+  },
+  "AMAT": {
+   "symbol": "AMAT",
+   "round": "2026-11-24",
+   "research_target": 337.19,
+   "rows": [
+    {
+     "driver": "gm",
+     "label": "Non-GAAP gross margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0613
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 2.7381
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.2082
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.007210083906782201,
+      "hw": 0.00530430482465057,
+      "changes": [
+       0.002,
+       0.008,
+       0.012
+      ]
+     },
+     "range_status": "approved",
+     "range_reason": "Non-GAAP GM 47.6% FY24 -> 48.8% FY25 -> ~50.0% FY26 (+1.2pt/yr, 13 straight quarters up). GAAP history to 2007 is context only. Proposed +-1.5pt/yr x sqrt(years ahead). Outside (11-10): Q4 FY26 GM guide ~50.4%, consensus 50.5%, FY26 consensus 50.0% (Hudson Labs preview 2026-10-12, https://www.hudson-labs.com/research/applied-materials-q4-2026-earnings-preview-amat-results-preview); the model holds 50.0% FY26, 50.6% FY27.",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2007-2025",
+     "n_years": 18,
+     "sd": 0.0464,
+     "max_dev": 0.1395,
+     "half_width": 0.015,
+     "basis": "ratio:fraction GAAP gross profit / revenue",
+     "note": "GAAP proxy for the non-GAAP driver",
+     "rt_low": 317.7,
+     "rt_high": 356.69,
+     "low_if": "driver low",
+     "move_pct": 5.78
+    },
+    {
+     "driver": "opex",
+     "label": "Non-GAAP operating expenses (RD&E + marketing & selling + G&A)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0092
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.4107
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0312
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.09064079701081762,
+      "hw": 0.02914601540301133,
+      "changes": [
+       0.118,
+       0.061,
+       0.093
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2008-2025",
+     "n_years": 17,
+     "sd": 0.1451,
+     "max_dev": 0.3342,
+     "half_width": 0.0291,
+     "basis": "level GAAP operating expenses",
+     "note": "GAAP proxy (includes SBC/amortization) for the non-GAAP driver",
+     "rt_low": 331.37,
+     "rt_high": 342.79,
+     "low_if": "driver high",
+     "move_pct": 1.69
+    },
+    {
+     "driver": "cx_fl",
+     "label": "Non-China foundry/logic customer capex in AMAT fiscal months (6-month window, US$M a quarter)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1552
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.3245
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0247
+      }
+     ]
+    },
+    {
+     "driver": "cx_mem",
+     "label": "Non-China memory customer capex in AMAT fiscal months (6-month window, US$M a quarter)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1051
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2419
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0203
+      }
+     ]
+    },
+    {
+     "driver": "s_fl",
+     "label": "AMAT non-China foundry/logic Systems revenue / cx_fl",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.9729
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 2.089
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.1593
+      }
+     ]
+    },
+    {
+     "driver": "s_mem",
+     "label": "AMAT non-China memory Systems revenue / cx_mem",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 1.3143
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 3.0741
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.2582
+      }
+     ]
+    },
+    {
+     "driver": "ss_cn",
+     "label": "China Systems revenue (US$M)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0735
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1641
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0092
+      }
+     ]
+    },
+    {
+     "driver": "ags",
+     "label": "Applied Global Services revenue (installed-base services, spares, upgrades; FY26 segment basis)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.071
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1663
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0128
+      }
+     ]
+    },
+    {
+     "driver": "oth",
+     "label": "Corporate and Other revenue (Display and other; segment-note reconciling revenue)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0143
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.029
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0021
+      }
+     ]
+    }
+   ],
+   "n_drivers": 9,
+   "n_ranged": 2,
+   "sigma_target_pct": 3.01
+  },
+  "AMBQ": {
+   "symbol": "AMBQ",
+   "round": "2026-11-03",
+   "error": "[Errno 2] No such file or directory: '/mnt/attach/project-files/valuation/runs/2026-11-03/AMBQ/supervisor.json'"
+  },
+  "AMZN": {
+   "symbol": "AMZN",
+   "round": "2026-12-11",
+   "research_target": 296.77,
+   "rows": [
+    {
+     "driver": "aws_turn",
+     "label": "AWS revenue per $ of average net PP&E (capacity turnover)",
+     "unit": "x",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0063
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0749
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.0448
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed: AWS revenue $90.8B 2023, $107.6B 2024, $128.7B 2025, 9M 2026 $125.8B; AWS net PP&E $72.7B / $110.7B / $190.1B at YE2023-25 (segment note XBRL: 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm). Turnover (revenue / average PP&E) fell 1.17 (2024) -> 0.86 (2025, -27%) -> ~0.66 (2026, -26%). The model slows the fall to -14%, -10%, -6%. Low = the filed ~-26% decline runs one more year (FY27 x0.86), then the model's path; high = +-10%/yr x sqrt(years ahead) (capacity monetizing faster). Was +-10% from our scenario cases.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 250.21,
+     "rt_high": 342.44,
+     "low_if": "driver low",
+     "move_pct": 15.54
+    },
+    {
+     "driver": "stores_m",
+     "label": "Operating margin of NA + International excluding advertising (ads at an assumed 50% margin)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0353
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.3828
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 4.4951
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed NA + International operating income less ads at the model's 50% margin, over revenue ex ads: -2.6% 2023, +0.1% 2024, 0.0% 2025, +0.6% 9M 2026 vs -0.5% 9M 2025 (ads $46.9B / $56.2B / $68.6B) (segment note XBRL: 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm). Moves +2.7, -0.1, +1.1pt; largest around their mean ~1.5pt: proposed +-1.5pt/yr (was +-1pt).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.015,
+     "basis": null,
+     "note": "",
+     "rt_low": 268.01,
+     "rt_high": 325.53,
+     "low_if": "driver low",
+     "move_pct": 9.69
+    },
+    {
+     "driver": "aws_ppe",
+     "label": "AWS average net property and equipment (installed capacity, $)",
+     "unit": "$B, mean of the year's quarter averages (each quarter (opening + closing) / 2)",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.007
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0601
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.5983
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed AWS net PP&E: $72.7B YE2023, $110.7B YE2024 (+52%), $190.1B YE2025 (+72%) (segment note XBRL: 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm); the model's average PP&E grows +77% 2026, +60% 2027, +39% 2028. Follows the capex path; +-10%/yr x sqrt(years ahead) sits inside the outside capex spread (Morgan Stanley Amazon 2027 capex $355B vs consensus, see NVDA hs_capex).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.1,
+     "basis": null,
+     "note": "",
+     "rt_low": 272.28,
+     "rt_high": 324.79,
+     "low_if": "driver low",
+     "move_pct": 8.85
+    },
+    {
+     "driver": "aws_ebitda_m",
+     "label": "AWS EBITDA margin (segment OI + segment D&A) / AWS sales",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0101
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1178
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.5619
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed AWS EBITDA margin (segment OI + segment depreciation): 40.9% 2023, 49.4% 2024, 52.1% 2025, 58.2% 9M 2026 vs 51.6% 9M 2025 (segment note XBRL: 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm). Moves +8.5, +2.7, +6.6pt; largest around their mean ~3.2pt: proposed +-3.2pt/yr (was +-2.5pt).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.032,
+     "basis": null,
+     "note": "",
+     "rt_low": 275.62,
+     "rt_high": 317.92,
+     "low_if": "driver low",
+     "move_pct": 7.13
+    },
+    {
+     "driver": "ads_rev",
+     "label": "Advertising services revenue",
+     "unit": "$B",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0032
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0249
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2462
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed advertising revenue: $46.9B 2023, $56.2B 2024 (+19.8%), $68.6B 2025 (+22.1%), 9M 2026 +19.8% (segment note XBRL: 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm). Largest move around the mean ~1.5pt; +-5%/yr x sqrt(years ahead) is wider than history.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.05,
+     "basis": null,
+     "note": "",
+     "rt_low": 291.53,
+     "rt_high": 302.37,
+     "low_if": "driver low",
+     "move_pct": 1.83
+    },
+    {
+     "driver": "stores_rev",
+     "label": "North America + International revenue excluding advertising (stores, 3P services, subscriptions, other)",
+     "unit": "$B",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0043
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0149
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.051
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 6,
+   "n_ranged": 5,
+   "sigma_target_pct": 10.82
+  },
+  "APP": {
+   "symbol": "APP",
+   "round": "2026-11-18",
+   "research_target": 616.16,
+   "rows": [
+    {
+     "driver": "ad_rev",
+     "label": "Advertising revenue (= total revenue since the Apps sale)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0049
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.191
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.8408
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.22184761795186606,
+      "hw": 0.6468179738116775,
+      "changes": [
+       -0.425,
+       0.56,
+       0.531
+      ]
+     },
+     "range_status": "approved",
+     "range_reason": "Ad revenue grew +75% FY24, +70% FY25, +54% FY26 (releases); quarterly guide beats +5% median. Proposed +-15%/yr x sqrt(years ahead).",
+     "outside": {
+      "FY2027": [
+       9520.0,
+       10190.0,
+       11170.0
+      ]
+     },
+     "range_source": "driver_history_sec.json",
+     "history": "2019-2025",
+     "n_years": 6,
+     "sd": 0.4152,
+     "max_dev": 0.7095,
+     "half_width": 0.15,
+     "basis": "level total revenue",
+     "note": "includes the sold Apps business before 2025: overstates ad volatility? check",
+     "rt_low": 502.28,
+     "rt_high": 751.26,
+     "low_if": "driver low",
+     "move_pct": 20.2
+    },
+    {
+     "driver": "adj_ebitda_m",
+     "label": "Adjusted EBITDA margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0041
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1474
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.1234
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Adj. EBITDA margin 81-84% over the last six quarters; proposed +-2pt/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.02,
+     "basis": null,
+     "note": "",
+     "rt_low": 595.59,
+     "rt_high": 636.73,
+     "low_if": "driver low",
+     "move_pct": 3.34
+    },
+    {
+     "driver": "sbc",
+     "label": "Stock-based compensation (adj. EBITDA reconciliation)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0001
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.004
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0251
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.03121259723769688,
+      "hw": 0.6080124653767387,
+      "changes": [
+       0.639,
+       0.017,
+       -0.563
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2019-2025",
+     "n_years": 6,
+     "sd": 0.7975,
+     "max_dev": 1.3047,
+     "half_width": 0.608,
+     "basis": "level SBC",
+     "note": "",
+     "rt_low": 594.1,
+     "rt_high": 626.03,
+     "low_if": "driver high",
+     "move_pct": 2.59
+    },
+    {
+     "driver": "dil_sh",
+     "label": "Diluted weighted-average shares (buybacks net of issuance)",
+     "unit": "M shares",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.4288
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.5431
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": -0.027669634939313893,
+      "hw": 0.013949723081592823,
+      "changes": [
+       -0.024,
+       -0.042,
+       -0.017
+      ]
+     },
+     "range_status": "approved",
+     "range_reason": "Diluted shares -2 to -4%/yr 2023-25 on buybacks (10-K); proposed +-2%/yr.",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2019-2025",
+     "n_years": 6,
+     "sd": 0.1946,
+     "max_dev": 0.3873,
+     "half_width": 0.02,
+     "basis": "level diluted shares",
+     "note": "",
+     "rt_low": 601.38,
+     "rt_high": 631.3,
+     "low_if": "driver high",
+     "move_pct": 2.43
+    }
+   ],
+   "n_drivers": 4,
+   "n_ranged": 4,
+   "sigma_target_pct": 10.39
+  },
+  "AVGO": {
+   "symbol": "AVGO",
+   "round": "2026-12-11",
+   "research_target": 452.83,
+   "rows": [
+    {
+     "driver": "ai_rev",
+     "label": "AI semiconductor revenue (custom XPUs + AI networking)",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.054
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.6109
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0915
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2023-2026",
+      "mean": 0.8755617303335331,
+      "hw": 0.3732972388695761,
+      "changes": [
+       1.066,
+       0.502,
+       1.058
+      ]
+     },
+     "range_status": "recent trend + outside",
+     "range_reason": "",
+     "outside": {
+      "FY2027": [
+       100000.0,
+       190000.0,
+       115000.0
+      ],
+      "FY2028": [
+       230000.0
+      ]
+     },
+     "range_source": "driver_history_web.json",
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.3733,
+     "basis": "Broadcom AI semiconductor revenue, fiscal year ($M)",
+     "note": "FY2026 includes the Q4 guide",
+     "rt_low": 367.64,
+     "rt_high": 630.5,
+     "low_if": "driver low",
+     "move_pct": 29.02
+    },
+    {
+     "driver": "dc_mor",
+     "label": "AI/data-center revenue lost to US data-center moratoria (expected share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0324
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.4997
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0668
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "No history; same shared moratorium build as NVDA: low = no Texas pause, high = spread to PJM states at certainty.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 417.5,
+     "rt_high": 471.29,
+     "low_if": "driver high",
+     "move_pct": 5.94
+    },
+    {
+     "driver": "xpu_margin",
+     "label": "Custom XPU operating margin (non-GAAP, before SBC)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.014
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.8419
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.1247
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "No filed history (derived from segment income). Recent quarters 58.4-61.3% (FY26) vs ~55.7-58.4% (FY25): about +-2-3pt a year. Proposed +-4pt/yr x sqrt(years ahead) to cover XPU price pressure as the mix shifts to the largest customers. Sources: 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1730168/000173016825000121/avgo-20251102.htm and Q3 FY26 10-Q https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm (segment operating income).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.04,
+     "basis": null,
+     "note": "",
+     "rt_low": 432.82,
+     "rt_high": 472.84,
+     "low_if": "driver low",
+     "move_pct": 4.42
+    },
+    {
+     "driver": "sw_rev",
+     "label": "Infrastructure software revenue (VMware and mainframe/enterprise software)",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0168
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1602
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0199
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "FY24-26 history is the VMware acquisition ramp, not a forward guide. Management: software to stabilize at ~$8.7B a quarter (Q3 FY26 call). Proposed +-5%/yr x sqrt(years ahead) (VMware renewal and price cycle).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.05,
+     "basis": null,
+     "note": "",
+     "rt_low": 447.37,
+     "rt_high": 458.65,
+     "low_if": "driver low",
+     "move_pct": 1.25
+    },
+    {
+     "driver": "xpu_share",
+     "label": "Custom XPU share of AI semiconductor revenue (rest = AI networking)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0059
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0472
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0072
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Driven by ASIC vs AI-networking projections (Kilian 11-10). Centre: CEO Tan, Q3 FY26 call: 'AI networking revenue is expected to grow just as fast as XPUs over the next few years' and Q4 'both XPUs and AI networking revenue to triple' (share ~flat); Q3 XPU 73% of AI revenue ($12.2B of $16.7B) (https://www.investing.com/news/transcripts/earnings-call-transcript-broadcom-tops-q3-2026-estimates-as-ai-sales-surge-93CH-4886849). Low (networking outgrows): TrendForce sees AI networking and interconnect revenue go $37.9B (2024) -> $279.8B (2027), 95% CAGR (https://www.trendforce.com/presscenter/news/20261102-13291.html), faster than ASIC shipments (about 3x by 2027): XPU share ~60-62%. High (XPU-heavy ramps): Anthropic TPU 5 GW 2027 -> 10 GW 2028 and OpenAI 1.3 GW -> 5 GW (Tan, via The Next Platform https://www.nextplatform.com/connect/2026/09/10/broadcom-rides-rocketing-trend-for-custom-ai-accelerators/5295681) at ~$12-15B XPU content per GW: share up to ~78-80%. Bounds: FY27 62-78%, FY28-29 60-80%.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 451.25,
+     "rt_high": 455.74,
+     "low_if": "driver high",
+     "move_pct": 0.5
+    },
+    {
+     "driver": "optics_share",
+     "label": "Optics content of the compute-built AI networking (taken out of it; optics_rev replaces it)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0147
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.2191
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.035
+      }
+     ]
+    },
+    {
+     "driver": "optics_rev",
+     "label": "Broadcom optics revenue (optical DSPs + EML/CW/VCSEL lasers), from the merchant optics market",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0017
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0153
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0021
+      }
+     ]
+    },
+    {
+     "driver": "optics_share_loss",
+     "label": "Net optics revenue lost to the combined Marvell-Lumentum after the close (probability-weighted)",
+     "unit": "fraction of optics revenue",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0017
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0154
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0021
+      }
+     ]
+    },
+    {
+     "driver": "optics_price_cut",
+     "label": "Optics price pressure from the combined rival after the close (probability-weighted)",
+     "unit": "fraction of retained optics revenue",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0019
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.023
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0031
+      }
+     ]
+    },
+    {
+     "driver": "hs_self_funded",
+     "label": "Share of exposed revenue from self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta), left untouched by dc_mor",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0027
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.056
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0008
+      }
+     ]
+    }
+   ],
+   "n_drivers": 10,
+   "n_ranged": 5,
+   "sigma_target_pct": 14.99
+  },
+  "BKNG": {
+   "symbol": "BKNG",
+   "round": "2026-11-20",
+   "research_target": 167.02,
+   "rows": [
+    {
+     "driver": "sh",
+     "label": "Diluted shares at period end (post-split)",
+     "unit": "M shares (post 25-for-1 split), period end",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.1307
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.874
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 10,
+      "years": "2015-2025",
+      "mean": -0.04578781119986113,
+      "hw": 0.06848421742817548,
+      "changes": [
+       -0.03,
+       -0.002,
+       -0.04,
+       -0.099,
+       -0.056,
+       0.005,
+       -0.032,
+       -0.092,
+       -0.07,
+       -0.043
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2008-2025",
+     "n_years": 17,
+     "sd": 0.0392,
+     "max_dev": 0.0751,
+     "half_width": 0.0685,
+     "basis": "level diluted weighted shares",
+     "note": "driver is period-end diluted; weighted average is the history proxy",
+     "rt_low": 152.62,
+     "rt_high": 182.8,
+     "low_if": "driver high",
+     "move_pct": 9.03
+    },
+    {
+     "driver": "rn",
+     "label": "Room nights reserved (all brands)",
+     "unit": "M room nights",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0922
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.9765
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed room nights: 1,144M 2024, 1,235M 2025 (+8.0%), 9M 2026 +6.0% (Q3 +6.7%) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1075531/000107553126000009/bkng-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/bkng-20260930.htm); 2023 +~10%. Mean ~8%, largest move around it ~2pt: +-3%/yr x sqrt(years ahead) is wider than the filed spread.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 159.91,
+     "rt_high": 174.43,
+     "low_if": "driver low",
+     "move_pct": 4.35
+    },
+    {
+     "driver": "mkt",
+     "label": "Marketing expense (performance + brand) % of gross bookings",
+     "unit": "fraction of gross bookings",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -1.9423
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -19.4191
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed marketing expense as % of gross bookings: 4.4% 2024 and 2025 ($7.28B / $8.19B on $165.6B / $186.1B) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1075531/000107553126000009/bkng-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/bkng-20260930.htm); ~4.2-4.6% 2023-26. +-0.15pt/yr covers the filed range; risk is the SEO-traffic decline the 10-Q flags (more paid marketing).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.0015,
+     "basis": null,
+     "note": "",
+     "rt_low": 159.98,
+     "rt_high": 174.06,
+     "low_if": "driver high",
+     "move_pct": 4.21
+    },
+    {
+     "driver": "take",
+     "label": "Take rate (total revenues / total gross bookings)",
+     "unit": "fraction of gross bookings",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 1.2294
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 12.718
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Take rate (revenue / gross bookings): 14.3% 2024, 14.5% 2025 (revenue $26.9B on GB $186.1B) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1075531/000107553126000009/bkng-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/bkng-20260930.htm); merchant mix moves it ~0.2pt a year. Proposed +-0.2pt/yr (was +-0.15pt).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.002,
+     "basis": null,
+     "note": "",
+     "rt_low": 160.87,
+     "rt_high": 173.17,
+     "low_if": "driver low",
+     "move_pct": 3.68
+    },
+    {
+     "driver": "gbrn",
+     "label": "Gross bookings per room night (total gross bookings incl. car/flights / room nights)",
+     "unit": "$ per room night",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0922
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.9765
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Gross bookings per room night: $144.7 2024, $150.7 2025 (+4.1%), 9M 2026 $158.1 vs $150.4 (+5.1%) (GB $186.1B / 1,235M room nights; (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1075531/000107553126000009/bkng-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1075531/000107553126000045/bkng-20260930.htm)). +-2.5%/yr covers the filed moves around their mean; FX is the main swing.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.025,
+     "basis": null,
+     "note": "",
+     "rt_low": 161.07,
+     "rt_high": 173.18,
+     "low_if": "driver low",
+     "move_pct": 3.62
+    },
+    {
+     "driver": "opex",
+     "label": "Other operating expense ex marketing, ex impairment and transformation costs, % of revenue (GAAP, incl. SBC and D&A)",
+     "unit": "fraction of revenue",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.2833
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -2.7584
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Other opex % of revenue 33.6-34.8% 2023-26; proposed +-0.8pt/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.008,
+     "basis": null,
+     "note": "",
+     "rt_low": 161.62,
+     "rt_high": 172.42,
+     "low_if": "driver high",
+     "move_pct": 3.23
+    }
+   ],
+   "n_drivers": 6,
+   "n_ranged": 6,
+   "sigma_target_pct": 6.23
+  },
+  "COHR": {
+   "symbol": "COHR",
+   "round": "2026-12-11",
+   "research_target": 342.95,
+   "rows": [
+    {
+     "driver": "dc_capture",
+     "label": "Datacenter & Communications revenue excluding the PhotonLink LTA as a share of the AI-cluster Ethernet optics market",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 2.2093
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 1.9271
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Market x share build (AI Ethernet optics); proposed +-15%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.15,
+     "basis": null,
+     "note": "",
+     "rt_low": 285.41,
+     "rt_high": 413.53,
+     "low_if": "driver low",
+     "move_pct": 18.68
+    },
+    {
+     "driver": "dc_margin",
+     "label": "D&C segment profit margin (segment profit = non-GAAP basis before unallocated corporate costs)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.7782
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 1.6685
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed D&C segment margin: 19.0% FY24 (500/2,631), 24.1% FY25 (904/3,755), 25.2% FY26 (1,330/5,275), Q1 FY27 26.1% vs 24.7% a year earlier (segment note XBRL: 10-K FY2026 https://www.sec.gov/Archives/edgar/data/820318/000082031826000020/iivi-20260630.htm; Q1 FY2027 10-Q https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm). Changes +5.1, +1.1, +1.4pt; largest move around their mean ~2.6pt: proposed +-2.6pt/yr (was +-2pt from our scenario cases).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.026,
+     "basis": null,
+     "note": "",
+     "rt_low": 301.91,
+     "rt_high": 384.0,
+     "low_if": "driver low",
+     "move_pct": 11.97
+    },
+    {
+     "driver": "ind_margin",
+     "label": "Industrial segment profit margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2299
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.187
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed Industrial segment margin: 14.4% FY24, 19.8% FY25, 22.9% FY26, Q1 FY27 29.1% vs 23.8% (segment note XBRL: 10-K FY2026 https://www.sec.gov/Archives/edgar/data/820318/000082031826000020/iivi-20260630.htm; Q1 FY2027 10-Q https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm). Changes +5.4, +3.1, +5.3pt (steady climb, largest move around the mean ~1.5pt): +-2pt/yr covers it. Note: the model's 20% sits below every recent filed year.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.02,
+     "basis": null,
+     "note": "",
+     "rt_low": 339.16,
+     "rt_high": 346.75,
+     "low_if": "driver low",
+     "move_pct": 1.11
+    },
+    {
+     "driver": "lta_rev",
+     "label": "PhotonLink LTA contracted revenue (~$20B over five years from early CY2028, before realization)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0219
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0498
+      }
+     ]
+    },
+    {
+     "driver": "ind_rev",
+     "label": "Industrial segment revenue",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0687
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0563
+      }
+     ]
+    },
+    {
+     "driver": "dc_mor",
+     "label": "AI/data-center revenue lost to US data-center moratoria (expected share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.245
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.2374
+      }
+     ]
+    },
+    {
+     "driver": "hs_self_funded",
+     "label": "Share of exposed revenue from self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta), left untouched by dc_mor",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0663
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0063
+      }
+     ]
+    }
+   ],
+   "n_drivers": 7,
+   "n_ranged": 3,
+   "sigma_target_pct": 11.11
+  },
+  "CRDO": {
+   "symbol": "CRDO",
+   "round": "2026-12-11",
+   "research_target": 167.34,
+   "rows": [
+    {
+     "driver": "optical_share",
+     "label": "Credo's share of the optical TAM (optical revenue / optical_tam)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.6794
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 8.6451
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 11.9638
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Optical is new (FY27 floor >$600M, management); no history. Proposed +-40%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.4,
+     "basis": null,
+     "note": "",
+     "rt_low": 130.12,
+     "rt_high": 229.72,
+     "low_if": "driver low",
+     "move_pct": 29.76
+    },
+    {
+     "driver": "optical_tam",
+     "label": "AI-cluster Ethernet optical transceivers (100G+) and CPO, scale-out and scale-up (LightCounting definition), calendar year paired with the fiscal year",
+     "unit": "$B",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0101
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2425
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.3062
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "LightCounting optics-to-capex ratio; proposed +-20%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.2,
+     "basis": null,
+     "note": "",
+     "rt_low": 146.35,
+     "rt_high": 194.51,
+     "low_if": "driver low",
+     "move_pct": 14.39
+    },
+    {
+     "driver": "copper_tam",
+     "label": "Copper scaling base: Big-4 capex x 0.60% (a scaling device, not a market size), calendar year paired with the fiscal year",
+     "unit": "$B",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0194
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2146
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.2533
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "TAM = Big-4 capex x 0.60%: inherits the capex range (CY27 $935B-1,224B outside spread); proposed +-20%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.2,
+     "basis": null,
+     "note": "",
+     "rt_low": 149.31,
+     "rt_high": 190.64,
+     "low_if": "driver low",
+     "move_pct": 12.35
+    },
+    {
+     "driver": "opex",
+     "label": "Non-GAAP operating expenses (R&D + SG&A ex SBC, acquisition costs, amortisation)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0044
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.1393
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.2131
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2023-2026",
+      "mean": 0.43030347067554303,
+      "hw": 0.22487709745329604,
+      "changes": [
+       0.205,
+       0.451,
+       0.634
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2020-2026",
+     "n_years": 6,
+     "sd": 0.1453,
+     "max_dev": 0.2418,
+     "half_width": 0.2249,
+     "basis": "level GAAP operating expenses",
+     "note": "GAAP proxy (includes SBC/amortization) for the non-GAAP driver",
+     "rt_low": 147.04,
+     "rt_high": 182.45,
+     "low_if": "driver high",
+     "move_pct": 10.58
+    },
+    {
+     "driver": "copper_share",
+     "label": "Non-xAI copper revenue / copper scaling base (calibrated to Credo's non-xAI copper revenue from Q2 FY27; all copper before; not a market share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0881
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.1187
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 1.5253
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Copper share fell 51.8% FY26 -> 42.8% FY27 as the TAM grew; proposed +-12%/yr. Audit 11-10: the one filed move is -17% relative (51.8 -> 42.8), so widened to +-17%/yr (was +-12%). Source: Credo 10-K FY2026 https://www.sec.gov/Archives/edgar/data/1807794/000162828026043303/crdo-20260502.htm (copper revenue) over our copper TAM.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.17,
+     "basis": null,
+     "note": "",
+     "rt_low": 151.73,
+     "rt_high": 186.75,
+     "low_if": "driver low",
+     "move_pct": 10.47
+    },
+    {
+     "driver": "gm_optical",
+     "label": "Non-GAAP gross margin, optical (DSPs, SiPh PICs, ZeroFlap transceivers, ALC)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0045
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2923
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.4963
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "No history; proposed +-3pt/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 162.16,
+     "rt_high": 172.52,
+     "low_if": "driver low",
+     "move_pct": 3.1
+    },
+    {
+     "driver": "gm_copper",
+     "label": "Non-GAAP gross margin, copper (AECs, electrical ICs, SerDes IP)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.018
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.3564
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.5063
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Blended non-GAAP GM ~68% for four quarters; proposed +-1.5pt/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.015,
+     "basis": null,
+     "note": "",
+     "rt_low": 164.51,
+     "rt_high": 170.17,
+     "low_if": "driver low",
+     "move_pct": 1.69
+    },
+    {
+     "driver": "xai_gpus",
+     "label": "GPUs xAI (SpaceX) brings online in the calendar quarter paired with the Credo quarter (thousand GPU packages; Credo's xAI AEC line)",
+     "unit": "k GPUs",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0232
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1186
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0966
+      }
+     ]
+    },
+    {
+     "driver": "xai_content",
+     "label": "Credo AEC revenue per xAI GPU brought online ($ per GPU: share of GPUs on Credo AECs x AEC price per GPU x (1 - MaxLinear share of 1.6T AECs))",
+     "unit": "$ per GPU",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0232
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1186
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0966
+      }
+     ]
+    },
+    {
+     "driver": "dc_mor",
+     "label": "AI/data-center revenue lost to US data-center moratoria (expected share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0093
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.1837
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.2219
+      }
+     ]
+    },
+    {
+     "driver": "hs_self_funded",
+     "label": "Share of Credo revenue from self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta), left untouched by dc_mor",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0852
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.024
+      }
+     ]
+    }
+   ],
+   "n_drivers": 11,
+   "n_ranged": 7,
+   "sigma_target_pct": 19.23
+  },
+  "DY": {
+   "symbol": "DY",
+   "round": "2026-11-24",
+   "research_target": 228.12,
+   "rows": [
+    {
+     "driver": "bs_share",
+     "label": "Building Systems revenue / US private data center construction put in place",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 1.7112
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 7.2853
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 12.1515
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Building Systems is new (acquired); no history. Proposed +-25%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.25,
+     "basis": null,
+     "note": "",
+     "rt_low": 204.68,
+     "rt_high": 259.83,
+     "low_if": "driver low",
+     "move_pct": 12.09
+    },
+    {
+     "driver": "comms_margin",
+     "label": "Communications adjusted EBITDA margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.4087
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 3.0748
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 4.6141
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Comms adj. EBITDA margin y/y moves +0.4 to -1.3pt (FY27 quarters); proposed +-1pt/yr. Audit 11-10: widened to +-1.3pt to cover the largest filed y/y move (-1.3pt). Source: Dycom Q2 FY27 8-K presentation (13.6% vs 14.9% Q2; 12.9% vs 13.5% H1) https://www.sec.gov/Archives/edgar/data/0000067215/000006721526000039/q22027presentationmateri.htm.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.013,
+     "basis": null,
+     "note": "",
+     "rt_low": 200.69,
+     "rt_high": 255.55,
+     "low_if": "driver low",
+     "move_pct": 12.02
+    },
+    {
+     "driver": "bs_margin",
+     "label": "Building Systems adjusted EBITDA margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1503
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.0063
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 1.6101
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Building Systems is new (acquired), so there are only two filed quarters: Q2 FY27 margin 24.5%, H1 21.1%. Management expects 'high-teens to low-twenties' for the rest of FY27 and raised segment revenue to $1.58-1.65B (Q2 FY27 8-K presentation, https://www.sec.gov/Archives/edgar/data/0000067215/000006721526000039/q22027presentationmateri.htm). Proposed +-3pt/yr to cover the ~17-23% guide band (was +-2pt from our 18% downside case).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 206.33,
+     "rt_high": 249.9,
+     "low_if": "driver low",
+     "move_pct": 9.55
+    },
+    {
+     "driver": "comms_ntm_backlog",
+     "label": "Communications next-12-month backlog (quarter end)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0625
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.3524
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.3542
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed NTM backlog (Q2 FY27 8-K presentation, https://www.sec.gov/Archives/edgar/data/0000067215/000006721526000039/q22027presentationmateri.htm): $4.60B Q2 FY26 -> $4.99B Q3 (+8.5% q/q) -> Communications $5.36B at Q2 FY27 (+16.5% y/y; total incl. Building Systems $6.47B). Quarter moves reach ~8.5%; proposed +-6%/yr x sqrt(years ahead) (~8.5% by year 2). Note the ~$150M wireless deferral into FY28.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.06,
+     "basis": null,
+     "note": "",
+     "rt_low": 217.29,
+     "rt_high": 239.7,
+     "low_if": "driver low",
+     "move_pct": 4.91
+    },
+    {
+     "driver": "comms_conv",
+     "label": "Communications revenue / prior quarter-end NTM backlog (quarterly burn)",
+     "unit": "ratio",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0397
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2983
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.4708
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Quarterly burn 0.28-0.29 of NTM backlog; proposed +-4%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.04,
+     "basis": null,
+     "note": "",
+     "rt_low": 219.84,
+     "rt_high": 236.8,
+     "low_if": "driver low",
+     "move_pct": 3.72
+    },
+    {
+     "driver": "dc_mor",
+     "label": "AI/data-center revenue lost to US data-center moratoria (expected share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0125
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0687
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.1121
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "hs_self_funded",
+     "label": "Share of exposed revenue from self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta), left untouched by dc_mor",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0218
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0288
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "lh_share",
+     "label": "Hyperscaler long-haul / data-center interconnect share of Communications revenue",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0125
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0167
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "lh_unnamed",
+     "label": "Share of long-haul end demand that gets the shared carve-out hs_self_funded (no named Big-4 carve-out: none is sourced)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.001
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0017
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 9,
+   "n_ranged": 5,
+   "sigma_target_pct": 10.24
+  },
+  "GOOGL": {
+   "symbol": "GOOGL",
+   "round": "2026-11-27",
+   "research_target": 287.5,
+   "rows": [
+    {
+     "driver": "capex",
+     "label": "Capital expenditures (purchases of property and equipment)",
+     "unit": "$B",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0262
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0875
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2563
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.35541610918223565,
+      "hw": 0.3313783006099525,
+      "changes": [
+       0.024,
+       0.488,
+       0.554
+      ]
+     },
+     "range_status": "recent trend + outside",
+     "range_reason": "",
+     "outside": {
+      "FY2027": [
+       284.8,
+       375.0
+      ]
+     },
+     "range_source": "driver_history_sec.json",
+     "history": "2013-2025",
+     "n_years": 12,
+     "sd": 0.2611,
+     "max_dev": 0.4354,
+     "half_width": 0.3314,
+     "basis": "level cash capex",
+     "note": "",
+     "rt_low": 266.11,
+     "rt_high": 317.39,
+     "low_if": "driver low",
+     "move_pct": 8.92
+    },
+    {
+     "driver": "cloud_yield",
+     "label": "Google Cloud revenue per $ of Cloud-share server stock (annualized, ex TPU license fees)",
+     "unit": "$ revenue / $ stock / yr",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0025
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0391
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.5666
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Revenue per $ of Cloud server stock rose 0.81 -> 1.11 over seven quarters (filed Cloud revenue / derived stock); we hold 1.107. High = extend the 2025-26 rise (~+0.02/qtr); low = the model's -10% bear (price per unit of compute falling faster than compute per $ rises). Overlap: Cloud capacity revenue = stock x cloud_share x cloud_yield, so this row and cloud_share move the same product (revenue per $ of servers) from different evidence (pricing vs allocation); each row holds the other fixed, but the combined sigma assumes they are independent, and a lower Cloud share could hold prices up (negative correlation), so the GOOGL total may slightly overstate. Outside (11-10): Street 2027 revenue $626.8B mean vs our $618.0B; if the gap is all Cloud, Cloud is ~$206B vs our $197B (yield ~1.16). The Street spread is $545-715B (50 analysts), too wide to use its ends as Cloud points; no published 2027 Cloud consensus found. Sources: Alphabet Q3 2026 10-Q (Cloud revenue) https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm; server stock from capex in the same filings.",
+     "outside": {
+      "FY2027": [
+       1.1564
+      ]
+     },
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 266.83,
+     "rt_high": 307.85,
+     "low_if": "driver low",
+     "move_pct": 7.13
+    },
+    {
+     "driver": "cloud_share",
+     "label": "Google Cloud share of Alphabet server capacity (stock-weighted average; new capacity from Q1 FY2027 at 0.45)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0048
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0793
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.1828
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Your card 11-09 chose option B (new capacity to Cloud at 0.45). High = option A, share held at the CFO's 'just over half' (0.52) on new capacity; low = the literal reading, whole stock at 0.45 from Q1 FY2027 (both in driver_models/GOOGL/proposal_cloud_path_2026-11-08.md).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 272.81,
+     "rt_high": 301.95,
+     "low_if": "driver low",
+     "move_pct": 5.07
+    },
+    {
+     "driver": "srv_stock",
+     "label": "Alphabet server and network equipment in service (average gross stock in the quarter)",
+     "unit": "$B",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0025
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0391
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.5666
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Stock = capex x server share over a 6-year life; capex has its own range, so this row moves the server share only. CFO-stated server shares of capex: ~two-thirds Q2 2025 (DCD), ~60% Q3 2025 (Converge Digest), 60% FY2025 (Q4 call), ~60% Q2 2026 (W.Media), ~65% Q3 2026 incl. networking (FourWeekMBA relay); in-service mix ~60% servers and networking (June 2026 10-Q, relay). Range = the stated span 0.60-0.67 around the model's 0.65 (-7.7% / +3.1% on the stock); the earlier 0.70 top was above every stated figure. Note: the base 0.65 sits near the top of what management has said (four of five figures are ~60%), and relays differ on whether networking is counted with servers. Links: DCD https://www.datacenterdynamics.com/en/news/google-spends-almost-15bn-on-servers-in-q2-says-cloud-still-in-tight-supply-and-demand-position/ ; Converge Digest https://convergedigest.com/google-sees-surging-ai-infrastructure-expenses/?amp=1 ; TYN https://tynmagazine.com/alphabet-forecasts-massive-capex-spend-driven-by-ai/ ; W.Media https://w.media/ai-infrastructure-demand-pushes-alphabets-2026-capex-guidance-to-us-205-billion/ ; FourWeekMBA https://fourweekmba.com/ai-servers-took-67-of-microsofts-144b-build-googles-is-65/",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 274.04,
+     "rt_high": 292.92,
+     "low_if": "driver low",
+     "move_pct": 3.28
+    },
+    {
+     "driver": "paid_clicks",
+     "label": "Google Search & other paid clicks",
+     "unit": "index, FY2025 = 100",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0051
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0566
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.5494
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Google Search paid clicks. Filed yearly changes: +7% 2023, +5% 2024, +6% 2025, +11% 2026 9M (10-K FY2023/FY2024/FY2025 and Q3 2026 10-Q monetization tables (https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm, https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm)). Mean +7.25%, largest move around it 3.75pt: proposed +-4%/yr x sqrt(years ahead) (was +-3%). Offsets CPC (see cpc row).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.04,
+     "basis": null,
+     "note": "",
+     "rt_low": 278.45,
+     "rt_high": 297.06,
+     "low_if": "driver low",
+     "move_pct": 3.24
+    },
+    {
+     "driver": "cpc",
+     "label": "Google Search & other cost-per-click",
+     "unit": "index, FY2025 = 100",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0051
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0566
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.5494
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Google Search cost-per-click (average price advertisers pay per paid click). Filed yearly changes: +1% 2023, +7% 2024, +7% 2025, +4% 2026 9M (10-K FY2023/FY2024/FY2025 and Q3 2026 10-Q monetization tables (https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm, https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm)). Mean +4.75%, largest move around it 3.75pt: proposed +-4%/yr x sqrt(years ahead) (was +-3%, which sat inside the filed spread). Paid clicks and CPC tend to offset (2023 clicks +7% / CPC +1%; 2026 clicks +11% / CPC +4%), so the two rows overstate the combined Search swing; their product grew +8/+12/+13/+15%.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.04,
+     "basis": null,
+     "note": "",
+     "rt_low": 278.45,
+     "rt_high": 297.06,
+     "low_if": "driver low",
+     "move_pct": 3.24
+    },
+    {
+     "driver": "tpu_units",
+     "label": "TPUs sold by Broadcom outside Google that pay Google a license fee ($2,500 per TPU)",
+     "unit": "M units",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0023
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0196
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "3.5 GW (~3.5M units) of Anthropic TPUs over FY27-28 at 1.75M a year. Low = no third-party TPU units; high = Wells Fargo-implied ~3.8M a year (model variant).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 281.22,
+     "rt_high": 294.85,
+     "low_if": "driver low",
+     "move_pct": 2.37
+    }
+   ],
+   "n_drivers": 7,
+   "n_ranged": 7,
+   "sigma_target_pct": 6.95
+  },
+  "INTC": {
+   "symbol": "INTC",
+   "round": "2026-11-24",
+   "research_target": 83.3,
+   "rows": [
+    {
+     "driver": "dcai_rev",
+     "label": "DCAI (data center and AI, incl. purpose-built silicon) revenue",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0043
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0727
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.8227
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed DCAI revenue: $15.98B 2023, $16.13B 2024 (+0.9%), $16.92B 2025 (+4.9%), 9M 2026 $18.63B vs $12.18B (+53%) (segment note XBRL, 10-K FY2025 https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm). Largest recent move around the mean is ~26%: proposed +-25%/yr x sqrt(years ahead) (was +-12% from our downside case). The 2026 jump is the server ASP surge (+54% in Q3, 10-Q).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.25,
+     "basis": null,
+     "note": "",
+     "rt_low": 62.13,
+     "rt_high": 112.95,
+     "low_if": "driver low",
+     "move_pct": 30.51
+    },
+    {
+     "driver": "dcai_margin",
+     "label": "DCAI operating margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0082
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2107
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 2.1073
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed DCAI operating margin: 5.9% 2023, 8.8% 2024, 20.2% 2025, 37.9% 9M 2026 (OI / revenue) (segment note XBRL, 10-K FY2025 https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm). Changes +2.9, +11.4, +17.7pt; largest move around their mean ~7.8pt: proposed +-8pt/yr (was +-4pt from our downside/upside cases).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 62.97,
+     "rt_high": 103.63,
+     "low_if": "driver low",
+     "move_pct": 24.4
+    },
+    {
+     "driver": "ccpg_margin",
+     "label": "CCPG operating margin (segment operating income / revenue)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0059
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1779
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.6615
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed client margin: 31.4% 2023, 34.8% 2024, 28.9% 2025 (CCG), 28.9% 9M 2026 vs 29.6% 9M 2025 (CCPG recast) (segment note XBRL, 10-K FY2025 https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm). Changes +3.4, -5.9, -0.7pt; largest move around their mean ~4.8pt: proposed +-5pt/yr (was +-3pt).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.05,
+     "basis": null,
+     "note": "",
+     "rt_low": 73.23,
+     "rt_high": 93.38,
+     "low_if": "driver low",
+     "move_pct": 12.09
+    },
+    {
+     "driver": "foundry_oi",
+     "label": "Intel Foundry operating income incl. intersegment eliminations",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0024
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0301
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.2212
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed Intel Foundry operating loss: -$7.08B 2023, -$13.29B 2024 (impairments), -$10.32B 2025, 9M 2026 -$6.38B vs -$7.81B (loss -18%) (segment note XBRL, 10-K FY2025 https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm). Losses shrank 22% and ~18% the last two years; +-25%/yr covers those (2024's +88% was impairment-driven).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.25,
+     "basis": null,
+     "note": "",
+     "rt_low": 75.15,
+     "rt_high": 89.17,
+     "low_if": "driver high",
+     "move_pct": 8.41
+    },
+    {
+     "driver": "ccpg_rev",
+     "label": "CCPG (client) revenue",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0022
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0391
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.4413
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed client revenue: $32.3B 2023, $33.3B 2024 (+3.2%), $32.2B 2025 (-3.4%), 9M 2026 +2.8% (segment note XBRL, 10-K FY2025 https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm). History alone gives ~+-4.5%; kept at +-8%/yr (wider than history) for the 2026 volume drop (-14% Q3 units, offset by +9% ASP).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 79.23,
+     "rt_high": 87.84,
+     "low_if": "driver low",
+     "move_pct": 5.17
+    },
+    {
+     "driver": "capex",
+     "label": "Gross capital expenditure (additions to PP&E, investing plus financing lines)",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0064
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0258
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": -0.1761496713527262,
+      "hw": 0.3154008385587937,
+      "changes": [
+       0.036,
+       -0.073,
+       -0.492
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2007-2025",
+     "n_years": 18,
+     "sd": 0.2674,
+     "max_dev": 0.6665,
+     "half_width": 0.3154,
+     "basis": "level cash capex",
+     "note": "gross of partner contributions",
+     "rt_low": 82.49,
+     "rt_high": 83.92,
+     "low_if": "driver high",
+     "move_pct": 0.86
+    },
+    {
+     "driver": "dc_mor",
+     "label": "AI/data-center revenue lost to US data-center moratoria (expected share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0027
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0494
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.5443
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "hs_self_funded",
+     "label": "Share of Intel DCAI revenue from self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta), left untouched by dc_mor",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0091
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0655
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 8,
+   "n_ranged": 6,
+   "sigma_target_pct": 21.04
+  },
+  "KEYS": {
+   "symbol": "KEYS",
+   "round": "2026-11-02",
+   "error": "[Errno 2] No such file or directory: '/mnt/attach/project-files/valuation/runs/2026-11-02/KEYS/supervisor.json'"
+  },
+  "META": {
+   "symbol": "META",
+   "round": "2026-11-24",
+   "research_target": 541.93,
+   "rows": [
+    {
+     "driver": "foa_margin",
+     "label": "Family of Apps GAAP operating margin (after D&A and SBC)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0237
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.4414
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 3.1987
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed Family of Apps operating margin: 47.3% 2023 (62.9/133.0B), 53.7% 2024 (87.1/162.4B), 51.6% 2025 (102.5/198.8B), 37.4% 9M 2026 vs 51.3% 9M 2025 (67.4/180.4B, D&A and legal) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm). 9M 2026 includes a one-off $9.89B charge for the August 2026 multistate attorneys general agreement (10-Q); ex that charge the margin is 42.8%, -8.5pt, from D&A and AI costs. Moves +6.4, -2.1, -8.5pt ex the charge; largest around their mean ~7.8pt: proposed +-8pt (was +-3pt, well inside the filed moves).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 335.26,
+     "rt_high": 748.6,
+     "low_if": "driver low",
+     "move_pct": 38.14
+    },
+    {
+     "driver": "ppa_idx",
+     "label": "FoA average price per ad index (FY2025 = 100)",
+     "unit": "index",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0119
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1799
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.9404
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed average price per ad: +10% 2024, +9% 2025, +13% 9M 2026 (+14% Q3) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm); it fell in 2022-23 (ATT privacy changes). Proposed +-8%/yr x sqrt(years ahead) to cover a 2022-23-type reversal. Offsets impressions (see imp_idx).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 481.1,
+     "rt_high": 609.6,
+     "low_if": "driver low",
+     "move_pct": 11.86
+    },
+    {
+     "driver": "imp_idx",
+     "label": "FoA ad impressions index (FY2025 = 100)",
+     "unit": "index",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0119
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1799
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.9404
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed ad impressions growth: +11% 2024, +12% 2025, +14% 9M 2026 (+10% Q3) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1326801/000162828026003942/meta-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm); 2022-23 were higher (Reels ramp). Proposed +-6%/yr x sqrt(years ahead), wider than the last three years' spread. Impressions and price per ad tend to offset.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.06,
+     "basis": null,
+     "note": "",
+     "rt_low": 495.71,
+     "rt_high": 592.0,
+     "low_if": "driver low",
+     "move_pct": 8.88
+    },
+    {
+     "driver": "capex",
+     "label": "Capital expenditures incl. finance-lease principal",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0207
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0805
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.26803396948193237,
+      "hw": 0.4105011003212359,
+      "changes": [
+       -0.142,
+       0.32,
+       0.626
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2010-2025",
+     "n_years": 15,
+     "sd": 0.279,
+     "max_dev": 0.5072,
+     "half_width": 0.4105,
+     "basis": "level cash capex",
+     "note": "excludes finance-lease principal in the driver",
+     "rt_low": 519.17,
+     "rt_high": 557.7,
+     "low_if": "driver high",
+     "move_pct": 3.56
+    },
+    {
+     "driver": "foa_other",
+     "label": "FoA other revenue (WhatsApp business messaging, Meta Verified, Meta AI/Muse subscriptions)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0002
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0046
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0326
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "rl_loss",
+     "label": "Reality Labs operating loss",
+     "unit": "$M (positive = loss)",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0018
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0042
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 6,
+   "n_ranged": 4,
+   "sigma_target_pct": 20.54
+  },
+  "MOD": {
+   "symbol": "MOD",
+   "round": "2026-11-05",
+   "error": "[Errno 2] No such file or directory: '/mnt/attach/project-files/valuation/runs/2026-11-05/MOD/supervisor.json'"
+  },
+  "NFLX": {
+   "symbol": "NFLX",
+   "round": "2026-11-24",
+   "research_target": 71.97,
+   "rows": [
+    {
+     "driver": "sub_rev",
+     "label": "Subscription (streaming ex-ads) revenue",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2841
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 2.5958
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Revenue growth +6.7% 2023, +15.6% 2024, +15.9% 2025 (10-K); 2026 guide ~$51.1B. Proposed +-5%/yr x sqrt(years ahead) on subscription revenue. Audit 11-10: mean +12.7%, largest move around it 6pt, so widened to +-6%/yr (was +-5%). Outside (11-10): Street 2027 revenue $56.6B mean ($55.55-57.5B, 45 analysts); less ~$4B ads gives subscription $51.6-53.5B vs the model's $52.4B, inside the +-6% band. Source: Netflix 10-K FY2025 https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm.",
+     "outside": {
+      "FY2027": [
+       51550.0,
+       52600.0,
+       53500.0
+      ]
+     },
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.06,
+     "basis": null,
+     "note": "",
+     "rt_low": 56.66,
+     "rt_high": 89.22,
+     "low_if": "driver low",
+     "move_pct": 22.62
+    },
+    {
+     "driver": "content_amort",
+     "label": "Content amortization",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.1101
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.9563
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Content amortization (cash-flow statement): $12.23B 2021, $14.03B 2022 (+14.7%), $14.20B 2023 (+1.2%, strike year), $15.30B 2024 (+7.8%), $16.42B 2025 (+7.3%), 9M 2026 $12.76B vs $11.66B (+9.5%) (10-K FY2023/FY2025, Q3 2026 10-Q: https://www.sec.gov/Archives/edgar/data/1065280/000106528026000034/nflx-20251231.htm, https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/nflx-20260930.htm). Six-year mean +9%, largest move around it ~7.7pt (the strike year); proposed +-8%/yr x sqrt(years ahead) (was +-3%, inside its own history). Management guided ~+10% for 2026 (Q4 2025 letter) and is tracking +9.5%.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 63.35,
+     "rt_high": 79.72,
+     "low_if": "driver high",
+     "move_pct": 11.37
+    },
+    {
+     "driver": "ad_rev",
+     "label": "Advertising revenue",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0258
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2333
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Ads roughly doubled 2025 and +80% guided 2026 from a small base; WARC sees Netflix CTV share 3.7% 2025 -> 9.2% 2027. Proposed +-25%/yr. Outside (11-10): Netflix cut its 2026 ad guide to ~$2.7B from ~$3B in the Q3 letter; MoffettNathanson now sees ~$4B in 2027 (model $3.9B). Older $6B-in-2027 calls predate the cut and are not used.",
+     "outside": {
+      "FY2027": [
+       4000.0
+      ]
+     },
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.25,
+     "basis": null,
+     "note": "",
+     "rt_low": 66.89,
+     "rt_high": 79.13,
+     "low_if": "driver low",
+     "move_pct": 8.5
+    },
+    {
+     "driver": "other_opex",
+     "label": "Other operating costs (cost of revenues ex-amortization + marketing + tech & dev + G&A)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.1107
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.93
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Other costs +10-14% a year 2024-26 ex one-offs (letters); proposed +-4%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.04,
+     "basis": null,
+     "note": "",
+     "rt_low": 67.88,
+     "rt_high": 75.86,
+     "low_if": "driver high",
+     "move_pct": 5.55
+    }
+   ],
+   "n_drivers": 4,
+   "n_ranged": 4,
+   "sigma_target_pct": 13.64
+  },
+  "NVDA": {
+   "symbol": "NVDA",
+   "round": "2026-12-04",
+   "research_target": 245.37,
+   "rows": [
+    {
+     "driver": "hs_capex",
+     "label": "Big-4 hyperscaler capex (MSFT, GOOGL, AMZN, META), calendar year ~ NVIDIA fiscal year +1",
+     "unit": "$B per calendar year",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0055
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1567
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.3299
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.2890588948951514,
+      "hw": 0.3584551141742002,
+      "changes": [
+       -0.069,
+       0.439,
+       0.498
+      ]
+     },
+     "range_status": "recent trend + outside",
+     "range_reason": "",
+     "outside": {
+      "FY2028": [
+       934.5,
+       1224.0,
+       1112.0
+      ],
+      "FY2029": [
+       1297.0
+      ]
+     },
+     "range_source": "driver_history_sec.json",
+     "history": "2013-2025",
+     "n_years": 12,
+     "sd": 0.1818,
+     "max_dev": 0.3261,
+     "half_width": 0.3585,
+     "basis": "level Big-4 cash capex (MSFT fiscal year ending June, half-year offset)",
+     "note": "MSFT not calendarised in history",
+     "rt_low": 217.46,
+     "rt_high": 286.29,
+     "low_if": "driver low",
+     "move_pct": 14.03
+    },
+    {
+     "driver": "gm",
+     "label": "Gross margin after SBC in cost of revenue (NVIDIA non-GAAP basis, which includes SBC from Q1 FY27)",
+     "unit": "fraction of revenue",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0073
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2631
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 1.2729
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2023-2026",
+      "mean": 0.04713063288851919,
+      "hw": 0.11075615510593714,
+      "changes": [
+       0.158,
+       0.023,
+       -0.039
+      ]
+     },
+     "range_status": "approved",
+     "range_reason": "GAAP history FY2008-26: 2 sd = +-12pt/yr, driven by the FY2024 +16pt step to AI pricing and the FY2009 crisis. Ex those two years 2 sd is ~+-5pt/yr, which still covers the FY2023 -8pt inventory year over two years. Outside: management sees ~71-72% trough in Q4 FY27 and ~72-73% in FY28 on memory costs (https://www.implicator.ai/nvidia-70-percent-growth-forecast-margin-outlook/). Proposed +-5pt/yr x sqrt(years ahead). Outside (11-10): management's FY2028 gross margin outlook is 72-73% (Q2 FY27 call); the model holds 72.0%.",
+     "outside": {
+      "FY2028": [
+       0.72,
+       0.73
+      ]
+     },
+     "range_source": "driver_history_sec.json",
+     "history": "2008-2026",
+     "n_years": 18,
+     "sd": 0.0599,
+     "max_dev": 0.1437,
+     "half_width": 0.05,
+     "basis": "ratio:fraction GAAP gross profit / revenue",
+     "note": "",
+     "rt_low": 222.69,
+     "rt_high": 268.69,
+     "low_if": "driver low",
+     "move_pct": 9.37
+    },
+    {
+     "driver": "dc_mor",
+     "label": "AI/data-center revenue lost to US data-center moratoria (expected share)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0056
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.1812
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.4185
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "No history. Bounds are the model's own cited scenarios at certainty: low = no Texas pause (only New York's hold, ~6% of the expected haircut), high = moratoria spread to PJM states (0.693 x 0.70 x (0.269 + 0.528) = 0.387 in the window vs 0.136 expected, x2.8).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 223.65,
+     "rt_high": 256.69,
+     "low_if": "driver high",
+     "move_pct": 6.73
+    },
+    {
+     "driver": "opex",
+     "label": "Operating expenses including SBC (R&D + SG&A, GAAP basis)",
+     "unit": "$M per fiscal year",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0006
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0148
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.0733
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2023-2026",
+      "mean": 0.2429897575769995,
+      "hw": 0.22544779134929238,
+      "changes": [
+       0.018,
+       0.37,
+       0.341
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2008-2026",
+     "n_years": 18,
+     "sd": 0.1447,
+     "max_dev": 0.2735,
+     "half_width": 0.2254,
+     "basis": "level GAAP operating expenses",
+     "note": "",
+     "rt_low": 237.97,
+     "rt_high": 250.87,
+     "low_if": "driver high",
+     "move_pct": 2.63
+    },
+    {
+     "driver": "edge_rev",
+     "label": "Edge Computing revenue (Gaming, ProViz, Automotive, OEM & other = total revenue less Data Center)",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0007
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0119
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0284
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2023-2026",
+      "mean": 0.20614481540243376,
+      "hw": 0.16554713921778189,
+      "changes": [
+       0.113,
+       0.134,
+       0.372
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_web.json",
+     "history": "2018-2026",
+     "n_years": 8,
+     "sd": 0.2523,
+     "max_dev": 0.4407,
+     "half_width": 0.1655,
+     "basis": "level total revenue less Data Center ($M)",
+     "note": "",
+     "rt_low": 243.51,
+     "rt_high": 247.65,
+     "low_if": "driver low",
+     "move_pct": 0.84
+    },
+    {
+     "driver": "hs_capture",
+     "label": "NVIDIA Hyperscale revenue per $ of Big-4 capex (public clouds and the largest consumer internet companies, incl. Oracle per NVIDIA's definition, over MSFT/GOOGL/AMZN/META capex)",
+     "unit": "$ Hyperscale revenue per $ Big-4 capex",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0055
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1567
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.3299
+      }
+     ]
+    },
+    {
+     "driver": "acie",
+     "label": "ACIE revenue (AI Clouds / neoclouds, Industrial, Enterprise, incl. sovereign, frontier-lab own sites)",
+     "unit": "$M per quarter",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0043
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1409
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.3755
+      }
+     ]
+    },
+    {
+     "driver": "hs_self_funded",
+     "label": "Share of exposed revenue from self-funding hyperscalers (Microsoft, Amazon, Alphabet, Meta), left untouched by dc_mor",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0356
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0506
+      }
+     ]
+    },
+    {
+     "driver": "supply_floor",
+     "label": "Supply-commitment floor factor on Data Center (FY28-29)",
+     "unit": "x",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0099
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2976
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.7054
+      }
+     ]
+    }
+   ],
+   "n_drivers": 9,
+   "n_ranged": 5,
+   "sigma_target_pct": 9.19
+  },
+  "SNOW": {
+   "symbol": "SNOW",
+   "round": "2026-12-02",
+   "research_target": 317.14,
+   "rows": [
+    {
+     "driver": "nrr",
+     "label": "Net revenue retention rate (company definition: trailing-2-year cohort of capacity customers, product revenue year 2 / year 1; reported at quarter end)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1512
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.6969
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.6299
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed net revenue retention: 126% at 7/31/2026, 125% at 1/31/2026 (Q2 FY27 10-Q, https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm); 158% in FY23 as growth slowed. Proposed +-3pt/yr x sqrt(years ahead), wider than the last six quarters' 124-129% band.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.03,
+     "basis": null,
+     "note": "",
+     "rt_low": 302.43,
+     "rt_high": 332.24,
+     "low_if": "driver low",
+     "move_pct": 4.7
+    },
+    {
+     "driver": "opex_pct",
+     "label": "Non-GAAP operating expenses (S&M + R&D + G&A) % of revenue (Ex.99.1)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0087
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.1909
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": -0.884
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Opex % of revenue falling ~2-3pt/yr; proposed +-2pt/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.02,
+     "basis": null,
+     "note": "",
+     "rt_low": 308.33,
+     "rt_high": 325.96,
+     "low_if": "driver high",
+     "move_pct": 2.78
+    },
+    {
+     "driver": "product_gm",
+     "label": "Non-GAAP product gross margin (non-GAAP product gross profit / product revenue, Ex.99.1)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0085
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1865
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.8653
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Product GM 74-76% FY25-27; proposed +-1pt/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.01,
+     "basis": null,
+     "note": "",
+     "rt_low": 312.83,
+     "rt_high": 321.46,
+     "low_if": "driver low",
+     "move_pct": 1.36
+    },
+    {
+     "driver": "new_cust",
+     "label": "Product revenue not explained by NRR: customers outside the NRR cohort (new logos of the last ~24 months, on-demand) + acquisitions ($M a quarter; identity residual)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0233
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0416
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0331
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "ps_rev",
+     "label": "Professional services and other revenue",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0002
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0002
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0024
+      },
+      {
+       "year": "FY2030",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 5,
+   "n_ranged": 3,
+   "sigma_target_pct": 2.81
+  },
+  "T": {
+   "symbol": "T",
+   "round": "2026-11-16",
+   "research_target": 24.94,
+   "rows": [
+    {
+     "driver": "ac_m",
+     "label": "Advanced Connectivity EBITDA margin",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0979
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 1.0037
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 4.7385
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Advanced Connectivity EBITDA margin: 41.8% in Q3 2026, the same as Q3 2025 (AT&T Q3 2026 8-K, https://www.sec.gov/Archives/edgar/data/0000732717/000073271726000370/t-3q2026exhibit991.htm). Corrected 11-10: the earlier 'rose ~1pt a year' was not supported by this quarter. Proposed +-1pt/yr x sqrt(years ahead); the full-year history is not yet pulled.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.01,
+     "basis": null,
+     "note": "",
+     "rt_low": 23.09,
+     "rt_high": 26.79,
+     "low_if": "driver low",
+     "move_pct": 7.43
+    },
+    {
+     "driver": "ws_arpu",
+     "label": "AC wireless service revenue per average postpaid phone",
+     "unit": "$/month",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0208
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2081
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.0704
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Service ARPU +1-2%/yr 2023-26 with price actions; proposed +-1.5%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.015,
+     "basis": null,
+     "note": "",
+     "rt_low": 24.32,
+     "rt_high": 25.57,
+     "low_if": "driver low",
+     "move_pct": 2.5
+    },
+    {
+     "driver": "pp_subs",
+     "label": "Average postpaid phone subscribers (AT&T, Advanced Connectivity)",
+     "unit": "M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0293
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2854
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.4056
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Postpaid phone base grew ~1.5-2%/yr 2023-26; adds slowing (Q3 379k). Proposed +-1%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.01,
+     "basis": null,
+     "note": "",
+     "rt_low": 24.39,
+     "rt_high": 25.49,
+     "low_if": "driver low",
+     "move_pct": 2.2
+    },
+    {
+     "driver": "cap_inv",
+     "label": "Capital investment (capex + vendor financing payments)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0234
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0878
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.1574
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 10,
+      "years": "2015-2025",
+      "mean": 0.008112284171515941,
+      "hw": 0.28937258347803657,
+      "changes": [
+       0.113,
+       -0.041,
+       0.029,
+       -0.079,
+       -0.29,
+       0.057,
+       0.233,
+       -0.095,
+       0.127,
+       0.028
+      ]
+     },
+     "range_status": "approved",
+     "range_reason": "Driver is capital investment (capex + vendor-financing payments), which AT&T guides. Filed: $24.3B 2022, $23.6B 2023 (-2.9%), $22.1B 2024 (-6.4%), $22.0B 2025 (-0.5%) (AT&T capital-investment reconciliation, https://sustainability.att.com/priority-topics/capital-investments-addendum); 2026 guide $23-24B (+4.5 to +9%). Last three moves sit up to ~7pt from their mean: +-7%/yr x sqrt(years ahead) around the guide. Outside: Q3 2026 8-K guides $22-23B a year for 2027 and 2028 (https://www.sec.gov/Archives/edgar/data/0000732717/000073271726000370/t-3q2026exhibit991.htm); the model holds 22.8 / 22.7. AT&T landed at or just above its guide in 2024-25. (Corrected 11-10: the earlier fix used cash capex ex vendor financing, the wrong series.)",
+     "outside": {
+      "FY2027": [
+       22000.0,
+       23000.0
+      ],
+      "FY2028": [
+       22000.0,
+       23000.0
+      ]
+     },
+     "range_source": "driver_history_sec.json",
+     "history": "2007-2025",
+     "n_years": 18,
+     "sd": 0.1264,
+     "max_dev": 0.2992,
+     "half_width": 0.07,
+     "basis": "level cash capex",
+     "note": "excludes vendor-financing payments in the driver",
+     "rt_low": 24.51,
+     "rt_high": 25.34,
+     "low_if": "driver high",
+     "move_pct": 1.68
+    },
+    {
+     "driver": "hi_subs",
+     "label": "Average consumer AT&T Fiber + Internet Air connections",
+     "unit": "M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0036
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0393
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2164
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Fiber + Internet Air adds ~1M+/yr plus the Lumen purchase; proposed +-5%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.05,
+     "basis": null,
+     "note": "",
+     "rt_low": 24.54,
+     "rt_high": 25.37,
+     "low_if": "driver low",
+     "move_pct": 1.67
+    },
+    {
+     "driver": "hi_arpu",
+     "label": "Advanced home internet revenue per average connection",
+     "unit": "$/month",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0036
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0393
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2164
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Blended ARPU -3% FY26 on Internet Air mix, flat to +1% after; proposed +-2%/yr.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.02,
+     "basis": null,
+     "note": "",
+     "rt_low": 24.77,
+     "rt_high": 25.11,
+     "low_if": "driver low",
+     "move_pct": 0.67
+    },
+    {
+     "driver": "dil_sh",
+     "label": "Average diluted shares (quarter mid-point)",
+     "unit": "M shares, quarter mid-point",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.6746
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.3191
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 7,
+   "n_ranged": 6,
+   "sigma_target_pct": 4.25
+  },
+  "VST": {
+   "symbol": "VST",
+   "round": "2026-12-08",
+   "research_target": 143.89,
+   "rows": [
+    {
+     "driver": "gen_price",
+     "label": "Realized generation revenue incl. hedges, PTC and retail transfer, ex capacity: book on the no-moratorium load path (the GW terms move it in driver_build.quarters.lines.gp_eff)",
+     "unit": "$/MWh",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0283
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.3225
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 2.7205
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Vistra Q3 2026 release (8-K, 2026-11-06): ~100% of 2026, ~98% of 2027, ~78% of 2028 generation hedged; 2027 Adj. EBITDA guide $7.7-8.5B (+-5%) (https://www.sec.gov/Archives/edgar/data/0001692819/000169281926000023/vistra-20260930xearningsre.htm). The hedge book, not price history, bounds realized price: 2027 +-3% = the guide range on generation revenue; 2028 adds 22% unhedged x ~+-25% forward-price moves (+-7%); 2029 mostly open (+-12%).",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 115.08,
+     "rt_high": 172.7,
+     "low_if": "driver low",
+     "move_pct": 20.03
+    },
+    {
+     "driver": "fuel_cost",
+     "label": "Realized fuel, purchased power and delivery cost (ex nuclear fuel amortization)",
+     "unit": "$/MWh",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0128
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.1311
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -1.0959
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": {
+      "driver": "gen_price",
+      "k": 1.11,
+      "share": {
+       "FY2026": 0.0,
+       "FY2027": 0.02,
+       "FY2028": 0.22,
+       "FY2029": 0.5
+      }
+     },
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Range follows gas. Gas is 62% of capacity and 54% of 2025 output (112.7 of 207.2 TWh, 10-K segment tables), and Henry Hub annual averages moved about -15% to +50% a year in 2023-26 (EIA). Gas at ~60% of fuel cost x a ~+-30% gas move = ~+-18% a year: FY27 +-12%, FY28 +-18%, FY29 +-20%. The gas price also moves the power price, and the row now moves both together. The 98%/78% hedge figures cover power sold (10-K Item 7A: gas hedges are used as a proxy for power-price exposure, and fuel is bought spot and near term, https://www.sec.gov/Archives/edgar/data/1692819/000169281926000006/vistra-20251231.htm). So on the hedged slice, realized power price stays fixed and the fuel move is a pure margin squeeze. On the unhedged slice (FY26 0%, FY27 2%, FY28 22%, FY29 ~50% as in gen_price), power price moves with gas: each $1/MWh of fleet fuel change moves the unhedged power price by $1.11/MWh (= 0.60 gas share of fuel / 0.54 gas share of output, i.e. the price-setting gas unit passes its fuel cost through at Vistra's own gas-fleet heat rate). That pass-through is a convention, not a disclosed number; a higher market heat rate would pass through more and narrow the range further. Outside (11-10, MarketScreener roundup 2026-10-27): Henry Hub 2027 EIA $3.16, NYMEX strip $3.13, BofA $4.00, Enverus $3.25 vs 2026 $3.48; 2028-30 strip ~$3.65-3.70. Converted to fuel $/MWh as 25.97 x (1 + 0.6 x gas change), holding non-gas fuel flat: FY27 24.5-28.3, FY28 ~26.9. Note: the model's FY28 fuel (28.93, +11%) sits above the strip-implied ~26.9; worth a look at the next VST update.",
+     "outside": {
+      "FY2027": [
+       24.54,
+       24.4,
+       28.3
+      ],
+      "FY2028": [
+       26.84
+      ]
+     },
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 120.19,
+     "rt_high": 167.59,
+     "low_if": "driver high",
+     "move_pct": 16.47
+    },
+    {
+     "driver": "gen_twh",
+     "label": "Generation volume (Texas + East + West)",
+     "unit": "TWh",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0165
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2251
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.5861
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed production (10-K segment tables, https://www.sec.gov/Archives/edgar/data/1692819/000169281926000006/vistra-20251231.htm): Texas 88.3 -> 91.3 TWh, East 103.8 -> 113.8 (2025 has 12 months of Energy Harbor vs 10), West 4.2 -> 2.1; total 196.3 -> 207.2 TWh (+5.6%, ~+2% ex the extra months). CCGT capacity factors moved 1-23pt by region (West 46.5% -> 23.0%). The model's 2026 +10% includes acquired gas plants. Proposed +-4%/yr x sqrt(years ahead): covers the organic moves, not further acquisitions.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.04,
+     "basis": null,
+     "note": "",
+     "rt_low": 130.36,
+     "rt_high": 158.16,
+     "low_if": "driver low",
+     "move_pct": 9.66
+    },
+    {
+     "driver": "retail_margin",
+     "label": "Retail Adjusted EBITDA per MWh sold",
+     "unit": "$/MWh",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0063
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0473
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2762
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Driver is retail Adj. EBITDA per MWh. Per MWh: 2024 $10.97 (1,463 / 133.4 TWh), 2025 $11.66 (+6%), 2026 ~$11.6-12.1 (-0.5 to +3.5%): recent moves alone give ~+-4%. Kept at +-10%/yr x sqrt(years ahead) (judgment, Kilian may prefer +-4%): retail margin is squeezed when wholesale supply costs spike: total retail EBITDA 923 in 2022 (price-spike year) vs 1,105 in 2023 (~18%), and Q3 alone ranged -2 to 173 since 2022 (8-K releases); +-10% widening to +-14% in year 2 covers a 2022-type squeeze. Sources: Vistra 10-K FY2025 retail segment table https://www.sec.gov/Archives/edgar/data/1692819/000169281926000006/vistra-20251231.htm and Q3 2026 8-K https://www.sec.gov/Archives/edgar/data/0001692819/000169281926000023/vistra-20260930xearningsre.htm.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.1,
+     "basis": null,
+     "note": "",
+     "rt_low": 138.0,
+     "rt_high": 150.64,
+     "low_if": "driver low",
+     "move_pct": 4.39
+    },
+    {
+     "driver": "retail_twh",
+     "label": "Retail electricity sales volume",
+     "unit": "TWh",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0078
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.1187
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.2158
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Total volume swung a lot, but mostly on acquisitions: 63.7 TWh 2018, 77.6 2019 and 90.3 2020 (Crius/Ambit), 93.1 2021, 98.1 2022, 97.4 2023, 133.4 2024 (Energy Harbor, 10 months), 139.1 2025 (10-K retail tables). Organic annual moves: +3.0% 2021, +5.4% 2022, -0.7% 2023, +4.3% 2025 (includes 2 extra Energy Harbor months), and 2026 Q1-Q3 filed is -6.0% vs 2025. Underneath, ERCOT grows 6-8%/yr while Northeast/Midwest shrank (-9% 2022, -17% 2023). Largest recent move around the mean (+0.9%) is ~6.5%: proposed +-6.5%/yr x sqrt(years ahead), up from +-3%. Acquisitions stay out of the range (none announced). Sources: Vistra 10-K retail tables FY2025 https://www.sec.gov/Archives/edgar/data/1692819/000169281926000006/vistra-20251231.htm, FY2023 https://www.sec.gov/Archives/edgar/data/1692819/000169281924000012/vistra-20231231.htm, FY2022 https://www.sec.gov/Archives/edgar/data/1692819/000169281923000005/vistra-20221231.htm, FY2021 https://www.sec.gov/Archives/edgar/data/1692819/000169281922000005/vistra-20211231.htm, FY2019 https://www.sec.gov/Archives/edgar/data/1692819/000169281920000005/vistra-20191231.htm.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.065,
+     "basis": null,
+     "note": "",
+     "rt_low": 140.11,
+     "rt_high": 148.0,
+     "low_if": "driver low",
+     "move_pct": 2.74
+    },
+    {
+     "driver": "cap_rev",
+     "label": "Net capacity revenue (sold less bought for retail load)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0018
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0207
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.1306
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "ercot_dc_gw",
+     "label": "ERCOT large load energized (observed non-simultaneous monthly peak of loads with Approval to Energize; ~87% of the queue is data centers)",
+     "unit": "GW",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0007
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.0507
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    },
+    {
+     "driver": "pjm_dc_gw",
+     "label": "PJM firm data-center load adjustment to summer peak (2026 LTLF Table B-9b, RTO total), interpolated to quarters",
+     "unit": "GW",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0
+      },
+      {
+       "year": "FY2029",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 8,
+   "n_ranged": 5,
+   "sigma_target_pct": 14.08
+  },
+  "BE": {
+   "symbol": "BE",
+   "round": "2026-10-23",
+   "research_target": 185.49,
+   "rows": [
+    {
+     "driver": "product_gw",
+     "label": "Energy Server product volume recognized (acceptances)",
+     "unit": "GW per year",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0051
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2294
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.2617
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Bloom does not disclose GW shipped; product revenue is the filed proxy: $975M 2023, $1,085M 2024 (+11%), $1,531M 2025 (+41%), 9M 2026 $2,662M vs $893M (+198%) (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1664703/000162828026006516/be-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/be-20260930.htm). History alone gives ~+-58%/yr. Outside: Street 2027 revenue $6.79B mean, $5.3-9.63B range (28 analysts, https://finance.yahoo.com/quote/BE/analysis/) vs our $6.55B, i.e. about -19% / +47%. Proposed FY27 x0.75-1.50, FY28 x0.65-1.70 (Street spread, widened a year out); FY26 has one quarter left. Was +-20%.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0,
+     "basis": null,
+     "note": "",
+     "rt_low": 92.91,
+     "rt_high": 370.62,
+     "low_if": "driver low",
+     "move_pct": 74.86
+    },
+    {
+     "driver": "opex",
+     "label": "GAAP operating expenses (R&D + S&M + G&A, incl. SBC)",
+     "unit": "$M",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": -0.0015
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0958
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": -0.4377
+      }
+     ],
+     "link": null,
+     "recent": {
+      "n": 3,
+      "years": "2022-2025",
+      "mean": 0.07632883164527206,
+      "hw": 0.22232005266671695,
+      "changes": [
+       -0.006,
+       -0.063,
+       0.299
+      ]
+     },
+     "range_status": "recent trend",
+     "range_reason": "",
+     "outside": {},
+     "range_source": "driver_history_sec.json",
+     "history": "2016-2025",
+     "n_years": 9,
+     "sd": 0.2741,
+     "max_dev": 0.5218,
+     "half_width": 0.2223,
+     "basis": "level GAAP operating expenses",
+     "note": "",
+     "rt_low": 140.72,
+     "rt_high": 216.29,
+     "low_if": "driver high",
+     "move_pct": 20.37
+    },
+    {
+     "driver": "product_asp",
+     "label": "Product revenue per kW recognized",
+     "unit": "$/kW",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0051
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.2294
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 1.2617
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "$/kW is our judgment (not disclosed); proposed +-8%/yr. No source found: Bloom does not disclose $/kW or volumes, so this stays a judgment call for your OK.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.08,
+     "basis": null,
+     "note": "",
+     "rt_low": 150.58,
+     "rt_high": 225.45,
+     "low_if": "driver low",
+     "move_pct": 20.18
+    },
+    {
+     "driver": "product_gm",
+     "label": "Product gross margin (GAAP)",
+     "unit": "fraction",
+     "kind": "fraction",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0081
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": 0.6228
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 3.355
+      }
+     ],
+     "link": null,
+     "recent": null,
+     "range_status": "approved",
+     "range_reason": "Filed product gross margin: 35.4% 2023 (975 rev / 630 cost), 36.8% 2024, 35.1% 2025, 36.5% 9M 2026 (35.1% ex a $37.2M recovery) vs 34.2% 9M 2025 (10-K FY2025 https://www.sec.gov/Archives/edgar/data/1664703/000162828026006516/be-20251231.htm; Q3 2026 10-Q https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/be-20260930.htm). Moves around their mean up to ~2pt: +-2pt/yr matches history.",
+     "outside": {},
+     "range_source": null,
+     "history": null,
+     "n_years": null,
+     "sd": 0,
+     "max_dev": 0,
+     "half_width": 0.02,
+     "basis": null,
+     "note": "",
+     "rt_low": 164.59,
+     "rt_high": 206.39,
+     "low_if": "driver low",
+     "move_pct": 11.27
+    },
+    {
+     "driver": "factory_gw",
+     "label": "Fremont annual production capacity run-rate (year end)",
+     "unit": "GW",
+     "kind": "level",
+     "elast": [
+      {
+       "year": "FY2026",
+       "elast_pct": 0.0012
+      },
+      {
+       "year": "FY2027",
+       "elast_pct": -0.0026
+      },
+      {
+       "year": "FY2028",
+       "elast_pct": 0.0
+      }
+     ]
+    }
+   ],
+   "n_drivers": 5,
+   "n_ranged": 4,
+   "sigma_target_pct": 40.48
+  },
+  "MRVL": {
+   "symbol": "MRVL",
+   "round": "2026-11-02",
+   "error": "[Errno 2] No such file or directory: '/mnt/attach/project-files/valuation/runs/2026-11-02/MRVL/supervisor.json'"
+  }
+ }
+}

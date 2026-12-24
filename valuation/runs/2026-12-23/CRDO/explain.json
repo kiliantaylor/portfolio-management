@@ -1,0 +1,905 @@
+{
+ "symbol": "CRDO",
+ "as_of": "2026-12-23",
+ "research_as_of": "CRDO",
+ "spot": 96.99,
+ "agents": [
+  {
+   "agent": "agent_1",
+   "fair_value": 174.77,
+   "method_text": "Research target (12m) $174.77 = 60% P/E leg ($148.74: 16.5x horizon NTM adjusted EPS ~$9.0) + 40% FCF-yield leg ($213.80 at 3.0%), on a quarterly AI-capex x capture build: FY27 revenue $2,494M / EPS $6.21, FY28 $3,531M / $8.54 (consensus $3.88B / $9.71).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 148.74,
+     "weight": 0.6,
+     "inputs": "horizon NTM adjusted EPS ~$9.0 (our build: FY28 $8.54, FY29 $8.86) x 16.5x; peer median 22.6x shrunk to CRDO's 15.2x with k=0.8",
+     "inputs_detail": [
+      {
+       "input": "driver:cu_cap",
+       "value": "actual 1.26-1.67; Q2 FY27 1.40 falling to 1.09 (Q4 FY28) and 1.05 (Q4 FY29)",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        2,
+        4,
+        5,
+        7,
+        8,
+        13,
+        15,
+        16,
+        19,
+        20,
+        18
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "Actual quarters = (reported revenue - estimated optical) / ai_capex: 1.26, 1.28, 1.67, 1.54, 1.48 (Q1 FY26-Q1 FY27), i.e. capture already fell from its Q3 FY26 peak as capex grew faster than cable revenue. Forecast: Q2 FY27 1.40 (copper ~$474M, consistent with inventory up $62M q/q to $313M and $213M non-cancelable supply commitments [1][2]); then ~-4.5%/quarter to 1.09 by Q4 FY28 as (a) 1.6T AEC competition arrives: Marvell demonstrated 800G/1.6T AECs at SC26 [16] and settled its patent challenges with Credo [15]; MaxLinear's CEO Kishore Seendripu (competitor, not a Credo statement) targets 20-30% of 1.6T cables [19]; Cisco sought quotes for a proprietary 1.6T cable program [20]; (b) the CEO Bill Brennan said 1.6T AEC comes in 'in a much bigger way' in FY28 [13], which offsets part of the share loss; then -1%/quarter in FY29 as share settles. Other evidence-based builds: consensus FY28 revenue $3.88B [18] (copper capture held ~1.25 through FY28, +~$0.4B revenue); share held at ~93-99% (no competitor ramp) = upside case; share falling to ~70% in 1.6T = downside case.",
+       "confidence": "medium",
+       "variant_view": "Consensus-like path (capture ~1.25 held) adds ~$0.4B FY28 revenue and ~+$15/share; a fast share loss is the downside case."
+      },
+      {
+       "input": "driver:opt_cap",
+       "value": "actual 0.05-0.12; Q2 FY27 0.18, Q3 0.45, Q4 0.70, FY28 0.66-0.62, FY29 0.62-0.66",
+       "basis": "estimate",
+       "source_ids": [
+        13,
+        14,
+        2,
+        12
+       ],
+       "fact_ids": [],
+       "derivation": "Optical revenue is not disclosed. FY26 base estimated at $63M (8/12/18/25 by quarter) and Q1 FY27 $35M (record optical DSP plus first PIC revenue per Bill Brennan, CEO [14]); flag: low confidence, it only splits the reported total. Forecast optical revenue = capture x capex: Q2 FY27 0.18 (~$61M), Q3 0.45 (~$170M), Q4 0.70 (~$291M) = FY27 ~$556M, 7% below the CEO's 'more than $600 million' [13] because three new product lines (ZeroFlap, PICs, 1.6T DSP) all have to ramp in 2H, and the record on multi-product new ramps is untested (first PIC revenue only in Q1). FY28 0.66-0.62 ($1.26B) and FY29 0.62-0.66 ($1.44B): exit run-rate held roughly flat as a share of capex while optics peers (LITE, COHR, MRVL post-Lumentum) compete. Other builds: management's >$600M (+$45M FY27); each of three lines >$100M [13] is a floor (~$300M+) = downside.",
+       "confidence": "low",
+       "variant_view": "At management's >$600M FY27 and the same exit share, FY28 optics would be ~$1.36B (+$0.1B), ~+$4/share."
+      },
+      {
+       "input": "driver:cu_m",
+       "value": "actual 0.44-0.51; 0.51/0.53/0.53 rest of FY27; 0.52 FY28; 0.50 FY29",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4,
+        5,
+        7,
+        8,
+        13,
+        15,
+        16,
+        19
+       ],
+       "fact_ids": [],
+       "derivation": "Actual quarters: (non-GAAP operating income - estimated optical revenue x 20%) / copper revenue = 0.44, 0.48, 0.51, 0.51, 0.50. Forecast 0.51 in Q2 FY27 (Q2 guide midpoint implies 48.7% total: 530 x 68% - 102.5 opex), 0.53 in 2H FY27 (operating leverage: Daniel Fleming, CFO, guided FY27 non-GAAP opex +55% y/y = ~$420M on >85% revenue growth [13]); 0.52 in FY28 and 0.50 in FY29 as AEC pricing meets Marvell/MaxLinear competition [15][16][19]. Alternative: company-implied ~51% total FY27 operating margin (68% GM - 16.8% opex) = +~1pt.",
+       "confidence": "medium",
+       "variant_view": "Company-implied FY27 total margin ~51% (+1-2pt) [13]."
+      },
+      {
+       "input": "tax rate",
+       "value": "2%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        3,
+        28
+       ],
+       "fact_ids": [
+        "F91",
+        "F93"
+       ],
+       "derivation": "Company non-GAAP tax Q1 FY27 = (230.6 + 8.1 - 236.3) / 238.8 = ~1.0%; GAAP ETR FY26 1% (F91), Q1 FY27 -0.5% (F93). 2% adds a small cushion for Pillar Two-style minimum taxes (within the 1pt tolerance).",
+       "anchor": {
+        "value": 0.01,
+        "kind": "company_adjusted",
+        "as_of": "2026-08-01",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F91"
+        ],
+        "note": "non-GAAP tax ~1.0% of non-GAAP pre-tax income in Q1 FY27"
+       }
+      },
+      {
+       "input": "diluted shares",
+       "value": "197.505M non-GAAP diluted (Q1 FY27), +3.5%/yr",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        13,
+        3,
+        28
+       ],
+       "fact_ids": [
+        "F29",
+        "F30",
+        "F33"
+       ],
+       "derivation": "GAAP diluted wavg FY25 181.2M -> FY26 188.2M (+3.9%, F29/F30); Q1 FY27 194.4M GAAP / 197.5M non-GAAP; CFO Daniel Fleming guided ~200M for Q2 [13] (+1.3% q/q incl. DustPhotonics shares and the equity-classified $300M earnout [2]). SBC ~$350-400M/yr at today's price is ~1.5-2% gross dilution plus option/RSU vesting; no buyback program. 3.5% sits between the FY26 rate and the SBC-only rate.",
+       "anchor": {
+        "value": 0.039,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         3
+        ],
+        "fact_ids": [
+         "F29",
+         "F30"
+        ],
+        "note": "188.2/181.2-1 = 3.9%"
+       }
+      },
+      {
+       "input": "P/E exit multiple",
+       "value": "16.5x NTM adjusted EPS",
+       "basis": "judgment",
+       "source_ids": [
+        25,
+        26,
+        18
+       ],
+       "fact_ids": [
+        "ALAB.eps_growth_fwd",
+        "MRVL.eps_growth_fwd",
+        "AVGO.eps_growth_fwd",
+        "COHR.eps_growth_fwd",
+        "LITE.eps_growth_fwd",
+        "MTSI.eps_growth_fwd",
+        "CIEN.eps_growth_fwd",
+        "ANET.eps_growth_fwd",
+        "RMBS.eps_growth_fwd"
+       ],
+       "derivation": "Peer median 22.6x (9 peers, 2026-11-20 closes / snapshot FY EPS re-weighted to NTM); own 15.2x = 124.88 / 8.23 (0.436 x 6.31 + 0.564 x 9.71 [18]); 22.6 x (15.2/22.6)^0.8 = 16.5x. Alternatives: the run table's printed NTM P/Es (Oct-23 prices, last-filed-quarter weights) give a 34.5x median and, with CRDO on the same weights (124.88 / 7.17 = 17.4x), an exit of 34.5 x (17.4/34.5)^0.8 = 19.7x (+~$27/share on the P/E leg); fresher Yahoo peer EPS [27] give a lower median ~17-18x (-~$8/share).",
+       "confidence": "medium",
+       "variant_view": "Peer EPS snapshot is 2026-10-23 (31 days, over the 21-day window); fresher Yahoo FY2 EPS [27] are mostly 5-40% higher, which would lower peer P/Es."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 213.8,
+     "weight": 0.4,
+     "inputs": "LTM levered FCF at the horizon (~$1.25B incl. after-tax interest income, ~206.6M shares) / 3.0% yield",
+     "inputs_detail": [
+      {
+       "input": "cash conversion for the cash line",
+       "value": "FCF 30% of revenue",
+       "basis": "estimate",
+       "source_ids": [
+        3,
+        28
+       ],
+       "fact_ids": [
+        "F50",
+        "F57",
+        "F3"
+       ],
+       "derivation": "FY26 (464.3 - 57.3) / 1,335.1 = 30.5%; TTM (500.4 - 61.8) / 1,591 = 27.6% (F53, F60, F6)",
+       "anchor": {
+        "value": 0.305,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         3
+        ],
+        "fact_ids": [
+         "F50",
+         "F57"
+        ],
+        "note": "FY26"
+       }
+      },
+      {
+       "input": "capex % revenue",
+       "value": "3.5%",
+       "basis": "estimate",
+       "source_ids": [
+        28
+       ],
+       "fact_ids": [
+        "F60",
+        "F6",
+        "F57",
+        "F3"
+       ],
+       "derivation": "TTM 61.8 / 1,591 = 3.9%; FY26 57.3 / 1,335.1 = 4.3%; fabless, falling with scale",
+       "anchor": {
+        "value": 0.039,
+        "kind": "reported_history",
+        "as_of": "2026-08-01",
+        "source_ids": [
+         28
+        ],
+        "fact_ids": [
+         "F60"
+        ],
+        "note": "TTM"
+       }
+      },
+      {
+       "input": "NWC % of incremental revenue",
+       "value": "25%",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        4
+       ],
+       "fact_ids": [],
+       "derivation": "AR + inventory - AP at 2026-05-02 = 233.4 + 250.8 - 107.3 = 376.9 = 21.6% of the Q4 annualized revenue 1,748; Q1 FY27 build was higher (500 / 1,916 = 26%) ahead of the optics ramp",
+       "anchor": {
+        "value": 0.216,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         4
+        ],
+        "fact_ids": [],
+        "note": "NWC / annualized revenue"
+       }
+      },
+      {
+       "input": "net cash",
+       "value": "-$764.3M net debt at 2026-08-01",
+       "basis": "reported",
+       "source_ids": [
+        1,
+        2,
+        28
+       ],
+       "fact_ids": [
+        "F76",
+        "F77",
+        "F80",
+        "F81"
+       ],
+       "derivation": "cash 466.9 + ST investments 297.4; no debt (operating leases ~$26M excluded)"
+      },
+      {
+       "input": "FCF yield exit",
+       "value": "3.0% on LTM levered FCF at the horizon",
+       "basis": "judgment",
+       "source_ids": [
+        26
+       ],
+       "fact_ids": [],
+       "derivation": "Default rule gives peer median 2.0% (ALAB 1.1, MRVL 1.6, AVGO 2.7, LITE 0.9, MTSI 2.0, CIEN 2.5, RMBS 4.4 [26]) shrunk to CRDO's own 1.87% (438.6 / (124.88 x 188.0M) = 1.87%, F83, F79) = 1.9%. We use 3.0%: those trailing yields are paid for peers whose EPS is growing +50-98% [25] (and CRDO's own 1.87% for +86% growth), while at the horizon CRDO's NTM growth in our build is ~+9-13%; the only peer with comparable growth, RMBS (+15%), yields 4.4%, and the large-cap AVGO/CIEN sit at 2.5-2.7%. 3.0% is inside that 2.5-4.4% band. At 1.9% the leg is $338 and the research target (12m) $225 (+29%): carded in gap_note.",
+       "confidence": "low",
+       "variant_view": "1.9% (default shrink): research target (12m) ~$225."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 70.27,
+     "prob": null
+    },
+    "base": {
+     "price": 174.77,
+     "prob": null
+    },
+    "upside": {
+     "price": 288.42,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 173.24,
+   "reasoning": "Primary-document build. Q1 FY27 (Ex 99.1, 10-Q): revenue $479.0M, non-GAAP op margin 48.2%, cash $764M after the $1.25B DustPhotonics deal ($770M cash, $169M shares, $310M earnout), customers A/B 43%/28%, inventory $313M, $213M supply commitments. Q1 call (speakers named): CFO Daniel Fleming guides Q2 $525-535M, FY27 growth >85%, opex +55%, GM ~flat, ~200M shares; CEO Bill Brennan says >$600M optical in FY27 and 1.6T AEC 'much bigger' in FY28. Guidance record: 7/7 quarterly revenue beats, but the beat fell from +12-20% to +1.6-1.9% in the last two quarters, so we sit at the top of the Q2 range rather than the record-adjusted $596M. Since mid-August the stock fell >50%: AEC competition (Marvell 1.6T AECs at SC26, patent settlement 11-17; MaxLinear's CEO targets 20-30% of 1.6T; Cisco's 1.6T cable quotes), a sector multiple compression (peers down 25-45% in a month; TD Cowen and Stifel cut targets on multiples, not demand), and concentration. Drivers: AI capex from the standing file (base) x a copper capture that falls ~25% by FY28 (share loss) and an optical capture that ramps from ~0.1 to ~0.65 $M per $B. Result: FY27 $2,494M (in line with consensus), FY28 $3,531M (-9% vs $3.88B consensus), FY28 EPS $8.54 (-12%). Valuation: P/E 16.5x (peer median 22.6x shrunk with k=0.8 to CRDO's 15.2x) and a 3.0% FCF yield (departure from the 1.9% default, carded in gap_note: peers' trailing yields embed +50-98% growth that CRDO will not have at the horizon). Downside (P10 $70) moves capex, share, optics, margins and multiple together; upside (P90 $288) is share retained plus optics beat. Research limits: Twelve Data estimates unavailable on this plan; StockAnalysis/MarketBeat pages fetched were cached from 2025 and not used; peer consensus snapshot is 2026-10-23 (flagged). Not driver-linked: none."
+  },
+  {
+   "agent": "agent_2",
+   "fair_value": 231.0,
+   "method_text": "Blend of forward P/E (24x Sep-2027 NTM non-GAAP EPS ~$10.4 = $250, 50%), a 5-year DCF at 12% WACC on a lower FY28 FCF of $1.45B ($197, 30%) and EV/NTM sales of 11x on ~$4.2B ($234, 20%). The result is about $231, roughly 9% above the $210.97 close (down from $244 in round 1 after cutting the net-cash, FCF-conversion and concentration assumptions).",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 250.0,
+     "weight": 0.5,
+     "inputs": "NTM non-GAAP EPS at Sep 2027 ~$10.4 (H2 FY28 + H1 FY29; FY28 consensus ~$9.63, FY29 ~$12; ~198M diluted shares incl. up to ~2.8M DustPhotonics earnout shares) x 24x. The multiple is trimmed from 25x because one direct customer is 43% of revenue and 57% of receivables, and Marvell reportedly prices 1.6T AECs 15-20% below Credo."
+    },
+    {
+     "name": "DCF",
+     "value": 197.0,
+     "weight": 0.3,
+     "inputs": "FY28 FCF $1.45B (was $1.6B; Q1 FY27 OCF of $90M on $236M non-GAAP NI because the inventory build to $313M continues through the ramp), growing 40/30/22/16/12% over FY29-33, terminal growth 4%, WACC 12% (beta ~3), plus ~$1.8B net cash by Sep-2027 (was $2.3B; $764M today plus ~5 quarters of FCF, less ~$32M earnout cash), over 205M diluted shares."
+    },
+    {
+     "name": "EV/sales",
+     "value": 234.0,
+     "weight": 0.2,
+     "inputs": "NTM revenue at Sep 2027 ~$4.2B (FY27 ~$2.5B, FY28 ~$3.7-3.8B, consistent with the $9.63 consensus EPS at ~49% net margin) x 11x EV/sales = $46.2B, plus $1.8B net cash, over 205M shares."
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 120.0,
+     "prob": 0.33
+    },
+    "base": {
+     "price": 232.0,
+     "prob": 0.45
+    },
+    "bull": {
+     "price": 370.0,
+     "prob": 0.22
+    }
+   },
+   "p_gain": 0.893,
+   "median": 220.0,
+   "reasoning": "Round 2. The supervisor confirmed my core facts (Q1 FY27 $479M, Q2 guide $525-535M, FY27 >85% growth with >$600M optical, ~22x FY28 consensus EPS of $9.63, a $150.09 closing low on 9/14, FY28 revenue +50-55% as consensus-consistent). It corrected my net-cash assumption and sharpened concentration and competition risk. I verified in the Q1 10-Q summary: cash plus short-term investments of $764M after the $770M DustPhotonics cash outlay, Q1 OCF $90.2M and FCF ~$83M, inventory up to $313M, and Customer A at 43% of revenue and 57% of AR. The DustPhotonics earnout is mostly shares (up to ~2.8M) plus ~$32M cash. So I cut Sep-2027 net cash from $2.3B to ~$1.8B (slightly below the midpoint of the supervisor's $1.6-2.0B, since I expect conversion to improve as the ramp matures) and FY28 FCF from $1.6B to $1.45B. That takes the DCF from $219 to $197. I trimmed the P/E multiple from 25x to 24x for the worse direct concentration and Marvell's pricing at 1.6T ($262 to $250), and EV/sales moves from $237 to $234 on lower cash. Blended fair value falls from $244 to $231. Consensus target is ~$270 (evidence only). I agree with the supervisor that FY28 growth of ~50% is the right base, which I already had, so there is no upward change there. The distribution is a three-scenario lognormal mixture: bear $120 (33%, sigma 0.45), base $232 (45%, sigma 0.25), bull $370 (22%, sigma 0.32). Compared with round 1, I lowered the base centre and slightly widened both tails. The left tail widens for concentration and competition. The right tail widens because the stock went from $86 to $309 within the past year, so my round-1 P(>=$527) of 0.028 was too thin. The resulting median is ~$220 (was ~$228), P(>=$211) is 0.537 (was 0.565), P(<$127) is ~18.5% and P(>=$422) is 8%. My left tail is somewhat thinner than the supervisor's ~21% below $127 because the thesis-break at $125 already requires a genuine fundamental break, and the Q2 guide beat plus FY28 consensus rising (from $8.62 to $9.63) argue for momentum. Research was about 4 additional searches and fetches this round."
+  },
+  {
+   "agent": "agent_3",
+   "fair_value": 129.44,
+   "method_text": "Driver build (Big-4 capex x Credo capture; GM - non-GAAP opex - SBC) gives FY28 revenue $3.47B and SBC-costed EBIT $1.40B; at the horizon an 18.0x P/E on the build's NTM EPS ($119.71, weight 0.6) and a 4.0% NTM FCF yield ($144.03, weight 0.4) blend to $129.44.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 119.71,
+     "weight": 0.6,
+     "inputs": "NTM EPS at 2027-11-23 from the build (FY28 ~$6.4, FY29 ~$7.0 SBC-costed, tax 10-13%) x 18.0x",
+     "inputs_detail": [
+      {
+       "input": "tax_rate",
+       "value": "FY27 6%, FY28 10%, FY29 13%",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [
+        "F91",
+        "F92",
+        "F94",
+        "F100",
+        "F104",
+        "F108"
+       ],
+       "derivation": "FY26 ETR 1% (F91) and Q1 FY27 -0.5% (F92) rest on a 15-point excess-SBC deduction (F100, $73.4M F108) earned when the stock was $200-300; at ~$125 vesting values fall and the windfall shrinks, so the rate moves toward the 21% statutory rate (F94) less the ~7-point R&D credit (F104): ~13% by FY29.",
+       "confidence": "medium",
+       "variant_view": "Rate held at ~1-2% (company adjusted) adds ~10% to EPS and ~6% to the research target (12m).",
+       "anchor": {
+        "value": 0.01,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F91"
+        ],
+        "note": "FY26 ETR 1%; off-anchor because the SBC windfall (F100) depends on the share price, which has fallen ~60%"
+       }
+      },
+      {
+       "input": "diluted shares now",
+       "value": "200.0M at 2026-10-31",
+       "basis": "estimate",
+       "source_ids": [
+        7,
+        1
+       ],
+       "fact_ids": [
+        "F33"
+       ],
+       "derivation": "CFO Dan Fleming guided Q2 FY27 diluted weighted shares to about 200M (Q1 194.4M, F33; includes 760K DustPhotonics shares).",
+       "confidence": "high",
+       "anchor": {
+        "value": 200.0,
+        "kind": "company_stated",
+        "as_of": "2026-09-01",
+        "source_ids": [
+         7
+        ],
+        "fact_ids": [],
+        "note": "CFO Q2 share guide"
+       }
+      },
+      {
+       "input": "shares annual_change",
+       "value": "+2.0%/yr",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "fact_ids": [
+        "F29",
+        "F30",
+        "F33"
+       ],
+       "derivation": "FY25->FY26 diluted +3.9% (181.2->188.2, F29/F30); no buyback; with SBC costed in EPS the share growth is set below history to avoid double counting the grant cost.",
+       "confidence": "medium",
+       "variant_view": "History +3.9%/yr would cut the research target (12m) ~2%.",
+       "anchor": {
+        "value": 0.039,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F29",
+         "F30"
+        ],
+        "note": "188.2/181.2-1"
+       }
+      },
+      {
+       "input": "P/E horizon multiple",
+       "value": "18.0x on SBC-costed NTM EPS",
+       "basis": "judgment",
+       "source_ids": [
+        22,
+        23,
+        8,
+        9,
+        11,
+        16
+       ],
+       "fact_ids": [],
+       "derivation": "Current peer median NTM P/E 24.8x (10 peers; Zacks consensus via Nasdaq, 11-23 closes); CRDO own 14.9x on non-GAAP (124.88 / (0.433 x 6.31 + 0.564 x 9.71) = 124.88/8.21) -> 24.8 x (14.9/24.8)^0.8 = 16.5x; restated to SBC-costed EPS x (9.71/8.30 = 1.17) = 19.3x; less 1.3x for post-horizon AEC share loss and CPO (long_dated_risks) = 18.0x. Alternatives: peers.md (Oct snapshot) median 35.6x would give ~27x (+30% on this leg, stale); k = 1 (own multiple held) ~17.5x.",
+       "confidence": "medium",
+       "variant_view": "Without the long-dated haircut (19.3x) the research target (12m) rises ~4%."
+      },
+      {
+       "input": "driver:hs_capex",
+       "value": "base 410.0; years [733.0, 1080.0, 1330.0]",
+       "basis": "estimate",
+       "source_ids": [
+        10
+       ],
+       "fact_ids": [],
+       "derivation": "FY(N) mapped to CY(N-1): Credo ships cables and DSPs to ODMs ahead of the racks hyperscalers book as capex; FY27 (May-26 to Apr-27) <- CY2026 $733B, FY28 <- CY2027 $1,080B, FY29 <- CY2028 $1,330B, all the standing file's base case unchanged.",
+       "confidence": "medium",
+       "variant_view": "Low case (2026 720, 2027 880, 2028 800) or high case (750/1,360/1,750) from the same file; a CY-blend mapping (2/3 prior CY + 1/3 current CY) would raise FY28-29 capex ~10% and the research target (12m) ~8%."
+      },
+      {
+       "input": "driver:capture",
+       "value": "base 3.2563; years [3.3288, 3.213, 3.0714]",
+       "basis": "estimate",
+       "source_ids": [
+        1,
+        7,
+        11,
+        10,
+        9,
+        19
+       ],
+       "fact_ids": [
+        "F3",
+        "F7"
+       ],
+       "derivation": "FY27 3.33: H1 = Q1 $479.0M reported + Q2 ~$530M (inside the $525-535M guide) = ~$1,009M; H2 ~$1,431M = electrical ~$1,080M (AEC incl. first 1.6T, +~12% q/q off Q2) + optical ~$350M (H2 of a ~$500M optical year, under the CFO's >$600M because it was reiterated not raised and the CEO said the PIC wins may slip into FY28) -> $2,440M / $733B. FY28 3.21: electrical +30% (below Big-4 capex +47%: component/memory price share of capex carries no Credo content per the capex file, first MaxLinear 1.6T revenue in 2027) to ~$2,520M + optical ~$900M (PIC wins ramp, Marvell-Lumentum integrated rival) + ALC/OmniConnect ~$50M = $3,470M / $1,080B. FY29 3.07: AEC share falls from ~90% toward ~75% as MaxLinear (target 20-30% of 1.6T, volume 2028) and Broadcom win sockets: electrical ~$2,635M + optical ~$1,300M + new ~$150M = $4,085M / $1,330B. Alternatives: Yahoo consensus FY27 $2.50B / FY28 $3.88B (capture 3.41 / 3.59); CFO >85% floor (FY27 >= $2,470M, 3.37).",
+       "confidence": "medium",
+       "variant_view": "Consensus-implied capture (FY27 3.41, FY28 3.59 on the Yahoo $2.50B/$3.88B) lifts the research target (12m) roughly 15-20%; a FY29 with no AEC share loss (capture ~3.2) adds ~5%."
+      },
+      {
+       "input": "driver:gm",
+       "value": "base 0.681; years [0.678, 0.67, 0.66]",
+       "basis": "estimate",
+       "source_ids": [
+        6,
+        5,
+        4,
+        3,
+        7,
+        19
+       ],
+       "fact_ids": [],
+       "derivation": "FY26 quarters 67.6/67.7/68.6/68.3% -> ~68.1% revenue-weighted; FY27 67.8% (Q1 68.0% actual, Q2 guide 67-69%); FY28 67.0% and FY29 66.0% as 1.6T AEC pricing meets a second source and optical (PIC/ZeroFlap) mix rises; Q4 FY26 guide was cut to 64-66% on new-product margins (24/7 Wall St, March 2026).",
+       "confidence": "medium",
+       "variant_view": "Holding 68% through FY29 (CFO 'in line' extended) adds ~3%; a 1.6T price war to 63% cuts ~8%."
+      },
+      {
+       "input": "driver:opex",
+       "value": "base 279.0; years [426.0, 520.0, 600.0]",
+       "basis": "estimate",
+       "source_ids": [
+        19,
+        7,
+        14,
+        2
+       ],
+       "fact_ids": [
+        "F10",
+        "F43"
+       ],
+       "derivation": "FY26 base = GAAP gross profit ~$905M (rev x 68.1% less ~$4M SBC/amortization in COGS) - GAAP operating income $445.0M (F10) - opex SBC $181.2M = ~$279M. FY27 = 95.2 + 102.5 + 110 + 118 = ~$426M (+53%, between CFO ~50% and Zacks ~55%). FY28 $520M (+22%: R&D for 1.6T/3.2T AEC, PICs, ALC); FY29 $600M (+15%).",
+       "confidence": "medium",
+       "variant_view": "Opex at the CFO's ~50% (FY27 ~$418M) changes little; FY28-29 at 13% of revenue (consensus-like leverage) adds ~4%."
+      },
+      {
+       "input": "driver:sbc",
+       "value": "base 182.6; years [365.0, 400.0, 450.0]",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "fact_ids": [
+        "F43",
+        "F47"
+       ],
+       "derivation": "FY27 = 88.0 reported + ~90 + ~92 + ~95 = $365M (DustPhotonics replacement and retention grants in the run-rate); FY28 $400M, FY29 $450M as grants at a share price 50-60% below the June high deliver more shares per dollar but dollar grants keep rising with headcount.",
+       "confidence": "medium",
+       "variant_view": "SBC held at ~11% of FY27 revenue (~$270M) would lift EPS ~10%; at 18% of revenue (Q1 rate) it cuts ~6%."
+      }
+     ]
+    },
+    {
+     "name": "FCF yield",
+     "value": 144.03,
+     "weight": 0.4,
+     "inputs": "NTM SBC-costed FCF at the horizon (~$1.16B) / 4.0%, plus net cash ~$1.8B at the horizon",
+     "inputs_detail": [
+      {
+       "input": "net_debt",
+       "value": "-$764.3M",
+       "basis": "reported",
+       "source_ids": [
+        1
+       ],
+       "fact_ids": [
+        "F81",
+        "F80",
+        "F76",
+        "F77"
+       ],
+       "derivation": "No debt on the filed balance sheet; cash $466.9M + ST investments $297.4M."
+      },
+      {
+       "input": "da_pct_rev",
+       "value": "2.5%",
+       "basis": "estimate",
+       "source_ids": [
+        2
+       ],
+       "fact_ids": [
+        "F36",
+        "F3"
+       ],
+       "derivation": "FY26 D&A $34.6M / revenue $1,335.1M = 2.6% (F36/F3); acquisition amortization of the $361.7M DustPhotonics intangibles is outside this EBIT basis.",
+       "anchor": {
+        "value": 0.026,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F36",
+         "F3"
+        ],
+        "note": "34.6/1335.1"
+       }
+      },
+      {
+       "input": "capex_pct_rev",
+       "value": "3.5%",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "fact_ids": [
+        "F57",
+        "F3",
+        "F60",
+        "F6"
+       ],
+       "derivation": "FY26 capex $57.3M / $1,335.1M = 4.3%; TTM $61.8M / $1,591M = 3.9%; fabless with scale: 3.5%.",
+       "anchor": {
+        "value": 0.039,
+        "kind": "reported_history",
+        "as_of": "2026-08-01",
+        "source_ids": [
+         1
+        ],
+        "fact_ids": [
+         "F60",
+         "F6"
+        ],
+        "note": "61.8/1591.0"
+       }
+      },
+      {
+       "input": "nwc_pct_incr_rev",
+       "value": "18%",
+       "basis": "estimate",
+       "source_ids": [
+        2,
+        1
+       ],
+       "fact_ids": [
+        "F50",
+        "F17",
+        "F43",
+        "F3",
+        "F2"
+       ],
+       "derivation": "FY26 CFO $464.3M vs net income $472.3M + SBC $182.6M + D&A $34.6M implies ~$225M working-capital and other build on +$898M revenue (~25%); inventory $313M (+25% q/q) and $102.4M of new capacity deposits keep it high; 18% taken as deposits are refundable.",
+       "confidence": "medium",
+       "anchor": {
+        "value": 0.25,
+        "kind": "reported_history",
+        "as_of": "2026-05-02",
+        "source_ids": [
+         2
+        ],
+        "fact_ids": [
+         "F50",
+         "F17",
+         "F43",
+         "F36",
+         "F3",
+         "F2"
+        ],
+        "note": "(472.3+182.6+34.6-464.3)/(1335.1-436.8)"
+       }
+      },
+      {
+       "input": "FCF yield horizon multiple",
+       "value": "4.0% on SBC-costed NTM FCF",
+       "basis": "judgment",
+       "source_ids": [
+        21,
+        23
+       ],
+       "fact_ids": [],
+       "derivation": "Peer median trailing FCF yield 2.0% (ALAB 1.1, MRVL 1.6, AVGO 2.7, LITE 0.9, MTSI 2.0, CIEN 2.5, RMBS 4.4; secfacts, CFO-capex basis with SBC added back). Engine FCF here is after SBC, so restated: CRDO NTM SBC-costed FCF ~$1.0B / mkt cap ~$23.5B = ~4.3%; peer level ~3.3% (2.0% x ~1.65 NTM growth step-up); shrink 0.8 -> ~4.0%.",
+       "confidence": "low",
+       "variant_view": "At 3.5% the leg rises ~14% and the research target (12m) ~6%; at 5% it falls ~8%."
+      }
+     ]
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "downside": {
+     "price": 55.26,
+     "prob": null
+    },
+    "base": {
+     "price": 129.44,
+     "prob": null
+    },
+    "upside": {
+     "price": 220.99,
+     "prob": null
+    }
+   },
+   "p_gain": null,
+   "median": 129.44,
+   "reasoning": "Skeptic lane. The stock is -60% from its June high on a sector de-rating (midterms and data-center limits, Intel and NVIDIA turmoil, Marvell-Lumentum) and a Credo-specific one: MaxLinear's CEO Kishore Seendripu put Credo's AEC share at '93% or maybe 99%' and targets 20-30% of 1.6T, while Credo's CFO Dan Fleming only reiterated the >$600M optical target. Downside evidence weighed: 43% one-customer concentration and 57% of receivables (10-Q), inventory +25% q/q, opex overshooting its Q1 range, beats shrinking to ~2%, Q1 EPS 16% under Zacks consensus, continuous insider sales (CTO ~27.5K shares most weeks, COO 100K on 9/25, no buys; OpenInsider), and a tax rate that rested on SBC windfalls. Against that: net cash $764M, no debt, no litigation, FCF positive, 115% revenue growth, Big-4 capex still rising ~47% into 2027 (standing file). Build: revenue = Big-4 capex (file base) x capture; I sit 2-11% under consensus revenue (FY27 $2.44B vs $2.50B; FY28 $3.47B vs $3.88B) and ~16-22% under Zacks EPS (FY27 ~$4.2 vs $5.02; FY28 ~$6.4 vs $8.30) mainly from AEC capture dilution, higher tax and SBC costed. Multiples from current peer consensus (peers.md is stale), shrunk k=0.8. Research target (12m) $129.44 (+3.6%); P10 $55 / P90 $221, a fatter left tail. Research limited: the MaxLinear transcript page failed, so its CEO's words come via a TIKR relay; Twelve Data estimates were unavailable."
+  },
+  {
+   "agent": "agent_4",
+   "fair_value": 216.0,
+   "method_text": "Blend as of Sep 2027 of forward P/E (50%), EV/sales (25%) and a 5-year FCF DCF (25%): 22x ~$10.2 NTM non-GAAP EPS = $225; 9x ~$4.0B NTM sales plus ~$1.8B net cash = $184; DCF at 11% WACC from a lower $1.5B FY28 FCF base = $230; blended ~$216 on ~205M diluted shares. Down from $220 because net cash and cash conversion were too optimistic in round 1.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 225.0,
+     "weight": 0.5,
+     "inputs": "NTM (Q3 FY28-Q2 FY29) non-GAAP EPS ~$10.2 at Sep 2027: FY28 EPS ~$8.8-9.2 (modest haircut to $9.63 consensus, which implies ~+55% FY28 revenue; management guides 'outsized growth again' in FY28), FY29 +25%; multiple 22x (today ~22x FY28 consensus). Held flat, not raised, because peer multiples are compressing (Mizuho cut its target to $245 from $290 on lower peer multiples) and growth decelerates"
+    },
+    {
+     "name": "EV/sales",
+     "value": 184.0,
+     "weight": 0.25,
+     "inputs": "NTM revenue at Sep 2027 ~$4.0B (FY27 ~$2.5B, FY28 ~+50-55%); 9x EV/sales (vs ~11x forward today); net cash ~$1.8B by Sep 2027, down from $2.5B in round 1 (cash+investments $764M after the $735.6M DustPhotonics outlay; Q1 OCF only $90M); 205M diluted shares: (36.0+1.8)/0.205 = ~$184"
+    },
+    {
+     "name": "DCF",
+     "value": 230.0,
+     "weight": 0.25,
+     "inputs": "FY28 FCF ~$1.5B (cut from $1.6B for inventory/receivables build: Q1 FY27 FCF ~$83M on $236M non-GAAP NI, inventory $313M), then +35%/25%/20%/15%/12%; WACC 11%; terminal growth 4%; PV of FCF plus TV ~$45.4B + net cash ~$1.8B = ~$47.2B / 205M shares"
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 100.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 220.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 345.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.845,
+   "median": 211.0,
+   "reasoning": "Round 2. The supervisor's fact-checks, which I verified, changed three inputs. (1) Net cash: cash plus investments is only $764M after the $735.6M DustPhotonics outlay, and Q1 FY27 OCF was $90.2M (FCF ~$83M) against $236M non-GAAP NI because inventory rose to $313M. I cut Sep-2027 net cash from $2.5B to ~$1.8B and FY28 FCF from $1.6B to $1.5B, which lowers EV/sales from $188 to $184 and the DCF from $245 to $230. (2) FY28 growth: management expects 'outsized growth again' in FY28, and $9.63 consensus EPS implies ~+55% revenue. That supports my round-1 +45-55% path, so the P/E leg stays at $225 (22x ~$10.2). I do not raise the multiple, because Mizuho cut its target to $245 on lower peer multiples. (3) Concentration is worse than I stated: one direct customer is 43% of revenue and 57% of receivables, and Marvell is ahead on 1.6T AEC retimers. That argues for keeping my fat left tail (P(<$127) ~25%, slightly more than the supervisor's ~21%, which I think is too thin given a single-customer sourcing decision can cut revenue by a third). On the right tail, my round-1 P(>=$527) of 0.11 was the highest of the panel. With multiples compressing and cash conversion weak, I trimmed the right tail (P(>=$527) 0.08, P(>=$422) 0.15, P(>=$369) 0.21). I kept it above the panel mean because the stock went $86 to $309 inside 12 months. Blended fair value is $216 vs $211 spot, so the median sits at ~$211 (P>=$211 = 0.50), with modest earnings-driven drift offset by de-rating risk. Width reflects an effective ~70-75% lognormal sigma with a slightly fatter left tail: well below the 96% realized vol (inflated by event gaps) but far above the 25-35% large-cap base rate. The scenario mix (25% $100 / 50% $220 / 25% $345; mean ~$221) is consistent with the ladder. No option data or priors were consulted."
+  },
+  {
+   "agent": "agent_5",
+   "fair_value": 224.0,
+   "method_text": "Blend of forward P/E (24x on ~$9.90 NTM non-GAAP EPS as of Sep-2027 = $238), EV/NTM sales (11.5x on ~$4.0B + ~$1.8B net cash = $240) and a DCF ($190), weighted 45/25/30 -> ~$224 per share on ~199M diluted shares.",
+   "methods": [
+    {
+     "name": "P/E",
+     "value": 238.0,
+     "weight": 0.45,
+     "inputs": "NTM non-GAAP EPS at Sep-2027 ~$9.90 (~0.7 x FY28 $8.90 + ~0.3 x FY29 $11.80, back-loaded). FY28 $8.90 = revenue $3.65B (+46%) x ~48.5% non-GAAP net margin / ~199M shares, a ~8% haircut to $9.63-9.70 consensus for concentration and Marvell pricing. Multiple 24x, down from ~33x FY27 today, as growth slows toward ~30%."
+    },
+    {
+     "name": "EV/sales",
+     "value": 240.0,
+     "weight": 0.25,
+     "inputs": "NTM revenue at Sep-2027 ~$4.0B (0.7 x FY28 $3.65B + 0.3 x FY29 $4.7B) x 11.5x EV/sales = $46B EV, + ~$1.8B net cash (cut from $2.0B: $764M today after DustPhotonics and weak Q1 OCF of $90M), / 199M diluted shares"
+    },
+    {
+     "name": "DCF",
+     "value": 190.0,
+     "weight": 0.3,
+     "inputs": "Valuation date Sep-2027. FY28 revenue base $3.65B (was $3.4B), then growth of 30/22/16/12/9% for FY29-FY33. FCF margin 38% (vs ~49% non-GAAP net margin, less working capital and inventory build). WACC 11% (high beta, concentrated customers), terminal growth 4%. EV ~$36.0B + $1.8B net cash, / 199M shares."
+    }
+   ],
+   "structured": true,
+   "scenarios": {
+    "bear": {
+     "price": 115.0,
+     "prob": 0.25
+    },
+    "base": {
+     "price": 240.0,
+     "prob": 0.5
+    },
+    "bull": {
+     "price": 380.0,
+     "prob": 0.25
+    }
+   },
+   "p_gain": 0.901,
+   "median": 222.06,
+   "reasoning": "Round 2 revision. The supervisor's fact-checks, which I verified, changed three inputs. (1) FY28 revenue growth: my round-1 $3.4B (+35%) path did not fit my own near-consensus EPS of $9.00, which implied a ~52% net margin. Management said it expects 'outsized growth again for another year' in FY28 (Motley Fool transcript), and FY28 EPS consensus has risen to ~$9.63-9.70 (24/7 Wall St: from $8.69 90 days ago, 14 up-revisions). I raised base FY28 revenue to $3.65B (+46%) but kept EPS at ~$8.90, still below consensus, because I still discount concentration (a 43% direct customer) and Marvell 1.6T AEC pricing. I did not go all the way to the supervisor's $3.8-3.9B because no quantitative guide exists and competitive pricing pressure is real. (2) Net cash: I cut it to ~$1.8B by Sep-2027. Cash is $764M after DustPhotonics, and Q1 OCF was only $90.2M on the inventory build, which I confirmed. (3) The September low was $150.09, not $167-170. That confirms a deeper sentiment drawdown than I had assumed and supports keeping a fat left tail. Methods: P/E $238 (from $235), EV/sales $240 (from $227; higher NTM revenue and 11.5x vs 12x, less net cash), DCF $190 (from $175; higher revenue base and 38% FCF margin vs 36%, a margin I had understated against a ~49% non-GAAP net margin). The blend rises to ~$224 from $215. Distribution: median ~$222 (from ~$214) and sigma ~0.6, which is below the 96% trailing realized vol but far above large-cap base rates. I kept the left tail near round 1, P(<$127) ~19%, because concentration is worse than I had stated. Mid strikes rise ~2-3 points. The right tail is only slightly higher because peer multiples are compressing. Scenarios: $115/$240/$380 at 25/50/25, probability-weighted ~$244, a mean above the median consistent with a lognormal-like skew. As of 2026-09-26 the stock closed at $210.12 (Trefis) with analyst targets averaging $280 (19 analysts, range $185-350). I treat those targets as evidence, not the answer. No option data or priors consulted. Research was ~6 follow-up searches/fetches on top of round 1."
+  }
+ ],
+ "supervisor": {
+  "confidence": "low",
+  "used": false,
+  "confidence_reason": "This round's searches found no new fact that clearly moves the forecast. The consensus revenue check (StockAnalysis FY28 $3.88B, read 2026-10-26) supports the round-1 supervisor's $3.8-3.9B; the $3.69B figure first used here could not be verified and is dropped. My fair-value changes are internal-consistency fixes to two agents (agents 4 and 5) worth ~$3 on the mean, and they move the ladder by under one point. That is too small and too model-dependent to replace the mean.",
+  "changes": [
+   {
+    "item": "Fact: FY28 consensus revenue (round-1 supervisor finding used by agents 1 and 2)",
+    "from": "~$3.8-3.9B (+55%), inferred from EPS at a 49% net margin",
+    "to": "~$3.88B (+55%) consensus (StockAnalysis read 2026-10-26; cited now to TIKR [src 54] and 24/7 Wall St [src 55], EPS basis not stated) (the $3.69B / $4.80B figures first used here could not be verified; no public FY29 consensus found)",
+    "why": "TIKR [src 54] shows next-year (FY28) revenue $3.88B from FY27 $2.50B and 24/7 Wall St [src 55] FY28 EPS $9.71 (basis not stated, so no margin is inferred from it and it enters no number). Zacks: FY28 revenue $3.79B, EPS $8.30 [src 28]."
+   },
+   {
+    "item": "Agent 4 EV/sales leg",
+    "from": "$184 (9x NTM sales)",
+    "to": "~$223 (11x on the same $4.0B plus $1.8B cash over 205M shares)",
+    "why": "9x sales implies ~18x earnings at a ~50% net margin, which contradicts agent 4's own 22x P/E leg."
+   },
+   {
+    "item": "Agent 5 NTM EPS at Sep-2027",
+    "from": "~$9.90 as stated by agent 5 (its 0.7 x FY28 + 0.3 x FY29 weighting computes to 0.7 x 8.90 + 0.3 x 11.80 = $9.77; its $238 P/E leg = 24 x 9.90)",
+    "to": "~$10.35 (0.5/0.5), so the P/E leg goes $238 -> ~$248",
+    "why": "On 2027-09-25 the NTM window is Q3-Q4 FY28 plus Q1-Q2 FY29, because the fiscal year ends in early May."
+   },
+   {
+    "item": "Fact: last close / date (agent 5)",
+    "from": "$210.12 close on 2026-09-26",
+    "to": "$210.97 close on 2026-09-25 (9/26 was a Saturday)",
+    "why": "The Trefis article dated 9/26 reports the Friday 9/25 close; no effect on numbers."
+   },
+   {
+    "item": "Research target (12m), 2026-09-25 supervisor round",
+    "from": "$223.0 (forecaster mean)",
+    "to": "$227 (the 2026-09-25 supervisor's value; superseded; the 2026-10-26 round's model_engine value was 223.00 and this round's is 211.94 after the 2026-11-17 update and its gate fix (206.57 before the gate fix, 195.15 after the 2026-11-16 optical-margin booking, 204.73 after the fifth gate fix, 201.60 after the optical rebuild, 164.80 after the fourth gate fix))",
+    "why": "Agent 4 and 5 consistency fixes lift the mean to ~$226, plus ~$1 because base cases haircut consensus EPS while bear scenarios already price concentration."
+   },
+   {
+    "item": "P(close >= K) at K = 169, 190, 211, 232",
+    "from": "0.655 / 0.590 / 0.524 / 0.461",
+    "to": "0.660 / 0.597 / 0.533 / 0.469",
+    "why": "The centre shifts ~$3 up with the corrected fair value; the median moves from ~$219 to ~$222."
+   },
+   {
+    "item": "P(close >= K) at K = 253, 285, 316",
+    "from": "0.399 / 0.320 / 0.257",
+    "to": "0.406 / 0.326 / 0.261",
+    "why": "Same centre shift, fading toward the right tail."
+   },
+   {
+    "item": "P(close >= K) at K = 53, 84, 105, 127, 148, 369, 422, 527",
+    "from": "0.974 / 0.918 / 0.857 / 0.787 / 0.721 / 0.178 / 0.121 / 0.057",
+    "to": "0.975 / 0.918 / 0.857 / 0.788 / 0.723 / 0.180 / 0.122 / 0.057",
+    "why": "Essentially unchanged: the tail disagreements (P<$127 of 18.5-25%, P>=$527 of 3-8%) were not settled by search, so I keep the mean."
+   },
+   {
+    "item": "Thesis break",
+    "from": "$125 (all five agents)",
+    "to": "$125 (unchanged)",
+    "why": "Unanimous and anchored to the $150.09 2026-09-14 close (Yahoo daily history [src 29]); at $125 it is 15.1x Zacks' FY28 EPS $8.30 [src 28], a basis below company non-GAAP, so the multiple is context only (the 24/7 Wall St $9.71 has no stated basis and is not used)."
+   },
+   {
+    "item": "Optical revenue FY27-29 (optical_share), optical rebuild 2026-11-16",
+    "from": "$365.6M / $643.5M / $915.0M before dc_mor (ZF optics $178.4M on Credo's FY25 AEC-ramp shape; FY28-29 at the FY27 share); research target (12m) 164.80",
+    "to": "$551.6M / $1,505.9M / $1,859.8M (ZF optics units x ASP: $364.3M / $1,176.3M / $1,391.0M); opex $480.9M / $769.7M / $958.9M; growth term x1.0044; research target (12m) 201.60",
+    "why": "ZF optics are complete transceivers at 'three digit' ASPs (Q4 FY26 call [src 61]) and the CEO states the year-end production rate, 'hundreds of thousands of units per month', doubling to tripling by the end of FY28 (Goldman Sachs conference [src 70]); more than four ZF customers ramp in FY27 [src 71]. Built at 200k a month, $400 a module and -25% a year ASP; the floor is still a cross-check (FY27 8% below it)."
+   },
+   {
+    "item": "Q1 FY27 copper/optical split, ZF units attribution and optical FY27 (fifth gate fix 2026-11-16)",
+    "from": "Q1 optical 55 / copper 424; ZF Q1 24.4 (61.0k units); FY27 optical $551.6M, ZF $364.3M; copper Q1 GM 68.39%; opex $480.9M / $769.7M / $958.9M; growth term x1.0044; research target (12m) 201.60",
+    "to": "Q1 optical 35.0 / copper 444.0; ZF Q1 4.4 (11.0k units); FY27 optical $425.5M, ZF $238.2M (FY28-29 unchanged at $1,505.9M / $1,859.8M before dc_mor); copper Q1 GM 68.24%, FY28-29 67.49%; opex $473.3M / $791.5M / $985.2M; growth term x0.9944; research target (12m) 204.73 (the optical-margin booking that followed is its own row)",
+    "why": "The Q1 FY27 10-Q says AEC products 'contributed over 90% of the increase in revenue' ($255.9M y/y), capping the non-AEC rise at ~$25.6M and Q1 optical at ~35.6 on the set's Q1 FY26 optical of 10 [src 11]. The CEO's year-end unit rate does not name the product [src 70]; the ZF reading rests on Benzinga's report of Credo's plan [src 76], and the all-optical-units reading is carded."
+   },
+   {
+    "item": "Optical gross margin (gm_optical), booked on Kilian's card 2026-11-16 17:36Z",
+    "from": "65% in every quarter (Credo's mid-60s ZF Optics target); research target (12m) 204.73",
+    "to": "Coherent anchor from Q2 FY27: ZF optics 54.5% (Coherent 40.6% + 0.65 x 36% x 0.594), merchant DSPs and PICs 65%; optical 59.2% (revenue-weighted) / 56.8% / 57.1% FY27-29; research target (12m) 195.15 (-4.68%)",
+    "why": "Kilian chose 'Coherent anchor from Q2 FY27' on the gm_optical card: no module margin in the evidence reaches the 54.3% anchor 65% would need (Coherent Q1 FY27 non-GAAP 40.6% [src 78])."
+   },
+   {
+    "item": "Horizon blend and growth term, 2026-11-17 update",
+    "from": "P/E 0.7 / EV/sales 0.3, growth term x0.9944; research target (12m) 195.15",
+    "to": "P/E 0.42 / FCF yield 0.28 / EV/sales 0.3 (FCF yield 2.8302% on a consensus EPS-growth step), growth term x1.007; research target (12m) 206.57",
+    "why": "Tech FCF-leg rule (Kilian 2026-11-17, src 86); exit_growth.py re-run as the NTM window rolled. The SemiAnalysis Nov 13 cut is sized and carded, not booked."
+   },
+   {
+    "item": "Horizon FCF yield, gate fix 2026-11-17",
+    "from": "2.8302%: peers' trailing FCF yields x consensus forward EPS growth (peers.md eps_growth_fwd), median 2.85% / 1.007; research target (12m) 206.57",
+    "to": "2.5954%: peers' TTM plain FCF x consensus NTM revenue / TTM revenue (TTM FCF margin held), median 2.61% (MRVL) / 1.007; research target (12m) 211.94 (+2.6%)",
+    "why": "The EPS-growth step mixed trailing GAAP EPS with Alpha Vantage forward EPS of unstated basis (gate: mixed_basis); the revenue step uses each peer's filed FCF and revenue (src 85) and dated consensus revenue pages (src 87-93)."
+   },
+   {
+    "item": "Shared Big-4 capex path, 2026-11-23 update",
+    "from": "NVDA 2026-11-09 hs_capex (CY2027 $1,013.88B, CY2028 $1,359.36B); copper_tam $6.083B / $8.156B, optical_tam CY2028 $90.85B, growth term x1.007; research target (12m) 211.94",
+    "to": "NVDA 2026-11-17 hs_capex (CY2027 $1,009.45B, CY2028 $1,305.26B); copper_tam $6.0567B / $7.8316B, optical_tam CY2028 $87.62B, copper/optical/opex quarters re-built, growth term x1.0042; research target (12m) 207.10 (-2.28%)",
+    "why": "The base set said CRDO picks up a lower shared path at its next update; the NVDA print round's per-company capacity build is gate-clean (src 101). The Huang reinstatement and the 11-23 rebound carry no driver evidence (src 104-110)."
+   },
+   {
+    "item": "hs_self_funded path, gate fix round 1 (2026-11-23)",
+    "from": "1pt a quarter from 0.74 to 0.63 by Q4 FY29 (year means 0.725 / 0.685 / 0.645), timed to the CEO's ~20% neocloud figure",
+    "to": "share = 0.74 b / (0.74 b + 0.26 a), b Big-4 capex, a NVIDIA ACIE revenue in the paired calendar quarter (NVDA 2026-11-17 set): year means 0.7295 / 0.6856 / 0.6880; research target (12m) 207.10 -> 207.48 (+0.18%)",
+    "why": "The gate failed the old step under rule 5 (a management statement turned into a dated path); the new path rests on the relative AI spend of the Big-4 and the non-Big-4 buyers in the project's gate-clean NVDA set (src 101), CY2029 on the Dell'Oro 2030 reading (src 67, 23)."
+   },
+   {
+    "item": "Non-operating line, EPS tie-out (RULES.md 29, 2026-11-23)",
+    "from": "balance.interest_rate 4% x net cash in the quarter EPS, the P/E leg and the levered FCF leg (Q1 FY27 model 7.6 vs filed 8.1); research target (12m) 207.48",
+    "to": "driver_build.quarters.other_income = int_yield x cash_inv: filed Q1 FY27 yield 0.7157% a quarter (7.9 / 1,103.8) x quarter-average cash and short-term investments on the model's own cash roll from 764.3 (F76 + F77); Q1 FY27 reported 8.14 (OtherNonoperatingIncomeExpense); NTM Q2 FY27-Q1 FY28 32.6; research target (12m) 206.21 (-0.61%)",
+    "why": "name_update finish refused on eps_tieout.py: the filings show non-operating income ex marks (Q1 FY27 +8.1) that the forecast quarters carried only as rate x net debt; Kilian 2026-11-23 (APP/BKNG). XBRL only (post-gate)."
+   },
+   {
+    "item": "Interest yield path (Kilian 2026-11-23 'figure out interest yield')",
+    "from": "int_yield = filed Q1 FY27 endpoint-average yield 2.86% a year (7.9 / 1,103.8) in every forecast quarter; research target (12m) 206.21",
+    "to": "int_yield = 3-month Treasury path (realized to 2026-11-20, then the 2026-11-20 par-curve forward, src 115) - 0.427 pt (mean filed spread: Q1 FY27 3.378% on the time-weighted 938.1 vs 3.792%; FY26 3.55% vs 3.991%): 3.63% Q2 FY27 to 4.26% Q4 FY29; line Q2-Q4 FY27 7.71 / 9.99 / 12.26, FY28 77.39, FY29 131.36; research target (12m) 209.34 (+1.52%)",
+    "why": "The flat yield was a carry (forecast_lint carry-num) and understated Q1 FY27: DustPhotonics took 735.6 cash on 2026-05-28, so the endpoint average overstated the balance. Path from valuation/driver_models/CRDO/nonop_1123/yield_path.py."
+   },
+   {
+    "item": "optical_tam CY2027-28 (optics fix (2026-12-02))",
+    "from": "CY2027 +76% = $63.888B (Lightwave 2026-10-08 [src 32]), CY2028 $87.6108B; optical FY28-29 $1,505.9M / $1,843.0M before dc_mor; research target (12m) 209.10",
+    "to": "CY2027 +50% = $54.45B (LightCounting base case, November 16, 2026 [src 135]), CY2028 $74.6686B (ratio step); optical $1,457.2M / $1,776.2M (DSPs + PICs $281.0M / $385.3M, ZF unchanged); research target (12m) 204.61 (-2.15%)",
+    "why": "Kilian 2026-12-01 10:40pm ET: \"find something better that's not good enough unless you can make the argument that these should be similar\". The +76% is LightCounting's upside scenario [src 136]; the base case is +50% [src 135]; AI clusters are ~82-92% of the Ethernet series [src 137, 138, 140], so its rate fits the AI-cluster level."
+   },
+   {
+    "item": "optical_tam CY2028 and gm_optical FY28-29 (fix 2026-12-03)",
+    "from": "CY2028 $74.6686B by the optics-to-capex ratio step (+37.1%); ZF optics flat at 54.5%, optical gross margin ~56.5% FY28-29; research target (12m) 163.19",
+    "to": "CY2028 $64.7955B at LightCounting's base curve (+19% [src 140]); ZF optics +0.86pt a quarter from 54.5% to 61.4% by Q4 FY29 at Credo's own AEC pace [src 52, 117], optical gross margin 57.4%-59.2% FY28 and 59.9%-62.1% FY29",
+    "why": "Kilian's card 2026-12-03 06:29Z 'Base curve, +19% in 2028'; Kilian asked 2026-12-03 06:26Z whether the blend should sit under the CFO's 63-65% model, and the CFO says ZF optics 'improve with scale' [src 117]; the scale path sized +2.86% (under 5%, booked per RULES 4)."
+   }
+  ],
+  "changes_derived": false,
+  "median_mean": null,
+  "median_supervisor": 167.34130316622534,
+  "summary": "Model update 2026-12-11 (update): the shared Big-4 capex path moved in NVDA's gate-clean 2026-12-04 round with NVIDIA's AI-cloud revenue path; research target (12m) 157.63 vs 168.52 on the base round (-6.46%), after the filed Q2 FY27 10-Q's end-customer table (src 166) rebooked the self-funding Big-4 share and xAI's share of Q2 FY27 revenue (51%). Steps on the engine: round start with the Indiana PJM share in the moratorium driver and the horizon roll 169.15; capex path in the copper scaling base, the non-xAI copper quarters and the self-funding hyperscaler share 167.40 (-1.04%); opex re-run on the lower revenue (Kilian's 2026-12-10 card) 167.87 (+0.28%); growth term 0.9724 in place of 1.0200 now that consensus covers FY29 160.16 (-4.59%); Big-4 share from the 10-Q end-customer table 0.35 -> 0.24: 158.36 (-1.13%); xAI share from the 10-Q 50% -> 51% (copper lines re-split, opex re-run on the new revenue by the same intensity line): 157.63 (-0.46%). Method since the 2026-12-02 round (Kilian's xAI-line card 2026-12-02): xAI is its own customer, copper = GPUs xAI turns on (GF Securities' ~2/3 of Musk's plan in CY2027, a midpoint path in CY2028, half that in H1 CY2029) x Credo's AEC dollars per GPU; the rest of copper grows with the shared Big-4 capex path one quarter ahead, less MaxLinear's 1.6T share; optical is built by product line on LightCounting's base case; opex = revenue x the intensity line to Marvell's; moratorium haircut on the revenue not from the four self-funding hyperscalers; legs P/E, EV/sales and FCF yield with the growth term. Figures are in the drivers and the line above.",
+  "fair_value": {
+   "value": 167.34,
+   "method": "Driver model (model_engine.py on model.reconciled_inputs): 0.42 x P/E 22.4026x NTM EPS + 0.30 x EV/sales 10.4863x NTM sales + 0.28 x EV/FCF 41.033053x on unlevered NTM FCF (tech FCF-leg rule, Kilian 2026-11-17) at the horizon, no DCF; research target (12m) 157.63 (legs: P/E 126.90, EV/sales 167.83, FCF yield 192.80; scenarios: downside 86.11, upside 214.57). Multiples: the booked pre-growth 23.5x P/E (current agents' median 22x, range 16.5-24x; its support is in horizon_multiples) and 11.0x EV/sales (median of agents 2, 4 and 5; agents 1 and 3 have no EV/sales leg) and the peers' basis-clean NTM median FCF yield 2.6196% (MRVL), each scaled by the growth term x0.9724 (exit_growth.py CRDO 2026-12-11): 22.8514x P/E, 10.6964x EV/sales, 2.6196% / 0.9724 for the booked FCF leg, 2.6296% in use after the 2026-12-08 peer re-mark (multiple_remark.py, booked / 1.024496). UPDATE 2026-12-22: the cash flow leg is EV/FCF 41.033053x (six peers, Lumentum out) in place of the FCF yield, and the growth term is x0.9533: P/E 22.4026x, EV/sales 10.4863x. Q2 FY27 optics are capped by the 10-Q, so optics start lower and copper higher, with their margins and customer mix. Opex is on Kilian's intensity line at that revenue and the interest cash balance is re-rolled.",
+   "reason": "Model update 2026-12-11 (update): the shared Big-4 capex path moved in NVDA's gate-clean 2026-12-04 round with NVIDIA's AI-cloud revenue path; research target (12m) 157.63 vs 168.52 on the base round (-6.46%), after the filed Q2 FY27 10-Q's end-customer table (src 166) rebooked the self-funding Big-4 share and xAI's share of Q2 FY27 revenue (51%). Steps on the engine: round start with the Indiana PJM share in the moratorium driver and the horizon roll 169.15; capex path in the copper scaling base, the non-xAI copper quarters and the self-funding hyperscaler share 167.40 (-1.04%); opex re-run on the lower revenue (Kilian's 2026-12-10 card) 167.87 (+0.28%); growth term 0.9724 in place of 1.0200 now that consensus covers FY29 160.16 (-4.59%); Big-4 share from the 10-Q end-customer table 0.35 -> 0.24: 158.36 (-1.13%); xAI share from the 10-Q 50% -> 51% (copper lines re-split, opex re-run on the new revenue by the same intensity line): 157.63 (-0.46%). Method since the 2026-12-02 round (Kilian's xAI-line card 2026-12-02): xAI is its own customer, copper = GPUs xAI turns on (GF Securities' ~2/3 of Musk's plan in CY2027, a midpoint path in CY2028, half that in H1 CY2029) x Credo's AEC dollars per GPU; the rest of copper grows with the shared Big-4 capex path one quarter ahead, less MaxLinear's 1.6T share; optical is built by product line on LightCounting's base case; opex = revenue x the intensity line to Marvell's; moratorium haircut on the revenue not from the four self-funding hyperscalers; legs P/E, EV/sales and FCF yield with the growth term. Figures are in the drivers and the line above."
+  }
+ }
+}

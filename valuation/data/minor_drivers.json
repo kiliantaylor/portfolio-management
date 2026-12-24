@@ -1,0 +1,53 @@
+{
+ "source": "Key drivers by name, section \"Kilian's decision (Dec 20)\": https://claude.ai/artifact/PRb9ciAqVF1DK22S4zbrDr; his own words are not in the project (relayed from another chat). List per name posted to him 2026-12-21.",
+ "not_listed": "INTC foundry and capex (open foundry card), META (open card), NVDA (update on hold), VST (price and volume overlap), DY (never named), AVGO and BKNG (settled), BE and TT (frozen)",
+ "names": {
+  "ABT": {
+   "epd": {"method": "light", "source": "branded generics market growth (360iResearch), one rate, plus currency", "watch": "Abbott stating a number for this line; the market forecast; currency", "note": "Abbott gives no number for this line, so there is no guide to multiply by a beat."},
+   "ep": {"method": "light", "source": "the CEO's around 20% for Q4 2026, then electrophysiology market growth plus Abbott's share change", "watch": "the CEO's number for the next quarter (use it straight: no earlier number exists to measure a beat on); the market forecast; Volt and rival ablation launches"},
+   "cancer_dx": {"method": "light", "source": "the CEO's mid-teens for Cologuard and the test mix", "watch": "Abbott's growth number for the line; blood-test launches; screening coverage rules"}
+  },
+  "AMAT": {
+   "ss_cn": {"method": "light", "source": "Bernstein's China equipment spend less the local toolmakers' share", "watch": "that series; US export rules; the CFO's China share (less than 25% of the business in 2027)"},
+   "ags": {"method": "guide", "guided": ["AGS revenue", "AGS revenue growth"], "source": "the CFO's 15% a year (Kilian's Nov 12 card)", "note": "The year is a straight guide with no beat record, so the quarterly beat is not added on top of it."},
+   "oth": {"method": "guide", "guided": ["Other revenue"], "source": "the CFO's about $400 million a quarter until he says it changes"}
+  },
+  "AMZN": {
+   "stores_rev": {"method": "guide_x_beat", "guided": ["revenue"], "record": "net sales", "less": {"text": "AWS revenue plus advertising, $M", "expr": "(aws_ppe*aws_turn/4+ads_rev)*1000"}, "source": "FY2027-29 growth rates from the online sales forecast (EMARKETER)", "note": "What is left of guided net sales after AWS and advertising: a change to either re-runs it."},
+   "stores_m": {"method": "guide_x_beat", "guided": ["operating income"], "record": "operating income", "less": {"text": "AWS operating income plus half of advertising, $M", "expr": "(aws_ppe*aws_turn/4*aws_ebitda_m-aws_dep*aws_ppe+0.5*ads_rev)*1000"}, "source": "FY2027-29: 2026 margin plus the Leo satellite costs moved to the balance sheet (Kilian's card)", "note": "What is left of guided operating income: a change to AWS or advertising re-runs it."}
+  },
+  "APP": {
+   "sbc": {"method": "light", "source": "Kilian's Nov 24 card: a new grant cycle, $131.7M a quarter from Q1 FY2027", "watch": "new grants and the unrecognized award balance in the 10-K and 10-Q", "note": "AppLovin gives no number for stock compensation, so there is no guide to put it on."}
+  },
+  "COHR": {
+   "ind_rev": {"method": "light", "source": "semicap part at SEMI's equipment forecast, the rest at the low end of the company's 3-5% market growth", "watch": "a company number for the segment; SEMI's forecast; the business held for sale"},
+   "ind_margin": {"method": "light", "source": "the segment's filed incremental margin on ind_rev", "watch": "the filed segment margin"},
+   "lta_rev": {"method": "light", "source": "the contract: about $20B over five years from early 2028", "watch": "the contract's size, start date or customer"},
+   "dc_mor": {"method": "shared", "source": "driver_models/shared/dc_mor.json", "watch": "data center moratorium laws, in the shared file only"},
+   "hs_self_funded": {"method": "light", "source": "the reported customer mix", "watch": "the customer mix the company reports"}
+  },
+  "CRDO": {
+   "opex": {"method": "guide", "guided": ["non-GAAP operating expenses", "non-GAAP operating expense growth"], "source": "years with no guide: Kilian's Nov 16 card, cost per revenue dollar moving to Marvell's level by Q4 FY2029", "note": "Not booked yet: the open ZeroFlap options carry their own operating expense, so the guide goes in when those are rebuilt or closed (build ready: runs/2026-12-11/CRDO/fixes/minor_1223.py)."},
+   "xai_gpus": {"method": "light", "source": "Kilian's Dec 2 card: xAI's stated and analyst-tracked chip installs", "watch": "xAI's build announcements; Credo's largest-customer share in the 10-Q"},
+   "xai_content": {"method": "light", "source": "the Q2 FY2027 filed xAI revenue per chip, falling with cable prices", "watch": "the same 10-Q share; cable price reports; MaxLinear's share"},
+   "dc_mor": {"method": "shared", "source": "driver_models/shared/dc_mor.json", "watch": "data center moratorium laws, in the shared file only"},
+   "hs_self_funded": {"method": "light", "source": "the reported customer mix", "watch": "the customer mix the company reports"}
+  },
+  "GOOGL": {
+   "capex": {"method": "guide", "guided": ["capex"], "source": "years with no guide: analyst consensus", "note": "For 2027 Alphabet says only that spending rises significantly, with a number due on the Q4 call: put 2027 on it then."},
+   "tpu_units": {"method": "light", "source": "the 3.5 GW Broadcom and Anthropic agreement spread evenly", "watch": "a stated chip volume, price or delivery date"}
+  },
+  "NFLX": {
+   "ad_rev": {"method": "light", "source": "Netflix's 2026 number, then outside forecasts (WARC, Omdia)", "watch": "Netflix's ad number for the year; those forecasts; ad-tier launches"}
+  },
+  "SNOW": {
+   "new_cust": {"method": "light", "source": "product revenue the retention rate does not explain, growing with the company's stated market", "watch": "the filed retention rate and product revenue"},
+   "ps_rev": {"method": "light", "source": "services headcount x days x revenue per day", "watch": "services headcount in the 10-Q"}
+  },
+  "T": {
+   "hi_subs": {"method": "light", "source": "the fiber build plan x a yearly take rate, plus Internet Air", "watch": "the company's locations plan; quarterly net adds; a number for net adds", "note": "AT&T gives no number for home internet, so there is no guide to multiply by a beat."},
+   "hi_arpu": {"method": "light", "source": "Kilian's Nov 10 card from the Q4 2026 exit level", "watch": "what the company says on fiber pricing; the filed revenue per connection"},
+   "cap_inv": {"method": "guide", "guided": ["capital investment"], "source": "FY2029 has no guide and stays level with FY2028"}
+  }
+ }
+}
