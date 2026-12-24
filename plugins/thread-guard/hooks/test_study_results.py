@@ -55,7 +55,7 @@ def results(rec, *a):
     return rc, b.getvalue()
 N = 0
 def verdict(rec, v, *a):
-    rc, p = results(rec, *a); ok(rc == 0, 'brief built: ' + p[:200]); global N; N += 1; rec.agent(p, f'Finding 1: x{N}\nProblems: none\nApproach verdict: {v}'); s.note_reviews(rec.path)
+    rc, p = results(rec, *a); ok(rc == 0, 'brief built: ' + p[:200]); global N; N += 1; rec.agent(p, f'Finding 1: x{N}\nAnswers: yes\nProblems: none\nApproach verdict: {v}'); s.note_reviews(rec.path)
 
 
 r1 = Rec('s1')
@@ -159,6 +159,26 @@ verdict(r7, 'rework', G2); ok(free() == [False, False, False, True], f'a rework 
 verdict(r7, 'sound', G1, G2); ok(free() == [True] * 4, 'passed again together')
 run(f'python3 {G1}', 's7', 'x3'); ok(free() == [False, False, True, False], f'a rerun of one: {free()}')
 verdict(r7, 'sound', G1, '--out', RZ); ok(s.held([RZ], 's7') is None and s.held([G1], 's7') is None, 'an older report shown to a new reader is free')
+
+# --- a test that cannot answer: kept on record, never shown to him ---
+put(F, 'This test cannot rank the penalties: it trades a tenth as often as our book.'); N += 1
+rc, p = results(r7, G1, G2); r7.agent(p, f'x{N}\nAnswers: no, it trades a tenth as often\nProblems: none\nApproach verdict: sound'); s.note_reviews(r7.path)
+sec = told(r7); ok('CANNOT ANSWER ITS QUESTION\n' in sec and 'a tenth as often as our book.' not in sec and '(none)' in sec, 'the audit is told to leave it out, and not given its text as passed')
+ok(s.held([G1, G2], 's7') is None, 'its code and output can be saved')
+ok(s.STAY in sec, 'a correction and an answer to him stay')
+r7.agent(results(r7, G1, G2)[1], '**Answers:** no, it hardly acts\nProblems: x\nApproach verdict: rework'); s.note_reviews(r7.path); sec = told(r7)
+ok('CANNOT ANSWER ITS QUESTION\n' in sec and 'NOT REVIEWED\n' not in sec and s.held([G1], 's7'), 'sent back and unfit: marked too, and not saved')
+r7.agent(results(r7, G1, G2)[1], 'Problems: none, no such line\nApproach verdict: sound'); s.note_reviews(r7.path); ok(s.held([G1], 's7') and 'CANNOT ANSWER ITS QUESTION\n' not in told(r7), 'no line on whether it can answer: nothing is passed')
+r7.agent(results(r7, G1, G2)[1], 'Answers: not yet, line 9 never lets it act\nProblems: line 9\nApproach verdict: rework'); s.note_reviews(r7.path); sec = told(r7)
+ok(s.rows()[1][-1]['answers'] == 'not yet' and 'CANNOT ANSWER ITS QUESTION\n' not in sec and 'a fault in it is being repaired' in sec, 'a bug under repair may be told')
+r7.agent(results(r7, G1, G2)[1], 'Answers: not yet, line 9\nProblems: none\nApproach verdict: sound'); s.note_reviews(r7.path); ok(s.held([G1], 's7') and '(none)' in told(r7), 'not yet passes nothing, whatever the verdict says')
+U = 'The 2008 to 2024 test still trades far less often than our book does, so it can\'t rank the levels.'
+r8 = Rec('s8'); head = '=== A TEST THAT CANNOT ANSWER ==='
+LIVE_OR_NOT = ({}, dict(replies=[], asks='', case='', book='', own=''))
+for a in LIVE_OR_NOT: ok(head not in audit_gate.brief(U, log=r8.path, later='', **a), 'a thread that never touched a study keeps its brief as it was')
+r8.call('Read', {'file_path': '/mnt/project-files/valuation/adhoc/t_old/long.txt'}, 'growth')
+for a in LIVE_OR_NOT:
+    for t in (U, 'The own/peer blend at 1 year does best.'): ok(head in audit_gate.brief(t, log=r8.path, later='', **a), 'a thread that read one is asked, with no run on record, whatever words the draft uses, live or replayed')
 
 # --- a tool of the scheduled jobs is no study ---
 os.makedirs(os.environ['ROUTINES_DIR']); M = os.path.join(ROOT, 'adhoc', 'move_watch.py'); put(M, 'print(1)\n'); run(f'python3 {M}', 's5', 'w1'); ok(M in s.waiting(), 'an unnamed script waits')
