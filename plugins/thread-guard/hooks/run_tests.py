@@ -6,14 +6,18 @@ and in one evening three code reviews each ran it again (232, 137 and 22 s) alth
 test_*.py runs in its own process, one worker per processor core (126 s to 43 s), and the result is saved under a hash of the code it ran
 on, so approach_gate.py can put it in the build review's brief and nobody runs it again for the same code.
 
-    python3 run_tests.py            run every test; prints the failures, the slowest files and the time; exit 1 on a failure
+    python3 run_tests.py            the tests of what changed: since the last full run here, else since origin/main; exit 1 on a failure
+    python3 run_tests.py --all      every test, once before a merge; code it already passed on is not run again
     python3 run_tests.py a b        only test_a.py and test_b.py (after a failure); not recorded as a suite result
+Why not every test each time (Kilian 2026-12-24: "this has taken an hour stop taking so long"): a full run takes over 6 minutes, four files that run every hook take most
+of it, and it was run again after each small edit. A changed file's tests are test_FILE.py and every test that imports it; a changed test is run itself; one that failed in the last full
+run is run again. A file no test covers that way, or one that every hook goes through (WIDE), takes the full run.
 The hash covers every file of the plugin and the project's valuation/*.py and routines/*.py, which some hooks and tests load.
 Tests: python3 test_run_tests.py
 """
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
-import glob, hashlib, json, os, subprocess, sys, time
+import glob, hashlib, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,6 +36,48 @@ def code_hash(here=HERE, val=VAL):
     return h.hexdigest()
 
 
+WIDE = ('run.py', 'session_log.py', 'hooks.json', 'testenv.py')
+
+
+def prints(here=HERE):
+    """{file of the plugin: hash of its text}."""
+    top, out = os.path.dirname(here), {}
+    for d, _, fs in os.walk(top):
+        if '__pycache__' in d: continue
+        for f in fs:
+            with open(os.path.join(d, f), 'rb') as h: out[os.path.relpath(os.path.join(d, f), top)] = hashlib.sha256(h.read()).hexdigest()
+    return out
+
+
+def since_main(here=HERE):
+    """The plugin's files that differ from origin/main, committed or not. None: not known."""
+    g = lambda *a: subprocess.run(['git', '-C', os.path.dirname(here), *a], capture_output=True, text=True)
+    a, b = g('diff', '--name-only', '--relative', 'origin/main'), g('ls-files', '--others', '--exclude-standard')
+    return None if a.returncode or b.returncode else sorted(set(a.stdout.split('\n') + b.stdout.split('\n')) - {''})
+
+
+def touched(here=HERE):
+    """(the tests to run for what changed or None for all of them, why)."""
+    try: last = json.load(open(RESULT))
+    except (OSError, ValueError): last = {}
+    now, was = prints(here), last.get('prints') if last.get('here') == here else None
+    changed = sorted(p for p in {*now, *was} if now.get(p) != was.get(p)) if was else since_main(here)
+    if changed is None: return None, 'what changed is not known'
+    if was and not changed and last.get('code') != code_hash(here): return None, 'the project scripts some tests load changed'
+    code = [os.path.basename(p) for p in changed if p.endswith(('.py', 'hooks.json'))]
+    wide = [f for f in code if f in WIDE]
+    if wide: return None, f'every hook goes through {wide[0]}'
+    text = {}
+    for p in glob.glob(os.path.join(here, 'test_*.py')):
+        with open(p, encoding='utf-8') as h: text[os.path.basename(p)] = '\n'.join(re.findall(r'^.*\bimport\b.*$', h.read(), re.M))
+    out = {f for f in (last.get('failed') or []) if was and f in text}
+    for f in code:
+        mine = {f} & set(text) or {t for t, s in text.items() if t == 'test_' + f or re.search(r'(?<!\w)' + re.escape(f[:-3]) + r'(?!\w)', s)}
+        if not mine and f in map(os.path.basename, now) and not f.startswith('test_'): return None, f'no test imports {f}'
+        out |= mine
+    return sorted(f[5:-3] for f in out), 'changed: ' + (', '.join(code) or 'no code')
+
+
 def run(names=(), here=HERE):
     files = [os.path.join(here, f'test_{n}.py') for n in names] or sorted(glob.glob(os.path.join(here, 'test_*.py')))
     code, t0 = code_hash(here), time.time()
@@ -41,7 +87,7 @@ def run(names=(), here=HERE):
         r = subprocess.run([sys.executable, '-B', p], capture_output=True, text=True, cwd=here)
         return dict(file=os.path.basename(p), ok=r.returncode == 0, seconds=round(time.time() - t, 1), out=(r.stdout + r.stderr)[-3000:])
     with ThreadPoolExecutor(os.cpu_count() or 1) as ex: rows = list(ex.map(one, files))
-    res = dict(code=code, files=len(rows), failed=[r['file'] for r in rows if not r['ok']], seconds=round(time.time() - t0, 1),
+    res = dict(code=code, here=here, prints=prints(here), files=len(rows), failed=[r['file'] for r in rows if not r['ok']], seconds=round(time.time() - t0, 1),
                slowest=[[r['file'], r['seconds']] for r in sorted(rows, key=lambda r: -r['seconds'])[:3]])
     if code_hash(here) != code: res['code'] = None  # a file changed while the tests ran: the result is of no one version
     if not names:
@@ -58,7 +104,15 @@ def recorded(here=HERE):
 
 
 def main(argv):
-    res, rows = run(argv)
+    names, why = [a for a in argv if a != '--all'], ''
+    if '--all' in argv:
+        r = recorded()
+        if r and not r['failed']: print(f'Every test passed on exactly this code already ({r["files"]} files, {r["seconds"]} s): not run again.'); return 0
+    elif not names:
+        names, why = touched()
+        print(f'{why}: ' + ('every test' if names is None else ' '.join(names) or 'no test to run') + ('' if names is None else '. Before a merge, once: run_tests.py --all'))
+        if names == []: return 0
+    res, rows = run(names or ())
     for r in rows:
         if not r['ok']: print(f'FAILED {r["file"]}\n{r["out"]}\n')
     print(f'{res["files"]} test files, {len(res["failed"])} failed, {res["seconds"]} s; slowest: ' + ', '.join(f'{f} {s} s' for f, s in res['slowest']))

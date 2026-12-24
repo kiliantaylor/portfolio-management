@@ -324,7 +324,7 @@ def acts(main):
 def work(tool, inp, main):
     """The refusal of this act, or None. Readings follow one another: each covers the acts from the end of the one before to the line its
     brief names. A finding stands until the work is handed over; then it is settled for good, but the next commit is read whatever came
-    between, so that it does not save it. When Kilian writes before that, the same acts are read again with his words."""
+    between, so that it does not save it. One reading passes one commit, whatever ran beside it before its verdict. When Kilian writes before that, the same acts are read again with his words."""
     done, handed, thread, owed, end = acts(main)
     commit = commits(tool, inp)
     if not thread or owed and not commit: return None   # an answer he waits for may need a look-up, never a commit
@@ -343,6 +343,9 @@ def work(tool, inp, main):
         left = d[0] == 'found' or left and ABOUT_COMMIT not in body
         base = json.loads(UPTO.search(body)[1])
     new = [(at, a) for at, a in done if at[1] > base.get(at[0], -1)]
+    passed = max([n for _, b, r, _, n in all_ if ABOUT_COMMIT in b and n >= 0] or [-1])
+    if commit and not left and not R and passed >= 0 and not any(h > passed for h in his) and all(at[0] == '' and at[1] <= passed and not a.endswith('[a commit]') for at, a in new):
+        return None   # the reading for this commit has passed; what ran beside it, before its verdict, is read at the next one (2026-12-24: five readings for one commit, each for one more act)
     if len(new) < WINDOW and not (commit and (new or left)): return None
     upto = {'': end, **{at[0]: at[1] for at, _ in done if at[0]}}
     sent, _ = sent_lists(main)

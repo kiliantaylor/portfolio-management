@@ -13,7 +13,7 @@ Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For e
 A failure in steps 1, 2, 4 or 5 never changes what the check decides.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
-import contextlib, io, json, os, re, runpy, sys, time
+import contextlib, importlib.machinery, io, json, os, re, sys, time, types
 
 T0 = time.time()
 
@@ -154,6 +154,17 @@ def answer_gets_out(ev, path, text, code):
     return (_lines(text, change) if more else text), code
 
 
+def run_file(path):
+    """The check as `python3 CHECK.py` would run it, from its compiled copy in __pycache__ (runpy compiled the source again at every call,
+    up to half of a check's time, 2026-12-24). A changed file is compiled again; with no writable cache it is compiled each time, as before."""
+    name = os.path.basename(path)[:-3]
+    mod, was = types.ModuleType('__main__'), sys.modules['__main__']
+    mod.__file__ = path
+    sys.modules['__main__'] = mod
+    try: exec(importlib.machinery.SourceFileLoader(name, path).get_code(name), mod.__dict__)
+    finally: sys.modules['__main__'] = was
+
+
 def main():
     script = sys.argv[1] if len(sys.argv) > 1 else ''
     path = os.path.join(HERE, os.path.basename(script))
@@ -179,7 +190,7 @@ def main():
     sys.stdin = io.StringIO(raw)
     try:
         with contextlib.redirect_stdout(out):
-            runpy.run_path(path, run_name='__main__')
+            run_file(path)
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         if not isinstance(e.code, (int, type(None))): sys.stderr.write(str(e.code) + '\n')
