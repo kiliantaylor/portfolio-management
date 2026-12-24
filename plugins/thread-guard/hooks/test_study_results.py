@@ -188,7 +188,7 @@ for c in (f'python3 {M}', f'python3 -W ignore {M} > /tmp/mw.json', f'cd {ROOT} &
 for c in (f'python3 {A}', f'python3 -W ignore {A}', f'cd {X}; python3 -X dev -u long_daily.py'): ok(g.acts(c, '/') == [A], 'a study is still seen: ' + c)
 ok(M in g.saves(f'cd /mnt/project-files && python3 valuation/safe_commit.py -m "x" -- {M}', '/'), 'saving a change to the tool is still checked')
 r5 = Rec('s5'); ok('no study' in s.section(r5.path, 's5'), 'and the audit is told so')
-H = json.load(open(os.path.join(g.HERE, 'checks.json')))['hooks']
+H = json.load(open(os.path.join(g.HERE, 'hooks.json')))['hooks']
 for e in ('PostToolUse', 'PostToolUseFailure'): ok(any('study_results.py' in h['command'] for x in H[e] for h in x['hooks']), f'registered on {e}')
 
 if fails: print('FAILED:\n- ' + '\n- '.join(fails)); sys.exit(1)

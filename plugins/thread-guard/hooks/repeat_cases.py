@@ -29,7 +29,7 @@ copies the never-send list to where the auditor reads it, so an edited list is l
   python3 repeat_cases.py stamp                  write repeat_stamp.json and put the list live, refused while the replay has a problem
   python3 repeat_cases.py add POST_ID REACTION_ID[,ID...] LOG   a new stop case, all bodies copied from LOG's server answers
 """
-import functools, glob, hashlib, json, os, re, sys, tempfile
+import glob, hashlib, json, os, re, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 DATA = os.environ.get('REPEAT_DATA', '/mnt/project-files/thread-guard/repeat')
@@ -114,18 +114,7 @@ def brief(c, path):
                    asks=A.lately((REPLIES,), before=c['at'], path=path + '.his.txt'), case=case_part(c), book='', own='')
 
 
-_ONCE = None   # {id of a case: its digest} while one replay or stamp runs, else None
-
-
 def digest_of(c):
-    """The hash of the brief this case gives. The replay asks for each case's four times over and changes nothing in between, so
-    there it is worked out once; everywhere else it is worked out afresh."""
-    if _ONCE is None: return _digest(c)
-    if id(c) not in _ONCE: _ONCE[id(c)] = _digest(c)
-    return _ONCE[id(c)]
-
-
-def _digest(c):
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'record.jsonl')
         b = brief(c, p).replace(p, 'RECORD') + open(p, encoding='utf-8').read() + open(p + '.later.txt', encoding='utf-8').read() + open(p + '.his.txt', encoding='utf-8').read()
@@ -191,18 +180,6 @@ def totals(cs):
     return out
 
 
-def _once(fn):
-    """fn with each case's digest worked out once while it runs."""
-    @functools.wraps(fn)
-    def run(*a):
-        global _ONCE
-        _ONCE = {}
-        try: return fn(*a)
-        finally: _ONCE = None
-    return run
-
-
-@_once
 def replay(cs):
     rows = [(c, gate(c), reviewer(c)) for c in cs]
     for c, g, r in rows:
@@ -233,15 +210,14 @@ def code_hash(): return sha(b''.join(f.encode() + open(os.path.join(HERE, f), 'r
 def list_hash(): return sha(open(A.DIGEST, 'rb').read())
 
 
-@_once
 def stamp():
-    cs = load(); ps = problems(cs)
+    ps = problems(load())
     if ps: sys.exit('no stamp, the replay has problems:\n' + '\n'.join(ps))
     with open(A.DIGEST, encoding='utf-8') as f: text = f.read()
     with open(A.LIVE + '.new', 'w', encoding='utf-8') as f: f.write(text)
     os.replace(A.LIVE + '.new', A.LIVE)   # the replayed list goes live
     with open(STAMP, 'w', encoding='utf-8') as f: f.write(json.dumps({'code': code_hash(), 'list': list_hash()}) + '\n')
-    with open(TOTALS, 'w', encoding='utf-8') as f: json.dump(totals(cs), f)
+    with open(TOTALS, 'w', encoding='utf-8') as f: json.dump(totals(load()), f)
     print('stamped')
 
 

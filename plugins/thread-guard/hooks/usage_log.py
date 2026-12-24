@@ -160,9 +160,9 @@ def first_line(text):
 
 
 def limits():
-    """{(check, event): seconds} from checks.json: past its limit a check can no longer be running."""
+    """{(check, event): seconds} from hooks.json: past its limit a check can no longer be running."""
     out = {}
-    try: H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'checks.json')))['hooks']
+    try: H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')))['hooks']
     except (OSError, ValueError, KeyError): return out
     for ev, groups in H.items():
         for g in groups:

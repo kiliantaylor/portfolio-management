@@ -1,10 +1,10 @@
-"""Starts the hooks of checks.json for tests without starting Python anew each time (Kilian 2026-12-24: "you must fix the slow test files").
+"""Starts the hooks of hooks.json for tests without starting Python anew each time (Kilian 2026-12-24: "you must fix the slow test files").
 The tests that run every hook as the app does start them thousands of times, and nearly all their time went into starting Python, loading its library and
 compiling the same files. Here one helper process has the library loaded and forks for each hook. The hook's own code is still read from its folder and run from
 its first line, in a process of its own, with the same environment, input, output and exit code; a file or a pattern compiled before is reused only for the same text.
 What only the real start shows (bash, the interpreter, the paths) is kept: test_lockout.py sends one answer to Kilian both ways and compares.
 
-    p = testwarm.Hook(command, env); out, err = p.communicate(text, timeout); p.returncode      a command of checks.json, as with subprocess.Popen(['bash', '-c', command], ...)
+    p = testwarm.Hook(command, env); out, err = p.communicate(text, timeout); p.returncode      a command of hooks.json, as with subprocess.Popen(['bash', '-c', command], ...)
     testwarm.run([sys.executable, 'X.py', ...], input=..., env=...)                             any Python file, as with subprocess.run(..., capture_output=True, text=True)
 What a hook itself starts with subprocess.run or Popen([sys.executable, 'X.py', ...]) goes the same way. Anything else is started as usual.
 """

@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the thread-guard checks. `python3 run.py every`, which hooks.json starts once per event, runs every check that checks.json
-names for the event and tool, each in a fork of this one process, and gives one merged answer (every() below).
-`python3 run.py CHECK.py` runs one check, as sessions that loaded an older hooks.json still ask for.
+"""Runs one thread-guard check: `python3 run.py CHECK.py` (every hooks.json entry but session_log.py goes through this).
 
 Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For each hook call this wrapper:
   1. lets the wake-log command (`session_log.py wake <<'WAKE_END' ...`, nothing else in the command) through without
@@ -15,7 +13,7 @@ Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For e
 A failure in steps 1, 2, 4 or 5 never changes what the check decides.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
-import contextlib, hashlib, io, json, os, re, sys, time, types
+import contextlib, hashlib, io, json, os, re, runpy, sys, time
 
 T0 = time.time()
 
@@ -169,137 +167,6 @@ def answer_gets_out(ev, path, text, code):
     return (_lines(text, change) if more else text), code
 
 
-def run_file(path):
-    """The check as a program of its own. Its compiled code is kept in __pycache__ (runpy compiled the whole file at every call)."""
-    from importlib.machinery import SourceFileLoader
-    m = types.ModuleType('__main__')
-    m.__dict__.update(__file__=path, __builtins__=__builtins__)
-    keep, sys.modules['__main__'] = sys.modules.get('__main__'), m
-    try: exec(SourceFileLoader('__main__', path).get_code('__main__'), m.__dict__)
-    finally: sys.modules['__main__'] = keep
-
-
-# ONE PROCESS PER EVENT (Kilian 2026-12-24, told that tests "start Python from scratch thousands of times, once for every check on
-# every step": "ok so never do that"). The app started 27 Pythons for each Bash call, 6 for each Read, 19 for each post.
-SHARED = ('session_log', 'shell_writes', 'audit_gate', 'kilian_log', 'way_out')   # loaded once, before the forks; source: the modules several checks import
-OUTPUT_S = 60   # source: the app's own limit for a hook that names none
-
-
-def matches(matcher, tool):
-    """As the app reads a matcher: a plain name or a|b list is compared whole, anything else is a regular expression."""
-    if matcher in (None, '', '*'): return True
-    if re.fullmatch(r'[\w|]+', matcher): return tool in matcher.split('|')
-    return bool(re.search(matcher, tool))
-
-
-def checks_for(ev):
-    """[(file, seconds it may take)] for this event and tool, in checks.json's order, each file once."""
-    with open(os.path.join(HERE, 'checks.json'), encoding='utf-8') as f: groups = json.load(f)['hooks'].get(ev.get('hook_event_name')) or []
-    out = {}
-    for g in groups:
-        if not matches(g.get('matcher'), str(ev.get('tool_name') or '')): continue
-        for h in g['hooks']:
-            name = os.path.basename(h['command'].split()[-1].strip('"'))
-            out[name] = max(out.get(name, 0), h.get('timeout') or OUTPUT_S)
-    return list(out.items())
-
-
-def _child(path, raw, out, err, bare=False, env=None):
-    """In the fork: run one check as its own process would, then leave without this process's clean-up."""
-    global T0
-    code = 1
-    try:
-        if env: os.environ.update(env)
-        os.dup2(out, 1); os.dup2(err, 2)
-        sys.stdout, sys.stderr = open(1, 'w', encoding='utf-8', closefd=False), open(2, 'w', encoding='utf-8', closefd=False)
-        T0 = time.time(); sys.stdin = io.StringIO(raw); name = os.path.basename(path)
-        if bare or name == 'session_log.py':   # session_log keeps the record the others read, and never went through the steps of main()
-            sys.argv = [path]; run_file(path); code = 0
-        else:
-            sys.argv = ['run.py', name]; code = main()
-    except SystemExit as e: code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
-    except BaseException:
-        import traceback; traceback.print_exc()
-    finally:
-        try: sys.stdout.flush(); sys.stderr.flush()
-        except Exception: pass
-        os._exit(code & 255)
-
-
-def side_by_side(todo, raw, bare=False, env=None, here=None):
-    """[(name, exit code or None when killed, output, error output)] of the checks in todo, [(file, seconds)], run at once and all waited for. One
-    past its time is killed and says nothing, as the app would have it. bare: the check alone, without the steps of main() (audit_gate.prechecks)."""
-    import signal
-    if HERE not in sys.path: sys.path.insert(0, HERE)
-    if len(todo) > 1:
-        for m in SHARED:
-            try: __import__(m)
-            except BaseException: sys.modules.pop(m, None)   # a broken one fails in the checks that use it, and only there
-    runs = []
-    for name, limit in todo:
-        out, err = os.memfd_create('out'), os.memfd_create('err')   # files, not pipes: a check's own background work must not hold up the answer
-        pid = os.fork()
-        if not pid:
-            os.setpgid(0, 0); _child(os.path.join(here or HERE, name), raw, out, err, bare, env)
-        runs.append(dict(name=name, pid=pid, out=out, err=err, end=time.time() + limit, code=None))
-    left = {r['pid']: r for r in runs}
-    while left:
-        for pid in list(left):
-            done, status = os.waitpid(pid, os.WNOHANG)
-            if done: left.pop(pid)['code'] = os.waitstatus_to_exitcode(status)
-            elif time.time() > left[pid]['end']:
-                for kill in (os.killpg, os.kill):
-                    try: kill(pid, signal.SIGKILL)
-                    except OSError: pass
-                os.waitpid(pid, 0); left.pop(pid)
-        if left: time.sleep(0.002)
-    def read(fd):
-        try: return os.pread(fd, os.fstat(fd).st_size, 0).decode('utf-8', 'replace')
-        finally: os.close(fd)
-    return [(r['name'], r['code'], read(r['out']), read(r['err'])) for r in runs]
-
-
-def every(raw):
-    ev = json.loads(raw)
-    return merge(str(ev.get('hook_event_name') or ''), side_by_side(checks_for(ev), raw))
-
-
-def merge(kind, results):
-    """(output, error output) of all checks as one answer: a refusal by one is a refusal, with every refusing check's reason; notes are
-    all kept. results: [(name, exit code or None when killed, output, error output)]."""
-    whys, block, notes, says, stop, plain, errors, changed = dict(deny=[], ask=[], allow=[]), [], [], [], None, [], [], None
-    for name, code, out, err in results:
-        if code is None: errors.append(f'{name}: ran out of its time, no answer from it'); continue
-        if code == 2: (whys['deny'] if kind == 'PreToolUse' else block).append(err.strip() or f'{name} refused'); continue   # as the app reads exit code 2: the error output is the reason
-        if err.strip(): errors.append(err.strip())
-        try: ds = [json.loads(out)]   # one answer, on any number of lines
-        except ValueError:
-            ds = []
-            for l in out.splitlines():
-                try: ds.append(json.loads(l))
-                except ValueError: plain.append(l)
-        for d in ds:
-            if not isinstance(d, dict): plain.append(json.dumps(d)); continue
-            h = d.get('hookSpecificOutput') or {}
-            if h.get('permissionDecision') in whys: whys[h['permissionDecision']].append(str(h.get('permissionDecisionReason') or ''))
-            if d.get('decision') == 'block': (whys['deny'] if kind == 'PreToolUse' else block).append(str(d.get('reason') or 'refused'))
-            if h.get('additionalContext'): notes.append(str(h['additionalContext']))
-            if h.get('updatedInput') is not None: changed = h['updatedInput']
-            if d.get('systemMessage'): says.append(str(d['systemMessage']))
-            if d.get('continue') is False: stop = str(d.get('stopReason') or '')
-    one = lambda xs, by='\n\n': by.join(dict.fromkeys(x for x in xs if x))
-    a, h = {}, {}
-    p = next((p for p in whys if whys[p]), None)
-    if p: h.update(permissionDecision=p, permissionDecisionReason=one(whys[p]))
-    if notes: h['additionalContext'] = one(notes, '\n')
-    if changed is not None and p != 'deny': h['updatedInput'] = changed
-    if block: a.update(decision='block', reason=one(block))
-    if says: a['systemMessage'] = one(says, '\n')
-    if stop is not None: a.update({'continue': False, 'stopReason': stop})
-    if h: a['hookSpecificOutput'] = {'hookEventName': kind, **h}
-    return (json.dumps(a) if a else '\n'.join(plain)), '\n'.join(errors)
-
-
 def main():
     script = sys.argv[1] if len(sys.argv) > 1 else ''
     path = os.path.join(HERE, os.path.basename(script))
@@ -325,7 +192,7 @@ def main():
     sys.stdin = io.StringIO(raw)
     try:
         with contextlib.redirect_stdout(out):
-            run_file(path)
+            runpy.run_path(path, run_name='__main__')
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         if not isinstance(e.code, (int, type(None))): sys.stderr.write(str(e.code) + '\n')
@@ -356,9 +223,4 @@ def main():
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['every']:
-        said, wrong = every(sys.stdin.read())
-        if wrong: sys.stderr.write(wrong + '\n')
-        if said: print(said)
-        sys.exit(0)
     sys.exit(main())

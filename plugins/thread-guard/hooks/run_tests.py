@@ -41,7 +41,7 @@ def code_hash(here=HERE, val=VAL):
 # A slow test is a failed one (Kilian 2026-12-24: "never do that", on tests that started Python anew for every check, and "THATS RIDICULOUS", on slow steps that ended in a note).
 LONGEST_S = 60   # four side by side; the slowest took 41 s so when this was set, after a fix, and 296 s before it
 STARTS = 100     # the most any file needed then was 70; the four slow ones had started it over 1,000 times each
-WIDE = ('run.py', 'session_log.py', 'hooks.json', 'checks.json', 'testenv.py')
+WIDE = ('run.py', 'session_log.py', 'hooks.json', 'testenv.py')
 
 
 # loaded by every Python the tests start; then the one it stands before, such as a trial run's (approach_gate.py try)
@@ -89,7 +89,7 @@ def touched(here=HERE):
     changed = sorted(p for p in {*now, *was} if now.get(p) != was.get(p)) if was else since_main(here)
     if changed is None: return None, 'what changed is not known'
     if was and not changed and last.get('code') != code_hash(here): return None, 'the project scripts some tests load changed'
-    code = [os.path.basename(p) for p in changed if p.endswith(('.py', 'hooks.json', 'checks.json'))]
+    code = [os.path.basename(p) for p in changed if p.endswith(('.py', 'hooks.json'))]
     wide = [f for f in code if f in WIDE]
     if wide: return None, f'every hook goes through {wide[0]}'
     text = {}

@@ -247,7 +247,7 @@ def main():
     check('long inputs are cut in the log', len(json.dumps(last)) < 40000, len(json.dumps(last)))
 
     # --- hooks.json: every check runs through run.py; session_log.py on Pre, Post and PostFailure ---
-    H = json.load(open(os.path.join(HERE, 'checks.json')))['hooks']
+    H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']
     cmds = [(k, x['command']) for k, L in H.items() for m in L for x in m['hooks'] if 'command' in x]
     bad = [c for k, c in cmds if 'session_log.py' not in c and '/hooks/run.py" ' not in c]
     check('hooks.json: every check goes through run.py', not bad, bad)

@@ -40,7 +40,7 @@ for t, i in ((M + 'publish_files', dict(slug='another-page', files=[])), (M + 'p
 HOLD['v'] = None; assert run(dict(slug=L.SLUG, files=[]), M + 'publish_files') is None
 L.sizing_refusal = real_sizing; d = run(dict(slug=L.SLUG, files=[]), M + 'publish_files'); assert d and 'could not be checked' in d['permissionDecisionReason'], d   # no gate to ask: held
 import re
-H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'checks.json')))['hooks']['PreToolUse']
+H = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')))['hooks']['PreToolUse']
 m = [x['matcher'] for x in H if any('live_publish_gate' in y['command'] for y in x['hooks'])][0]
 assert all(re.fullmatch(m, t) for t in ('Artifact', M + 'publish_files', M + 'publish_version', M + 'edit_version')) and not re.fullmatch(m, M + 'read_artifact')
 print('test_live_publish_gate: ok')

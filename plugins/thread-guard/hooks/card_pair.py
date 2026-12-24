@@ -232,14 +232,19 @@ def words(p):
 
 
 def ask(jobs, path, files=None):
-    """What the hooks checks.json starts for each (tool, input, context) say to it now, as the app would start them, with nothing recorded:
+    """What the hooks hooks.json starts for each (tool, input, context) say to it now, as the app would start them, with nothing recorded:
     (the parts of every refusal, one list per job, the wording notes). files: only these checks."""
-    import audit_gate as A, run
-    main = A.main_log(path); hooks = json.load(open(os.path.join(HERE, 'checks.json'), encoding='utf-8'))['hooks'].get('PreToolUse') or []
-    def heard(name, code, said):   # what one check said: (its refusals, its notes)
-        if code is None: return [], []   # the app lets a call through when its hook runs out of time
+    import audit_gate as A, subprocess
+    from concurrent.futures import ThreadPoolExecutor
+    main = A.main_log(path); hooks = json.load(open(os.path.join(HERE, 'hooks.json'), encoding='utf-8'))['hooks'].get('PreToolUse') or []
+    def one(job):
+        n, tool, inp, context, name, limit = job
+        ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid(main), 'transcript_path': main, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
+        env = dict(os.environ, THREAD_GUARD_DRY='1', **({} if context is None else {'CARD_CONTEXT': context}))
+        try: p = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), name], input=ev, capture_output=True, text=True, timeout=limit, env=env)
+        except (OSError, subprocess.SubprocessError): return n, [], []   # the app lets a call through when its hook runs out of time
         got, notes = [], []
-        for l in said.splitlines():
+        for l in p.stdout.splitlines():
             try: d = json.loads(l)
             except ValueError: continue
             if not isinstance(d, dict): continue
@@ -247,18 +252,17 @@ def ask(jobs, path, files=None):
             if h.get('permissionDecision') in ('deny', 'ask'): got += sort(name, h.get('permissionDecisionReason'))
             elif d.get('decision') == 'block': got += sort(name, d.get('reason'))
             elif h.get('additionalContext') and name in A.PRE_NOTE: notes.append(f'{name}: {h["additionalContext"]}')
-        return got or (sort(name, '') if code == 2 else []), notes
-    out, notes = [[] for _ in jobs], []
+        return n, got or (sort(name, '') if p.returncode == 2 else []), notes
+    todo = []
     for n, (tool, inp, context) in enumerate(jobs):
-        ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid(main), 'transcript_path': main, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
-        env, todo = dict({} if context is None else {'CARD_CONTEXT': context}, THREAD_GUARD_DRY='1'), []
         for m in hooks:
             if m.get('matcher') and m['matcher'] != '*' and not re.fullmatch(m['matcher'], tool): continue
             for h in m['hooks']:
                 name = os.path.basename(h['command'].split()[-1].strip('"'))
-                if 'run.py' in h['command'] and (files is None or name in files): todo.append((name, h.get('timeout') or 60))
-        for name, code, said, _ in run.side_by_side(todo, ev, env=env):   # all from this process: never a Python for each check (Kilian 2026-12-24: "ok so never do that")
-            got, more = heard(name, code, said); out[n] += got; notes += more
+                if 'run.py' in h['command'] and (files is None or name in files): todo.append((n, tool, inp, context, name, h.get('timeout') or 60))
+    out, notes = [[] for _ in jobs], []
+    with ThreadPoolExecutor(8) as ex:
+        for n, got, said in ex.map(one, todo): out[n] += got; notes += said
     return out, notes
 
 

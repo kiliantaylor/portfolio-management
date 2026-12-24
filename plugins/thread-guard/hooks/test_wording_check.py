@@ -201,7 +201,7 @@ def ladder_flow():
     claim = f'The Goldman note ({U}) returns a real 404.'
     # readability review removed (Kilian 2026-12-16 "dude fix whatever you implemented"): an AI prompt hook's refusal ends the turn
     # and it refused plain words; no PreToolUse prompt hook may judge posts, the pattern check above stays
-    hj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'checks.json')))
+    hj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')))
     assert not [e for e in hj['hooks']['PreToolUse'] if any(h.get('type') == 'prompt' for h in e['hooks'])]; n += 1
     d = tempfile.mkdtemp(); tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
     # plain-english skips Claude Docs payloads: the Sheet importFile asset id (AMZN thread 2026-12-13) and workbook keys pass

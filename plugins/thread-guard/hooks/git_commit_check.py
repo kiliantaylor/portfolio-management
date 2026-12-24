@@ -10,8 +10,6 @@ from HEAD, the caller's own paths only, refuses foreign deletes, retries when HE
 Refused, no override: `git commit`, `git add`/`stage`, `git commit-tree`/`update-ref`/`read-tree`/`write-tree`, merge, rebase,
 cherry-pick, revert, am, stash, and `git reset` without paths, when the command targets the project folder (git -C on it, a
 cd into it, or run with the shell already inside it). The settings repo and other clones are not checked.
-Also refused: `git status` of the whole folder. It asks the network for every file one at a time, 7,400 s in 433 runs of one week; `vgit.sh
-status` gives the same list in seconds (2026-12-24).
 Judged by what the command runs (data_delete_check's reader), never by words in quoted or written text (2026-12-21).
 Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_git_commit_check.py
 """
@@ -22,7 +20,7 @@ import shell_writes as SW
 PROJECT = re.compile(r'/mnt/(?:attach/)?project-files\b')
 FOLDER = re.compile(r'/mnt/(?:attach/)?project-files(?:/|$)')
 VERBS = ('commit-tree', 'commit', 'add', 'stage', 'update-ref', 'read-tree', 'write-tree', 'merge', 'rebase', 'cherry-pick', 'revert', 'am', 'stash', 'reset')
-VGIT_OWN = set(VERBS) - {'reset'} | {'status'}  # valuation/vgit.sh commits from a private index, lists the unsaved files itself and refuses the others; the rest it hands to git
+VGIT_OWN = set(VERBS) - {'reset'}  # valuation/vgit.sh commits from a private index and refuses the others itself; the rest it hands to git
 VERB = re.compile(r'\bgit\b((?:\s+(?:-C\s+\S+|-c\s+\S+|--[\w-]+(?:=\S+)?))*)\s+(' + '|'.join(VERBS) + r')\b([^|;&\n]*)')
 
 
@@ -30,12 +28,6 @@ def spared(verb, args):
     """The two forms that leave the shared index and HEAD as they are."""
     if verb == 'reset': return '--' in args and '--hard' not in args  # path-limited reset only moves index entries
     return verb == 'stash' and args[:1] in (['list'], ['show'])
-
-
-def whole(args):
-    """Does this `git status` look at the whole folder? A path of it is a few files, which git answers at once."""
-    left = re.sub(r'\d*(?:&>|>>?|<)&?\s*\S+', ' ', ' '.join(args)).split()
-    return not [a for a in left if not a.startswith('-')]
 
 
 INDEX_ONLY = {'add', 'stage', 'read-tree', 'write-tree'}  # they change the index and add objects, never HEAD or the files on disk
@@ -114,9 +106,6 @@ class GitRuns(DD.Deletes):
             if verb in VERBS and not spared(verb, rest[k + 1:]) and not own_index(verb, rest[k + 1:], typed, self.places) and any(self.inside(p, None) for p in places if p):
                 self.found = verb
                 return True
-            if verb == 'status' and whole(rest[k + 1:]) and any(self.inside(p, None) for p in places[:2] if p):
-                self.found = verb
-                return True
         return False
 
 
@@ -133,9 +122,6 @@ def check(tool, inp, cwd=''):
         sys.stderr.write(f'git_commit_check reader: {type(e).__name__}: {e}\n')
         verb = by_words(cmd, cwd)
     if not verb: return None
-    if verb == 'status':
-        return ('SLOW GIT STATUS: plain `git status` asks the shared folder for every file one at a time, about a minute (Kilian 2026-12-24 on slow steps that were '
-                'only listed: "THATS RIDICULOUS!!! NO!!!!"). Run `sh /mnt/project-files/valuation/vgit.sh status` for the same list, same format, in seconds, or name a path.')
     return (f'SHARED GIT INDEX: `git {verb}` in the project folder is refused. Other threads share its .git/index, so a plain '
             'commit or staging takes their stale or half-done entries with it (12-03: a commit dropped 7 files another '
             'thread had just added). Commit only your own paths: `python3 /mnt/project-files/valuation/safe_commit.py -m "MSG" '

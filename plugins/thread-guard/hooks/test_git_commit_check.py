@@ -18,7 +18,8 @@ REFUSED = [
 ]
 ALLOWED = [
     'git -C /mnt/project-files log --oneline -5',
-        'git -C /mnt/project-files diff HEAD -- valuation/a.py',
+    'git -C /mnt/project-files status --short',
+    'git -C /mnt/project-files diff HEAD -- valuation/a.py',
     'python3 /mnt/project-files/valuation/safe_commit.py -m "x" valuation/a.py',
     'sh /mnt/project-files/valuation/vgit.sh commit -m "x" -- valuation/a.py',
     'cd /home/user/portfolio-management-settings && git add -A && git commit -m x',
@@ -97,11 +98,6 @@ def test():
     assert not B('git commit -m x', cwd='/home/user/portfolio-management-settings')
     assert not check('Edit', {'command': 'git -C /mnt/project-files commit'})
     import git_commit_check as g
-    P = '/mnt/project-files'
-    for c in (f'cd {P} && git status', f'git -C {P} status --short', f'cd {P}/valuation; git status --porcelain 2>/dev/null | head', f'cd {P} && git -c safe.directory=* status -s > /tmp/x'):
-        assert 'vgit.sh status' in (check('Bash', {'command': c}) or ''), c
-    for c in (f'cd {P} && git status --short -- valuation/a.py', f'cd {P} && git status valuation/a.py', f'sh {P}/valuation/vgit.sh status', 'cd /home/user/portfolio-management-settings && git status', 'echo "git status"'):
-        assert not check('Bash', {'command': c}), c
     real, g.runs = g.runs, lambda *a: 1 / 0  # a reader failure falls back to the word test, never to open
     assert B(REFUSED[0]) and not B('ls /tmp')
     g.runs = real

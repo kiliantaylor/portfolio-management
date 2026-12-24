@@ -1134,10 +1134,10 @@ OUT_OF_TIME = [0]  # how often the hook's time ran out in this process: such an 
 
 
 def hook_time():
-    """The seconds left for reading: what checks.json gives this check, less its age so far and as much again to finish in. None: not
+    """The seconds left for reading: what hooks.json gives this check, less its age so far and as much again to finish in. None: not
     running as a hook."""
     me = os.path.basename(getattr(sys.modules['__main__'], '__file__', None) or '')
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'checks.json')) as f:
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hooks.json')) as f:
         given = [h['timeout'] for l in json.load(f)['hooks'].values() for m in l for h in m['hooks'] if h['command'].split()[-1] == me and 'timeout' in h]
     if not given: return None
     with open('/proc/self/stat') as f: began = int(f.read().rsplit(')', 1)[1].split()[19]) / os.sysconf('SC_CLK_TCK')
