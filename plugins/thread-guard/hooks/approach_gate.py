@@ -35,7 +35,10 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
    - `build` takes only code that a trial (`approach_gate.py try`) has run to its end; the first code review reads all of it and reports
      everything, a later one gets the earlier reports and what changed since;
    - an option put into a round, or rewritten, after a reading needs a cause; no reading starts on figures whose code is not reviewed;
-   - `approach_gate.py fix` gives a small fix of existing code one review of design, code and trial together; `apply` puts it in place.
+   - `approach_gate.py fix` gives a small fix of existing code, or a check (new or changed), one review of design, code and trial together;
+     `apply` puts it in place;
+   - a new check that no message or hand-off asked this session for is sent back as separate work (INSTR 0; 2026-12-24: a thread designed,
+     reviewed and built a check of its own while the page update Kilian asked for waited).
 Both briefs carry what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
    gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
    (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
@@ -86,6 +89,11 @@ INSTR = (
     'quote what he approved and say what is built instead. No problem: a detail his approval leaves open; a difference he '
     'himself later asked for or accepted; a fix that restores what he approved; work that rests on no approval and says so in '
     'a line (a bug found, a standing instruction, the coordinator\'s ask).\n'
+    '   A NEW check (code that judges posts, files or steps) needs more: a message or hand-off that asked THIS session for it, in any words. '
+    'A check that is how the asked work gets done counts as asked ("enforce this", a fault to be fixed for its whole class). Find it in the '
+    'session record. When the check is beside the work that was asked for, that alone is rework: the session finishes its own work, and the '
+    'check goes to the coordinator, to wait its turn in a thread of its own (Kilian: "a fix outside the thread\'s original ask, gets its own '
+    'new thread"). Changing a check that exists is not held to this.\n'
     '   Read the code to be changed too. A credit to Kilian for the very behaviour this change alters points to an approval to '
     'read; a credit for anything else in the file is none of this review\'s business. A code comment, a commit, a note and the '
     'design are written by sessions: they only point to what to read and never show that the work matches, since a misreading '
@@ -224,10 +232,10 @@ MIXED = (
     'above is for the others, which are read in full: {young}. Put every problem of both kinds under one line "Problems:", each as a bullet at the left margin; an '
     'item not solved is one of them, with its fault told again in full, and a solved one never is.')
 SMALL_FIX = (
-    'ONE REVIEW FOR A SMALL FIX. The design, the finished code (a scratch copy, not live yet) and its trial are all below, and this one review '
+    'ONE REVIEW FOR A SMALL FIX OR A CHECK. The design, the finished code (a scratch copy, not live yet) and its trial are all below, and this one review '
     'stands for both the design review and the code review. On a sound verdict exactly this text goes live; on rework nothing does.\n'
-    '1. First decide whether this is a small fix: one fault corrected in code that already exists, with no new check, study or forecast method '
-    'and no new input. If it is more than that, say "not a small fix", say why, and end with rework: it then takes the full way, design first.\n'
+    '1. First decide whether it may go this way: a check, new or changed (code that judges posts, files or steps), or one fault corrected in '
+    'code that already exists; either way with no new study or forecast method and no new input to a forecast. If it is more than that, say "not a small fix", say why, and end with rework: it then takes the full way, design first.\n'
     '2. Judge the design as the questions above ask, from the outcome down.\n'
     '3. Read the code as printed, every line of the change and what it touches, against the design, and the trial\'s own output against what the '
     'design says it showed. Read the lines the fix leaves alone too: does the part being fixed do what it is there for, and what Kilian '
@@ -295,6 +303,12 @@ def protected(p):
     if name.startswith('analyze_') or STUDY_DIR.search(p): return True
     if PROJECT.match(p): return '/runs/' not in p
     return False
+
+
+def is_check(p):
+    """Is it a check: code that judges posts, files or steps, and holds no study, forecast or model method?"""
+    return protected(p) and not STUDY_DIR.search(p) and not os.path.basename(p).startswith('analyze_') and bool(
+        re.search(r'/thread-guard[^/]*/hooks/', p) or re.search(r'_(?:check|guard|gate)\.py$', p))
 
 
 def held(p):
@@ -1750,9 +1764,11 @@ def fix(argv, log):
     for x in a[1:]:
         f, c = (_abs(y, os.getcwd()) for y in x.split('=', 1))
         old, new = disk(f), disk(c)
-        if old is None or saved_text(f) is None: print(f'NOT BUILT: {f} is not in the last commit. A new file is no small fix: design first (approach_gate.py brief).'); return 1
+        new_check = is_check(f) and old is None and saved_text(f) is None
+        if (old is None or saved_text(f) is None) and not new_check: print(f'NOT BUILT: {f} is not in the last commit. A new file is no small fix, unless it is a check: design first (approach_gate.py brief).'); return 1
+        if new_check: old = b''
         if new is None: print(f'NOT BUILT: no finished copy at {c}.'); return 1
-        if saved_text(f) != old: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first, or take the full way (approach_gate.py brief, then build).'); return 1
+        if not new_check and saved_text(f) != old: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first, or take the full way (approach_gate.py brief, then build).'); return 1
         if new == old: print(f'NOT BUILT: {c} is the same as the live file.'); return 1
         if closed(log, f): print(f'NOT BUILT: {f} was reviewed and is not saved yet. ' + how_to_open(f)); return 1
         if f.endswith(('.py', '.sh')) and new != old:
@@ -1921,7 +1937,8 @@ def check(tool, inp, path, cwd='', uid=None):
             return (HEAD + f'{name} is study, method or check code, and no independent review in this session has passed a '
                     f'design that names it. Write the design to DESIGN.md ({DESIGN_HELP}), run python3 {HERE}/approach_gate.py '
                     'brief DESIGN.md, and ' + HOW[0].lower() + HOW[1:] + ' After a rework, add --prior OLD_DESIGN.md '
-                    'OLD_REPORT.md.')
+                    'OLD_REPORT.md.' + (f' A check needs one review, not two: finish it in a scratch copy, try it, then run python3 '
+                                        f'{HERE}/approach_gate.py fix DESIGN.md {f}=COPY instead.' if is_check(f) else ''))
         if f in A and f not in W and edit <= rline and unread_since(log, rline):
             return (HEAD + f'there was no time to read every command run since the last review of {name}, so whether one of them changed it is not '
                     'known yet. What was read is kept: run the same command again, unchanged, and it goes on from there. No new review is needed for this.')

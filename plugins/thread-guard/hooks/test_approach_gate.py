@@ -693,6 +693,19 @@ open(_c, 'w').write('x = 9\n'); ok(w.write('x = 9\n') is not None, 'fix: another
 _cm = {'command': 'git commit -am x'}; ok(w.ask('Bash', _cm) is None and w.write('x = 9\n') is not None, 'fix: it is saved with no other review, and closed till then'); w.git('commit', '-qam', 'x'); ok(g.closed(w.path, w.a) is None, 'fix: saved, it is open')
 rc, out = cli('fix', w.d, f'{w.dir}/new_part.py={_c}', '--log', w.path); ok(rc == 1 and 'not in the last commit' in out, 'fix: a new file is no small fix')
 
+# a check, new or changed, takes one review (2026-12-24); a study does not, and a new check has to be asked for here
+ok(g.is_check('/r/plugins/thread-guard/hooks/new_thing.py') and g.is_check('/mnt/project-files/valuation/rules_check.py') and not g.is_check('/mnt/project-files/valuation/adhoc/x_check.py')
+   and not g.is_check('/mnt/project-files/valuation/sizing.py') and not g.is_check('/mnt/project-files/valuation/test_x_check.py') and not g.is_check('/mnt/project-files/analyze_x_check.py'), 'check: which files are checks')
+w = Work(); _ph = os.path.join(tempfile.mkdtemp(prefix='tg_plug_'), 'thread-guard', 'hooks'); os.makedirs(_ph); open(os.path.join(_ph, 'run.py'), 'w').write('r = 1\n')
+_git(_ph, 'init', '-q'); _git(_ph, 'add', '-A'); _git(_ph, '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'b')
+_nf, _cp, _dp = os.path.join(_ph, 'missed_check.py'), os.path.join(tempfile.mkdtemp(), 'copy.py'), os.path.join(tempfile.mkdtemp(), 'DESIGN.md')
+open(_cp, 'w').write('missed = 1\n'); open(_dp, 'w').write('# C\nAsk: rests on no approval.\n## Files\nmissed_check.py\n')
+rc, out = cli('fix', _dp, f'{_nf}={_cp}', '--log', w.path); ok(rc == 1 and 'no trial has executed' in out, 'check: a new one is tried first')
+w.ran(text='missed = 1\n'); out = w.reviewed('fix', _dp, f'{_nf}={_cp}'); _k = g.KEY_LINE.search(out)[1]; _b = open(g.BRIEF_LINE.search(out)[1]).read()
+ok('A NEW check' in _b, 'check: the reviewer is asked who wanted a new one')
+ok('+missed = 1' in _b and 'OR A CHECK' in _b, 'check: the whole new file is in its one review')
+ok(cli('apply', _k, '--log', w.path)[0] == 0 and open(_nf).read() == 'missed = 1\n' and g.state(w.path, _nf)[0] == '', 'check: one sound review puts it in place, and it can be saved')
+
 # a small fix is not reviewed against a live file that has changed since (promised in PR 265)
 w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); open(_c, 'w').write('x = 7\n'); w.ran(text='x = 7\n'); _o = cli('fix', w.d, f'{w.a}={_c}', '--log', w.path)[1]
 _i = {'subagent_type': g.TYPE if hasattr(g, 'TYPE') else 'thread-guard:approach-reviewer', 'prompt': _o}; ok(g.start(_i, w.path, w.dir, 'u1', True) is None, 'fix start: unchanged live file')

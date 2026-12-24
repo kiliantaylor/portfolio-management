@@ -30,6 +30,8 @@ are those on the helper's own calls, and only the helper itself can read the thr
 The hand-back is never dropped: every helper can do it. A look or a checklist change can be impossible (a type without the
 tool): that ask is dropped (the look for good, the change for its period) after MAX_REFUSED batches refused without a try (calls of
 one batch count once: the helper has read no refusal between them).
+6. SIDE BY SIDE (2026-12-24: a helper read about 107 threads one after another, 104 minutes). When a thread, or a session's events, is
+   the third in a row read on its own, a note says to put all that are left into one batch. For the thread itself too.
 Only in a project session in which Kilian has written. thread_guard.py calls it, so chats already running get it with the next
 script update (they don't reload hooks.json). Fails open on any error.
 Tests: python3 plugins/thread-guard/hooks/test_helper_watch.py
@@ -50,6 +52,7 @@ MAX_REFUSED = 3
 THREAD, CHAT, CHECKLIST = 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__update_progress_checklist'
 LOOKS = (THREAD, CHAT)
 NEWEST = 'newest_first:'
+ONE_EACH = {THREAD: 'thread_id', 'mcp__claude-code-remote__list_events': 'session_id'}   # reads of one whole thread each
 NO_ANSWER = ('status', 'activity')   # rows the server writes for checklists, hand-offs and taps: they answer nobody
 
 
@@ -343,6 +346,31 @@ def quiet(ev, st, now):
     return now - max(st['fresh'], st.get('status', 0)), text
 
 
+def one_by_one(ev):
+    """The note when the last two reads before this one each ran alone, all on different threads; None otherwise. A later page of a thread
+    needs the one before it, so it neither counts nor breaks the row."""
+    what = lambda name, inp: '' if (inp or {}).get('cursor') else str((inp or {}).get(ONE_EACH.get(name)) or '')   # its first page
+    if ev.get('hook_event_name') != 'PostToolUse' or not what(ev.get('tool_name'), ev.get('tool_input')): return None
+    runs, ends, began = {}, {}, time.time() - float(ev.get('duration_ms') or 0) / 1000
+    try: f = open(SL.log_path(ev), encoding='utf-8')
+    except OSError: return None
+    with f:
+        for l in f:
+            if 'tool_result' not in l and not any(k in l for k in ONE_EACH): continue
+            try: e = json.loads(l)
+            except ValueError: continue
+            c, at = (e.get('message') or {}).get('content'), when(e.get('timestamp'))
+            for x in c if isinstance(c, list) and at is not None else []:
+                if not isinstance(x, dict): continue
+                if x.get('type') == 'tool_use' and what(x.get('name'), x.get('input')): runs[x.get('id')] = (at, what(x['name'], x['input']))
+                if x.get('type') == 'tool_result': ends[x.get('tool_use_id')] = at
+    R = sorted((at, ends[i], w) for i, (at, w) in runs.items() if i in ends and at < began and i != ev.get('tool_use_id'))[-3:]
+    R.append((began, 0, what(ev['tool_name'], ev['tool_input'])))   # its own batch is not known yet, so only the two before it are judged
+    if len(R) < 3 or len({r[2] for r in R[-3:]}) < 3 or any(b[0] < a[1] for a, b in zip(R, R[1:])): return None
+    return ('ONE AT A TIME: the last reads each ran alone, on different threads. If more are left, send them together, several '
+            'calls in one batch with a small page size, not one after another.')
+
+
 def after_agent(ev):
     """The thread after its Agent call: his words, and what to do first."""
     w = open_mark(ev)
@@ -357,7 +385,11 @@ def answer(ev):
     """The hook output for one call of a helper, or of the thread after its helper; None when there is nothing to say."""
     try:
         if os.environ.get('CLAUDE_CODE_PROJECTS_SESSION') != '1': return None
-        if ev.get('agent_id'): return None if exempt(ev) else helper(ev, time.time())
+        side = one_by_one(ev)
+        if ev.get('agent_id'):
+            r = None if exempt(ev) else helper(ev, time.time())
+            return r or (out(ev['hook_event_name'], side) if side else None)   # his message, a look or an update comes first
+        if side: return out(ev['hook_event_name'], side)
         if ev.get('tool_name') in ('Agent', 'Task') and ev.get('hook_event_name') != 'PreToolUse':
             return after_agent(ev)
     except Exception as e:   # fail open

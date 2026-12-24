@@ -6,10 +6,12 @@ match froze two threads over a complaint ("why did that happen stop it"): "THERE
 check but you cannot ever interpret it incorrectly i hate it", and on separate reader agents: "no. be more efficient".
 
 The session he writes to decides what he means: it has the whole conversation, so nothing is added to any message. session_log.py
-prints NOTE under each logged message of his. No word of his is matched here. This file does only what code is sure of:
+prints NOTE under each logged message of his (2026-12-24: "stop writing the pitch memo" ended the memo, and work on the check that
+wanted one took its place; the note then said to fix it and keep working). No word of his is matched here. This file does only what code is sure of:
 
   python3 stop_check.py halt      he ordered the work to stop: from now every call that changes something is refused, in the
-                                  thread and its subagents. Posts, reads and TaskStop go through.
+                                  thread and its subagents. Posts, reads and TaskStop go through, and so does the review of the
+                                  reply that tells him (2026-12-24: a halt held that reply back for minutes).
   python3 stop_check.py resume    he released it. Counts only when a message of his was logged after the halt.
 
 Both are read back from the session record. That record ends with the thread's machine, so a halt also leaves a file named for the
@@ -30,10 +32,13 @@ START = re.compile(r'__(?:start|create|new|spawn)_')
 PLAIN_READ = re.compile(r'^\s*(?:git (?:log|status|diff|show)|ls|cat|head|tail|grep|wc)\b(?!.*--output)[^;&|<>`$\n]*$')  # "what did you change?"
 
 HOW = 'python3 ' + os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stop_check.py')
-NOTE = (' STOP ORDER? (RULES 41) Read his message against the post it answers and the work under way. A complaint about a mistake ("stop '
-        'it", "stop doing X") or anything unclear: fix it and keep working. An order about one thing (end that agent, hold that run until '
-        f'X): do that and keep the rest going. Only if he plainly orders this thread\'s work to stop: run `{HOW} halt`, end what still '
-        'runs in the background, and tell him in one line what had already changed.')
+NOTE = (' STOP ORDER? (RULES 41) Read his message against the post it answers and the work under way. A complaint about a mistake '
+        'already made ("why did that happen, stop it") or anything unclear: fix it and keep working. An order to end one thing ("stop writing '
+        'X", end that agent): it ends now, with everything that was only for it. When X itself is what he stopped, start nothing for it either: '
+        'no change to a check that wanted it, no other way to get it, also when a note from the coordinator or another thread asks for it later; '
+        'only he reopens it. When he stopped only the way ("stop reading the threads, just tell me"), give him what he asked for another way. '
+        'A hold until Y pauses that thing, and it goes on once Y is met. His other asks go on. Only if he plainly orders this thread\'s work to '
+        f'stop: run `{HOW} halt`, end what still runs in the background, and tell him in one line what had already changed.')
 STANDS = (' AN ORDER TO STOP STANDS (RULES 41). Does this message release it: go on, a new task that needs the work, or the halt was '
           f'wrong? Then run `{HOW} resume` and work. A question or a complaint about the mistake does not release it.')
 
@@ -76,6 +81,7 @@ def wake_note(path):
 def check(tool, inp, path):
     if not tool or tool in READS or READ_NAME.match(tool): return None
     if tool.startswith('mcp__hearthbot__') and not START.search(tool): return None
+    if tool in ('Agent', 'Task') and str((inp or {}).get('subagent_type') or '').endswith('pre-send-auditor'): return None  # it only reads, and the reply waits on it
     cmd = str((inp or {}).get('command') or '') if tool == 'Bash' else ''
     if CHAINED.search(cmd) and not CMD.match(cmd):
         return f'RUN IT ALONE (RULES 41): only a call that is nothing but `{HOW} halt` or `{HOW} resume` counts. Run it as its own Bash call.'
