@@ -12,8 +12,14 @@ on:
         description: Rebuild the patch even when the market is closed and no fill changed
         type: boolean
         default: false
+      # 2026-12-24: price a page that is not up yet (publish_pt.py in market hours). Reads branch live-next, writes only branch
+      # live-out-next: the Sheet, fills/, live-data and live-out, which the page that is up lives on, stay as they are.
+      next:
+        description: Price the page being published (branch live-next to live-out-next), leaving the live page alone
+        type: boolean
+        default: false
 concurrency:
-  group: live
+  group: ${{ inputs.next && 'live-next' || 'live' }}  # GitHub keeps one waiting run per group, so a tick would cancel a page's own run
   cancel-in-progress: false
 permissions:
   contents: write
@@ -45,15 +51,16 @@ jobs:
           path: main
       - name: Check out live-data and live-out
         env:
+          IN: ${{ inputs.next && 'live-next' || 'live-data' }}
           URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
-          git clone -q --depth 1 -b live-data "$URL" slice
+          git clone -q --depth 1 -b "$IN" "$URL" slice
           # nightly.sh pushes live-data as plain fast-forwards; fold the history back into one commit so the branch
           # stays one snapshot. The lease skips the fold if a newer push lands meanwhile (the next run folds it).
           if git -C slice cat-file -p HEAD | grep -q "^parent "; then
             ( cd slice && tip=$(git rev-parse HEAD) && git checkout -q --orphan fold \
               && git -c user.name=live-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "$(git log -1 --format=%s "$tip")" \
-              && git push -q --force-with-lease="live-data:$tip" "$URL" HEAD:live-data ) || echo "live-data fold skipped"
+              && git push -q --force-with-lease="$IN:$tip" "$URL" "HEAD:$IN" ) || echo "$IN fold skipped"
           fi
           git clone -q --depth 1 -b live-out "$URL" out || mkdir -p out
           sudo mkdir -p /mnt && sudo ln -sfn "$GITHUB_WORKSPACE/slice" /mnt/project-files
@@ -65,10 +72,11 @@ jobs:
         run: python3 main/live/contract.py slice/valuation
       - name: Refresh
         env:
-          SHEET_ID: 1eSjig2l4LWcO7YNdXprVNZKend-53uyM8-6PS4aw-0U
+          SHEET_ID: ${{ !inputs.next && '1eSjig2l4LWcO7YNdXprVNZKend-53uyM8-6PS4aw-0U' || '' }}  # empty: run.py leaves the Sheet alone
           GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
         run: python3 main/live/run.py /mnt/project-files main/fills out ${{ inputs.force && '--force' || '' }}
       - name: Commit new fills
+        if: ${{ !inputs.next }}
         env:
           URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
@@ -79,14 +87,15 @@ jobs:
           git pull -q --rebase "$URL" "$GITHUB_REF_NAME" && git push -q "$URL" "HEAD:$GITHUB_REF_NAME"
       - name: Publish patch
         env:
+          TO: ${{ inputs.next && 'live-out-next' || 'live-out' }}
           URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
           cd out
           [ -f .updated ] || exit 0
           rm .updated
-          rm -rf .git && git init -q && git checkout -q -b live-out && git add patch.json state.json && { [ -d remark ] && git add remark || true; } && { [ -f sizing_breakdown.json ] && git add sizing_breakdown.json || true; }
+          rm -rf .git && git init -q && git checkout -q -b "$TO" && git add patch.json state.json && { [ -d remark ] && git add remark || true; } && { [ -f sizing_breakdown.json ] && git add sizing_breakdown.json || true; }
           git -c user.name=live-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "live $(date -u +%FT%TZ)"
-          git push -qf "$URL" live-out
+          git push -qf "$URL" "$TO"
           # stale-chain check, after the push so the other names still go live: the run turns red when a researched name
           # has no chain quoted in the session from Cboe or the Nasdaq fallback (Kilian 2026-11-30)
           python3 ../main/live/verify.py --chains patch.json
