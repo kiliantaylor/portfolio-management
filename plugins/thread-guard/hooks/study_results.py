@@ -39,7 +39,7 @@ import shell_writes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = os.environ.get('STUDY_RUNS_DIR') or os.path.join(os.environ.get('THREAD_GUARD_SHARED', '/mnt/project-files/thread-guard'), 'study_runs')
-PY = re.compile(r'(?:^|[\s/])python[\d.]*\s+(?:-(?!m\b)\S+\s+)*(-m\s+)?([^\s;|&<>]+)')
+PY = re.compile(r'(?:^|[\s/])python[\d.]*\s+(?:-[WX]\s+\S+\s+|-(?!m\b)\S+\s+)*(-m\s+)?([^\s;|&<>]+)')
 ROUTINES = os.environ.get('ROUTINES_DIR', '/mnt/project-files/routines')
 FOLDER = r'/(?:audit|adhoc|risk|wrds|[\w-]*backtest[\w-]*)/'   # the study folders of approach_gate.STUDY_DIR
 
@@ -120,7 +120,7 @@ def ran(cmd, cwd=''):
             n = n.strip('\'"')
             if not n.startswith(('/', '~')) and not near: continue
             p = _abs(n, near)
-            if is_study(p) and os.path.isfile(p) and p not in out: out.append(p)
+            if is_study(p) and os.path.isfile(p) and p not in out and not routine(p): out.append(p)
     return out
 
 

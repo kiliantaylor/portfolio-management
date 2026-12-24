@@ -1920,7 +1920,7 @@ def runs(cmd, cwd=''):
     out = [_abs(m.group(0).split()[-1], cwd) for m in STUDY_RUN.finditer(cmd)]
     try: out += study_results.ran(cmd, cwd)
     except Exception: pass
-    return list(dict.fromkeys(out))
+    return [p for p in dict.fromkeys(out) if not study_results.routine(p)]   # a job's own tool is run, not built: 2026-12-24 the hourly move check was refused
 
 
 def acts(cmd, cwd=''):

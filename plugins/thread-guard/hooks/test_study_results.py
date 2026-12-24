@@ -163,6 +163,10 @@ verdict(r7, 'sound', G1, '--out', RZ); ok(s.held([RZ], 's7') is None and s.held(
 # --- a tool of the scheduled jobs is no study ---
 os.makedirs(os.environ['ROUTINES_DIR']); M = os.path.join(ROOT, 'adhoc', 'move_watch.py'); put(M, 'print(1)\n'); run(f'python3 {M}', 's5', 'w1'); ok(M in s.waiting(), 'an unnamed script waits')
 put(os.path.join(os.environ['ROUTINES_DIR'], 'HOURLY.md'), 'run python3 adhoc/move_watch.py each hour'); ok(M not in s.waiting() and s.held([M], 's5') is None, 'a job\'s own tool does not')
+for c in (f'python3 {M}', f'python3 -W ignore {M} > /tmp/mw.json', f'cd {ROOT} && python3 -W ignore adhoc/move_watch.py > /tmp/mw.json', f'cd {ROOT}/adhoc; python3 move_watch.py'):
+    ok(g.acts(c, '/') == [] and s.ran(c, '/') == [], 'the job may run it: ' + c)
+for c in (f'python3 {A}', f'python3 -W ignore {A}', f'cd {X}; python3 -X dev -u long_daily.py'): ok(g.acts(c, '/') == [A], 'a study is still seen: ' + c)
+ok(M in g.saves(f'cd /mnt/project-files && python3 valuation/safe_commit.py -m "x" -- {M}', '/'), 'saving a change to the tool is still checked')
 r5 = Rec('s5'); ok('no study' in s.section(r5.path, 's5'), 'and the audit is told so')
 H = json.load(open(os.path.join(g.HERE, 'hooks.json')))['hooks']
 for e in ('PostToolUse', 'PostToolUseFailure'): ok(any('study_results.py' in h['command'] for x in H[e] for h in x['hooks']), f'registered on {e}')
