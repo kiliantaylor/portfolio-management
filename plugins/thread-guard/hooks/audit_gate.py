@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: no card, no message that sets out a card's options and no unprompted post reaches Kilian until an independent
-auditor passed that exact text. AN ANSWER IS NOT HELD (Kilian 2026-12-24: "you're reviewing too much shit just give me an answer if
-you're confident you're not lying"): see is_answer(). Until that day every post was held (Kilian 2026-12-20: "before you post stuff to me, pass to an agent who will audit which rules apply to a thread
+"""PreToolUse hook: no card and no message that sets out a card's options reaches Kilian until an independent auditor passed that exact
+text. A CHAT MESSAGE IS NEVER HELD, whether or not he wrote in that turn (Kilian 2026-12-24: "you're reviewing too much shit just give me
+an answer if you're confident you're not lying", "stop reviewing chat messages to me ... but any numbers and any work that relates to a
+numerical or factual input to portfolio work must still be checked for accuracy"): see is_chat(). Its figures are still checked by hooks of their own
+(figure_check.py, book_check.py, target_label_check.py). From 0.3.82 to 0.3.102 only a post in a turn he wrote in went out unread; that
+condition was Claude's, not his. Until 12-24 every post was held (Kilian 2026-12-20: "before you post stuff to me, pass to an agent who will audit which rules apply to a thread
 and then prevents any misinformation or anything i have complained about from reaching me ... the cheapest and most accurate
 way possible. the worst things for me are when you lie to me outright or present me with bad options based on inaccurate
 information"; then on the first version's gaps: "address all of these").
 
-Audited: every decision card (request_decision), widget card (post_widget), and every post_message or edit_message that is_answer()
-does not let go. Confident means the session saw a source for each fact, and it judges that itself (rules_primer.py tells it so); it can
+Audited: every decision card (request_decision), widget card (post_widget), and a post_message or edit_message that is_chat() does not
+let go: a card's context, a list of options, a full case. Confident means the session saw a source for each fact, and it judges that itself (rules_primer.py tells it so); it can
 still ask for a review, and a text its auditor failed stays held. Until 2026-12-22 a post with no figure, link or option line skipped the audit, a choice the builder made to save tokens (PR 185); replayed on
 the posts Kilian complained about, 6 of 17 went out that way (Kilian 2026-12-22: "why?? that's not what i wanted at all").
 There is no exempt wording: any test for "claims nothing" can be written around, and a post held for the audit had been
@@ -1177,6 +1180,18 @@ def stored_current(text):
 CHOICE = re.compile(r'\bPick if:|^\W*Recommended:', re.M)   # a message that sets out a card's options
 
 
+REVIEW_CHAT = os.environ.get('THREAD_GUARD_REVIEW_CHAT') == '1'   # the review of chat messages as it was to 0.3.102; only the tests of that machinery set it
+
+
+def is_chat(tool, text, path):
+    """A post or edit that is no card's context, sets out no options and is no full case: it goes out with no review."""
+    if REVIEW_CHAT or not tool.endswith(('post_message', 'edit_message')) or CHOICE.search(text) or full_case(text) is not None: return False
+    try:
+        import card_pair
+        return all(norm(undown(text)) != norm(p.get('context')) for p in card_pair.saved(path))
+    except Exception: return True   # a broken card_pair.py never holds a message
+
+
 def is_answer(tool, text, path, turn=None):
     """A message in the turn Kilian's own message started or arrived in that is no card's context and no full case: it goes out with no
     review. The checks on live figures, the book and target labels are hooks of their own and still refuse a wrong one."""
@@ -1305,6 +1320,7 @@ def check(tool, inp, path, cwd=None, turn=None):
         return ('NO LINE ABOUT REVIEWS (Kilian 2026-12-24, on "Not reviewed yet, and a reviewer rejected an earlier draft here": "stop doing that"): '
                 'send the same without that line at its start.')
     if not text.strip() or not (needs_audit(tool, text, path) or unlisted(tool, inp)): return None
+    if is_chat(tool, text, path): return None
     if tool.endswith('post_message'):  # an unedited stored_answer.py answer that still prints the same: no session wrote a word of it
         got, new = stored_current(text)
         if got == 'pass': return None

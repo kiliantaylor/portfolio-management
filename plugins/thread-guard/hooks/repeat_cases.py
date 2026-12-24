@@ -136,6 +136,7 @@ def gate(c):
     """'refused' | 'reviewer' | 'straight to him': the exact-word rules (the only wording refusals) and then the audit gate."""
     look_ups(c)
     if W.split(W.problems('\n'.join(W.strings(c['input'])), c['tool']))[0]: return 'refused'
+    A.REVIEW_CHAT = True   # live a chat message is read by nobody (Kilian 2026-12-24); the reviewer that reads cards is still tried on the posts he complained about
     return 'reviewer' if A.check(c['tool'], c['input'], '') else 'straight to him'
 
 

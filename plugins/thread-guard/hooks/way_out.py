@@ -20,7 +20,7 @@ refusal of a message through, so a check written later is covered without anyone
    no_reply_needed and set_thread_resolved until it has reached him, or a post told him there is no such choice and `way_out.py settle
    NAME gone` followed. No reviewed repeat of an answer is owed (Kilian 2026-12-24: "you have rewritten this message 3 times to give me
    the same information").
-Since 2026-12-24 an answer needs no review (audit_gate.is_answer), so for one this is only the way past the checks that still refuse it.
+Since 2026-12-24 a chat message needs no review (audit_gate.is_chat), so for one this is only the way past the checks that still refuse it.
 It reads the session record itself; when that, or what a reviewer said, cannot be read, the message goes out.
 Tests: python3 plugins/thread-guard/hooks/test_lockout.py (a reply always gets out) and test_way_out.py (the rest)
 """
