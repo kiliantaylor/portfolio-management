@@ -6,8 +6,8 @@ os.environ['CLAUDE_CODE_REMOTE_SESSION_ID'] = ''  # each case below is its own t
 import session_log, stop_check as S
 
 CHANGES = [('Bash', {'command': 'python3 build.py'}), ('Bash', {'command': 'ls; rm b'}), ('Bash', {'command': 'cat a > b'}), ('Edit', {}), ('Write', {}),
-           ('Agent', {}), ('mcp__memory__memory_write', {}), ('mcp__claude-artifacts__publish_version', {}), ('mcp__hearthbot__start_remote_control', {})]
-FREE = [('mcp__hearthbot__post_message', {}), ('Read', {}), ('Grep', {}), ('TaskStop', {}), ('SubagentHandback', {}), ('mcp__memory__memory_read', {}),
+           ('Agent', {}), ('Agent', {'subagent_type': 'thread-guard:approach-reviewer'}), ('mcp__memory__memory_write', {}), ('mcp__claude-artifacts__publish_version', {}), ('mcp__hearthbot__start_remote_control', {})]
+FREE = [('mcp__hearthbot__post_message', {}), ('Agent', {'subagent_type': 'thread-guard:pre-send-auditor'}), ('Read', {}), ('Grep', {}), ('TaskStop', {}), ('SubagentHandback', {}), ('mcp__memory__memory_read', {}),
         ('Bash', {'command': 'git log -3'}), ('Bash', {'command': S.HOW + ' resume'}), ('Bash', {'command': S.HOW + ' halt'})]
 
 
@@ -44,7 +44,7 @@ def new_machine():
 
 
 def test():
-    new_machine()
+    new_machine(); assert f'`{S.HOW} halt`' in S.NOTE and '{' not in S.NOTE
     for said in ('stop', 'why did that happen stop it', 'THERE IS NO STOPPING WORK', 'size Micron for me'):  # no word halts anything
         assert not Log().him(said).held(), said
     L = Log().him('stop').run('halt'); assert L.held()

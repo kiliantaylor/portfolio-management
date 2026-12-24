@@ -224,3 +224,24 @@ open(f, 'w').write(x.replace('tools: Read, Grep, Glob', f'tools: Read, Grep, Glo
 assert h(ev, '16:26:24', 'Read', B, agent='p3', type_=AUD)[0] == 'deny'
 SL.HERE = here
 print('test_helper_watch ok')
+# side by side: whole threads read one after another draw a note, at the third; a batch, or the pages of one thread, never
+def reads(*when_what, agent='r1', cur=None):
+    ev = dict(session(), agent_id=agent)
+    for i, (t, d, th) in enumerate(when_what):
+        SL._append(SL.log_path(ev), [
+            {'type': 'assistant', 'timestamp': iso(t), 'message': {'role': 'assistant', 'content': [{'type': 'tool_use', 'id': f'k{i}', 'name': H.THREAD, 'input': dict({'thread_id': th[0]}, **({'cursor': 'c'} if th[1:] else {})) if th else {'limit': 1}}]}},
+            {'type': 'user', 'timestamp': iso(t + d), 'message': {'role': 'user', 'content': [{'type': 'tool_result', 'tool_use_id': f'k{i}', 'content': 'x'}]}}])
+    return H.one_by_one(dict(ev, hook_event_name='PostToolUse', tool_name=H.THREAD, tool_input={'thread_id': cur or 'now'}, tool_use_id='k9', duration_ms=1000))
+import time as _t
+N = _t.time()
+assert 'ONE AT A TIME' in reads((N - 60, 2, 'a'), (N - 40, 2, 'b'))
+assert 'ONE AT A TIME' in reads((N - 60, 2, 'a'), (N - 50, 2, None), (N - 40, 2, 'b'))          # a look between them is not a read
+assert 'ONE AT A TIME' in reads((N - 60, 2, 'a'), (N - 40, 2, 'b'), agent=None)                  # the thread itself too
+assert reads((N - 40, 2, 'b')) is None                                                          # two are no row
+assert reads((N - 60, 2, 'a'), (N - 40, 3, 'b'), (N - 40, 2, 'c')) is None                       # the last ones ran side by side
+assert reads((N - 60, 2, 'a'), (N - 40, 2, 'a'), cur='a') is None                                # pages of one thread
+assert reads((N - 60, 2, 'a'), (N - 40, 2, 'b'), (N - .5, .3, 'c'))                              # c is of this call's own batch
+assert reads((N - 60, 2, 'a'), (N - 40, 41, 'b')) is None                                        # b still ran when this one began
+assert reads((N - 90, 2, 'a'), (N - 80, 2, 'a+'), (N - 60, 2, 'b'), (N - 40, 2, 'b+'))                       # two pages each, still one thread after another
+assert reads((N - 90, 2, 'a'), (N - 80, 2, 'a+'), (N - 60, 2, 'a+')) is None
+print('side by side ok')
