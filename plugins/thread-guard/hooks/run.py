@@ -43,7 +43,7 @@ BINDING_MARKS = {
     # this is a process failure": an option without its research target, and a recommendation without its full case, stop the card.
     # An option the project refuses once he picks it (Broadcom optics card 2026-12-22) stops the card too.
     'card_check.py': ('CARD REFUSED (RULES 65', 'CARD REFUSED (OPTION CHECK'), 'rec_guard.py': 'FULL CASE',
-    'thread_guard.py': ('REPLY FIRST', 'KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND'), 'answer_first.py': 'POST A STATUS',
+    'thread_guard.py': ('REPLY FIRST', 'KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND', 'KILIAN IS OWED'), 'answer_first.py': 'POST A STATUS',
     'wording_check.py': 'EXACT-WORD RULE'}
 
 
@@ -128,7 +128,7 @@ NUMBER_WORDS = f"(?:{_TENS.replace(' ', '|')})(?:[- ](?:{_UNITS.replace(' ', '|'
 
 def answer_gets_out(ev, path, text, code):
     """(output, exit code) of a check that refuses: nothing when way_out lets the message go, else its refusal with the way out added."""
-    label = 'Not reviewed, a check was holding this reply'   # how way_out's LABEL and OPEN start, kept here for when that file cannot be loaded
+    label = 'Not reviewed yet'   # how way_out's LABEL and OPEN start, kept here for when that file cannot be loaded
     try:
         import way_out
         goes, more = way_out.judge(ev, os.path.basename(path), ' '.join(refusals(text)))

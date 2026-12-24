@@ -200,7 +200,12 @@ p = tr(ok_line)
 expect('no held line + audit brief Bash at 400 s: KEEP TALKING', g.check('Bash', BRIEF, p, T('17:06:50')), True)
 p = tr([wake('17:00:00', 'q2'), callid('17:00:20', P, 'u3', {'text': 'On it.'}), res('17:00:20', 'u3', True)])
 expect('only reply refused: REPLY FIRST at 90 s', (lambda r: r if (r or '').startswith('REPLY FIRST') else None)(g.check('Read', {}, p, T('17:01:30'))), True)
-expect('... the auditor still runs for a held plain reply', g.check('Agent', aud('On it.'), p, T('17:01:30')), False)
+expect('... and no review starts either: the marked reply goes first (way_out.py)', g.check('Agent', aud('On it.'), p, T('17:01:30')), True)
+expect('... not in the first minute either', g.check('Agent', aud('On it.'), p, T('17:00:25')), True)
+expect('... its brief may be built', g.check('Bash', BRIEF, p, T('17:01:30')), False)
+p2 = tr([wake('17:00:00', 'q2'), callid('17:00:20', P, 'u3', {'text': 'On it.'}), res('17:00:20', 'u3', True), callid('17:00:22', P, 'u4', {'text': 'Not reviewed yet. On it.'}), res('17:00:22', 'u4', False),
+         callid('17:00:24', P, 'u5', {'text': 'On it.'}), res('17:00:24', 'u5', True)])
+expect('... after the marked reply it runs', g.check('Agent', aud('On it.'), p2, T('17:00:25')), False)
 
 # 12-22, project chat: he was answered in 4 s, the wake was logged right after, and every tool was refused as unanswered.
 def owake(t, i, stamp=None, opened=True):   # a wake logged with its opening line is stamped with that line's time

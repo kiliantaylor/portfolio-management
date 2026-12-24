@@ -34,7 +34,7 @@ def session(start='16:20:00', wake=True, posted='16:22:14'):
 
 def h(ev, t, tool=BASH, inp=None, kind='PreToolUse', resp=None, agent='a1', type_='general-purpose'):
     """One hook call of a helper: None, ('note', text) or ('deny', text)."""
-    e = dict(ev, agent_id=agent, agent_type=type_, tool_name=tool, tool_input=inp or {}, hook_event_name=kind)
+    e = dict(ev, agent_id=agent, agent_type=type_, tool_name=tool, tool_input=inp or ({'timeout': 10000} if tool == BASH else {}), hook_event_name=kind)
     if resp is not None: e['tool_response'] = resp
     r = None if H.exempt(e) else H.helper(e, T(t) if isinstance(t, str) else t)
     if not r: return None
@@ -159,7 +159,8 @@ assert h(ev, '16:24:32', kind='PostToolUse')[0] == 'note'
 # a command that can outlast the deadline goes in the background
 ev = session(posted='16:23:59'); C = {'command': 'python3 build.py'}
 assert h(ev, '16:24:00', inp=dict(C, timeout=600000))[0] == 'deny' and h(ev, '16:24:01', inp=dict(C, timeout=600000, run_in_background=True)) is None
-assert h(ev, '16:24:02', inp=C) is None and h(ev, '16:24:03', inp=dict(C, timeout=180000)) is None
+for x, s in ((dict(C, timeout=60000), 2), (C, 3)): r = h(ev, f'16:24:0{s}', inp=x); assert r[0] == 'deny' and 'timeout of 15000' in r[1]   # none given: the harness's 120 s
+assert h(ev, '16:24:04', inp=dict(C, timeout=15000)) is None
 
 # 6. updates while the helper runs (each step here with a look)
 def step(ev, t, *a, **k):
@@ -192,7 +193,7 @@ for t in ('16:27:20', '16:27:22', '16:27:24'): look(ev, t, OLD); r = h(ev, t); a
 look(ev, '16:27:26', OLD); assert h(ev, '16:27:26') is None and h(ev, '16:27:28') is None
 
 # 7. as the hook runs: through run.py, a refusal stays a refusal; outside a project session nothing happens
-ev = dict(session(), agent_id='z', agent_type='general-purpose', tool_name='Bash', tool_input={'command': 'ls'}, hook_event_name='PreToolUse')
+ev = dict(session(), agent_id='z', agent_type='general-purpose', tool_name='Bash', tool_input={'command': 'ls', 'timeout': 10000}, hook_event_name='PreToolUse')
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'asked_look': True})
 def run(project, **k):
     return subprocess.run([sys.executable, os.path.join(H.SL.HERE, 'run.py'), 'thread_guard.py'], input=json.dumps(dict(ev, **k)), text=True,
@@ -203,18 +204,23 @@ assert run('1', agent_type='thread-guard:pre-send-auditor') == ''
 r = run('1', agent_id=None, tool_name='Agent', hook_event_name='PostToolUse'); assert r == '' or 'KILIAN' not in r   # nobody waits
 H.found(ev, H.waiting([FIRST], []), T('16:26:20'))
 assert 'ANSWER KILIAN FIRST' in run('1', agent_id=None, tool_name='Agent', hook_event_name='PostToolUse')
-r = run('1', agent_id=None, tool_name='Agent', tool_input={'subagent_type': 'thread-guard:pre-send-auditor'}, hook_event_name='PostToolUse'); assert 'ANSWER KILIAN FIRST' not in r, r
+r = run('1', agent_id=None, tool_name='Agent', tool_input={'subagent_type': 'thread-guard:pre-send-auditor'}, hook_event_name='PostToolUse'); assert 'ANSWER KILIAN FIRST' in r, r   # he wrote while it ran
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'told': 'cmsg_1', 'told_at': 1})
 r = json.loads(run('1'))['hookSpecificOutput']; assert r['permissionDecision'] == 'deny' and r['permissionDecisionReason'].startswith('KILIAN IS WAITING')
 assert run('1', tool_name='SubagentHandback') == ''
-# 2026-12-23: the auditor could not be loaded, and the general-purpose stand-in was told to hand back before it read the brief
+# reviewers of posts: the stand-in looks and hands back like any helper; the plugin's own once its file gives it the tool to look
 import audit_gate as AG
-ev = session(); h(ev, '16:24:00'); h(ev, '16:24:20', kind='PostToolUse'); look(ev, '16:26:20', FIRST)
-B = AG.BRIEF_DIR + '/abc-ready.txt'
-assert h(ev, '16:27:00', 'Read', {'file_path': '/x/a.py'}, agent='w1')[0] == 'deny'             # any other helper still hands back
-assert h(ev, '16:27:00', 'ToolSearch', {'query': 'x'}, agent='s1')[0] == 'deny'
-for a, tool, inp in (('s2', 'Read', {'file_path': B}), ('s3', 'Glob', {'path': AG.BRIEF_DIR, 'pattern': 'abc-*ready.*'})):
-    assert h(ev, '16:27:00', tool, inp, agent=a) is None and h(ev, '16:27:09', 'Grep', {'pattern': 'x', 'path': '/x'}, agent=a) is None
-assert h(ev, '16:27:20', 'Read', {'file_path': B}, agent='w1')[0] == 'deny'                       # a helper at work does not become one
-assert h(ev, '16:27:00', 'Read', {'file_path': AG.BRIEF_DIR + '/../x.py'}, agent='w2')[0] == 'deny'
+ev = session(); B = {'file_path': AG.BRIEF_DIR + '/abc-ready.txt'}
+assert h(ev, '16:24:00', 'Read', B) is None and h(ev, '16:24:20', kind='PostToolUse')[0] == 'note'
+look(ev, '16:26:20', FIRST); r = h(ev, '16:26:21', 'Read', B); assert r[0] == 'deny' and 'NO verdict' in r[1]
+assert h(ev, '16:26:21', 'SubagentHandback') is None
+AUD = 'thread-guard:pre-send-auditor'
+assert h(ev, '16:26:22', 'Read', B, agent='p1', type_=AUD) is None                                      # no tool to look: not asked
+import shutil, tempfile
+d = tempfile.mkdtemp(); shutil.copytree(os.path.join(SL.HERE, '..', 'agents'), d + '/agents'); os.makedirs(d + '/hooks')
+f = d + '/agents/pre-send-auditor.md'; x = open(f).read(); here, SL.HERE = SL.HERE, d + '/hooks'
+assert h(ev, '16:26:23', 'Read', B, agent='p2', type_=AUD) is None
+open(f, 'w').write(x.replace('tools: Read, Grep, Glob', f'tools: Read, Grep, Glob, {H.THREAD}', 1))
+assert h(ev, '16:26:24', 'Read', B, agent='p3', type_=AUD)[0] == 'deny'
+SL.HERE = here
 print('test_helper_watch ok')

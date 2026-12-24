@@ -8,7 +8,7 @@ from the server): every exact-word refusal there was a real use, and the false-b
 Run: python3 plugins/thread-guard/hooks/test_binding_wording.py
 """
 import testenv  # first: a test never touches the live thread-guard record
-import json, os, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -114,6 +114,7 @@ for rule, rx, fix in W.RULES:                           # repeating a refusal ba
     if rule in W.BINDING: ok(not binding(fix), (rule, fix, binding(fix)))
 for rule, texts in USES.items():
     _, why = through_run(POST, {'text': texts[0]})
+    why = re.sub(r'=== GOES OUT AS IT STANDS ===.*?=== END ===', '', why, flags=re.S)   # the post's own words, to be sent marked (way_out.py)
     ok(not binding(why), (rule, binding(why)))
 ok(not binding(A.HOW) and not binding(A.WORDING_HEAD), 'audit instructions')
 for tool, inp in (('Bash', {'command': 'echo "fair value 13:00 UTC bull lint"'}),

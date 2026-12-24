@@ -1066,7 +1066,12 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
     asked = lately(before=until, path=os.path.join(HIS_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt')) if asks is None else asks
     if asked: p += f'=== WHAT HE WROTE LATELY ===\n{LATELY_HEAD}\n{asked}\n\n'
-    if asks is None: p += settled()   # a live brief; a replayed case is given his messages of its day and no later answer
+    if asks is None:   # a live brief; a replayed case is given his messages of its day and no later answer
+        p += settled()
+        try:
+            import way_out
+            p += way_out.section(log, key(text))   # after a held card: which choice he was told about (12-24)
+        except Exception: pass
     p += f'=== NEVER SEND ===\n{rules}\n'
     rs = his_replies(before=until) if replies is None else replies
     if rs: p += f'\n=== HIS PAST REPLIES ===\n{FIX_READING}\n{READING}\n{PREDICT}\n\n{replies_text(rs)}\n'
