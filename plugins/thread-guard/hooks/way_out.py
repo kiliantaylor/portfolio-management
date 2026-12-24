@@ -14,13 +14,18 @@ refusal of a message through, so a check written later is covered without anyone
    words cannot be told from a true sentence by a pattern, so while a rejection is open the mark is OPEN, and he reads that himself.
 3. CARDS never go out unreviewed, nor does the context message that sets out a card's options: with the figures blank he would pick
    blind ("i need the blended research target impact quoted for each option always"). COMING goes out in their place.
-4. WHAT IS OWED (debts()). After a marked message he is owed the reviewed answer, and after COMING that very card. thread_guard.py sends the
-   end of the turn back once and refuses no_reply_needed and set_thread_resolved until it has reached him.
+4. WHAT IS OWED (debts()). After COMING he is owed that very card: thread_guard.py sends the end of the turn back once and refuses
+   no_reply_needed and set_thread_resolved until it has reached him, or a post told him there is no such choice and `way_out.py settle
+   NAME gone` followed. No reviewed repeat of an answer is owed (Kilian 2026-12-24: "you have rewritten this message 3 times to give me
+   the same information").
+Since 2026-12-24 an answer needs no review (audit_gate.is_answer), so for one this is only the way past the checks that still refuse it.
 It reads the session record itself; when that, or what a reviewer said, cannot be read, the message goes out.
 Tests: python3 plugins/thread-guard/hooks/test_lockout.py (a reply always gets out) and test_way_out.py (the rest)
 """
-import contextlib, datetime as dt, hashlib, io, json, re, time
+import contextlib, datetime as dt, hashlib, io, json, re, sys, time
 
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass
 from run import NUMBER_WORDS
 
 REVIEW_S = 150   # the longest review measured 12-23 took 148 s: a running one has ended by then
@@ -35,7 +40,7 @@ COMING = 'A choice for you{about} is coming. Its options and figures are being c
 POST, CARD, WIDGET = 'mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget'
 REPLIES = (POST, CARD, 'mcp__hearthbot__ask_decision', WIDGET)
 ENDS = ('mcp__hearthbot__no_reply_needed', 'mcp__hearthbot__set_thread_resolved')
-CONTEXT = re.compile(r'\bPick if:|^\W*Recommended:', re.M)   # a message that sets out a card's options
+CONTEXT = re.compile(r'\bPick if:|^\W*Recommended:', re.M)   # a message that sets out a card's options (audit_gate.CHOICE)
 CITED = re.compile(r'(?:never-send|items?)\b[^.;)]*?\d[^.;)]*', re.I)   # the rules of the never-send list a problem line names
 FREE = {5, 6, 7, 8, 13, 14}   # the ones that say nothing is false: an obvious question, an ask with no card, deferred work, unclear words, padding, missing work
 
@@ -246,9 +251,12 @@ def judge(ev, check='', reason='', now=None):
     more = f'\nEntry {key(text)[:6]}: open until this choice reaches him.' if choice else ''
     bad = list(dict.fromkeys(numbers(raw))) if tool == POST and not choice else []
     how = 'Send the text below now, before any review starts' if left <= 0 else f'If this is still held {left} s from now, send the text below'
+    if not choice:
+        how = ('Correct only what this refusal names and keep every other word. He can see refused drafts, so never send him the same answer '
+               'reworded. If it cannot be corrected: ' + how[0].lower() + how[1:].replace(', before any review starts', ''))
     more += (f'\n{WAY}: {how}. It goes out as it stands, whatever any check says; so does any other reply that starts "{label}<the text>" in words, '
              'with no numbers but dates and times' + (f' (not checked: {"; ".join(bad)[:600]}; what he holds, a target or a price: stored_answer.py answers that '
-             'with its numbers and no review)' if bad else '') + f'. The reviewed {"card" if choice else "answer, with its figures,"} is still owed after it.\n' + READY.format(label + ready))
+             'with its numbers and no review)' if bad else '') + f'.{" The reviewed card is still owed after it." if choice else ""}\n' + READY.format(label + ready))
     return False, more
 
 
@@ -261,13 +269,16 @@ OWED_HEAD = '=== CHOICES HE WAS TOLD ABOUT ==='
 NOTHING = re.compile(r'^\W*SEND NOTHING\b', re.M)
 
 
+SETTLE = re.compile(r'\s*python3 \S*way_out\.py settle ([0-9a-f]{6}) (gone|not-promised)\s*$')   # the command alone; debts() reads it in the record
+
+
 def named(line): return re.findall(r'\b[0-9a-f]{6}\b', line)
 
 
 def debts(path):
-    """{'answer': a marked reply went out and no reviewed one since, whatever he wrote after it, 'entries': {name: entry}}. An entry is a refused card, or a context
+    """{'entries': {name: entry}}. An entry is a refused card, or a context
     that sets out one: text, state (open: he was told nothing; waits: a marked message went out after it and a reviewer has to say
-    whether that promised it; owed), said (that message)."""
+    whether that promised it; owed), said (that message), told (an ordinary post reached him since)."""
     import audit_gate as A
     main = A.main_log(path)
     reviews = {}
@@ -275,7 +286,7 @@ def debts(path):
         if inp is None: continue
         prompt = A.prompt_of(inp)
         reviews.setdefault(n, []).append((A.KEY_LINE.search(prompt).group(1), prompt, inp, rep, A.CORRECTED.sub('', rep), A.fix_of(rep)))
-    calls, entries, handed, answer, past = {}, {}, {}, False, []
+    calls, settles, entries, handed, past = {}, {}, {}, {}, []
     end = lambda names: [entries.pop(k, None) for k in names]
     for n, e in enumerate(A._lines(main), 1):
         c = (e.get('message') or {}).get('content')
@@ -295,6 +306,11 @@ def debts(path):
         for x in c if isinstance(c, list) else []:
             if not isinstance(x, dict): continue
             if x.get('type') == 'tool_use' and x.get('name') in REPLIES: calls[x.get('id')] = (x['name'], A.text_of(CARD if x['name'].endswith('_decision') else x['name'], x.get('input')))
+            m = SETTLE.match(str((x.get('input') or {}).get('command') or '')) if x.get('type') == 'tool_use' and x.get('name') == 'Bash' else None
+            if m: settles[x.get('id')] = m.groups()
+            if x.get('type') == 'tool_result' and x.get('tool_use_id') in settles:
+                k, how = settles.pop(x['tool_use_id']); v = entries.get(k, {})
+                if not x.get('is_error') and (v.get('told') if how == 'gone' else v.get('state') == 'waits'): end([k])
             if x.get('type') != 'tool_result' or x.get('tool_use_id') not in calls: continue
             tool, text = calls.pop(x['tool_use_id']); out = A._flat(x.get('content'))
             if x.get('is_error') or out.startswith('refused by '):
@@ -305,13 +321,15 @@ def debts(path):
                     if w: handed.pop(m[1], None); handed[m[1]] = squash(unmark(w[1]))   # the last one that handed over these words stands last
                 continue
             if tool == POST and text.startswith(MARKS):
-                answer, words = True, squash(unmark(text))
+                words = squash(unmark(text))
                 last = next((k for k in reversed(list(handed)) if handed[k] == words and k in entries), None)
                 for k, v in entries.items():
                     if k == last: v['state'] = 'owed'
                     elif v['state'] == 'open': v.update(state='waits', said=text)
                 continue
-            answer, k, t = False, A.key(text), A.norm(text)
+            k, t = A.key(text), A.norm(text)
+            if tool == POST:
+                for v in entries.values(): v['told'] = v['state'] != 'open'
             end([k[:6], A.key(A.undown(text))[:6]])
             pair = pair_of(path, A.undown(text)) if tool == POST else None
             if pair:   # the context is out: each of its cards is owed until it has reached him, whatever he writes meanwhile
@@ -326,7 +344,7 @@ def debts(path):
                 end([y for line in ([GONE] if tool == POST else [GONE, SETTLED]) for m in line.finditer(plain) for y in named(m[1])])
                 body = prompt.partition(OWED_HEAD)[2].partition('\n=== ')[0]
                 end([y for y in LISTED.findall(body) if entries.get(y, {}).get('state') == 'open'])
-    return {'answer': answer, 'entries': entries}
+    return {'entries': entries}
 
 
 def section(path, own):
@@ -351,12 +369,11 @@ def section(path, own):
 def still_owed(path):
     """What holds the end of the turn, in words; '' when nothing does."""
     d = debts(path); P = []
-    if d['answer']: P.append('he has only an unreviewed reply: the reviewed one, with the figures, is still owed. Post it with its review')
     head = lambda v: ' '.join(v['text'].split())[:160]
     for k, v in d['entries'].items():
-        if v['state'] == 'owed': P.append(f'he was told of a choice, and its card has not reached him (entry {k}: "{head(v)}"). Send that card, in any wording or number, or a post that says why there is no choice for him '
-                                          f'after all; its review then says "Choice gone: {k}". If the card is out already, a short reviewed post that says which card it was settles it')
-        elif v['state'] == 'waits': P.append(f'nobody has said whether your unreviewed message promised him the choice you had ready (entry {k}: "{head(v)}"). The review of your next post or card answers that ("Choice promised" or "Choice not promised: {k}")')
+        if v['state'] == 'owed': P.append(f'he was told of a choice, and its card has not reached him (entry {k}: "{head(v)}"). Send that card, in any wording or number. If there is no choice for him after all, or another card already '
+                                          f'asked it: tell him so in one plain line if he has not been told, then run python3 {__file__} settle {k} gone')
+        elif v['state'] == 'waits': P.append(f'nobody has said whether your unreviewed message promised him the choice you had ready (entry {k}: "{head(v)}"). If it did not: python3 {__file__} settle {k} not-promised. If it did, send the card, or tell him why there is none and settle it as gone')
     return '\n- '.join([''] + P).strip('\n') if P else ''
 
 
@@ -367,3 +384,9 @@ def hold(ev):
     if tool == ENDS[1] and (ev.get('tool_input') or {}).get('resolved') is False: return None
     why = still_owed(ev.get('transcript_path') or '')
     return f'KILIAN IS OWED (Kilian 2026-12-24: "speeding up work is NOT permission to not do what I ask"):\n{why}' if why else None
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if len(a) != 3 or a[0] != 'settle' or not re.fullmatch('[0-9a-f]{6}', a[1]) or a[2] not in ('gone', 'not-promised'): sys.exit('Usage: way_out.py settle NAME gone|not-promised')
+    print('Noted. "gone" counts only when a plain post reached him after he was told of the choice.')
