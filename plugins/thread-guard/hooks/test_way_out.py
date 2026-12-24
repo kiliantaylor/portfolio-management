@@ -2,6 +2,7 @@
 """way_out.py: what it holds back, when it opens and how it says so. That a reply always gets out is test_lockout.py's; this file
 runs only as it stands in the version it tests, so what Kilian wants changed here can be changed.
 python3 plugins/thread-guard/hooks/test_way_out.py"""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import datetime as dt, json, os, re, sys, tempfile, time
 
 os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # these tests drive the review with plain posts; live it reads none (test_chat_review.py)

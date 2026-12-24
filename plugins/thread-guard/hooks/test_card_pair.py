@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """card_pair.py: a card and its context go out together, and no ordinary answer waits for it. Every hook of hooks.json runs as the
 harness runs it (test_lockout.py's Thread). python3 plugins/thread-guard/hooks/test_card_pair.py"""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 

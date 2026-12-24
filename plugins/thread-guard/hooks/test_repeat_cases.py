@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """repeat_cases.py on made-up cases, then the stamp: this version of everything the reviewer reads was replayed on the posts
 Kilian complained about. Run by GitHub on every plugin pull request (.github/workflows/thread-guard.yml)."""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import json, os, sys, tempfile
 D = tempfile.mkdtemp()
 os.environ['REPEAT_DATA'] = D
