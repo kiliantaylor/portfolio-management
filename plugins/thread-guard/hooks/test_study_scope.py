@@ -85,6 +85,8 @@ class Rec:
         return rc, o.getvalue()
 
 
+import subprocess
+def git(*a): subprocess.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', '-C', D, *a], capture_output=True, check=True)
 HIT = 'WHAT IS IT MEASURED OVER'
 code, copy = os.path.join(D, 'analyze_rally.py'), os.path.join(T, 'scratch', 'analyze_rally.py'); os.makedirs(os.path.dirname(copy))
 def put(p, t):
@@ -120,14 +122,55 @@ row = [dict(files=['refresh.py'], paths=[P + 'a/refresh.py'])]
 ok(s.covered(P + 'a/refresh.py', row) and s.covered('/tmp/x/refresh.py', row) and not s.covered(P + 'b/refresh.py', row), 'one name in two study folders is two files')
 ok(s.covered(P + 'a/refresh.py', [dict(files=['adhoc/a/refresh.py'], paths=['/tmp/w/adhoc/a/refresh.py'])]) and not s.covered(P + 'b/refresh.py', [dict(files=['adhoc/a/refresh.py'], paths=['/tmp/w/adhoc/a/refresh.py'])]), 'a design kept in a scratch folder names it by its folder')
 
+# --- code no design names is known by what it does: it computes on market history ---
+s.STUDIES = os.path.join(T, 'wrds', 'code'); os.makedirs(s.STUDIES); put(os.path.join(s.STUDIES, 'panel.py'), 'x = 1\n')
+W = "import pandas as pd\nd = pd.read_parquet('/mnt/project-files/wrds/work/crsp.parquet')\n"
+STAT, LOOK = W + "print(d.groupby('peer').ret.median())\n", W + 'print(d.columns, len(d), d.head(), d.isna().sum())\n'
+COUNT = "import glob\nprint(sum(1 for f in glob.glob('/mnt/project-files/valuation/runs/*/ABT/result.json')))\n"
+sx, tool_, plan3 = os.path.join(T, 'scratch', 'x.py'), os.path.join(T, 'scratch', 'tool.py'), os.path.join(D, 'THIRD.md')
+def inline(code): return f"cd {T} && python3 - <<'E'\n{code}E"
+def held(r, code, name='x.py'):
+    p = os.path.join(T, 'scratch', name); put(p, code)
+    return [HIT in r.ask('Write', file_path=p, content=code), HIT in r.ask('Bash', command=f"cat > {p} <<'E'\n{code}E"), HIT in r.ask('Bash', command=f'python3 {p}'), HIT in r.ask('Bash', command=inline(code))]
+r3 = Rec()
+ok(all(held(r3, STAT)), 'gap: a scratch study is held before any design, written, run or typed in ' + str(held(r3, STAT)))
+for n, c in (('a study loader', 'import panel as p\nprint(p.x.median())\n'), ('an earlier study', 'import analyze_sector_multiple as am\nprint(am.d.mean())\n'), ('our runs across dates', "import glob, statistics\nprint(statistics.median(len(f) for f in glob.glob('/mnt/project-files/valuation/runs/*/ABT/result.json')))\n"),
+             ('a folder kept in a name', "import pandas as pd\nW = '/mnt/project-files/wrds'\nprint(pd.read_parquet(f'{W}/work/sectors.parquet').cap.sum())\n"), ('an earlier study run as text', "exec(open('/mnt/project-files/wrds/code/ma_wave_test.py').read())\nprint(c.mean())\n"),
+             ('a replay of the book', 'import kelly_book_replay as KB\nprint(KB.x.std())\n'),
+             ("the project's own price loader", "import multiple_remark as M, statistics\nprint(statistics.median(M.closes('ABT').values()))\n"), ('its saved prices', "import numpy as np, pandas as pd\nprint(np.nanmedian(pd.read_csv(f'{V}/data/daily_2026.csv')))\n"),
+             ('prices from the web', "import yfinance as y\nprint(y.download('ABT').Close.pct_change())\n"), ('a joined path', "import os, pandas as pd\nprint(pd.read_parquet(os.path.join(R, 'wrds', 'work', 'c.parquet')).ret.corr(x))\n")):
+    ok(all(held(r3, c)), f'gap: also by {n} ' + str(held(r3, c)))
+ok(HIT in r3.ask('Bash', command=f'python3 -c "import pandas as pd; print(pd.read_parquet(\'/mnt/project-files/wrds/work/a.parquet\').ret.mean())"'), 'gap: and in one line')
+ok(not any(held(r3, COUNT)), 'so is counting our runs')
+ok(not any(held(r3, LOOK)), 'looking at the columns and rows is free ' + str(held(r3, LOOK)))
+ok(not any(held(r3, "import pandas as pd\nprint(pd.read_csv('/mnt/project-files/wrds/results/a.csv').ret.mean())\n")), 'so are saved results')
+ok(not any(held(r3, 'import statistics\nprint(statistics.mean([1, 2]))\n')), 'and sums on typed numbers')
+put(tool_, W); put(sx, 'import tool\nprint(tool.d.ret.median())\n'); ok(HIT in r3.ask('Bash', command=f'python3 {sx}'), 'gap: the loading put into a second file')
+late = "import pandas as pd\nprint(pd.read_pickle('/tmp/zz/s.pkl').ret.median())\n"
+ok(not any(held(r3, late)), 'a file from elsewhere is free')
+r3.call('Bash', {'command': inline(W + "d.to_pickle('/tmp/zz/s.pkl')\n")}, 'ok'); ok(all(held(r3, late)), 'gap: until this session took history out of its place')
+ok(HIT not in r3.ask('Bash', command="cat > /tmp/zz/N.md <<'E'\n" + STAT + "E\ngrep -n median /tmp/zz/N.md"), 'a note about such code is no code')
+ok(HIT not in r3.ask('Write', file_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'test_z.py'), content=STAT), 'nor is a test of the checks that quotes it')
+put(plan3, wide); r3.call('Write', {'file_path': plan3, 'content': wide}, 'ok'); ok(all(held(r3, STAT)), 'gap: abbott: a design that measures on other peers does not open scratch code')
+put(plan3, HEAD + 'Measures nothing: a pull.\n' + FILES); ok(all(held(r3, STAT)), 'gap: nor one that says it measures nothing')
+put(plan3, HEAD + RULE + measure() + FILES); ok(not any(held(r3, STAT)) and HIT in r3.ask('Write', file_path=copy, content=STAT), 'its Rule and Measure lines open scratch code to work the case, not the study itself')
+# saved code: its fix needs one line, and new project code is no saved code
+live = os.path.join(T, 'live'); os.makedirs(live); put(os.path.join(live, 'remark.py'), STAT); D_, D = D, live; git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'base'); D = D_
+r4 = Rec(); fixd = os.path.join(live, 'FIX.md'); put(fixd, '# x\n'); r4.call('Write', {'file_path': fixd, 'content': 'x'}, 'ok')
+ok(all(held(r4, STAT, 'remark.py')[:3]), 'a scratch copy of saved code that measures is held')
+put(fixd, 'Measurement unchanged: a blank close crashed it.\n## Files\nremark.py\n'); ok(not any(held(r4, STAT, 'remark.py')[:3]), 'until a design says the fix changes no measurement ' + str(held(r4, STAT, 'remark.py')))
+put(fixd, 'Measurement unchanged: a crash.\n## Files\nnever_saved.py\n'); ok(all(held(r4, STAT, 'never_saved.py')[:3]), 'which only saved code can be')
+ok(HIT in r4.ask('Write', file_path='/mnt/project-files/valuation/zz_rally_case.py', content=STAT), 'gap: new code in the project folder, never saved')
+os.chmod(sx, 0o755); put(sx, STAT); ok(HIT in r4.ask('Bash', command=f'cd {T}/scratch && ./x.py') and HIT in r4.ask('Bash', command=sx), 'gap: a script started by its own name')
+put(sx, W); ok(HIT in r4.ask('Edit', file_path=sx, old_string='a', new_string='print(d.ret.median())') and HIT in r4.ask('MultiEdit', file_path=sx, edits=[dict(old_string='a', new_string='print(d.ret.median())')]), 'gap: put in by an edit')
+ok(HIT not in Rec(False).ask('Bash', command=inline(STAT)), 'a scheduled run is not held')
+
 # --- what the one review is told ---
 ok(s.for_reviewer(r.path, [code], GOOD) == s.ASK, 'unchanged lines: the questions alone')
 later = GOOD.replace('month-ends 2010-2024', 'month-ends 2017-2024')
 ok('month-ends 2010-2024' in s.for_reviewer(r.path, [code], later), 'lines changed after the code was begun are shown')
 
 # --- the review itself: refused without the lines, and told what to ask with them ---
-import subprocess
-def git(*a): subprocess.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', '-C', D, *a], capture_output=True, check=True)
 put(code, 'x = 1\n'); git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'base'); put(copy, 'x = 2\n')
 h = g._sha(g.disk(copy)); os.makedirs(g.TEXTS, exist_ok=True); put(os.path.join(g.TEXTS, 'trial-s1'), '2'); g._put(g.TRIALS, dict(t=1, cmd='python3 x', rc=0, ran={copy: h}, crash={}, out='s1'))
 g.RULES_MD = os.path.join(T, 'RULES.md'); put(g.RULES_MD, '# rules\n')
