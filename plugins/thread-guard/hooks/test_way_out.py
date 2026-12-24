@@ -22,10 +22,12 @@ def stop(t):
     return [x for x in no if 'KILIAN IS OWED' in x], [x for x in t.hooks('Stop', '', {}, stop_hook_active=True) if 'KILIAN IS OWED' in x]
 
 
-def wrote(t, i, s=0, text='hello??'):
+def wrote(t, i, s=0, text='hello??', turn=True):
+    """He writes. turn: that turn ends with nothing sent, and what follows is in the next one."""
     time.sleep(1.1)   # a wake's time has whole seconds: this one is after the last reply
     at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=s)).strftime('%Y-%m-%dT%H:%M:%SZ')
     t.call('Bash', {'command': f"""python3 {L.REAL}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason="mention" current-time="{at}">\n<message trigger="true" from="human" trust="principal" author="Kilian" id="{i}" sent-at="{at}">{text}</message>\n</wake>\nWAKE_END"""}, 'Wake logged.')
+    if turn: t.later()
 
 
 def record(t): return [f'{d}/{f}' for d, _, fs in os.walk(t.log) for f in fs if f == t.sid + '.jsonl'][0]
@@ -38,13 +40,13 @@ def part1():
                'a fraction': 'It fell by ½, a third in Q2.', 'a list': 'Your positions:\n- NVDA: 11\n- AVGO: 3', 'a table': '| name | shares |\n|---|---|\n| Nvidia | 11 |',
                'a date': 'I sold it on Dec 11, 2026 at 3:05 PM for $7.', 'a name': 'The S&P 500 rose 3% and the 10-K is out.'}
     for what, text in REPLIES.items():
-        t = Thread('now_' + str(len(text)), 0); no = send(t, text); h = ready(no)
+        t = Thread('now_' + str(len(text)), 0).later(); no = send(t, text); h = ready(no)
         ok(no and h.startswith(MARK) and not W.numbers(h[len(MARK):]), f'{what}: refused, and the refusal hands over a text with no figure', no)
         no = send(t, h); ok(not no, f'... which goes out in the next call: {h[len(MARK):][:70]!r}', no)
     ok('Dec 11, 2026 at 3:05 PM' in W.blank(REPLIES['a date']) and 'S&P 500' in W.blank(REPLIES['a name']) and '10-K' in W.blank(REPLIES['a name']), 'dates, times and names stay')
     ok(W.blank('It is $5,000.10, or 3%.') == f'It is {W.HELD}, or {W.HELD}.', 'the sentence around a figure stays', W.blank('It is $5,000.10, or 3%.'))
     for text in ('1 2 3', '٣ shares', '5-6%', 'Q3', 'x²', '1,000,000.', 'May 5 5 5', '5%5%', '$ 5', 'half a half'): ok(not W.numbers(W.blank(text)), f'no figure is left of {text!r}', W.blank(text))
-    t = Thread('first', 0); no = send(t, MARK + ANSWER); ok(not no, 'he waits: a marked reply needs no refusal first', no)
+    t = Thread('first', 0).later(); no = send(t, MARK + ANSWER); ok(not no, 'he waits: a marked reply needs no refusal first', no)
     for what, body in WAYS.items():
         L.ROOT = tree(body); t = Thread('w' + str(len(what)), 0); no = send(t, FIGURE)
         if what == 'a stopped turn': ok(not no, 'no check can stop the turn', no); continue
@@ -52,7 +54,7 @@ def part1():
         no = send(t, h); ok(not no, f'EVERY CHECK ANSWERS {what.upper()}: they go out in the next call', no)
     for f in ('way_out.py', 'audit_gate.py', 'thread_guard.py'):
         L.ROOT = tree('this is not python (', [f]); open(f'{L.ROOT}/hooks/stop_check.py', 'w').write(WAYS['deny'])
-        t = Thread('broken_' + f[:3], 0); send(t, ANSWER); no = send(t, MARK + ANSWER); ok(not no, f'{f} is broken and a check refuses: the marked reply goes out in the next call', no)
+        t = Thread('broken_' + f[:3], 0).later(); send(t, ANSWER); no = send(t, MARK + ANSWER); ok(not no, f'{f} is broken and a check refuses: the marked reply goes out in the next call', no)
         ok(send(t, MARK + FIGURE) and send(t, MARK + "You've got sixteen Nvidia."), '... and no number with it')
     L.ROOT = L.REAL
 
@@ -60,13 +62,13 @@ def part1():
 # 2. no review starts before he has had something; then it runs, and the reviewed answer goes out without the mark
 def part2():
     for age_s in (5, 70):
-        t = Thread(f'order{age_s}', age_s / 60)
+        t = Thread(f'order{age_s}', age_s / 60).later()
         no = t.audit(ANSWER, AUDITOR, 'x'); ok(any('REPLY FIRST' in x for x in no), f'his message is {age_s} s old and nothing went out: no review starts', no)
         send(t, MARK + 'I am checking it.'); no = t.audit(ANSWER, AUDITOR, 'No problems.\nAudit verdict: pass'); ok(not no, '... after the marked words it does', no)
         no = send(t, ANSWER); ok(not no, '... and the reviewed answer goes out unmarked', no)
-    t = Thread('list', 0); t.call('mcp__hearthbot__update_progress_checklist', {'text': 'Work\n\n✱ Checking'}, 'Status updated.')
+    t = Thread('list', 0).later(); t.call('mcp__hearthbot__update_progress_checklist', {'text': 'Work\n\n✱ Checking'}, 'Status updated.')
     ok(t.audit(ANSWER, AUDITOR, 'x') and not send(t, MARK + ANSWER), 'a checklist change is no reply: no review starts, and the marked reply still goes at once')
-    t = Thread('all_at_once', 0); send(t, MARK + 'I am checking it.')
+    t = Thread('all_at_once', 0).later(); send(t, MARK + 'I am checking it.')
     ok(finds_him(t), 'he writes again while a helper runs, and that helper has to stop')
     no = t.audit('The cap came from a published study.', AUDITOR, 'x'); ok(no, '... and no review starts before he has had something again')
     no = send(t, MARK + ANSWER); ok(not no, '... which goes out at once', no)
@@ -74,41 +76,49 @@ def part2():
 
 # 3. after the first words a reply takes its review; when that gives no verdict or cannot start, it goes out marked at once
 def part3():
-    t = Thread('second', 0); send(t, MARK + 'I am checking it.')
+    t = Thread('second', 0).later(); send(t, MARK + 'I am checking it.')
     no = send(t, MARK + ANSWER); ok(no, 'a second marked reply does not go at once: the mark is no way round the review')
     t.audit(ANSWER, AUDITOR, GONE, error=True); no = send(t, MARK + ANSWER); ok(not no, '... it does once its review could not start', no)
-    t = Thread('nothing', 0); send(t, MARK + 'I am checking it.'); t.audit(FIGURE, STANDIN, 'Not finished. No verdict.'); h = ready(send(t, FIGURE)); no = send(t, h)
+    t = Thread('nothing', 0).later(); send(t, MARK + 'I am checking it.'); t.audit(FIGURE, STANDIN, 'Not finished. No verdict.'); h = ready(send(t, FIGURE)); no = send(t, h)
     ok(not no and W.HELD in h, '... or ended with no verdict, figures replaced', no)
     wrote(t, 'cmsg_7'); no = send(t, MARK + 'Another answer in words.'); ok(not no, 'he writes again: at once again', no)
-    t = Thread('fine', 0); send(t, MARK + 'I am checking it.'); t.audit(ANSWER, AUDITOR, '- "tested": wrong\nAudit verdict: fail'); no = send(t, OPEN + 'It was a pick.'); ok(no, 'a review that gave its verdict opens nothing at once')
-    t = Thread('quiet', 0); send(t, MARK + 'I am checking it.'); send(t, ANSWER); age(t, 310); no = send(t, MARK + ANSWER); ok(not no, 'a reply some other check holds goes out after 5 minutes, as before', no)
+    t = Thread('fine', 0).later(); send(t, MARK + 'I am checking it.'); t.audit(ANSWER, AUDITOR, '- "tested": wrong\nAudit verdict: fail'); no = send(t, OPEN + 'It was a pick.'); ok(no, 'a review that gave its verdict opens nothing at once')
+    t = Thread('quiet', 0).later(); send(t, MARK + 'I am checking it.'); send(t, ANSWER); age(t, 310); no = send(t, MARK + ANSWER); ok(not no, 'a reply some other check holds goes out after 5 minutes, as before', no)
 
 
 # 4. a rejected draft never goes out, word for word or with its figures replaced
 def part4():
     fix = 'The cap was my own pick. I tested two others.'
     for tail in (f'=== CORRECTED TEXT ===\n{fix}\n=== END CORRECTED TEXT ===\n', ''):
-        t = Thread('failed_' + str(len(tail)), 0); send(t, MARK + 'I am checking it.'); t.audit(DRAFT, AUDITOR, WRONG + tail + 'Audit verdict: fail'); wrote(t, 'cmsg_8')
+        t = Thread('failed_' + str(len(tail)), 0).later(); send(t, MARK + 'I am checking it.'); t.audit(DRAFT, AUDITOR, WRONG + tail + 'Audit verdict: fail'); wrote(t, 'cmsg_8')
         ok(send(t, OPEN + DRAFT) and send(t, OPEN + W.blank(DRAFT)), 'the rejected draft stays held under the mark, with and without its figures')
         no = send(t, MARK + 'I picked the cap myself.'); ok(ready(no) == OPEN + 'I picked the cap myself.', '... a reply that hides the rejection is held, and handed over with the mark that tells it', no)
         h = ready(send(t, DRAFT)); ok(h == OPEN + W.SORRY, '... for the draft itself, words that say it is being corrected', h)
         no = send(t, h); ok(not no, '... and they go out', no)
         if tail: no = send(t, fix); ok(not no, '... then the corrected text', no)
     for rules, want in (('(never-send 11)', True), ('(never-send 2 and 14)', True), ('', True), ('(never-send 8 and 14)', False)):
-        t = Thread('rule' + str(len(rules)), 0); send(t, MARK + 'I am checking it.'); t.audit('No price was ever reported.', AUDITOR, f'- "No price was ever reported": as it says {rules}\nAudit verdict: fail'); wrote(t, 'cmsg_8')
+        t = Thread('rule' + str(len(rules)), 0).later(); send(t, MARK + 'I am checking it.'); t.audit('No price was ever reported.', AUDITOR, f'- "No price was ever reported": as it says {rules}\nAudit verdict: fail'); wrote(t, 'cmsg_8')
         no = send(t, (OPEN if want else MARK) + 'I am looking for a price.'); ok(not no, f'a problem under {rules or "no rule"} {"is" if want else "is not"} told as a rejection', no)
 
 
-# 5. a reviewed answer is owed after a marked one, whatever it held
+# 5. an answer needs no review and owes no repeat (Kilian 2026-12-24: "you're reviewing too much shit just give me an answer if you're
+# confident you're not lying"; "you have rewritten this message 3 times to give me the same information")
 def part5():
-    t = Thread('owes', 0); ok(not end(t) or 'KILIAN IS OWED' not in ' '.join(end(t)), 'nothing sent yet: this rule holds nothing')
-    send(t, MARK + ANSWER); a, b = stop(t)
-    ok(a and not b, 'a marked reply without a figure: the end of the turn is sent back, once', (a, b))
-    ok(all(any('KILIAN IS OWED' in x for x in end(t, k)) for k in W.ENDS), '... no_reply_needed and resolving are refused')
-    ok(not t.hooks('PreToolUse', W.ENDS[1], {'resolved': False}, tool_use_id='r'), '... reopening is not')
-    wrote(t, 'cmsg_6', text='ok'); ok(end(t, W.ENDS[1]) and stop(t)[0], '... still, when he writes again')
-    send(t, MARK + 'More of it follows.'); t.audit(ANSWER, AUDITOR, 'No problems.\nAudit verdict: pass'); send(t, ANSWER)
-    ok(not any(stop(t)) and not end(t), '... and all are free once the reviewed answer is out', (stop(t), end(t)))
+    t = Thread('answer', 0)
+    for what, text in (('a first line', 'I am checking it.'), ('the answer', ANSWER), ('one with a figure', FIGURE), ('a list with bold names', '**Nvidia**: up.\n**Broadcom**: flat.')):
+        no = send(t, text); ok(not no, f'in the turn he wrote, {what} goes on the first try, unmarked', no)
+    no = t.call('mcp__hearthbot__edit_message', {'message_id': 'm', 'text': ANSWER + ' None.'}, 'ok'); ok(not no, '... an edit too', no)
+    ok(not any(stop(t)) and not end(t) and not end(t, W.ENDS[1]), '... and nothing more is owed', (stop(t), end(t)))
+    for what, text in (('that sets out options', CONTEXT), ('that recommends one', 'Two ways.\nRecommended: raise it.'), ('that is a full case', '**Full case: Raise it**\nBecause.')):
+        no = send(t, text); ok(any('PRE-SEND AUDIT' in x for x in no), f'a message {what} is reviewed', no)
+    no = send(t, 'The fair value is unknown.'); ok(any('EXACT-WORD' in x and 'Correct only what this refusal names' in x for x in no) and 'still owed' not in ' '.join(no), 'another check still refuses an answer, and says to change only what it names', no)
+    no = card(t, '1. Raise it?'); ok(no, 'a card is held', no)
+    t = Thread('turns', 0); send(t, 'On it.'); t.later(); no = send(t, 'The study is done.'); ok(any('PRE-SEND AUDIT' in x for x in no), 'a later turn he did not start: a post is reviewed', no)
+    wrote(t, 'cmsg_6', turn=False); no = send(t, 'The study is done.'); ok(not no, '... until he writes in it', no)
+    t.later(); wrote(t, 'cmsg_6', turn=False); no = send(t, 'It ran.'); ok(any('PRE-SEND AUDIT' in x for x in no), '... and his old message shown again in the next turn is no new one', no)
+    t = Thread('marked', 0); send(t, MARK + ANSWER); ok(not any(stop(t)) and not end(t) and not end(t, W.ENDS[1]), 'a marked reply owes no reviewed repeat', (stop(t), end(t)))
+    t = Thread('false', 0).later(); send(t, MARK + 'I am checking it.'); t.audit(DRAFT, AUDITOR, WRONG + 'Audit verdict: fail'); wrote(t, 'cmsg_9', turn=False)
+    ok(all([send(t, x) for x in (DRAFT, MARK + DRAFT, OPEN + W.blank(DRAFT))]), 'a draft a reviewer failed stays held in an answer, under any mark and with its figures blanked')
 
 
 # 6. cards: never out unreviewed; words that name no option go out; the card is owed until it has reached him
@@ -189,6 +199,11 @@ def part7():
     r.card('2. A, reworded?'); ok(not r.state(), '... ended by its card', r.state())
     r = Rec(); k, h = r.held('1. A?'); r.post(h); r.review(pair('The context.', qtext('1. A?')), f'- x\n=== CORRECTED TEXT ===\n{pair("The context.", "1. A, corrected?")}\n=== END CORRECTED TEXT ===\n{FAIL}'); r.post('The context.'); r.card('1. A, corrected?')
     ok(not r.state(), 'the corrected card of a pair that held the very card ends it, named or not', r.state())
+    settle = lambda r, k, how, **x: r.use('Bash', {'command': f'python3 /p/hooks/way_out.py settle {k} {how}'}, 'Noted.', **x)
+    r = Rec(); k, h = r.held('1. A?'); r.post(h); settle(r, k, 'gone'); ok(r.state() == {k: 'owed'}, 'settled as gone with no post that told him: still owed', r.state())
+    r.post('There is no choice after all.'); ok(r.state() == {k: 'owed'}, '... the post alone ends nothing'); settle(r, k, 'not-promised'); settle(r, k, 'gone', err=True); ok(r.state() == {k: 'owed'}, '... nor the other word, or a refused command', r.state())
+    settle(r, k, 'gone'); ok(not r.state(), '... post, then command: free, with no review', r.state())
+    r = Rec(); k, _ = r.held('1. A?'); r.post(MARK + 'More follows.'); ok(r.state() == {k: 'waits'}, 'words that may have promised a card leave it in doubt', r.state()); settle(r, k, 'not-promised'); ok(not r.state(), '... the thread says they did not', r.state())
     draft = tempfile.mktemp(); r = Rec(); r.held('1. A?')
     fixed = dict(log=r.f, later='', replies=[], asks='x', case='', book='', own='')
     ok(W.OWED_HEAD not in A.brief('A draft.', **fixed) and W.OWED_HEAD in A.brief('A draft.', **dict(fixed, asks=None)), 'the section is in live briefs only')

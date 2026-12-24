@@ -146,6 +146,22 @@ def _events(path):
     return wake, ev, refused
 
 
+def his_turn(path):
+    """Did a new message of Kilian's start the newest turn in the record, or arrive in it? A turn is the lines with one promptId. A
+    message already seen in an earlier turn is not new."""
+    seen, turn, his = set(), None, False
+    with open(path, encoding='utf-8') as f:
+        for l in f:
+            try: e = json.loads(l)
+            except ValueError: continue
+            if e.get('isSidechain'): continue
+            if e.get('promptId') and e['promptId'] != turn: turn, his = e['promptId'], False
+            if e.get('type') != 'user': continue
+            new = set(human_ids(text_of((e.get('message') or {}).get('content')))) - seen
+            seen |= new; his = his or bool(new)
+    return his
+
+
 def held_text(tool, inp):
     """The text the send check keys an audit on for this call (a card's question, options and reason; a post's text)."""
     try:
@@ -188,7 +204,7 @@ def cards_hold_lines(path):
 
 
 # agents called in one batch run at the same time, an agent followed by another tool does not (session records, 12-22)
-ALONGSIDE = ('A post waits for its review, so call its reviewer in the same batch as another agent the work needs, or after '
+ALONGSIDE = ('An answer goes out at once; a post that waits for a review: call its reviewer in the same batch as another agent the work needs, or after '
              'starting a command in the background.')
 AGENT = -1   # an agent blocks for an unknown time and nothing can post while it runs
 
@@ -254,9 +270,8 @@ def check(tool, inp, path, now=None, sub=False):
     if not replied and (h_age > REPLY_S or tool in ('Agent', 'Task')):
         return (f'REPLY FIRST (Kilian 2026-12-01: "you\'re not telling me what you\'re doing"). His newest message is '
                 f'{int(h_age)} s old and has no reply that reached him. Post one now with mcp__hearthbot__post_message: what you '
-                'already know, and what you are doing next. Its refusal hands over a text that goes out at once, marked "Not reviewed yet" and with '
-                'each figure named as not checked: send that as it stands. No review starts before he has had something; the reviewed '
-                'answer comes right after it. Every other tool is refused until then.')
+                'already know, and what you are doing next. An answer in the turn his message came in goes out as you write it, with no review; say only '
+                'what you saw a source for. If it is refused, its refusal says what goes out at once. No review starts before he has had something. Every other tool is refused until then.')
     if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
     since = max(x for x in (last_line, last_h) if x is not None)
     quiet = (now - since).total_seconds()

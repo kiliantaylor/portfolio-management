@@ -1376,16 +1376,16 @@ def hook():
                                                  'permissionDecisionReason':
             BINDING_MARK + ' REFUSED (Kilian 2026-12-21 "why are you allowed to ignore the notes"; thread-guard ' + _version() +
             '):\n- ' + '\n- '.join(B) + '\nReplace the word as each line says and send again. To name a word rather than use it, '
-            'put it in double quotes.' + ('\nAlso found (the pre-send audit will judge these):\n- ' + '\n- '.join(F) if F else '') +
+            'put it in double quotes.' + ('\nAlso found (fix any that apply; an audit judges them where there is one):\n- ' + '\n- '.join(F) if F else '') +
             '\nOnly to quote Kilian or an outside title verbatim: python3 ' + session_log.stable('wording_check.py') +
             ' allow-next --why "<reason>"'}}))
         return
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason':
         'REFUSED (Kilian\'s wording rules, moved from project memory into code 11-16; thread-guard ' + _version() + '):\n- ' + '\n- '.join(P) +
-        '\nA post or card with these is held until the pre-send auditor passes it (Kilian 2026-12-21 "but you\'ll ignore these!!"): '
-        'fix any that apply before the audit.' +
-        '\nReword and send again. Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
+        '\nA card, or a post that is no answer to him, is held until the pre-send auditor passes it (Kilian 2026-12-21 "but you\'ll ignore '
+        'these!!"): fix any that apply before the audit. An answer is not held for them: keep to them yourself, and never send it a second time.' +
+        '\nTo use such words anyway: Only to quote Kilian or an outside title verbatim (or, for obvious-question, when both '
         'answers are genuinely likely: name them in --why): python3 ' + session_log.stable('wording_check.py') + ' allow-next --why "<reason>"'}}))
 
 

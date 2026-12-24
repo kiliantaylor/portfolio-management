@@ -17,35 +17,36 @@ V = '/mnt/project-files/valuation/'
 PRIMER = '\n'.join([
     "Kilian's rules, script first (thread-guard refuses other routes):",
     "- His target ('blended' = research target (12m)), price, stop, profit, position, holdings, stats: stored_answer.py "
-    "target NVDA (beside session_log.py), with the wake log; post its text as is, no audit.",
+    "target NVDA (beside session_log.py), with the wake log; post as is, no audit.",
     f"- Filed or not (SEC form, 8-K item): {V}edgar_filings.py check SYM --form F --since D; state YES/NO/FAILED (42).",
     f"- Page won't open: {V}source_ladder.py exhaust URL before saying so (40).",
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Ours vs Street vs whisper pre-print (EPS, revenue): preprint_figures.py SYM.",
-    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py; one call, "
-    "then answer. Thread list order is last activity, not start.",
+    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py; one call. "
+    "Thread list order is last activity, not start.",
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
-    "- Book: book.load()/book_sync.trades(); trades quoted from the page's next-share table (32, 24).",
+    "- Book: book.load()/book_sync.trades(); trades from the page's next-share table (32, 24).",
     "- Input changes: linked_inputs.py show D SYM INPUT (67). Dry runs: sizing_dry.py (37). Backtests: no fees, tax per review_settings (36).",
     "- Wording: these words REFUSE a post (name one only in double quotes): fair value/FV, bull/bear,"
     " UTC/Z times (say ET), lint, fees, close enough/immaterial/negligible, 'within X'. Any other wording rule"
-    " (upside vs last price, values sourced, plain English, no ids) holds the post for the audit (10,30,52).",
+    " (upside vs last price, values sourced, plain English, no ids) holds an unprompted post or card for the audit (10,30,52).",
+    "- ANSWERS GO UNREVIEWED in the turn he wrote: post once, a source seen for each fact. Refused: change only what it names.",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
-    "- Say each state-changing step in chat before it runs (31). Stop halts (41).",
-    "- Any ask for Kilian to act (merge, approve, click, sign in, tell me when) is a card, never text (30). Cards: "
+    "- Say each state-changing step before it runs (31). Stop halts (41).",
+    "- Any ask for Kilian to act (merge, approve, click, tell me when) is a card, never text (30). Cards: "
     "card_pair.py pair CONTEXT.md CARD.json (context: brief item context, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
     "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53).",
-    "- Status: a line before long steps and on news (57); long commands in background; recheck open/fixed.",
+    "- Status: a line before long steps and on news (57).",
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
     "- Quoting him: attach that message. His flag: ask the cause across all names.",
     "- An accuracy study with no trades or weights: name it analyze_*.py (36).",
-    "- Tokens (enforced): grep -n, then Read limit <= 500; cap Bash output; batch calls; "
+    "- Tokens: grep -n, then Read limit <= 500; cap Bash output; "
     "new work, new thread.",
 ])
 

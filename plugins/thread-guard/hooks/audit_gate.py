@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: nothing that states a fact or offers a choice reaches Kilian until an independent auditor passed that
-exact text (Kilian 2026-12-20: "before you post stuff to me, pass to an agent who will audit which rules apply to a thread
+"""PreToolUse hook: no card, no message that sets out a card's options and no unprompted post reaches Kilian until an independent
+auditor passed that exact text. AN ANSWER IS NOT HELD (Kilian 2026-12-24: "you're reviewing too much shit just give me an answer if
+you're confident you're not lying"): see is_answer(). Until that day every post was held (Kilian 2026-12-20: "before you post stuff to me, pass to an agent who will audit which rules apply to a thread
 and then prevents any misinformation or anything i have complained about from reaching me ... the cheapest and most accurate
 way possible. the worst things for me are when you lie to me outright or present me with bad options based on inaccurate
 information"; then on the first version's gaps: "address all of these").
 
-Audited: every decision card (request_decision), widget card (post_widget), post_message and edit_message. Until 2026-12-22
-a post with no figure, link or option line skipped the audit, a choice the builder made to save tokens (PR 185); replayed on
+Audited: every decision card (request_decision), widget card (post_widget), and every post_message or edit_message that is_answer()
+does not let go. Confident means the session saw a source for each fact, and it judges that itself (rules_primer.py tells it so); it can
+still ask for a review, and a text its auditor failed stays held. Until 2026-12-22 a post with no figure, link or option line skipped the audit, a choice the builder made to save tokens (PR 185); replayed on
 the posts Kilian complained about, 6 of 17 went out that way (Kilian 2026-12-22: "why?? that's not what i wanted at all").
 There is no exempt wording: any test for "claims nothing" can be written around, and a post held for the audit had been
-reworded without its figures and sent. The one exception is unedited stored_answer.py output, matched exactly.
+reworded without its figures and sent. So an answer is told by the turn it is in, not by its words. Unedited stored_answer.py
+output, matched exactly, goes out too.
 When the auditor cannot run (outage() below), a held post may go out only behind DOWN, which tells Kilian so.
 
 A text passes only on an auditor report that ends "Audit verdict: pass" from an Agent call that
@@ -1149,6 +1152,28 @@ def stored_current(text):
     except Exception: return None, ''
 
 
+CHOICE = re.compile(r'\bPick if:|^\W*Recommended:', re.M)   # a message that sets out a card's options
+
+
+def is_answer(tool, text, path):
+    """A message in the turn Kilian's own message started or arrived in that is no card's context and no full case: it goes out with no
+    review. The checks on live figures, the book and target labels are hooks of their own and still refuse a wrong one."""
+    if not tool.endswith(('post_message', 'edit_message')) or CHOICE.search(text) or full_case(text) is not None: return False
+    try:
+        import thread_guard
+        if not thread_guard.his_turn(main_log(path)): return False
+    except Exception: return False
+    try:   # a draft its auditor failed stays held under any mark, with its figures blanked too
+        import way_out
+        body = norm(way_out.unmark(undown(text)))
+        if any(body in (norm(d), norm(way_out.blank(d))) for d in way_out.rejected(path)): return False
+    except Exception: pass
+    try:
+        import card_pair
+        return all(norm(undown(text)) != norm(p.get('context')) for p in card_pair.saved(path))
+    except Exception: return True   # a broken card_pair.py never holds an answer
+
+
 DOWN = 'Not reviewed, the reviewer is down: '
 DOWN_OPEN = 'Not reviewed, the reviewer is down, and an earlier post here was rejected and is still open: '
 # Service failures as the harness words them. Anything else (a hook's refusal, a bad argument, an unknown agent, an
@@ -1251,7 +1276,7 @@ def check(tool, inp, path, cwd=None):
     except Exception: together = None   # a broken card_pair.py holds nothing: each text then needs its own audit, as before
     if together: return together
     v, why = verdicts(path, text, sending=True)
-    if v == 'pass': return None
+    if v == 'pass' or v != 'fail' and is_answer(tool, text, path): return None
     down = down_label(path)
     if text.startswith(down) and outage(text[len(down):], path): return None
     if full_case(text) is not None: head += FULL_CASE_HOW

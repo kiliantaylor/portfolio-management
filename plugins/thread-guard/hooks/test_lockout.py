@@ -19,7 +19,7 @@ bad = []
 class Thread:
     def __init__(self, name, minutes=20):
         d = tempfile.mkdtemp(prefix='tg_lockout_')
-        self.sid, self.n, self.log = name, 0, d + '/logs'
+        self.sid, self.n, self.log, self.pid = name, 0, d + '/logs', 'p1'
         self.env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_CODE_PROJECTS_SESSION='1', THREAD_GUARD_NO_SELF_UPDATE='1', THREAD_GUARD_LOG_DIR=self.log,
                         THREAD_GUARD_SHARED=d + '/shared', FIGURE_CHECK_DIR=d + '/figs', USAGE_ROOT=d + '/usage', CARD_CHECK_LOG=d + '/o.jsonl', KILIAN_LOG=d + '/logs/k.jsonl')
         for x in ('logs', 'shared', 'figs'): os.makedirs(f'{d}/{x}')
@@ -31,7 +31,7 @@ class Thread:
 
     def hooks(self, kind, tool, inp, **k):
         """Every hook the harness would start for this event: the refusals, each with the check that made it."""
-        ev = json.dumps(dict({'session_id': self.sid, 'prompt_id': 'p1', 'hook_event_name': kind, 'tool_name': tool, 'tool_input': inp, 'cwd': '/tmp'}, **k))
+        ev = json.dumps(dict({'session_id': self.sid, 'prompt_id': self.pid, 'hook_event_name': kind, 'tool_name': tool, 'tool_input': inp, 'cwd': '/tmp'}, **k))
         run = [(h['command'], subprocess.Popen(['bash', '-c', h['command']], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=self.env))
                for m in HOOKS.get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks']]
         out = []
@@ -46,6 +46,13 @@ class Thread:
                 if h.get('permissionDecision') in ('deny', 'ask') or d.get('decision') == 'block' or d.get('continue') is False:
                     out.append(f"{name}: {h.get('permissionDecisionReason') or d.get('reason') or d.get('stopReason')}")
         return out
+
+    def later(self):
+        """The next turn, which no message of his started: a post in it is no answer to him, so it takes its review (audit_gate.is_answer)."""
+        self.pid = f'p{int(self.pid[1:]) + 1}'
+        cmd = f"python3 {ROOT}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason=\"external-event\" current-time=\"{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}\">\nA check ended.\n</wake>\nWAKE_END"
+        self.call('Bash', {'command': cmd}, 'Wake logged.')
+        return self
 
     def call(self, tool, inp, result, error=False, agent=None):
         """One call as the harness makes it. The refusals; the call only happens when there is none."""
@@ -150,6 +157,11 @@ def main():
     for kind in (AUDITOR, STANDIN): t.audit(ANSWER, kind, 'something new went wrong', error=True)
     no = gets_out(t); ok(not no, 'no agent can be started: the reply goes out', no)
     no = gets_out(Thread('nobody')); ok(not no, 'nobody even tried a review: the reply goes out', no)
+
+    t = Thread('halted', 0); t.call('Bash', {'command': f'python3 {ROOT}/hooks/stop_check.py halt'}, 'Halted.')
+    ok(t.hooks('PreToolUse', 'Agent', {'prompt': 'x'}, tool_use_id='h'), 'he stopped the thread: its other work is held')
+    no = send(t, ANSWER); ok(not no, '... and it still answers him at once', no)
+    no = gets_out(Thread('later').later()); ok(not no, 'he is answered only in a later turn, with no review tried: the reply goes out', no)
 
     for what, body in WAYS.items():
         ROOT = tree(body); no = gets_out(Thread('w' + str(len(what)))); ok(not no, f'EVERY CHECK ANSWERS {what.upper()}: the reply goes out', no)
