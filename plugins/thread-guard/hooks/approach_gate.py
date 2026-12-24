@@ -149,7 +149,9 @@ BUILD = (
     'how many decisions (trades, picks, sizes, forecasts, rows) came out different from the run with it off, at its live value or at the next value? '
     'The number of decisions there were is not that count. Without it nobody can tell "it makes no difference" from "a bug kept it from acting" '
     '(2026-12-23: a tested trading penalty decided almost nothing, and four reviews of the code passed it). Missing: rework, and say what to print. '
-    'Shown, and it hardly acts in the trial: find out why in the code before you pass it. No problem: a study that varies and compares nothing.\n'
+    'Shown, and it hardly acts in the trial: find out why in the code before you pass it. '
+    'Does the output also show how often the study decides at all beside our live book or method (trades a year, turnover)? A test meant to rank a trading setting that '
+    'trades far less than our book cannot rank it: rework, say what makes it differ, and do not let it run as it is. No problem: a study that varies and compares nothing.\n'
     'Then, before your verdict, one line of its own: "Findings: yes" when this code prints figures or statements that somebody will read as a '
     'result (a study, a test on past data, a replay, a case worked out, a measurement), "Findings: none" when it does not (a data pull, plumbing, a '
     'check, a tool whose output has a review or check of its own). On "yes" its results get their own review after the run.')

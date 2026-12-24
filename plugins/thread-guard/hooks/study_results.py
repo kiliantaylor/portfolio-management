@@ -24,7 +24,7 @@ WHERE IT HOLDS:
 - a commit of a study script whose last run waits; of any file in its folder whose own run (the last one begun before the file got its present
   content, owner()) no sound review covers, unless the last review shown that very file was sound; of a report (.md, not a DESIGN) written since a run, until a review that still holds was shown it as it stands; and, in the thread that ran a study, of the study findings
   file while a run of it waits or a finding in it is not in the words of a passed FINDINGS text (approach_gate.check calls held());
-- the message audit's brief lists the runs that wait and those reviewed, for the runs of this thread and for every study folder its record
+- the message audit fails a test that cannot answer its question, reviewed or not, on record or not (unfit()); and its brief lists the runs that wait and those reviewed, for the runs of this thread and for every study folder its record
   names (audit_gate.brief calls section()). An answer to Kilian in his own turn has no audit (his choice of 2026-12-24): there the note after
   the run and the line in rules_primer.py say it.
 
@@ -52,11 +52,13 @@ RESULTS = (
     '1. DID WHAT WAS TESTED ACT? For each thing the study varies or compares, one line "Acted <thing>: ...": at each value, how many of the study\'s '
     'decisions (trades, picks, sizes, forecasts, rows) came out different from the run with it off, at its live value or at the next value. The '
     'number of decisions there were is not that count: a test can trade 500 times at every value of a rule that changed none of them. Compare it '
-    'with how often the thing acts live, from the live code or our own record.\n'
+    'with how often the thing acts live, from the live code or our own record. Set beside it how often the study decides at all (trades a year, turnover, '
+    'share of rows) and how often our live book or method does, one line "Live beside it: ...", with the source of both figures: a test that trades a tenth as often as our '
+    'book gives a trading setting almost nothing to act on.\n'
     '   Outcomes that hardly differ between values have two explanations: it acted and the outcome did not care, or it hardly acted. Only the '
     'count tells them apart, so without it "no difference" is no finding: rework, and name what to print. Where it hardly acted, or far less than '
     'live, find out why in the code (another rule that decides first, a quantity that runs away or feeds on itself, a value never reached, a '
-    'branch never taken) and name the line: rework, unless the finding says no more than that this test cannot answer. Where it did act and the '
+    'branch never taken) and name the line: rework, unless the findings say no more than that this test cannot answer. Where it did act and the '
     'outcomes still agree, that is a true result: pass it.\n'
     '2. DO THE FIGURES MAKE SENSE? Against the baseline on the same dates, against our own live record, against arithmetic you do yourself. Look at '
     'limits and caps that are always hit, values that explode or are empty, rows identical where they should differ, an effect that goes the wrong '
@@ -68,8 +70,14 @@ RESULTS = (
     'is rework. Something left out is rework only when the sentence, read by somebody who never sees the output, then says something the output '
     'contradicts (a rise claimed over values picked out of a list that does not rise; a gain that one half of the years made alone). A finding that '
     'names its own scope is not incomplete for being silent on the rest: other results, other settings and further detail are at most a note.\n'
-    'Do not re-open the design or ask for more study: what the findings say must be right, that is all. "This test cannot answer the question" is a '
-    'sound finding when it is true, and leaving a sentence out is always a sufficient fix. Wording and style are no problem.\n'
+    'CAN IT ANSWER? One line of its own: "Answers: yes", "Answers: not yet, <the fault and its line>" when a fault in its code is why, which the session is to repair and run again (the code '
+    'does something other than the design says; always with rework), or '
+    '"Answers: no, <why>". No: it behaves unlike our live book or method on the very thing it is meant to judge or rank, or what '
+    'it tests hardly acts in it, with the code built as designed. Kilian, 2026-12-24, on being told that a 2008 to 2024 test trades far less often than our book and so cannot rank the trading penalties: "so it\'s a bad '
+    'test lmao why are the reviewers not handling this i am sick of you presenting me bs". Such a study is repaired or dropped, and nothing of it is shown to him, not even as background or '
+    'with the caveat. On "no" the findings may only record that it cannot answer, and why (pass that when it is true: it is saved for later work, never told); any other finding on that question '
+    'is rework. Where it answers one question and not another, write "Answers: yes", and a finding on the one it cannot answer, a caveat included, is rework: it belongs in the report only.\n'
+    'Do not re-open the design otherwise or ask for more study. Leaving a sentence out is always a sufficient fix. Wording and style are no problem.\n'
     'Every file listed under "ALSO WRITTEN" that holds results is part of the output: read it too, and a finding it contradicts is rework. A report or note among them that states findings is held to question 3 as '
     'the findings are: it is saved as it stands. What you pass is exactly the text of the '
     'findings: only that may be told afterwards.\n'
@@ -81,7 +89,7 @@ RESULTS = (
 
 HEAD = ('RESULTS NOT REVIEWED (Kilian 2026-12-24, on a study whose tested setting hardly acted, passed by the reviews of its code: "how the hell did this '
         'clear review then what are you doing"): ')
-HOW = (f'Write every sentence you mean to tell or save to FINDINGS.md ("this test cannot answer it" is a finding too), write the report first if there is to be one (it is read along; a report changed later waits again), and run python3 {HERE}/approach_gate.py '
+HOW = (f'Write every sentence you mean to tell or save to FINDINGS.md (a test that cannot answer its question: only that and why, for the record; repair it or drop it, and never show it to Kilian), write the report first if there is to be one (it is read along; a report changed later waits again), and run python3 {HERE}/approach_gate.py '
        'results FINDINGS.md {scripts} (--out FILE for each file its results went to), then pass the short output unchanged as the prompt of an Agent '
        'call with subagent_type "thread-guard:approach-reviewer".')
 
@@ -221,14 +229,17 @@ def note_reviews(log):
         if e[0] != 'review': continue
         k, head = g.kind(e[4]), e[4].split('\n\n')[0]
         if k == 'results':
+            none = re.search(r'^\W*Findings: none\b', e[5], re.M | re.I)
             runs = re.findall(r'^Covers run: (\w+) (.+)$', head, re.M)
             for d in {os.path.dirname(p) for _, p in runs}:
                 name = f'{_fid(d)}-{e[2]}-{_sha(e[5])[:8]}.review.json'
                 if not os.path.exists(os.path.join(DIR, name)):
-                    _put(name, dict(t=time.time(), kind=k, key=e[2], verdict=e[3], covers=[list(x) for x in runs], report=e[5],
+                    said = (re.findall(r'^\W*Answers\W+(yes|not yet|no)\b', e[5], re.M | re.I) or [''])[-1].lower()
+                    ok = 'rework' if said == 'not yet' else e[3] if said or none else 'no line "Answers: ..." in it'   # without that line it passes nothing
+                    _put(name, dict(t=time.time(), kind=k, key=e[2], verdict=ok, answers=said, covers=[list(x) for x in runs], report=e[5],
                                     findings=(re.search(r'^=== FINDINGS [^\n]*\n(.*?)\n\n=== WHAT IT PRINTED', e[4], re.M | re.S) or ['', ''])[1],
                                     shown=re.findall(r'^Shown file: (\w+) ', head, re.M)))
-            if e[3] == 'sound' and re.search(r'^\W*Findings: none\b', e[5], re.M | re.I):
+            if e[3] == 'sound' and none:
                 for f in {p for _, p in runs}: _none(f, e, 'none')
         elif k == 'build':
             m = re.findall(r'^\W*Findings: (none|yes)\b', e[5], re.M | re.I)
@@ -338,7 +349,7 @@ def _changed(f, r):
 
 
 def _say(p, f):
-    return HEAD + f'{os.path.basename(p)} ran and no independent reader has passed what it printed, so {os.path.basename(f)} waits. Nothing is lost: the files stay where they are. ' + HOW.format(scripts=p)
+    return HEAD + f'{os.path.basename(p)} ran and no independent reader has passed what it printed (a report without its line "Answers: ..." passes nothing), so {os.path.basename(f)} waits. Nothing is lost: the files stay where they are. ' + HOW.format(scripts=p)
 
 
 def alive(p):
@@ -425,18 +436,42 @@ def section(log, session=''):
     none, last = _settled(revs)
     for r in got[0]:
         for p in r['scripts']: L[p] = r
-    lines = [f'- {p}, last run {time.strftime("%Y-%m-%d %H:%M", time.gmtime(r["t"]))} UTC: ' + ('RESULTS NOT REVIEWED' if p in W else 'its code review says it states no findings' if none.get(p) else
+    now = [v for v in _hold(runs, last) if any(p in L for _, p in v['covers'])]
+    bad = {p for p, r in L.items() if last.get((r['id'], p), {}).get('answers') == 'no'}   # passed or sent back: what it tests did not act like live
+    lines = [f'- {p}, last run {time.strftime("%Y-%m-%d %H:%M", time.gmtime(r["t"]))} UTC: ' + ('CANNOT ANSWER ITS QUESTION' if p in bad else 'RESULTS NOT REVIEWED' if p in W else 'its code review says it states no findings' if none.get(p) else
              'a tool of the scheduled jobs, no study' if routine(p) else 'results reviewed, sound') for p, r in sorted(L.items())]
-    texts = list(dict.fromkeys(v['findings'] for v in _hold(runs, last) if any(p in L for _, p in v['covers'])))
+    texts = list(dict.fromkeys(v['findings'] for v in now if v.get('answers') != 'no'))
     lines += ['PASSED FINDINGS (all that an independent reader has passed from these studies):\n' + ('\n---\n'.join(texts) or '(none)')]
     return ('=== STUDY RUNS ===\nStudies this thread ran or read from, listed by code. Match by meaning whether the draft uses one.\n' + '\n'.join(lines) + '\n'
             '1. A figure or finding that the draft takes from a study marked "RESULTS NOT REVIEWED" or "results reviewed" passes only when PASSED FINDINGS says it: a shorter or plainer wording and '
-            'rounding are fine, anything more or stronger, or a figure not in it, fails, and the corrected text leaves it out. How the study was set up, and that its results are being checked, may be '
+            'rounding are fine, anything more or stronger, or a figure not in it, fails, and the corrected text leaves it out. How the study was set up, that its results are being checked, and that a fault in it is being repaired, may be '
             'said. What comes from anything not listed here is not touched by this.\n'
-            '2. Whether reviewed or not: when the draft shows outcomes for several values of a setting, or for several choices, and they hardly differ, look in the record for how many decisions '
+            '2. Nothing from a study marked CANNOT ANSWER ITS QUESTION goes to him, not even that it was run or why it failed: the corrected text leaves it out whole. '
+            'The three things that stay are the ones under A TEST THAT CANNOT ANSWER: ' + STAY + '\n'
+            '3. Whether reviewed or not: when the draft shows outcomes for several values of a setting, or for several choices, and they hardly differ, look in the record for how many decisions '
             'came out different because of the setting. If no such count is there, or it shows that the setting hardly acted, the draft fails: "no difference" is then no finding. If the count '
             'shows that it did act, equal outcomes are a true result. (2026-12-23: a table of growth at each trading penalty matched its file and was passed; a bug had kept the penalty from deciding '
             'almost anything.)\n\n')
+
+
+# The paragraph stands in the briefs of threads that worked with a study: their record names a file in a study folder. Live and replayed alike. In every
+# brief it cost an unrelated past complaint the reviewer used to catch (replay of 2026-12-24, qbQ3VQ missed twice), and a list of words for "test" missed too many.
+STUDY_FILE = re.compile(FOLDER + r'[\w./-]+\.\w+|\banalyze_\w+\.py')
+STAY = ('one short sentence that there is no usable test of it, where a choice rests on that; the correction of a figure he was given from such a test, said once; and an answer to his own question '
+        'about that test.')
+
+
+def unfit(log):
+    """For the message audit, live or replayed: what to do with a test that by its own account cannot answer. '' when this record names no study."""
+    try:
+        with open(log, encoding='utf-8') as f:
+            if not any(STUDY_FILE.search(l) for l in f): return ''
+    except OSError: return ''
+    return ('=== A TEST THAT CANNOT ANSWER ===\nThis is only for a draft that speaks of a study or a test on past data, whatever it calls it. When the draft itself, or the record, shows that this test, as it stands, cannot answer what it is mentioned for because it '
+            'behaves unlike our live book or method on that very thing (it trades far less often, say) or because what it tests hardly acts in it, or that it was dropped for that, the draft fails, however true each sentence is, and the corrected text leaves the test out whole, its '
+            'caveat included; ask for no explanation of the test or of why it failed, here or in any other line of your report. Kilian, 2026-12-24, on "the 2008 to 2024 test still trades far less often than our book does, so it can\'t rank the levels": "so it\'s a bad test lmao why are the reviewers not '
+            'handling this i am sick of you presenting me bs". Three things stay: ' + STAY + ' No such test: one whose result names its limits and still answers its question; one with a bug that is being repaired, or sent back by a review for its wording: that may be '
+            'said.\n\n')
 
 
 def main():

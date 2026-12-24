@@ -1106,6 +1106,10 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)
     if wn: p += WORDING_HEAD + '\n- ' + '\n- '.join(wn) + '\n\n'
+    try:
+        import study_results
+        p += study_results.unfit(log)
+    except Exception as e: sys.stderr.write(f'study_results unfit: {e}\n')
     asked = lately(before=until, path=os.path.join(HIS_DIR, hashlib.sha256((text + str(until)).encode()).hexdigest()[:12] + '.txt')) if asks is None else asks
     if asked: p += f'=== WHAT HE WROTE LATELY ===\n{LATELY_HEAD}\n{asked}\n\n'
     if asks is None:   # a live brief; a replayed case is given his messages of its day and no later answer
