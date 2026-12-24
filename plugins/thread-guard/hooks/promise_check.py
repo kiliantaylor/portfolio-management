@@ -53,11 +53,11 @@ SURELY = re.compile('|'.join((
     r"\bI(?:'ve| have) learned (?:my|the|a) lesson\b|\blesson learned\b",
     r"\b(?:I|we)(?:'ll| will| won't| will not| am going to|'m going to| shall)\s+(?:also\s+|now\s+)?(?:always|never|make sure|be sure|remember to|be (?:more )?careful|keep (?:that|this) in mind)\b",
     r"\b(?:I|we)(?:'ll| will)\s+stop\s+\w+ing\b|\b(?:I|we)\s+(?:won't|will not)\s+[^.!?\n]*\bagain\b")), I)
-# These are said of a company too, so they count only with nothing before them in the line, or with my or our right before, or a word of OWNED.
+# These are said of a company too, so what stands before them decides: about_us(), apologizes().
 SURELY_IT = re.compile('|'.join((
     rf"\b{IT} (?:won't|will not|will never|can't|cannot|can never|can no longer|never)(?: ever)? (?:happen\b|(?:be made|be done|occur|slip|come back)\b[^.!?\n]*\bagain\b|be repeated\b|slip (?:through|by|past)\b|get (?:through|past)\b|reach you\b)",
     r"\bconsider (?:it|this|that) (?:done|fixed|handled|settled|sorted)\b", rf"\b(?:this|that|it) (?:stops|ends) (?:now|here|today|tonight)\b{END}",
-    rf"\b(?:this|that|it) (?:is|was|will be) the last time\b(?:{END}|\s+(?:I|you|this|that)\b|[^.,;:!?\n]*\b(?:happens?|occurs?|slips?)\b)")), I)
+    rf"\b(?:this|that|it) (?:is|was|will be) the last time\b(?:{END}|\s+(?:I|you|this|that)\b|[^.,;:!?\n]*\b(?:happens?|occurs?|slips?|(?:gets?|goes|comes) (?:out|through|past|by|back))\b)")), I)
 FUTURE = r"(?:from now on|going forward|moving forward|from here on|henceforth|from this point on|for all future \w+|in every (?:future|later) \w+)"
 SEE = r"(?:\w+ly\s+)?(?:know|see|need|have to|learn|hear|find out|want|be able|say|admit|expect|think|model|assume|forecast|estimate|project|believe|be (?:plain|clear|blunt|honest|brief|direct|frank|short))\b"
 NOT_WORK = rf"(?!\s+{SEE})"
@@ -90,8 +90,9 @@ WORK_IT = re.compile('|'.join((   # no "I" in these: about_us() says whose they 
 OURS_TOO = re.compile(r"\b(?:bugs?|checks?|hooks?|gates?|code)\s", I)   # Claude's work, unless a date, a company or money going out says otherwise
 MADE = re.compile(r"\b(?:built|finished|done|moved|added|ready|live)\b", I)   # said as often of a plant or a merger
 OPENER = re.compile(r"^\W*(?:no doubt|if \w+ helps|understood|agreed|hopefully|probably|then|so|ok|okay|yes|no|sure|right)\W*$", I)   # opens a sentence, says nothing
-OWNED = re.compile(r"\b(?:I|[Mm]e|[Ww]e|[Ss]orry|[Aa]pologies)\b|^\W*(?:(?:[Ii]t|[Tt]hat)(?: is|'s|’s) |[Nn]ow )?(?:[Ff]ixed|[Cc]orrected|[Mm]erged|[Bb]ooked)\b")   # before an apology: Claude speaks of itself
-APOLOGY = re.compile(rf"(?:consider\b|(?:this|that|it) (?:stops|ends)\b|(?:this|that|it) (?:is|was|will be) the last time\b(?:{END}|\s+(?:I|you)\b|[^.,;:!?\n]*\b(?:happens?|occurs?|slips?)\b)|[^.,;:!?\n]*\b(?:again|twice|any ?more)\b(?=\s*(?:[^\w\s]|$)))", I)   # "so it can't happen before Q3" is none
+OWNED = re.compile(r"\b(?:I|[Mm]e|[Mm]y|[Ww]e|[Uu]s|[Oo]urs?|[Yy]ou|[Yy]our|[Ss]orry|[Aa]pologies)\b|^\W*(?:(?:[Ii]t|[Tt]hat)(?: is|'s|’s) |[Nn]ow )?(?:[Ff]ixed|[Cc]orrected|[Mm]erged|[Bb]ooked)\b")   # Claude speaks of itself or to him
+OTHERS = re.compile(r"[$€%]")   # with a name (NAME) or a date (FAR): the sentence before an apology is about a business
+APOLOGY = re.compile(rf"(?:consider\b|(?:this|that|it) (?:stops|ends)\b|(?:this|that|it) (?:is|was|will be) the last time\b(?:{END}|\s+(?:I|you)\b|[^.,;:!?\n]*\b(?:happens?|occurs?|slips?|(?:gets?|goes|comes) (?:out|through|past|by|back))\b)|[^.,;:!?\n]*\b(?:again|twice|any ?more)\b(?=\s*(?:[^\w\s]|$|(?:on|in|from|by|with|for) (?:my|our|me|us|you|your)\b|here\b)))", I)   # "so it can't happen before Q3" is none
 SOON = re.compile(r"\b(?:tonight|today|soon|shortly|now|next(?! (?:week|month|quarter|year))|this (?:morning|afternoon|evening)|(?:in|within) (?:a|an|\w+) (?:minutes?|hours?))\b", I)
 # What marks a sentence as one about companies: a later date, or a name in the middle of it.
 FAR = re.compile(r"\b(?:20\d\d|January|February|March|April|June|July|August|September|October|November|December|[Qq][1-4]|10-[KQ]|quarter|earnings|the print)\b|\bin May\b")
@@ -151,14 +152,23 @@ def grants(what):
     return bool(HIS.search(m['head']))
 
 
+def apologizes(m, s, b):
+    """An apology is Claude's unless what stands right before it shows a business: said in a chat after "That was sloppy", it can be nothing else."""
+    if not APOLOGY.match(s, m.start()): return False
+    if not b or OWNED.search(s[m.end():]) or OWNED.search(b[-1]) or re.search(rf"\b{CHAT}\b", b[-1], I) or OURS_TOO.search(b[-1]): return True
+    if re.search(r"\b(?:here|today|tonight)$", m[0], I): return False   # "The strike hit output. It ends today."
+    if m[0][:4].lower() == 'that' and re.search(r"(?<!\band)(?<!\bbut)(?<!\bso)(?<!\bthen)(?<!\bbecause)\s$", s[:m.start()]) and re.search(r"\w\s$", s[:m.start()]): return False   # "a charge that won't happen again"
+    return not (NAME.search(b[-1]) or FAR.search(b[-1]) or OTHERS.search(b[-1]))
+
+
 def about_us(m, s, before):
-    """Is this "it" or "the table" Claude's own? By the sentence itself. Of what stands before it only a few words count (OWNED
+    """Is this "it" or "the table" Claude's own? By the sentence itself. Of what stands before it only a few words count (apologizes()
     for an apology; my, our for work to come): a pattern cannot tell what "it" stands for."""
     b = [x for x in re.split(r"[.!?]+[\s*_)]+|\n", (before + s[:m.start()]).strip(' \t*_-\x00')) if re.search(r'\w', x)]
     b = [x for x in b if not OPENER.match(x)]
     own, rest = bool(b and re.search(r'\b(?:my|our)\b', b[-1], I)), s[:m.start()] + s[m.end():]   # "The 2028 model": that year is no later date
     soon, far, named, made = bool(SOON.search(s)), bool(FAR.search(rest)), bool(NAME.search(s)), bool(MADE.search(m[0]))
-    if m.re is SURELY_IT: return own or not b and not far or bool(b and APOLOGY.match(s, m.start()) and OWNED.search(b[-1]))
+    if m.re is SURELY_IT: return own or not b and not far or apologizes(m, s, b)
     noun = re.match(DET + r'\b', m[0], I) and not re.match(r'(?:this|that|these|those|both)\s+(?:will|is|are)\b', m[0], I)
     if re.match(r'\W*(?:my|our)\b', m[0], I): return True
     if re.search(r'\bcards?\s+(?:will|is|are)\b', m[0], I) and named and not soon: return False   # a company has cards too
