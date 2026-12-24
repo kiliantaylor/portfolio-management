@@ -195,6 +195,7 @@ for tool, inp in ((HB + 'post_widget', {'widget': 'message_compose_v1', 'text': 
 
 # ---- through every hook, as the harness starts them ----
 import test_lockout as T
+T.HOOKS = T.TABLE   # each check started on its own here, so a refusal names the check that made it; test_every.py holds the two ways to the same answers
 T.Thread.every = False
 def ready(no): return re.search(r'=== WITHOUT THE PROMISE ===\n(?:text|project_ack):\n(.*?)\n=== END ===', ' '.join(no), re.S)
 t = T.Thread('promise', 0)

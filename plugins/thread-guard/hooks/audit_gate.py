@@ -855,19 +855,15 @@ def tool_and_input(draft):
 def prechecks(draft, log, context=None):
     """(refusals, notes) the other send checks give this draft now. context: the message a pair's card goes out with (card_pair.py);
     then a refusal that stops a card (run.py BINDING_MARKS) is one here too."""
-    import subprocess
+    import run
     tool, inp = tool_and_input(draft)
     sid = os.path.basename(log)[:-len('.jsonl')] if log else ''
     ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid,
                      'transcript_path': log, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
     refusals, notes = [], []
-    env = None if context is None else dict(os.environ, CARD_CONTEXT=context)
-    if env: import run
-    for name in PRE_REFUSE + PRE_NOTE:
-        path = os.path.join(HERE, name)
-        if not os.path.exists(path): continue
-        try: out = subprocess.run([sys.executable, path], input=ev, capture_output=True, text=True, timeout=60, env=env).stdout
-        except (OSError, subprocess.SubprocessError): continue
+    env = None if context is None else {'CARD_CONTEXT': context}
+    for name, code, out, _ in run.side_by_side([(n, 60) for n in PRE_REFUSE + PRE_NOTE if os.path.exists(os.path.join(HERE, n))], ev, bare=True, env=env, here=HERE):   # forks of this process, side by side (2026-12-24; ten Pythons one after the other before)
+        if code is None: continue
         for line in out.splitlines():
             try: h = (json.loads(line) or {}).get('hookSpecificOutput') or {}
             except (ValueError, AttributeError): continue
@@ -1095,15 +1091,18 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     log = log or newest_log()
     p = f'Audit key: {key(text)}\n\n{INSTR}\n\nSESSION RECORD (one JSON object per line, every tool call and its result): {log}\n\n'
     ex = excerpts(text, log)
+    from concurrent.futures import ThreadPoolExecutor
+    import book_check
+    ahead = ThreadPoolExecutor(2)   # git and the live book are both waits on other programs: read at the same time
+    later_ = ahead.submit(later_work, text, until=until, log=log) if later is None else None
+    book_ = ahead.submit(book_check.live_section) if book is None else None
+    ahead.shutdown(wait=False)
     m = EX_HEAD.search(ex)
     p += f'=== DRAFT ===\n{text}\n\n{ex}\n' + rejections_text(open_rejections(log, int(m.group(1)) if m else None)) + '\n'
-    try: p += later if later is not None else later_work(text, until=until, log=log)
+    try: p += later if later is not None else later_.result()
     except Exception as e: p += f'=== LATER WORK ===\n(not built: {e}). Mark a present-tense status unchecked unless the record shows a look made this turn.\n\n'
     if isinstance(card, dict) and str(tool).endswith('request_decision'): p += case_section(inp_, log) if case is None else case
-    if book is None:
-        import book_check
-        book = book_check.live_section()
-    p += book
+    p += book_.result() if book is None else book
     p += (OWN_HEAD if OWN.search(text) else '') if own is None else own
     if notes.strip(): p += f'=== SESSION NOTES (pointers only; verify in the record) ===\n{notes}\n\n'
     wn = wording_notes(tool, text, log)

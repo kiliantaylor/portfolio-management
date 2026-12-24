@@ -162,7 +162,7 @@ class HisWords(unittest.TestCase):
             self.assertTrue(r(t), t)
 
     def entries(self):
-        with open(os.path.join(HERE, 'hooks.json')) as f: h = json.load(f)['hooks']['PreToolUse']
+        with open(os.path.join(HERE, 'checks.json')) as f: h = json.load(f)['hooks']['PreToolUse']
         return [e for e in h if 'his_words_check' in e['hooks'][0]['command']]
 
     def test_registered(self):
