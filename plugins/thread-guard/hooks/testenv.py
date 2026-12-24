@@ -6,8 +6,8 @@ review; until 2026-12-22 session files such as s9.json went into the live usage 
 import os, tempfile
 
 _d = tempfile.mkdtemp(prefix='tg_test_')
-LIVE = ('/mnt/', '/tmp/thread-guard-log', '/tmp/thread-guard-figs')  # the modules' live defaults
-for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs'), ('FIGURE_CHECK_DIR', 'figs'), ('USAGE_ROOT', 'usage_root'),
+LIVE = ('/mnt/', '/tmp/thread-guard-log', '/tmp/thread-guard-figs', '/tmp/thread-guard-code')  # the modules' live defaults
+for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs'), ('FIGURE_CHECK_DIR', 'figs'), ('USAGE_ROOT', 'usage_root'), ('THREAD_GUARD_CODE_COPY', 'code'),
                ('CARD_CHECK_LOG', 'rule_overrides.jsonl'), ('KILIAN_LOG', os.path.join('logs', 'kilian_messages.jsonl'))):
     v = os.environ.get(k, '')
     if not v or v.startswith(LIVE):

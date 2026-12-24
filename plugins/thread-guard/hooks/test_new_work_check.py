@@ -122,7 +122,13 @@ for votes, goes in (('nn', True), ('ff', False), ('nfn', True), ('fnf', False)):
 
 # what a thread did, listed or not
 p = record(SPAWN, ('call', LIST, {'text': L1}, 'Status updated.')); do(p, N.WINDOW - 1)
-assert N.check('Bash', B, p) is None and N.check('Bash', G, p), 'a commit is read whatever the number'
+r = N.check('Bash', B, p); assert isinstance(r, N.Early) and 'not a refusal' in r and N.check('Bash', B, p) is None, 'offered once, as a note'
+q = record(SPAWN); do(q, N.EARLY - 1); assert N.check('Bash', B, q) is None; do(q, 1); r = N.check('Bash', B, q); assert isinstance(r, N.Early); do(q, 5); read(q, r, 'none')
+do(q, N.EARLY - 6); assert N.check('Bash', B, q) is None, 'the reading took the acts before it off the count, not those beside it'
+do(q, 1); r = N.check('Bash', B, q); assert isinstance(r, N.Early); do(q, N.WINDOW - N.EARLY); r = N.check('Bash', B, q); assert r and not isinstance(r, N.Early) and 'are unread' in r
+q = record(SPAWN); do(q, N.EARLY); r = N.check('Bash', B, q); read(q, r, 'found'); assert 'its work is held' in N.check('Bash', B, q), 'an early finding holds as any other'
+q = record(SPAWN); do(q, N.EARLY); assert not isinstance(N.check('Bash', G, q), N.Early), 'a commit is refused until it is read'
+assert N.check('Bash', G, p), 'a commit is read whatever the number'
 do(p, 1, 'Fix the search page'); r = N.check('Bash', B, p); b = brief_of(r); assert 'Fix the search page 0' in b and L1 in b and 'Your one job' in b and 'List files' in b
 assert N.check('Write', {'file_path': '/x'}, p) and N.check('mcp__Claude_Docs__update', {}, p)
 for t in ('Read', 'mcp__hearthbot__post_message', 'mcp__hearthbot__message_coordinator', 'mcp__memory__memory_write', 'mcp__claude-code-remote__send_later'): assert N.check(t, {'text': 'x'}, p) is None, t

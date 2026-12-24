@@ -18,6 +18,7 @@ always allowed, so nothing is out of reach.
     (cd persists), keeps its exit code and is never killed by a closed pipe. Left as is: run_in_background, commands
     that background a job (&, nohup, setsid, disown) or can leave the shell early (exit, exec, set -e), non-bash shells.
   - WebFetch: the prompt gets a length cap appended (the fetch model's answer is the result).
+  - Bash: a sleep of 20 s or more gets a note to wait for the work itself (2026-12-24: 254 sleeps held threads up 5.0 h in a week).
 Tests: python3 plugins/thread-guard/hooks/test_token_check.py
 """
 import json, os, re, shlex, sys
@@ -29,6 +30,17 @@ WRAPPED = '__tg_o='
 NO_WRAP = re.compile(r'(?:^|[;&|(\s])(?:(?:exit|exec|nohup|setsid|disown)\b|set\s+-[a-z]*e)|session_log\.py\s+wake')
 WEB_CAP = ' Answer in at most 400 words; quote only the lines needed.'
 CAT = re.compile(r'^\s*(?:cd\s+\S+\s*&&\s*)?(?:cat|less|more)\s+([^|;&<>]+?)\s*$')
+
+
+SLEEP = re.compile(r'(?:^|[;&|\n(]|\bdo\b|\bthen\b)\s*sleep\s+(\d+)')
+SLEEP_S = 20   # source: 2026-12-24, sleeps ran 106 s each on average; shorter ones are pauses between tries
+
+
+def sleeps(cmd):
+    """A guess at how long something takes holds the thread for all of it, also when the work is done after a tenth."""
+    n = max([int(x) for x in SLEEP.findall(cmd)] or [0])
+    return (f'WAIT FOR THE WORK, NOT FOR A GUESS: sleep {n} holds this thread for all {n} s, also when the work ends sooner. Run the command in the foreground with a long enough timeout, or wait for '
+            'it to end with: tail --pid=PID -f /dev/null. A background command and a PR tell you themselves when they are done: go on with other work, or end the turn.') if n >= SLEEP_S else None
 
 
 def size(path, cwd):
@@ -54,6 +66,7 @@ def check(tool, inp, cwd=''):
         return msg(p, n) if n and n > BIG_BYTES else None
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
+        if sleeps(cmd): return sleeps(cmd)
         if '\n' in cmd.strip(): return None
         m = CAT.match(cmd)
         if not m: return None

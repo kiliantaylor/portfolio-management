@@ -238,9 +238,13 @@ def finished(path):
     except OSError: return None
 
 
+# The project chat keeps one prompt id over hours, so its waits for Kilian counted as thinking (2026-12-24: 63 h of three days' 114 h, up to 22 h a day).
+IDLE = 600   # seconds in a row with nothing running that count as waiting, not thinking; source: in the thread that timed it (584 calls, 2026-12-24) no thinking between two calls reached 120 s
+
+
 def timeline(transcript, times, now=None):
     """steps {day: {step: [runs, held-up s, elapsed s of the runs that were alone in their command, longest command s, its start, killed, runs alone]}}, turns {day: n}, gaps between turns.
-    Every second inside a turn goes to what ran in it, divided equally when several ran at once, and to thinking when nothing did."""
+    Every second inside a turn goes to what ran in it, divided equally when several ran at once, and to thinking when nothing did, for up to IDLE seconds in a row."""
     now = dt.datetime.now(dt.timezone.utc).timestamp() if now is None else now
     calls, wakes = calls_of(transcript)
     if not calls: return {}, {}, []
@@ -289,7 +293,7 @@ def timeline(transcript, times, now=None):
         act = [j for j in on if (j < len(front)) == inside]
         for j in act:
             for k in allr[j][2]: row(allr[j][0], k)[1] += (b - a) / len(act) / len(allr[j][2])
-        if inside and not act: row(a, THINK)[1] += b - a; row(a, THINK)[2] += b - a
+        if inside and not act and b - a <= IDLE: row(a, THINK)[1] += b - a; row(a, THINK)[2] += b - a
     for s in spans:
         r = row(s[0], THINK); r[0] += 1; r[6] += 1
     for a, b in zip(spans, spans[1:]):  # a gap is only listed: the record can't tell a wait from an idle thread

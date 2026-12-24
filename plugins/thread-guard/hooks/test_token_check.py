@@ -46,4 +46,6 @@ w = h.rewrite('WebFetch', {'url': 'https://x.com', 'prompt': 'Get the EPS'})
 assert w['prompt'].startswith('Get the EPS') and '400 words' in w['prompt'] and h.rewrite('WebFetch', w) is None
 os.environ['SHELL'] = '/bin/zsh'
 assert h.rewrite('Bash', {'command': 'ls'}) is None, 'non-bash shell left alone'
+for c in ('sleep 45; tail -3 x', 'a &\nsleep 100', 'for i in 1 2; do sleep 30; done'): assert 'holds this thread' in h.check('Bash', {'command': c}), c
+for c in ('sleep 2; ls', "grep 'sleep 45' x", 'echo sleep 45'): assert h.check('Bash', {'command': c}) is None, c
 print('token_check 0.2.46 tests passed')
