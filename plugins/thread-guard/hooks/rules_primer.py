@@ -35,7 +35,7 @@ PRIMER = '\n'.join([
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step in chat before it runs (31). Stop halts (41).",
     "- Any ask for Kilian to act (merge, approve, click, sign in, tell me when) is a card, never text (30). Cards: "
-    "check the context message with card_check.py draft MSG.md LABELS, post it (brief item context, one '**Label**: logic' "
+    "card_pair.py pair CONTEXT.md CARD.json (context: brief item context, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
     "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53).",

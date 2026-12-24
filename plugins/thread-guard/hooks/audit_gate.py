@@ -268,9 +268,23 @@ READ_ON = f'one Read call; if that did not reach the line {END}, read on with of
 def norm(t): return re.sub(r'\s+', ' ', t or '').strip()
 
 
+# A card and its context are audited as one text (card_pair.py): the context, then each card behind a line of its own.
+PAIR = 'card_pair'
+CARD_MARK = re.compile(r'\s*--- CARD \d+, SENT RIGHT AFTER THE TEXT ABOVE ---\s*')
+
+
+def pair_parts(text):
+    """The whole parts of a pair's text, [] when it is no pair."""
+    p = CARD_MARK.split(text or '')
+    return [norm(x) for x in p] if len(p) > 1 else []
+
+
 def text_of(tool, inp):
     """The text Kilian reads for this call."""
     inp = inp if isinstance(inp, dict) else {}
+    if tool == PAIR:
+        import card_pair
+        return card_pair.text(inp)
     if tool.endswith('request_decision'):
         parts = [str(inp.get('question') or '')] + ([str(inp['context'])] if inp.get('context') else [])
         for o in inp.get('options') or []:
@@ -489,7 +503,7 @@ def open_rejections(main, upto=None):
     for n, inp, rep in events(main):
         if upto is not None and n > upto: break
         if inp is None:
-            done = [k for k, r in out.items() if r[3] and r[3] == norm(rep)]
+            done = [k for k, r in out.items() if r[3] and norm(rep) in (r[3], *pair_parts(r[3])[-1:])]   # a pair's: with its last card
             while done:
                 r = out.pop(done.pop(), None)
                 if r: done += [k for k, q in out.items() if q[3] and q[3] == norm(r[1])]
@@ -536,9 +550,10 @@ def verdicts(path, text, sending=False):
         m, own = KEY_LINE.search(prompt), None
         if m and m.group(1) == k: draft = text
         else:
-            fix = fix_of(rep)
-            if not fix or fix != norm(text) or full_case(text) is not None: continue
-            draft, own = draft_in(prompt), m.group(1)   # its own rejection is what this corrected text answers
+            fix, draft = fix_of(rep), draft_in(prompt)
+            if fix and norm(text) in (fix, *pair_parts(fix)) and full_case(text) is None:
+                own = m.group(1)   # its own rejection is what this corrected text answers
+            elif norm(text) not in pair_parts(draft) or VERDICT_LINE.findall(rep)[-1].lower() == 'fail': continue
         bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
         if bad: why = bad; continue
         if own is None and VERDICT_LINE.findall(rep)[-1].lower() == 'fail': out = 'fail'; continue
@@ -814,31 +829,36 @@ def tool_and_input(draft):
     try: card = json.loads(draft)
     except ValueError: card = None
     if isinstance(card, dict):
+        if {'context', 'cards'} <= set(card): return PAIR, card
         if set(card) == {'tool', 'input'} and isinstance(card['input'], dict) and (card['tool'] in WORDING_ONLY or unlisted(str(card['tool']), card['input'])):
             return card['tool'], card['input']
         return ('mcp__hearthbot__request_decision' if 'options' in card else 'mcp__hearthbot__post_widget'), card
     return 'mcp__hearthbot__post_message', {'text': draft}
 
 
-def prechecks(draft, log):
-    """(refusals, notes) the other send checks give this draft now."""
+def prechecks(draft, log, context=None):
+    """(refusals, notes) the other send checks give this draft now. context: the message a pair's card goes out with (card_pair.py);
+    then a refusal that stops a card (run.py BINDING_MARKS) is one here too."""
     import subprocess
     tool, inp = tool_and_input(draft)
     sid = os.path.basename(log)[:-len('.jsonl')] if log else ''
     ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid,
                      'transcript_path': log, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
     refusals, notes = [], []
+    env = None if context is None else dict(os.environ, CARD_CONTEXT=context)
+    if env: import run
     for name in PRE_REFUSE + PRE_NOTE:
         path = os.path.join(HERE, name)
         if not os.path.exists(path): continue
-        try: out = subprocess.run([sys.executable, path], input=ev, capture_output=True, text=True, timeout=60).stdout
+        try: out = subprocess.run([sys.executable, path], input=ev, capture_output=True, text=True, timeout=60, env=env).stdout
         except (OSError, subprocess.SubprocessError): continue
         for line in out.splitlines():
             try: h = (json.loads(line) or {}).get('hookSpecificOutput') or {}
             except (ValueError, AttributeError): continue
             reason = str(h.get('permissionDecisionReason') or '')
             if h.get('permissionDecision') == 'deny' and ((name in PRE_REFUSE and 'BOOK-STALE' not in reason) or
-                                                          (name == 'wording_check.py' and reason.startswith('EXACT-WORD RULE'))):
+                                                          (name == 'wording_check.py' and reason.startswith('EXACT-WORD RULE')) or
+                                                          (env and name in run.BINDING_MARKS and reason.startswith(run._marks(name)))):
                 refusals.append(f'{name}: {reason}')
             elif reason or h.get('additionalContext'): notes.append(f'{name}: {reason or h.get("additionalContext")}')
     return refusals, notes
@@ -1031,6 +1051,14 @@ def case_section(inp, log):
     return f'=== FULL CASE (passed its own audit; the card is judged together with it) ===\n{text}\n\n'
 
 
+# Kilian 2026-12-23: "it should always be posted concurrently with the context", "enforce it lol" (card_pair.py). Live briefs only.
+LONE = ('=== NO CARD WITH IT ===\nThis message goes out alone. When it sets up a choice that a decision card is to put to him (judge by what it says: it lays out options for him to pick from, or says a card follows), that card has to go out '
+        'with it, so it is a problem under never-send 14, "no card came with it", and the corrected text is only "FINISH FIRST: run card_pair.py pair with this text and its card". It is no problem when the text answers him, reports, '
+        'recommends without asking him to pick, or speaks of a card he already has.\n\n')
+PAIRED = ('=== A CARD AND ITS CONTEXT ===\nThe draft is a message and the card, or cards, sent right after it. Judge them together: one shows what the other means, and what one says need not be said again in the other. In a corrected text keep each line '
+          '"--- CARD n, SENT RIGHT AFTER THE TEXT ABOVE ---" as it is, and every card\'s lines in the same order. For an open rejection of this message whose only fault was that no card came with it, write "Open rejection <key>: answered": '
+          'the card is here. Any other fault in it stays open.\n')
+
 OWN = re.compile(r'\bon my own\b', re.I)
 OWN_HEAD = ('=== HIS OWN-CHOICE LINES ("On my own") ===\nHe asked that every one of these be justified, with the reason on hand. For each line find what its reason rests on in the record and open it. Fail a line '
             'that gives no reason, one whose reason the record does not bear out, and one whose reason does not lead to that choice. Carrying a level, a ratio or a past figure forward because it was there before is no reason, nor '
@@ -1072,6 +1100,10 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
             import way_out
             p += way_out.section(log, key(text))   # after a held card: which choice he was told about (12-24)
         except Exception: pass
+    if tool == PAIR:
+        p += PAIRED + '\n'
+        for c in inp_['cards']: p += case_section(c, log)
+    elif asks is None and tool.endswith('post_message'): p += LONE
     p += f'=== NEVER SEND ===\n{rules}\n'
     rs = his_replies(before=until) if replies is None else replies
     if rs: p += f'\n=== HIS PAST REPLIES ===\n{FIX_READING}\n{READING}\n{PREDICT}\n\n{replies_text(rs)}\n'
@@ -1168,14 +1200,16 @@ def silent(text, main):
     """Which of the two auditors the refusal names were tried on this exact text, with the gate's unchanged brief, and ended with
     no verdict: it could not be started, a check stopped it, or it handed back without one (2026-12-23: the plugin's auditor could
     not be loaded while the plugin was being updated, a check stopped its stand-in, and every reply to Kilian was held). Both are
-    needed, so the stand-in is always tried before a reply goes out unreviewed."""
+    needed, so the stand-in is always tried before a reply goes out unreviewed. A pair (card_pair.py) is held when its context or a
+    card of it was: no call ever carries the pair's own text."""
+    own = (norm(text), *pair_parts(text))
     calls, posts, held, out = {}, {}, False, set()
     for d in _lines(main):
         for b in (d.get('message') or {}).get('content') or []:
             if not isinstance(b, dict): continue
             if b.get('type') == 'tool_use' and b.get('name') in AGENTS: calls[b.get('id')] = b.get('input') or {}
             elif b.get('type') == 'tool_use' and b.get('name') in TOOLS: posts[b.get('id')] = text_of(b['name'], b.get('input'))
-            elif b.get('type') == 'tool_result' and b.get('tool_use_id') in posts: held = held or bool(b.get('is_error')) and key(posts[b['tool_use_id']]) == key(text)
+            elif b.get('type') == 'tool_result' and b.get('tool_use_id') in posts: held = held or bool(b.get('is_error')) and norm(undown(posts[b['tool_use_id']])) in own
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls:
                 inp, raw = calls[b['tool_use_id']], _flat(b.get('content')); got = _unjson(raw)
                 kind = str(inp.get('subagent_type') or STANDIN)
@@ -1186,6 +1220,11 @@ def silent(text, main):
                 if qualified(inp, text, main): continue
                 out.add(kind)
     return out
+
+
+def undown(text):
+    """The text without the words that say its reviewer was down."""
+    return next((text[len(d):] for d in (DOWN, DOWN_OPEN) if text.startswith(d)), text)
 
 
 def down_label(path):
@@ -1205,6 +1244,12 @@ def check(tool, inp, path, cwd=None):
         got, new = stored_current(text)
         if got == 'pass': return None
         if got == 'changed': return head + f'a stored value changed since this answer was looked up. It now reads as below; post that text unchanged and it goes out with no audit.\n{new}'
+    try:
+        import card_pair
+        together = card_pair.hold(tool, inp, path)
+        if not together and card_pair.unread(tool, inp, path): return None
+    except Exception: together = None   # a broken card_pair.py holds nothing: each text then needs its own audit, as before
+    if together: return together
     v, why = verdicts(path, text, sending=True)
     if v == 'pass': return None
     down = down_label(path)

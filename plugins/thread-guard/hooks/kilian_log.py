@@ -179,6 +179,9 @@ def card_names(inp):
     return out
 
 
+GO_LIVE = re.compile(r'^\s*(?:put|take|make|publish)\b.*\blive\b', re.I)
+
+
 def render_note(inp):
     """A NOTE, never a refusal (process checks only note, Kilian card 2026-12-20): a valuation card that renders no open set card
     gets no build snapshot, so his tap on it cannot be recorded as his pick."""
@@ -187,6 +190,7 @@ def render_note(inp):
         txt = str(inp.get('question') or '') + ' ' + ' '.join(str(o.get('label') or '') + ' ' + str(o.get('consequence') or '') for o in inp.get('options') or [] if isinstance(o, dict))
         if not card_check.is_valuation(txt): return None
         labels = [str(o.get('label') or '') for o in inp.get('options') or [] if isinstance(o, dict)]
+        if any(GO_LIVE.search(l) for l in labels): return None   # putting a draft live picks no option of a set, so there is no card to match
         for root in PROJECT:
             v = os.path.join(root, 'valuation')
             if os.path.exists(os.path.join(v, 'decision_proof.py')):

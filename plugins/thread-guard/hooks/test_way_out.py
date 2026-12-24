@@ -118,9 +118,9 @@ def part6():
         ok(h == MARK + W.COMING.format(about=about), 'a held card hands over words that hold nothing of it but companies', h)
         ok(re.search(r'Entry [0-9a-f]{6}: open until', ' '.join(no)) and not send(t, h), '... they go out, and the card is on record')
         ok(card(t, MARK + q), '... a card under the mark is refused')
-        a, b = stop(t); ok('a choice is coming' in ' '.join(a) and end(t, W.ENDS[1]), '... the turn is sent back for it, and resolving is refused', a)
+        a, b = stop(t); ok('he was told of a choice' in ' '.join(a) and end(t, W.ENDS[1]), '... the turn is sent back for it, and resolving is refused', a)
     t = Thread('ctx', 0); no = send(t, MARK + CONTEXT); h = ready(no); ok(no and h.startswith(MARK + 'A choice for you'), 'the message that sets out the options is held under the mark like a card', no)
-    ok(not send(t, h) and 'a choice is coming' in ' '.join(stop(t)[0]), '... and is owed though no card was tried')
+    ok(not send(t, h) and 'he was told of a choice' in ' '.join(stop(t)[0]), '... and is owed though no card was tried')
     t = Thread('bold', 0); no = send(t, MARK + '**Nvidia**: it fell.\n**Broadcom**: it rose.'); ok(not no, 'an answer with a bold list is no such message', no)
     t = Thread('pick', 0); no = send(t, MARK + "The one I'd pick if it were mine is Nvidia, one of the names it was recommended: buy it."); ok(not no, 'nor is one that says "pick if" in a sentence', no)
 
@@ -149,7 +149,6 @@ class Rec:
 
 
 A.qualified = lambda *a: ''   # what counts as a review is test_audit_gate.py's
-A.draft_in = lambda p: ''
 qtext = lambda q: A.text_of(CARD, {'question': q})
 PASS, FAIL = 'Audit verdict: pass', 'Audit verdict: fail'
 
@@ -162,10 +161,12 @@ def part7():
     ok(r.state() == {k: 'owed'}, 'another card of that number and company, a context, a post and a new message of his leave it owed', r.state())
     p = r.review(qtext('4. Trim Nvidia by some?'), f'Owed choice settled: {k}\n{PASS}'); ok(f'Entry {k}:' in p and 'Sell Nvidia' in p, 'the brief shows the owed card', p)
     ok(r.state() == {k: 'owed'}, '... its review alone ends nothing'); r.card('4. Trim Nvidia by some?'); ok(not r.state(), '... renumbered and reworded, it ends when it reached him', r.state())
-    for what, go in (('the card word for word', lambda r, k: r.card('3. Sell Nvidia?')), ('a post whose review names it', lambda r, k: (r.review('No choice any more, because X.', f'**Owed choice settled: {k}**\n{PASS}'), r.post('No choice any more, because X.'))),
+    for what, go in (('the card word for word', lambda r, k: r.card('3. Sell Nvidia?')), ('a post whose review says it is gone', lambda r, k: (r.review('No choice any more, because X.', f'**Choice gone: {k}**\n{PASS}'), r.post('No choice any more, because X.'))),
                      ('the corrected text of a review that names it', lambda r, k: (r.review(qtext('5. Trim?'), f'- x\nOwed choice settled: {k}\n=== CORRECTED TEXT ===\n6. Trim it?\n=== END CORRECTED TEXT ===\n{FAIL}'), r.card('6. Trim it?'))),
                      ("the corrected text of the card's own review", lambda r, k: (r.review(qtext('3. Sell Nvidia?'), f'- x\n=== CORRECTED TEXT ===\n3. Sell some Nvidia?\n=== END CORRECTED TEXT ===\n{FAIL}'), r.card('3. Sell some Nvidia?')))):
         r = Rec(); k, h = r.held('3. Sell Nvidia?'); r.post(h); go(r, k); ok(not r.state(), f'{what} ends it', r.state())
+    r = Rec(); k, h = r.held('3. Sell Nvidia?'); r.post(h); r.his(); r.review('Because of X. You can sell it or keep it.', f'Owed choice settled: {k}\n{PASS}'); r.post('Because of X. You can sell it or keep it.')
+    ok(r.state() == {k: 'owed'}, 'an answer that sets out the options again is no card: still owed, whatever its review says', r.state())
     r = Rec(); k, h = r.held('3. Sell Nvidia?'); r.post(h); r.review('A.', f'Owed choice settled: {k}\n{FAIL}'); r.post('B.'); r.review('C.', f'Owed choice settled: abcdef\n{PASS}'); r.post('C.'); r.review('E.', f'=== CORRECTED TEXT ===\nOwed choice settled: {k}\n=== END CORRECTED TEXT ===\n{FAIL}'); r.post(f'Owed choice settled: {k}')
     ok(r.state() == {k: 'owed'}, 'the line of a review whose draft went out changed in another way, with another name, or inside a text ends nothing', r.state())
     r = Rec(); a, _ = r.held('1. A?'); r.card('2. B?'); c, h = r.held('3. C?'); ok(r.state() == {a: 'open', c: 'open'}, 'three cards together, two held: two entries')
@@ -183,6 +184,11 @@ def part7():
     r = Rec(); r.review(qtext('2. B?'), PASS); k, _ = r.held('1. A?'); r.card('2. B?'); ok(r.state() == {k: 'open'}, 'a card briefed before the refusal closes nothing', r.state())
     r = Rec(); r.held('1. A?', line=False); r.post(MARK + 'x'); ok(not r.state(), 'a refusal without the entry line counts for nothing')
     r = Rec(); k, h = r.held(CONTEXT, POST); r.post(h); ok(r.state() == {k: 'owed'}, 'a context is owed like a card'); r.review(qtext('1. Raise it?'), f'Owed choice settled: {k}\n{PASS}'); r.card('1. Raise it?'); ok(not r.state(), '... and ended by the card that names it')
+    pair = lambda *t: t[0] + ''.join(f'\n\n--- CARD {n}, SENT RIGHT AFTER THE TEXT ABOVE ---\n\n{x}' for n, x in enumerate(t[1:], 1))   # reviewed as one: card_pair.py
+    r = Rec(); k, h = r.held('1. A?'); r.post(h); r.review(pair('The context.', qtext('2. A, reworded?')), f'Owed choice settled: {k}\n{PASS}'); r.post('The context.'); ok(r.state() == {k: 'owed'}, 'a pair names it: still owed after the context alone', r.state())
+    r.card('2. A, reworded?'); ok(not r.state(), '... ended by its card', r.state())
+    r = Rec(); k, h = r.held('1. A?'); r.post(h); r.review(pair('The context.', qtext('1. A?')), f'- x\n=== CORRECTED TEXT ===\n{pair("The context.", "1. A, corrected?")}\n=== END CORRECTED TEXT ===\n{FAIL}'); r.post('The context.'); r.card('1. A, corrected?')
+    ok(not r.state(), 'the corrected card of a pair that held the very card ends it, named or not', r.state())
     draft = tempfile.mktemp(); r = Rec(); r.held('1. A?')
     fixed = dict(log=r.f, later='', replies=[], asks='x', case='', book='', own='')
     ok(W.OWED_HEAD not in A.brief('A draft.', **fixed) and W.OWED_HEAD in A.brief('A draft.', **dict(fixed, asks=None)), 'the section is in live briefs only')
