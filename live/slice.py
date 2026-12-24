@@ -112,7 +112,7 @@ def wanted():
     out += [p for p in glob.glob(f'{V}/data/daily_*.csv') if p[len(V) + 12:-4] in held]
     out += list(walk(f'{ROOT}/portfolio/data'))
     # live/scorecard_live.py reruns the Scorecard box's live book (Kilian 2026-11-27); its closes for every name ever held
-    out.append(f'{V}/scoring/scorecard.py')
+    out += glob.glob(f'{V}/scoring/*.py')  # all of them, as valuation/*.py above: scorecard.py alone failed every live run once it imported step_ok.py (seen 2026-12-23)
     out += [p for p in glob.glob(f'{V}/analyst_weights/history/px_*.csv') if p.split('/px_')[-1][:-4] in held | {'SPY'}]
     out += list(walk(f'{V}/priors/{D}'))
     jobs = [('build_report.py', D, '--out', '/tmp/slice_trace_page.html')]
