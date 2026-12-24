@@ -4,6 +4,7 @@ runs only as it stands in the version it tests, so what Kilian wants changed her
 python3 plugins/thread-guard/hooks/test_way_out.py"""
 import datetime as dt, json, os, re, sys, tempfile, time
 
+os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # these tests drive the review with plain posts; live it reads none (test_chat_review.py)
 import test_lockout as L
 from test_lockout import ANSWER, AUDITOR, GONE, POST, STANDIN, WAYS, Thread, age, bad, finds_him, ok, send, tree
 L.Thread.every = False

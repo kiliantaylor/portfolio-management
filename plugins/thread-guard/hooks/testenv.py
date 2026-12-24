@@ -14,6 +14,7 @@ for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs
         os.environ[k] = os.path.join(_d, sub)
 for k in ('THREAD_GUARD_SHARED', 'THREAD_GUARD_LOG_DIR', 'FIGURE_CHECK_DIR'):
     os.makedirs(os.environ[k], exist_ok=True)
+os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # the tests of the review drive it with plain posts, which it no longer reads live (test_chat_review.py)
 
 # A Python file a test starts comes from one helper that is already running (testwarm.py), whichever test it is.
 import subprocess, testwarm  # noqa: E402,E401

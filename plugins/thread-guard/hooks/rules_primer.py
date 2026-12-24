@@ -29,8 +29,8 @@ PRIMER = '\n'.join([
     "- Input changes: linked_inputs.py show D SYM INPUT (67). Dry runs: sizing_dry.py (37). Backtests: no fees, tax per review_settings (36).",
     "- Wording: these words REFUSE a post (name one only in double quotes): fair value/FV, bull/bear,"
     " UTC/Z times (say ET), lint, fees, close enough/immaterial/negligible, 'within X'. Any other wording rule"
-    " (upside vs last price, values sourced, plain English, no ids) holds an unprompted post or card for the audit (10,30,52).",
-    "- ANSWERS GO UNREVIEWED in the turn he wrote: post once, a source seen for each fact; a study's results after approach_gate.py results. Refused: change only what it names.",
+    " (upside vs last price, values sourced, plain English, no ids) holds a card for the audit (10,30,52).",
+    "- CHAT MESSAGES TO HIM GO UNREVIEWED, whether or not he just wrote: post once, a source seen for each fact; a study's results after approach_gate.py results. Refused: change only what it names.",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step before it runs (31). Stop halts (41).",
