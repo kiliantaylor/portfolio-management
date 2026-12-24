@@ -10,6 +10,8 @@ Tests: python3 plugins/thread-guard/hooks/test_answer_copy.py
 """
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
+except ImportError: pass
 import helper_watch as H
 
 WAIT_S = 270   # under the 5 minutes a prompt cache lives: after a longer sleep what it has read is paid for again at full price
