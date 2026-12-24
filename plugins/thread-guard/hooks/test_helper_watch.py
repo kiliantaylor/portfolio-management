@@ -100,14 +100,14 @@ ev = session(); h(ev, '16:24:00'); h(ev, '16:25:10', kind='PostToolUse')        
 r = look(ev, '16:46:40', SECOND, FIRST, OLD, limit=5); assert 'why did it take' in r[1]
 ev = session(); h(ev, '16:24:00'); assert 'hellloooo' in look(ev, '16:25:32', B[1], B[0], OLD)[1]       # both since the last look: he is waiting all the same
 
-# 3. who is not waiting: answered, seen by the thread, reacted to; and who is, behind other rows
+# 3. who is not waiting: answered, seen by the thread; and who is, behind other rows
 W = lambda *ms, seen=(): (H.waiting(list(ms), seen) or {}).get('id')
 assert W(FIRST) == 'cmsg_1' and W(FIRST, SECOND) == 'cmsg_1' and W(FIRST, STATUS) == 'cmsg_1'
 assert W(FIRST, msg('cmsg_r', '16:27:00', 'Answer.', 'agent')) is None
 assert W(FIRST, msg('cmsg_r', '16:27:00', 'Answer.', 'agent'), SECOND) == 'cmsg_2'
 assert W(FIRST, msg('cmsg_c', '16:27:00', '{"kind":"decision","question":"q"}', 'agent')) is None      # a card answers
 assert W(FIRST, seen=['cmsg_1']) is None and W(FIRST, SECOND, seen=['cmsg_1']) == 'cmsg_2'
-assert W(dict(FIRST, reactions=[{'emoji': '👀', 'count': 1, 'agent_reacted': True}])) is None
+assert W(dict(FIRST, reactions=[{'emoji': '👀', 'count': 1, 'agent_reacted': True}])) == 'cmsg_1'   # a reaction is no answer
 sent = '{"kind":"activity","tool":"send_message","text":"From coordinator","direction":"received","content":"Kilian wrote ...","relay_message_ids":["cmsg_9"]}'
 assert W(FIRST, msg('cmsg_a', '16:34:18', sent.replace(',"relay_message_ids":["cmsg_9"]', ''), 'agent')) == 'cmsg_1'
 stop = sent.replace(json.loads(sent)['content'], 'STOP NOW: he wants this thread paused.')

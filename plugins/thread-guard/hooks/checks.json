@@ -82,6 +82,16 @@
         ]
       },
       {
+        "matcher": "mcp__.*__react$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" react_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "mcp__.*resolve_comment|ArtifactComments|Artifact",
         "hooks": [
           {
