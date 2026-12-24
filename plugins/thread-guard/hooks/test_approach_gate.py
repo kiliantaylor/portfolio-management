@@ -686,7 +686,7 @@ w = Round({}); w.reviewed('brief', w.d); w.write("N = 'QQQ'\n"); ok(w.read(['row
 # one review for a small fix
 w = Work(); _c = os.path.join(tempfile.mkdtemp(), 'copy.py'); open(_c, 'w').write('x = 7\n'); _args = ('fix', w.d, f'{w.a}={_c}')
 ok('no trial has executed' in cli(*_args, '--log', w.path)[1], 'fix: tried first'); w.ran(text='x = 7\n'); out = w.reviewed(*_args, verdict='rework'); _k = g.KEY_LINE.search(out)[1]; _b = open(g.BRIEF_LINE.search(out)[1]).read()
-ok(g.SMALL_FIX in _b and '-x = 1\n+x = 7' in _b and 'TRIAL SAYS 42' in _b and 'sum it' in _b and g.INSTR in _b, 'fix: design, whole change and trial in one brief')
+ok(g.SMALL_FIX in _b and '-x = 1\n+x = 7' in _b and 'TRIAL SAYS 42' in _b and 'sum it' in _b and g.INSTR in _b and _b.count(g.GAPS) == 1, 'fix: design, whole change and trial in one brief')
 ok(cli('apply', _k, '--log', w.path)[0] == 1 and w.write('x = 7\n') is not None and open(w.a).read() == 'x = 1\n', 'fix: sent back, nothing goes live')
 open(_c, 'w').write('x = 8\n'); w.ran(text='x = 8\n'); _r = os.path.join(tempfile.mkdtemp(), 'r.md'); open(_r, 'w').write('- it is wrong\nApproach verdict: rework'); out = w.reviewed(*_args, '--prior', w.d, _r); _k = g.KEY_LINE.search(out)[1]; ok('=== EARLIER REPORT ===\n- it is wrong' in open(g.BRIEF_LINE.search(out)[1]).read(), 'fix: the next look has the earlier report')
 open(_c, 'w').write('x = 9\n'); ok(w.write('x = 9\n') is not None, 'fix: another text by hand is refused'); ok(cli('apply', _k, '--log', w.path)[0] == 0 and open(w.a).read() == 'x = 8\n', 'fix: exactly the reviewed text goes in')
@@ -834,6 +834,10 @@ def _pr(w, text, *flags, verdict='rework', report='- wrong way\n', prior=True):
 _D3 = '# Flow\nAsk: rests on no approval.\nMethod: way {}.\n## Files\nanalyze_flow.py\n'
 w = Work(); _q = [_pr(w, _D3.format(1), prior=False), _pr(w, _D3.format(2), report='- second way wrong\n'), _pr(w, _D3.format(3), report='- third way wrong\n')]
 ok(_full(_q[0]) and _full(_q[1]) and g.REREVIEW in _q[1] and _short(_q[2]), 'cap: a design is read in full twice, then its list is checked')
+# whether a study can answer, and which settings it left out: asked of a design read in full, once, and never of code or in a short check
+ok(all(b.count(g.GAPS) == 1 and b.index(g.LIVE) < b.index(g.GAPS) < b.index('SESSION RECORD') for b in _q[:2]) and g.GAPS not in _q[2], 'gaps: in both full readings of a design, not in the short check')
+ok(g.GAPS not in _b1 and g.GAPS not in _b2, 'gaps: not in a code review')
+ok('Size (' in g.DESIGN_HELP and 'Settings (' in g.DESIGN_HELP, 'gaps: the session is told to state both')
 ok('1. - second way wrong' in _q[2] and '-Method: way 2.\n+Method: way 3.' in _q[2] and '=== DESIGN ===\n# Flow' in _q[2], 'cap: with its problem, its changed lines and itself')
 _b = _pr(w, _D3.format(4), '--new-approach'); ok(_full(_b) and g.AGREED_NEW in _b and '- third way wrong' in _b, 'cap: a new approach gets its own full reading, and the reviewer is told who says so')
 _pr(w, _D3.format(5)); _b = _pr(w, _D3.format(6), verdict='sound', report=''); ok(_short(_b) and w.write('x = 2\n') is None, 'cap: a design that passes the short check has passed')
