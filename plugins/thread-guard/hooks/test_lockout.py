@@ -15,7 +15,9 @@ testwarm.ALONE[0] = True
 ROOT = REAL = os.path.abspath(sys.argv[1]) if __name__ == '__main__' and len(sys.argv) > 1 else os.path.dirname(HERE)
 POST, AUDITOR, STANDIN = 'mcp__hearthbot__post_message', 'thread-guard:pre-send-auditor', 'general-purpose'
 ANSWER = 'The cap was my own pick, and I have not tested any other.'
-HOOKS = json.load(open(ROOT + '/hooks/hooks.json'))['hooks']
+HOOKS = json.load(open(ROOT + '/hooks/hooks.json'))['hooks']   # what the app starts
+# Where hooks.json starts one `run.py every` an event, checks.json is the table of checks that it runs; else the table is hooks.json itself.
+TABLE = json.load(open(ROOT + '/hooks/checks.json'))['hooks'] if os.path.exists(ROOT + '/hooks/checks.json') else HOOKS
 bad = []
 
 
@@ -57,7 +59,7 @@ class Thread:
         """Every hook the harness would start for this event: the refusals, each with the check that made it."""
         ev = json.dumps(dict({'session_id': self.sid, 'prompt_id': self.pid, 'hook_event_name': kind, 'tool_name': tool, 'tool_input': inp, 'cwd': '/tmp'}, **k))
         run = [(h['command'], self.start(h['command']))
-               for m in HOOKS.get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks'] if not self.recording or 'session_log.py' in h['command']]
+               for m in (TABLE if self.recording else HOOKS).get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks'] if not self.recording or 'session_log.py' in h['command']]
         out = []
         for c, p in run:
             o, e = p.communicate(ev, timeout=120)
@@ -131,8 +133,9 @@ def send(t, text): return t.call(POST, {'text': text, 'update_type': 'result'}, 
 
 GONE = f"Agent type '{AUDITOR}' could not be loaded from its plugin."
 MARKS = re.compile(r'"(Not reviewed[^"<]*)<the text>"')
-EVERY = [(k, m.get('matcher') or '.*', h['command']) for k, v in HOOKS.items() for m in v for h in m['hooks']]
-# The checks on a message, taken from hooks.json, so nobody has to remember a new one here.
+rows = lambda T: [(k, m.get('matcher') or '.*', h['command']) for k, v in T.items() for m in v for h in m['hooks']]
+EVERY = rows(TABLE)
+# The checks on a message, taken from the table, so nobody has to remember a new one here.
 NAMES = sorted({c.split()[-1] for k, m, c in EVERY if k == 'PreToolUse' and 'run.py' in c and (m == '*' or re.fullmatch(m, POST))})
 say = lambda **d: f'import json\nprint(json.dumps({d!r}))\n'
 deny = lambda how: say(hookSpecificOutput={'hookEventName': 'PreToolUse', 'permissionDecision': how, 'permissionDecisionReason': 'no'})
@@ -174,6 +177,10 @@ def gets_out(t, text=ANSWER):
 def main():
     global ROOT
     loose = [x for x in EVERY if not re.search(r'/hooks/run\.py"? [\w-]+\.py$', x[2]) and not x[2].endswith('/hooks/session_log.py"')]
+    if TABLE is not HOOKS:   # then the app starts, for each event of the table, one run.py every on every tool, or just what the table has for it
+        for k in {*TABLE, *HOOKS}:
+            got = rows({k: HOOKS.get(k, [])})
+            if got != rows({k: TABLE.get(k, [])}) and not (len(got) == 1 and got[0][1] == '.*' and re.search(r'/hooks/run\.py"? every$', got[0][2])): loose.append((k, 'starts', got))
     ok(not loose, 'every check on every event goes through run.py, where the way out is', loose)
     ok(NAMES, f'checks that can refuse a message: {len(NAMES)}')
 
