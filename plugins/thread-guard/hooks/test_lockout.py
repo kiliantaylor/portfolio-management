@@ -188,7 +188,7 @@ def main():
     kinds = []
     for warm in (False, True):
         t = Thread('as_the_helper' if warm else 'as_the_app').later(); t.warm = warm
-        kinds.append([[x.split(':')[0] for x in y] for y in (send(t, ANSWER), t.hooks('PostToolUse', 'Bash', {'command': 'ls'}, tool_use_id='x', tool_response='x'))])
+        kinds.append([[x.split(':')[0] for x in y] for y in (send(t, 'Recommended: keep it.'), t.hooks('PostToolUse', 'Bash', {'command': 'ls'}, tool_use_id='x', tool_response='x'))])
     ok(kinds[0] == kinds[1] and kinds[0][0], 'hooks started as the app does say what the warm helper says', kinds)
 
     t = Thread('all_at_once')   # 2026-12-23: status overdue, an earlier post rejected, the auditor gone, its stand-in without a verdict
