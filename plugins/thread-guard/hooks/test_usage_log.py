@@ -90,6 +90,10 @@ assert N('(timeout 100 python3 run_tests.py | tail -3) 2>&1') == ['run_tests.py'
 assert N('while ! git push origin b; do sleep 10; done') == ['git push', 'sleep'] and N('if true; then git push; else { python3 a.py; }; fi') == ['git push', 'a.py']
 assert N('python3 "/a b/c/b.py" go') == ['b.py go'] and N('python3 "$D/b.py" --x') == ['b.py'] and N('( cd /x && sh vgit.sh log )') == ['vgit.sh log'] and N('dodo x') == ['other commands']
 assert h.steps_of('Agent', {'subagent_type': 'z'}) == ['agent z']
+A = lambda q, t='general-purpose': h.steps_of('Agent', {'subagent_type': t, 'prompt': q})
+assert A('Read /mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/brief_pick_check_dates.md in full') == ['agent general-purpose brief_pick_check_dates']
+assert A('Read runs/D/S/gate/brief_shard_3.md') == A('Read runs/D/S/gate/brief_shard_12.md') == ['agent general-purpose brief_shard'] and A('x', '') == ['agent general-purpose']
+assert A('Run python3 /r/answer_copy.py wait (timeout 300000)') == ['agent general-purpose answerer'] and A('Read brief_a.md', 'thread-guard:approach-reviewer') == ['agent thread-guard:approach-reviewer']
 o, _, _ = line([(0, 10, 'Bash', B('python3 a.py; git push'), 't1')]); assert o['a.py']['held'] == o['git push']['held'] == 5 and o['a.py']['el'] == 0 and o['a.py']['long'] == 10, o  # chained: no time of its own, the command's as longest
 # a slow check before a call gets its seconds, also when the call is refused, and when it was killed though a sibling wrote right after
 R = {'text': 'PreToolUse:Bash hook error: SOME CHECK (x)', 'err': True}
@@ -128,4 +132,10 @@ o, n, g = line(C, wakes=[(36000, '<wake reason="relay">\n<relay from="coordinato
 assert n == 2 and g[0]['secs'] == 35998 and g[0]['sent'] == 'x' and g[0]['woke'] == 'Please start on X.' and sum(v['held'] for v in o.values()) == 3, (o, g)
 _, _, g = line(C, wakes=[(36000, '<wake><message trigger="true" from="human" id="c">go</message></wake>')]); assert not g
 assert h.summarize(tp, 'sess')['steps'] is not None
+# the list of helpers: each with its job and its own description
+with tempfile.TemporaryDirectory() as d2:
+    q = os.path.join(d2, 's.jsonl'); J = lambda t, kind, c: json.dumps({'type': kind, 'timestamp': t, 'message': {'content': c}})
+    with open(q, 'w') as f: f.write('\n'.join([J('2026-12-24T10:00:00Z', 'assistant', [{'type': 'tool_use', 'id': 'a', 'name': 'Agent', 'input': {'description': 'Check  figures', 'prompt': 'Read gate/brief_pick_check.md'}}]),
+        J('2026-12-24T10:04:23Z', 'user', [{'type': 'tool_result', 'tool_use_id': 'a', 'content': 'ok'}])]))
+    assert h.summarize(q, 's2')['helpers'] == [['2026-12-24T10:00:00Z', 'agent general-purpose brief_pick_check', 263.0, 'Check figures']]
 print('usage_log tests passed')
