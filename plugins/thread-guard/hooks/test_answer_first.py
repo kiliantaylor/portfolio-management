@@ -113,7 +113,9 @@ begin('c1')
 for t, i in (('Bash', None), ('Agent', AUD)):   # the second is the incident: a review begun before the post was tried
     r = said('c1', t, i); assert 'POST A STATUS' in r and 'post_message' in r and 'before you start its review' in r and 'Change the checklist' in r, r
 assert live('c1', 'ToolSearch', {'query': 'select:x'}) is None and live('c1', P, {'text': 'Checking.'}) is None
-LINE_ = 'I am checking the figures of the Broadcom update; the result comes next.'; time_ = __import__('time'); time_.sleep(5.1)   # past the batch of the call just made
+LINE_ = 'I am checking the figures of the Broadcom update; the result comes next.'
+import glob, tempfile
+for p_ in glob.glob(tempfile.gettempdir() + '/answer_first_*'): os.utime(p_, (os.path.getmtime(p_) - 5.1,) * 2)   # past the batch of the call just made
 add('c1', 0.1, P, {'text': LINE_}, error=True); k = AG.key(LINE_)   # tried, and held for its review
 for t, i in (('Write', {'file_path': '/tmp/d.md', 'content': LINE_}), ('Bash', {'command': 'python3 /x/hooks/audit_gate.py brief /tmp/d.md'}),
              ('Agent', dict(AUD, prompt=f'Audit key: {k}\nAudit brief: {AG.BRIEF_DIR}/{k}-1.txt'))): assert live('c1', t, i) is None, t

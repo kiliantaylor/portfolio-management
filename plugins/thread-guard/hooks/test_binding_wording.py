@@ -13,6 +13,8 @@ import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import wording_check as W, audit_gate as A, run
+import functools, book_check; book_check.live_section = functools.lru_cache(None)(book_check.live_section)   # the book is read once for this file, not again for each brief
+A.SETTINGS_REPO = testenv.small_repo()
 
 POST = 'mcp__hearthbot__post_message'
 LOGS = os.environ['THREAD_GUARD_LOG_DIR']

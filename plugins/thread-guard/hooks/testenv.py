@@ -14,8 +14,17 @@ for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs
         os.environ[k] = os.path.join(_d, sub)
 for k in ('THREAD_GUARD_SHARED', 'THREAD_GUARD_LOG_DIR', 'FIGURE_CHECK_DIR'):
     os.makedirs(os.environ[k], exist_ok=True)
+os.environ.setdefault('THREAD_GUARD_BATCH_WAIT_S', '0')   # no call beside another is on its way in a test: 1.6 s at each turn's first call
 os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # the tests of the review drive it with plain posts, which it no longer reads live (test_chat_review.py)
 
 # A Python file a test starts comes from one helper that is already running (testwarm.py), whichever test it is.
 import subprocess, testwarm  # noqa: E402,E401
-subprocess.run = testwarm.run
+subprocess.run, subprocess.Popen = testwarm.run, testwarm.popen
+testwarm.ALONE[0] = True   # what the checks started here find in the slow shared folder today is no part of a test; one that needs the folder sets this to False
+
+
+def small_repo():
+    """A repository with one commit and no server, in place of the settings repo: reading that one asks GitHub for news each time."""
+    d = tempfile.mkdtemp(prefix='tg_repo_'); g = ['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+    for a in (['init', '-q'], ['commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(g + a, check=True)
+    return d

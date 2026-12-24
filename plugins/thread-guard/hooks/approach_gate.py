@@ -1857,7 +1857,7 @@ def fix(argv, log):
                   f'change {" ".join(F)} --kilian "his words", then this command again.'); return 1
         return corrected(log, o, k, head, design, where)
     no = [] if STOPPED[0] else save_refuses(pairs)
-    if no: print('NOT BUILT: the review has not started, because this would fail after it (Kilian 2026-12-24: 6 of that day\'s 20 changes after a review were for the save\'s own checks). Fix it in the copy and run this again:\n- ' + '\n- '.join(no)); return 1
+    if no: print('NOT BUILT: the review has not started, because this would fail after it. Fix it in the copy and run this again:\n- ' + '\n- '.join(no)); return 1
     p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: 1\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\n{ACTS}\n\n{ONE_REVIEW}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if past: p += ('=== EARLIER REPORTS ON THIS WORK ===\nTo look things up in. ' + ('The last one ruled its way out: is this another way, and does it solve that?' if barred else 'What they found and the saved code solves is settled.') + '\n'
                    + '\n\n'.join(e[5] for e in past[-3:]) + '\n\n')

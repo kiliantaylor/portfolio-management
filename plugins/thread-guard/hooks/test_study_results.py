@@ -7,6 +7,8 @@ T = tempfile.mkdtemp(prefix='tg_results_')
 os.environ['STUDY_RUNS_DIR'] = os.path.join(T, 'study_runs')
 os.environ['ROUTINES_DIR'] = os.path.join(T, 'routines')
 import approach_gate as g, study_results as s, audit_gate
+import functools, book_check; book_check.live_section = functools.lru_cache(None)(book_check.live_section)   # the book is read once for this file, not again for each brief
+audit_gate.SETTINGS_REPO = testenv.small_repo()
 
 fails = []
 def ok(c, name):

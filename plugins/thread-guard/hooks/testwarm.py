@@ -91,6 +91,69 @@ def popen(a, *x, **k):
     return h
 
 
+# ---- the checks of one event, one after the other in one process ----
+IN_TURN = 'TG_IN_TURN'
+MARK = b"\nif __name__ == '__main__':"
+
+
+def near(read):
+    """shell_writes.apart without its process, which is there for a command too large to work out (test_shell_writes.py has those)."""
+    import shell_writes
+    try: return read()
+    except BaseException as e: raise shell_writes.Unreadable(f'{type(e).__name__}: {e}')
+
+
+def in_turn(run):
+    """What run.py's side_by_side answers, without a process for each check: 27 of them for one Bash call took far longer to start than to run. Every check still runs, through the
+    same run.main(), from the first line of its file, with its own input, output, environment and exit code. Used where a test sets TG_IN_TURN; test_lockout.py and test_every.py
+    keep the separate processes of the live plugin."""
+    import contextlib, io, traceback, types
+    real, ours, kept = run['side_by_side'], os.path.dirname(os.path.abspath(run['__file__'])), (dict, list, set)
+    mine = lambda names: {n for n in names if n != 'testwarm' and (getattr(sys.modules[n], '__file__', None) or '').startswith(ours + '/') and sys.modules[n].__dict__ is not run}
+
+    def one(name, raw, bare, env, here):
+        path, said, wrong = os.path.join(here or ours, name), io.StringIO(), io.StringIO()
+        was = os.environ._data.copy(), sys.argv, sys.stdin, os.getcwd(), sys.path[:], sys.modules.get('__main__')
+        try:
+            if env: os.environ.update(env)
+            run['T0'] = time.time(); sys.stdin = io.StringIO(raw)
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(wrong):
+                try:
+                    if bare or name == 'session_log.py': sys.argv = [path]; run['run_file'](path); code = 0
+                    else: sys.argv = ['run.py', name]; code = run['main']()
+                except SystemExit as e: code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
+                except BaseException: traceback.print_exc(); code = 1
+        finally:
+            now = os.environ._data
+            for k in now.keys() - was[0].keys(): del os.environ[os.fsdecode(k)]
+            for k, v in was[0].items():
+                if now.get(k) != v: os.environ[os.fsdecode(k)] = os.fsdecode(v)
+            sys.argv, sys.stdin = was[1:3]; os.chdir(was[3]); sys.path[:] = was[4]; sys.modules['__main__'] = was[5]
+        return name, code & 255, said.getvalue(), wrong.getvalue()
+
+    def answer(todo, raw, bare=False, env=None, here=None):
+        if not os.environ.get(IN_TURN): return real(todo, raw, bare, env, here)
+        if ours not in sys.path: sys.path.insert(0, ours)
+        for m in run['SHARED'] if len(todo) > 1 else ():
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()): __import__(m)
+            except BaseException: sys.modules.pop(m, None)
+        if hasattr(sys.modules.get('shell_writes'), 'apart'): sys.modules['shell_writes'].apart = near
+        stay, out, there = mine(list(sys.modules)), [], set(sys.modules)
+        held = [(d, dict(d), {k: v.copy() for k, v in d.items() if type(v) in kept and not k.startswith('__')}) for d in [run] + [sys.modules[n].__dict__ for n in stay]]
+        for name, _ in todo:
+            out.append(one(name, raw, bare, env, here))
+            for n in mine(sys.modules.keys() - there): del sys.modules[n]   # the next check loads them anew, as in a process of its own
+            for d, top, inner in held:   # and finds the shared ones as they were loaded
+                for k in d.keys() - top.keys(): del d[k]
+                d.update(top)
+                for k, v in inner.items():
+                    o = d[k]
+                    if o != v: (o.clear(), o.extend(v) if type(o) is list else o.update(v))
+        return out
+    run['side_by_side'] = answer
+
+
 # ---- the helper ----
 def _run(ask, code):
     """One hook, from the first line of its file: its exit code."""
@@ -128,25 +191,49 @@ def _alone():
 
 def _serve(path, alone=False):
     import gc, hashlib, io, runpy
+    from importlib.machinery import SourceFileLoader
     if alone: _alone()
     # library modules the hooks load; none of ours, since those read the environment as they load
     import argparse, ast, base64, bisect, calendar, collections, concurrent.futures, contextlib, copy, csv, datetime, decimal, difflib, email, fcntl, fnmatch, functools, glob, heapq, html, http.client, inspect, itertools, logging, math, operator, random, shlex, shutil, ssl, statistics, string, textwrap, traceback, types, unicodedata, urllib.parse, urllib.request, uuid, zlib, zoneinfo  # noqa: F401,E401
     import re._compiler as rc
-    real, codes, rx, patterns, fresh = compile, {}, rc.compile, {}, []
+    news, tell = os.pipe(); os.set_blocking(news, False); os.set_blocking(tell, False)
+    real, codes, rx, patterns = compile, {}, rc.compile, {}
     sha = lambda t: hashlib.sha256(t if isinstance(t, bytes) else t.encode()).digest()
 
-    def build(text, name, *a, **k): return codes.get(sha(text)) or real(text, name, 'exec')
+    def ready(t, name):
+        """The code of this text. run.py gets the other way to run an event's checks put in before its last lines (in_turn)."""
+        got = codes.get(sha(t))
+        if got is None:
+            whole = t.replace(MARK, b'\nimport testwarm; testwarm.in_turn(globals())\n' + MARK) if os.path.basename(name) == 'run.py' else t
+            got = codes[sha(t)] = real(whole, name, 'exec', dont_inherit=True)
+        return got
+
+    def build(text, name, *a, **k): return ready(text if isinstance(text, bytes) else text.encode(), name)
 
     def pattern(p, flags=0):
         """The same text and flags give the same pattern, so one that a hook compiled before is not compiled again."""
         if not isinstance(p, str): return rx(p, flags)
         got = patterns.get((p, int(flags)))
-        if got is None: got = rx(p, flags); fresh.append((p, int(flags)))
+        if got is None: got = patterns[(p, int(flags))] = rx(p, flags); learn([p, int(flags)])
         return got
-    runpy.compile, rc.compile = build, pattern
-    signal.signal(signal.SIGCHLD, signal.SIG_IGN); gc.collect(); gc.freeze()   # a fork then copies less of what is loaded
+
+    def learn(x):
+        """Tell the helper, so that the next fork has it. Told at once: run.py forks a process for each check, and those leave without a word at the end."""
+        l = json.dumps(x).encode() + b'\n'
+        if len(l) < 4096:   # a pipe takes this much in one piece, beside the others
+            try: os.write(tell, l)
+            except OSError: pass
+
+    def get_code(self, name, own=SourceFileLoader.get_code):
+        """A module's code from its text as it is on disk now, compiled once for all forks and for every copy of the folder."""
+        try:
+            with open(self.path, 'rb') as f: t = f.read()
+        except OSError: return own(self, name)
+        if sha(t) not in codes: learn([self.path])
+        return ready(t, self.path)
+    runpy.compile, rc.compile, SourceFileLoader.get_code = build, pattern, get_code
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN); gc.collect(); gc.freeze(); gc.disable()   # a fork then copies less of what is loaded
     s = socket.socket(socket.AF_UNIX); s.bind(path); s.listen(256); open(path + '.up', 'w').close()
-    news, tell = os.pipe(); os.set_blocking(news, False); os.set_blocking(tell, False)
     sel, seen, buf = selectors.DefaultSelector(), set(), b''
     for f in (s, news, 0): sel.register(f, selectors.EVENT_READ)
     while True:
@@ -154,8 +241,14 @@ def _serve(path, alone=False):
             if k.fileobj == 0: return
             if k.fileobj == news:
                 *L, buf = (buf + os.read(news, 1 << 20)).split(b'\n')
-                for p, fl in map(json.loads, L):
-                    if (p, fl) not in patterns: patterns[(p, fl)] = rx(p, fl)
+                for x in map(json.loads, L):
+                    if len(x) == 2:
+                        if tuple(x) not in patterns: patterns[tuple(x)] = rx(*x)
+                        continue
+                    try:
+                        with open(x[0], 'rb') as f: t = f.read()
+                        ready(t, x[0])
+                    except (OSError, SyntaxError, ValueError): pass   # a check that loads it meets that itself
                 continue
             c, _ = s.accept(); head, fds, _, _ = socket.recv_fds(c, 4, 3); n, b = struct.unpack('I', head)[0], b''
             while len(b) < n: b += c.recv(n - len(b))
@@ -166,7 +259,7 @@ def _serve(path, alone=False):
                     if sig in seen: continue
                     seen.add(sig)
                     with open(f, 'rb') as h: t = h.read()
-                    if sha(t) not in codes: codes[sha(t)] = real(t, f, 'exec')
+                    ready(t, f)
                 except (OSError, SyntaxError, ValueError): pass   # the hook meets it itself
             if os.fork():
                 for f in fds: os.close(f)
@@ -177,11 +270,6 @@ def _serve(path, alone=False):
             sys.stderr = io.TextIOWrapper(io.BufferedWriter(io.FileIO(2, 'w', closefd=False)), line_buffering=True, errors='backslashreplace')
             me = os.getpid(); code = _run(ask, lambda f: build(open(f, 'rb').read(), f))
             if os.getpid() != me: os._exit(code)   # a process the hook forked: only the hook answers
-            for x in fresh:
-                l = json.dumps(x).encode() + b'\n'
-                if len(l) < 4096:   # a pipe takes this much in one piece, beside the others
-                    try: os.write(tell, l)
-                    except OSError: break
             try: c.sendall(struct.pack('i', code))
             except OSError: pass
             os._exit(code)

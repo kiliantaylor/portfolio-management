@@ -35,7 +35,7 @@ Build the brief:  python3 audit_gate.py brief DRAFT.md [NOTES.md] [--log PATH]
 an Agent call with subagent_type "thread-guard:pre-send-auditor", or "general-purpose" with model "sonnet".
 Tests: python3 test_audit_gate.py
 """
-import datetime, glob, hashlib, json, os, re, secrets, sys
+import datetime, functools, glob, hashlib, json, os, re, secrets, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass  # a copy of this one file alone (tests)
@@ -167,10 +167,23 @@ LATELY_HEAD = ('Kilian\'s newest messages in every chat, oldest first, times in 
 REPLY_FILES = ('/mnt/project-files/message_search/messages.json',)   # never a copy in the plugin: its repo is public
 
 
+@functools.lru_cache(None)   # one brief asks this of every message of his twice
 def quoted_said(body):
     """(the line he quoted, what he wrote) of one message of his."""
     ls = re.sub(r'<!--.*?-->', '', body).strip().splitlines()
     return norm(' '.join(l[1:] for l in ls if l.startswith('>'))), norm(' '.join(l for l in ls if not l.startswith('>')))
+
+
+@functools.lru_cache(8)
+def _saved(f, *version):
+    """What this file of messages holds, read once for each version of it."""
+    with open(f, encoding='utf-8') as h: raw = h.read()
+    try: return json.loads(raw)
+    except ValueError: ms = []
+    for l in raw.splitlines():
+        try: ms.append(json.loads(l))
+        except ValueError: pass
+    return ms
 
 
 def his_messages(files=None, skip=(), before=None):
@@ -178,14 +191,8 @@ def his_messages(files=None, skip=(), before=None):
     own record of him, which has the newest. before: only those he wrote before that time."""
     rows = {}
     for f in files or REPLY_FILES + (os.path.join(LOG_DIR, 'kilian_messages.jsonl'),):
-        try: raw = open(f, encoding='utf-8').read()
+        try: s = os.stat(f); ms = _saved(f, s.st_mtime_ns, s.st_size, s.st_ino)
         except OSError: continue
-        try: ms = json.loads(raw)
-        except ValueError:
-            ms = []
-            for l in raw.splitlines():
-                try: ms.append(json.loads(l))
-                except ValueError: pass
         for m in ms if isinstance(ms, list) else []:
             if isinstance(m, dict) and m.get('id') and m.get('body') and m['id'] not in skip and not (before and _utc(str(m.get('at') or m.get('created_at') or '')) >= _utc(before)): rows.setdefault(m['id'], m)
     return sorted(rows.values(), key=lambda m: str(m.get('at') or m.get('created_at') or ''))
@@ -911,6 +918,29 @@ def _git(repo, *args, timeout=8):
     return r.stdout
 
 
+def tip(repo, ref):
+    """The commit ref stands at, read from git's own files; from git where they do not tell (a linked work tree, a name of another form).
+    A brief asked git this three times, each a process of its own."""
+    d = os.path.join(repo, '.git')
+    def read(name):
+        try:
+            with open(os.path.join(d, name), encoding='utf-8') as f: return f.read()
+        except OSError: return ''
+    at = read('HEAD').strip() if ref == 'HEAD' else f'ref: refs/remotes/{ref}'
+    if at.startswith('ref: '):
+        name = at[5:].strip(); at = read(name).strip()
+        if not at: at = next((l.split(' ')[0] for l in read('packed-refs').splitlines() if l.endswith(' ' + name)), '')
+    return at if re.fullmatch('[0-9a-f]{40}', at) else _git(repo, 'rev-parse', '--verify', '-q', ref).strip()
+
+
+def has_origin(repo):
+    """Is there a server to ask? Only a config that can be read and names none says no."""
+    try:
+        with open(os.path.join(repo, '.git', 'config'), encoding='utf-8') as f: t = f.read()
+    except OSError: return True
+    return '[remote "origin"]' in t or '[include' in t
+
+
 def _parse(out):
     rows = []
     for block in out.split('\x1e')[1:]:
@@ -927,7 +957,7 @@ def _commits(repo, ref, names=True):
     """[(time, subject, file names)] for every commit on ref, newest first. The project's git sits on a slow network mount
     (12-21: a full log took 25-90 s), so rows are cached per repo by head commit and only commits since the cached head are
     read; a cold read that runs past its timeout is finished in the background for the next brief."""
-    head = _git(repo, 'rev-parse', ref).strip()
+    head = tip(repo, ref)
     fmt = '--format=%x1e%cI%x1f%s'
     cache = os.path.join(CACHE_DIR, hashlib.sha1(f'{os.path.realpath(repo)}|{ref}|{names}'.encode()).hexdigest()[:16] + '.json')
     try:
@@ -1001,10 +1031,12 @@ def later_work(text, repos=None, until=None, log=None):
     an older commit cannot make a look in this session stale); the settings repo lists them for every commit."""
     if repos is None:
         repos = []
-        try: _git(SETTINGS_REPO, 'fetch', '-q', 'origin', 'main'); ref = 'origin/main'
+        ref = 'origin/main'
+        try:
+            if has_origin(SETTINGS_REPO): _git(SETTINGS_REPO, 'fetch', '-q', 'origin', 'main')
+            else: ref = 'HEAD'
         except Exception:
-            ref = 'origin/main'
-            try: _git(SETTINGS_REPO, 'rev-parse', '--verify', '-q', ref)
+            try: tip(SETTINGS_REPO, ref)
             except Exception: ref = 'HEAD'
         repos.append(('settings repo', SETTINGS_REPO, ref, True))
         repos.append(('project git', PROJECT_REPO, 'HEAD', False))
@@ -1015,7 +1047,7 @@ def later_work(text, repos=None, until=None, log=None):
         except Exception as e:
             bad.append(f'- {label}: NOT READABLE ({e}). Mark every present-tense status unchecked unless the record shows a look made this turn.')
             continue
-        if not names and start:
+        if not names and start and any(_utc(t) >= _utc(start) for t, *_ in got):   # else none is as new as the record
             try:
                 recent = {t: f for t, _, f in _parse(_git(repo, 'log', '--format=%x1e%cI%x1f%s', '--name-only', f'--since={start}', ref, timeout=15))}
                 got = [(t, sj, recent.get(t, f)) for t, sj, f in got]
