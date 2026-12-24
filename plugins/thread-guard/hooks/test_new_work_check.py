@@ -161,7 +161,7 @@ for c, y in (('git -C /x commit -m a', 1), ('/p/vgit.sh commit -m a', 1), ('pyth
 
 # it refuses for real: not among the checks whose refusals are notes, and wired to exactly these tools
 assert 'new_work_check.py' not in run.ADVISORY
-hooks = json.load(open(os.path.join(N.AG.HERE, 'hooks.json')))['hooks']['PreToolUse']
+hooks = json.load(open(os.path.join(N.AG.HERE, 'checks.json')))['hooks']['PreToolUse']
 m, = [h['matcher'] for h in hooks if any('new_work_check.py' in x['command'] for x in h['hooks'])]
 import re
 assert all(re.fullmatch(m, x) for x in (MT, SM, LIST, *N.ACTS, 'mcp__Claude_Docs__update')) and not re.fullmatch(m, 'Read')

@@ -240,12 +240,12 @@ check(A.check('Bash', {'command': f"python3 - <<'EOF'\nimport os\np = os.path.jo
       'a Python write to the record through a variable is refused')
 
 # hooks.json registers the gate for every audited tool and for the record writers; the auditor agent pins Sonnet
-H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']['PreToolUse']
+H = json.load(open(os.path.join(HERE, 'checks.json')))['hooks']['PreToolUse']
 m = [e['matcher'] for e in H if any('audit_gate.py' in h['command'] for h in e['hooks'])]
 import re
 check(any(all(re.fullmatch(x, t) for t in A.TOOLS + ('mcp__hearthbot__ask_decision', 'mcp__hearthbot__some_new_tool')) for x in m), f'hooks.json sends every project tool to the audit: {m}')
 import session_log as SL
-for ev_, hs in json.load(open(os.path.join(HERE, 'hooks.json')))['hooks'].items():
+for ev_, hs in json.load(open(os.path.join(HERE, 'checks.json')))['hooks'].items():
     for e in hs:
         for new, old in SL.SAME_TOOL.items():
             x = e.get('matcher') or '.*'

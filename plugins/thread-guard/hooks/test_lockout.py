@@ -15,7 +15,7 @@ testwarm.ALONE[0] = True
 ROOT = REAL = os.path.abspath(sys.argv[1]) if __name__ == '__main__' and len(sys.argv) > 1 else os.path.dirname(HERE)
 POST, AUDITOR, STANDIN = 'mcp__hearthbot__post_message', 'thread-guard:pre-send-auditor', 'general-purpose'
 ANSWER = 'The cap was my own pick, and I have not tested any other.'
-HOOKS = json.load(open(ROOT + '/hooks/hooks.json'))['hooks']
+HOOKS = json.load(open(ROOT + '/hooks/checks.json'))['hooks']
 bad = []
 
 
