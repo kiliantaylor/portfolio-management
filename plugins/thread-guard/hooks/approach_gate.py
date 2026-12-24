@@ -51,6 +51,8 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
 Both briefs carry what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
    gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
    (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
+   A study's code is not written or run, scratch copies and trials included, until `approach_gate.py scope DESIGN.md` has recorded a design that says which
+   companies, dates and peers each measurement and the rule are taken over and works his cases through them (study_scope.py; 2026-12-24).
 4. A STUDY'S RESULTS ARE REVIEWED TOO, before they are saved or told: `approach_gate.py results` (study_results.py; Kilian 2026-12-24).
 Sessions with no wake in the record (a scheduled nightly) are not checked. Subagents are judged on the parent's record.
 Briefs are saved inside the session record folder, which no session may write (audit_gate.log_tamper).
@@ -61,7 +63,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
 
-import built_by, shell_writes, study_results
+import built_by, shell_writes, study_results, study_scope
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
@@ -1040,6 +1042,7 @@ def brief(design, log, prior=None, path='', new=False):
     p += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if prior:
         p += f'{mode}\n\n=== EARLIER DESIGN ===\n{prior[0]}\n\n=== EARLIER REPORT ===\n{prior[1]}\n\n' + (f'=== WHY IT WAS OPENED AGAIN (check these too) ===\n{why}\n\n' if why else '')
+    if study_scope.files(design, path): p += study_scope.for_reviewer(log, study_scope.files(design, path), design) + '\n\n'
     p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n' + _tail()
     return p
 
@@ -1192,6 +1195,13 @@ def trial_call(cmd):
         x = shlex.shlex(m[1], posix=False, punctuation_chars=True); x.whitespace_split = True
         return not any(set(w) <= set('();<>|&') for w in x)
     except ValueError: return False
+
+
+def tried(cmd):
+    '''The command a trial run runs, after the same cd; '' when this is no trial.'''
+    if not trial_call(cmd): return ''
+    cd = re.match(r'\s*(?:cd\s+\S+\s*&&\s*)?', cmd)[0]
+    return cd + re.sub(r'^(?:--writes\s+\S+\s+)*', '', TRIAL.fullmatch(cmd.strip())[1])
 
 
 def _sha(b): return hashlib.sha256(b if isinstance(b, bytes) else b.encode()).hexdigest()
@@ -1839,6 +1849,8 @@ def fix(argv, log):
     where = _abs(a[0], os.getcwd()); design = (disk(where) or b'').decode('utf-8', 'replace')
     if not norm(design): print('NOT BUILT: the design is empty.'); return 1
     no = closed_design(log, design, where)
+    study = [f for f in (_abs(x.split('=', 1)[0], os.getcwd()) for x in a[1:]) if study_scope.is_code(f)]
+    if not no and study and not STOPPED[0]: no = study_scope.gaps(design, log, where, small=all(saved_text(f) is not None for f in study))
     if no: print(no); return 1
     import difflib
     rows, diffs, outs, dec = [], [], {}, lambda b: b.decode('utf-8', 'replace').split('\n')
@@ -1897,6 +1909,7 @@ def fix(argv, log):
     elif past or prior: p += (AGREED_NEW if fresh else SAVED_SINCE if done else HE_ASKED if e else 'EARLIER WORK ON THIS FILE, for reference.') + (f'\n\n=== EARLIER DESIGN ===\n{design_text((e or past[-1])[4])}' if e or past else '') + '\n\n=== EARLIER REPORTS ON THIS FIX ===\n' + '\n\n'.join(x[5] for x in (past or [e]) if x) + '\n\n'
     other = [x for f in read for x in code_reads(log, f) if not (e and x[1] == e[1]) and x not in past]
     if other: p += '=== EARLIER REPORTS ON THIS CODE (each problem: solved?) ===\n' + '\n\n'.join(x[5] for x in sorted({x[1]: x for x in other}.values(), key=lambda x: x[1])) + '\n\n'
+    if study: p += study_scope.for_reviewer(log, study, design) + '\n\n'
     p += f'=== DESIGN ===\n{design}\n=== END DESIGN ===\n\n=== THE FINISHED CODE (every change against the live file) ===\n' + '\n\n'.join(diffs)
     p += '\n\n' + trials_
     print(save_brief(p + '\n\n' + _tail()) + f'\nOn "Approach verdict: sound": python3 {HERE}/approach_gate.py apply {k}'
@@ -2048,6 +2061,10 @@ def check(tool, inp, path, cwd='', uid=None):
                 'since only what it starts itself runs in the throwaway layer. Its output is printed whole.')
     before = shell_writes.OUT_OF_TIME[0]
     W = targets(tool, inp, cwd)
+    if main_log(path) and thread_session(main_log(path)):
+        try: no = study_scope.gate(tool, inp, W, runs(tried(cmd_) or cmd_, cwd) if cmd_ else [], main_log(path), cwd)
+        except Exception as e: no = ''; sys.stderr.write(f'study_scope: {e}\n')
+        if no: return no
     if uid and tool in WRITERS + ('Bash',) and shell_writes.OUT_OF_TIME[0] == before and main_log(path): Wrote(main_log(path)).save(uid, W)
     A = acts(str(inp.get('command') or ''), cwd) if tool == 'Bash' else []
     log = main_log(path)
@@ -2121,6 +2138,7 @@ def main(argv):
         no = closed_design(log, design, where, prior)
         if not no and checks_only(design) and not any(e[0] == 'review' and kind(e[4]) == 'fix' and f'\nDesign file: {where}\n' in e[4][:4000] and NOT_THIS_WAY.search(e[5]) for e in events(log)):
             no = f'NOT BUILT: this design names only checks, and a check gets one review, of plan and code together. Finish it in a scratch copy, try it, then run python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY...'
+        if not no and study_scope.files(design, where) and not STOPPED[0]: no = study_scope.gaps(design, log, where, small=all(saved_text(f) is not None for f in study_scope.files(design, where)))
         if no: print(no); return 1
         b = brief(design, log, prior, where, '--new-approach' in argv)
         print(past_last(b, log) or (b if full else save_brief(b))); return 0
@@ -2132,6 +2150,7 @@ def main(argv):
         full = '--full' in a; a = [x for x in a if x != '--full']
         b = build_brief(a, log); print(past_last(b, log) or (b if full else save_brief(b)), flush=True)
         save_says([_abs(f, os.getcwd()) for f in a]); return 0  # after the brief: a slow trial save never costs it
+    if argv[:1] == ['scope'] and len(argv) >= 2: return study_scope.scope(argv[1], argv[argv.index('--log') + 1] if '--log' in argv else newest_log())
     if argv[:1] == ['try'] and len(argv) >= 2: return trial(argv[1:])
     if argv[:1] == ['results']:
         a, log = argv[1:], newest_log()

@@ -4,6 +4,7 @@ import testenv  # noqa: F401  (first: never touch the live record)
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import approach_gate as g
+g.study_scope.gate = g.study_scope.gaps = lambda *a, **k: ''   # what a study's design must pin down has its own tests: test_study_scope.py
 
 T = tempfile.mkdtemp(prefix='tg_approach_')
 g.RULES_MD = os.path.join(T, 'RULES.md')
