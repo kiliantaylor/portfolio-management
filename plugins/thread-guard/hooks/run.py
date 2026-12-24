@@ -13,7 +13,7 @@ Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For e
 A failure in steps 1, 2, 4 or 5 never changes what the check decides.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
-import contextlib, importlib.machinery, io, json, os, re, sys, time, types
+import contextlib, hashlib, io, json, os, re, runpy, sys, time
 
 T0 = time.time()
 
@@ -126,6 +126,16 @@ NUMBER_WORDS = f"(?:{_TENS.replace(' ', '|')})(?:[- ](?:{_UNITS.replace(' ', '|'
     'twice thrice double doubled doubles doubling twofold triple tripled triples threefold tenfold treble quadruple quadrupled quadruples quintuple quintupled').split())
 
 
+EXIT_WORDS = []
+
+
+def refused_before(ev, tried):
+    """Does the record hold this refusal? A record that cannot be read holds no message."""
+    try:
+        with open(ev.get('transcript_path') or '', encoding='utf-8') as f: return any(tried in l for l in f)
+    except (OSError, ValueError): return True
+
+
 def answer_gets_out(ev, path, text, code):
     """(output, exit code) of a check that refuses: nothing when way_out lets the message go, else its refusal with the way out added."""
     tail = ''
@@ -135,14 +145,16 @@ def answer_gets_out(ev, path, text, code):
             goes, tail = card_pair.release(ev, os.path.basename(path), refusals(text))
         if goes: return '', 0
     except BaseException: tail = ''
-    label = 'Not reviewed yet'   # how way_out's LABEL and OPEN start, kept here for when that file cannot be loaded
     try:
         import way_out
         goes, more = way_out.judge(ev, os.path.basename(path), ' '.join(refusals(text)))
         if goes: return '', 0
     except BaseException:
-        if ev.get('tool_name') == 'mcp__hearthbot__post_message' and str((ev.get('tool_input') or {}).get('text') or '').startswith(label) and not re.search(rf'\d|\b(?:{NUMBER_WORDS})\b', ev['tool_input']['text'], re.I): return '', 0
-        more = f'\nNO CHECK KEEPS HIM WAITING (Kilian 2026-12-23): post it as "{label}. <the text>" in words, with no numbers, and it goes out.'
+        # way_out.py cannot be loaded: a reply in words goes out on its second try, which the key in the first refusal tells
+        said = str((ev.get('tool_input') or {}).get('text') or '') if ev.get('tool_name') == 'mcp__hearthbot__post_message' else ''
+        tried = 'Reply ' + hashlib.sha256(' '.join(said.split()).encode()).hexdigest()[:12]
+        if said and not re.search(rf'\d|\b(?:{NUMBER_WORDS})\b', said, re.I) and refused_before(ev, tried): return '', 0
+        more = f'\nNO CHECK KEEPS HIM WAITING (Kilian 2026-12-23): send it again word for word and it goes out, if it is in words, with no numbers. ({tried})'
     more += tail
     def change(d):
         h = d.get('hookSpecificOutput') or {}
@@ -150,19 +162,9 @@ def answer_gets_out(ev, path, text, code):
         if h.get('permissionDecision') in ('deny', 'ask'): h['permissionDecisionReason'] = _refusal(d) + more
         else: d['reason'] = _refusal(d) + more
         return d
-    if code == 2 and more: sys.stderr.write(more + '\n')
+    if code == 2 and more:   # goes to the session on this way, so the record gets it from here (way_out.given reads it there)
+        sys.stderr.write(more + '\n'); EXIT_WORDS.append(more)
     return (_lines(text, change) if more else text), code
-
-
-def run_file(path):
-    """The check as `python3 CHECK.py` would run it, from its compiled copy in __pycache__ (runpy compiled the source again at every call,
-    up to half of a check's time, 2026-12-24). A changed file is compiled again; with no writable cache it is compiled each time, as before."""
-    name = os.path.basename(path)[:-3]
-    mod, was = types.ModuleType('__main__'), sys.modules['__main__']
-    mod.__file__ = path
-    sys.modules['__main__'] = mod
-    try: exec(importlib.machinery.SourceFileLoader(name, path).get_code(name), mod.__dict__)
-    finally: sys.modules['__main__'] = was
 
 
 def main():
@@ -190,7 +192,7 @@ def main():
     sys.stdin = io.StringIO(raw)
     try:
         with contextlib.redirect_stdout(out):
-            run_file(path)
+            runpy.run_path(path, run_name='__main__')
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         if not isinstance(e.code, (int, type(None))): sys.stderr.write(str(e.code) + '\n')
@@ -212,7 +214,7 @@ def main():
     sys.stdout.flush()
     try:
         if ev is not None and sl is not None and not dry and ev.get('hook_event_name') == 'PreToolUse' and (refuses(text) or code == 2):
-            for why in refusals(text) or ['refused with exit code 2']:
+            for why in refusals(text) or ['refused with exit code 2' + ''.join(EXIT_WORDS)]:
                 if str(ev.get('transcript_path', '')).startswith(sl.LOG_DIR): sl.record_refusal(ev, os.path.basename(path), why)
     except Exception as e:
         sys.stderr.write(f'thread-guard run.py log: {e}\n')

@@ -5,13 +5,15 @@ Kilian 2026-12-23, after checks that each worked alone together left three of hi
 stopping threads ever replying to me", "NEVER LET THIS HAPPEN AGAIN"; 2026-12-24, on a first version that could take 5 minutes:
 "wtf no, speeding up work is NOT permission to not do what I ask". run.py runs every check and asks this file before it lets a
 refusal of a message through, so a check written later is covered without anyone thinking of it.
-1. AT ONCE. While nothing has reached him since his newest message, a plain message that starts with LABEL goes out whatever any
-   check says, on the first try, but for a promise that nothing backs: that goes back once, and the same text without it goes out (unpromised()). After that a reply takes its review; it still goes out marked once its wait (opens()) is over, or as
-   soon as its own review ended with no verdict or could not start.
-2. READY TO SEND. The refusal hands over a text that goes out as it stands: the mark, then the reply with each figure replaced by
+1. READY TO SEND. A refusal hands over a text (READY), and that text, word for word, goes out in the next call whatever any check says,
+   while nothing has reached him since his newest message. After that a reply takes its review; the text handed over still goes out
+   once its wait (opens()) is over, or as soon as its own review ended with no verdict or could not start. given() reads in the record
+   what was handed over; nothing in the text itself says that no reviewer read it (Kilian 2026-12-24, on the line that did, "Not reviewed
+   yet, and a reviewer rejected an earlier draft here": "why do you keep saying this just answer my questions!!", "stop doing that").
+2. WHAT IS IN IT. The reply without promises that nothing backs (unpromised()) and with each figure replaced by
    HELD (blank()). "references to the live book absolutely must be correct", and no pattern can tell a wrong number, or one about his
    book, from another. The very draft a reviewer rejected stays held: SORRY goes out in its place. A rejected claim said in other
-   words cannot be told from a true sentence by a pattern, so while a rejection is open the mark is OPEN, and he reads that himself.
+   words cannot be told from a true sentence by a pattern, so while a rejection is open the refusal tells the thread to leave it out.
 3. CARDS never go out unreviewed, nor does the context message that sets out a card's options: with the figures blank he would pick
    blind ("i need the blended research target impact quoted for each option always"). COMING goes out in their place.
 4. WHAT IS OWED (debts()). After COMING he is owed that very card: thread_guard.py sends the end of the turn back once and refuses
@@ -31,11 +33,9 @@ from run import NUMBER_WORDS
 REVIEW_S = 150   # the longest review measured 12-23 took 148 s: a running one has ended by then
 START_S = 60     # REPLY FIRST's minute: long enough to call the review the refusal hands over
 ANSWER_S = 300   # RULES 57: he hears something within 5 minutes
-LABEL = 'Not reviewed yet. '
-OPEN = 'Not reviewed yet, and a reviewer rejected an earlier draft here. '
-MARKS = (LABEL, OPEN)
 HELD = '[figure not checked yet]'
-SORRY = 'I have an answer, but a reviewer found something wrong in it. I am correcting it now.'
+SORRY = 'Part of what I wrote for you may be wrong, so I am holding it back.'
+BLANK = 'I have an answer, but its figures are not checked yet.'   # when no figure can be taken out of it cleanly
 COMING = 'A choice for you{about} is coming. Its options and figures are being checked. The card follows, so there is nothing to pick yet.'
 POST, CARD, WIDGET = 'mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget'
 REPLIES = (POST, CARD, 'mcp__hearthbot__ask_decision', WIDGET)
@@ -56,7 +56,13 @@ def squash(s): return ' '.join(str(s or '').split())
 def key(s): return hashlib.sha256(squash(s).encode()).hexdigest()[:12]   # audit_gate.key
 
 
-def unmark(t): return next((t[len(m):] for m in MARKS if t.startswith(m)), t)
+def unmark(t):
+    """The text without the line on reviews that older versions put before it."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            import audit_gate as A
+            return A.undown(t)
+    except BaseException: return t
 
 
 def rows(path):
@@ -89,6 +95,7 @@ def read(path, body):
             if not x.get('is_error'): first, own = None, None if mine else own; continue
             first = first or at
             if mine: own = own or first
+        elif x.get('type') == 'tool_result' and asked and x.get('tool_use_id') == asked and x.get('is_error') and 'REPLY FIRST (' in flat(x.get('content')): asked = called = None   # held until he had something: it can start now, so it has not failed
         elif x.get('type') == 'tool_result' and asked and x.get('tool_use_id') == asked: ended = not re.search('async_launched|Async agent launched', json.dumps(x)[:600])
     return own or first, called, ended, keys
 
@@ -128,7 +135,7 @@ def waiting(path):
 
 
 def opens(first, called, ended, asked_at):
-    """When a message first refused at `first` may go out marked: at his 5 minutes, with START_S left to call its review; or, while
+    """When a message first refused at `first` may go out unreviewed: at his 5 minutes, with START_S left to call its review; or, while
     its own review runs, once that has had REVIEW_S; never more than ANSWER_S after the first refusal. Its own review over and the
     text still refused: REVIEW_S after the first refusal, if his 5 minutes are not up before."""
     last = first + ANSWER_S
@@ -178,7 +185,7 @@ def blank(text):
             if m.start() < at: continue
             out += [_cut(text[at:m.start()]), m[0]]; at = m.end()
         text = ''.join(out + [_cut(text[at:])])
-    return text if not numbers(text) else SORRY.replace('a reviewer found something wrong in it. I am correcting it now', 'its figures are not checked yet. They follow')
+    return text if not numbers(text) else BLANK
 
 
 def _cut(part):
@@ -204,6 +211,15 @@ def pair_of(path, text):
     except BaseException: return None
 
 
+def flat(c): return ' '.join(str(x.get('text') or '') if isinstance(x, dict) else str(x) for x in c) if isinstance(c, list) else str(c or '')
+
+
+def given(path):
+    """The texts refusals in this record handed over, squashed. None when the record cannot be read: then nothing is held for it."""
+    try: return {squash(unmark(t)) for _, x in rows(path) if x.get('type') == 'tool_result' and x.get('is_error') for t in HANDED.findall(flat(x.get('content')))}
+    except (OSError, TypeError, ValueError): return None
+
+
 def is_choice(tool, text, path=None): return tool.endswith('_decision') or tool == POST and (bool(CONTEXT.search(text)) or pair_of(path, text) is not None)
 
 
@@ -219,6 +235,7 @@ def coming(inp):
 
 
 READY = '=== GOES OUT AS IT STANDS ===\n{}\n=== END ==='
+HANDED = re.compile(re.escape(READY).replace(r'\{\}', '(.*?)'), re.S)
 ENTRY = re.compile(r'Entry ([0-9a-f]{6}): open until this choice reaches him')
 WAY = 'NO CHECK KEEPS HIM WAITING (Kilian 2026-12-23)'
 
@@ -233,18 +250,25 @@ def unpromised(raw, path):
     except BaseException: return raw
 
 
+def log_first(reason):
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            import audit_gate as A
+            return reason.strip() == A.LOG_FIRST.strip()
+    except BaseException: return False
+
+
 def judge(ev, check='', reason='', now=None):
     """(does this message go out although this check refuses it, what its refusal adds)."""
     tool, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') if isinstance(ev.get('tool_input'), dict) else {}
     if ev.get('hook_event_name') != 'PreToolUse' or tool not in REPLIES or ev.get('agent_id'): return False, ''
     path, now = ev.get('transcript_path'), now or time.time()
     text = text_of(tool, inp)
-    mark = next((x for x in MARKS if text.startswith(x)), '')
-    raw = text[len(mark):] if tool == POST else ''
+    raw = unmark(text) if tool == POST else ''
+    if check == 'audit_gate.py' and reason and log_first(reason): return False, ''   # it says to log his message and send this same text
     kept = unpromised(raw, path) if raw else raw
     choice = is_choice(tool, raw or text, path)
     drafts = rejected(path)
-    label = OPEN if drafts else LABEL
     body, held = squash(raw), drafts + [squash(blank(d)) for d in drafts]
     if choice: ready = coming(inp)
     elif tool != POST: ready = 'What I have for you is being checked. It follows.'
@@ -253,26 +277,28 @@ def judge(ev, check='', reason='', now=None):
     else:
         try:
             first, called, ended, keys = read(path, body)
-            if called and ended and not judged(path, keys): left = 0
-            elif first is None: left = None if mark else int(opens(now, called, ended, owed(path)) - now + 0.999)
+            if first is None: left = int(opens(now, called, ended, owed(path)) - now + 0.999)   # not refused since something reached him: no way round a review
+            elif called and ended and not judged(path, keys): left = 0
             else: left = int(opens(first, called, ended, owed(path)) - now + 0.999)
         except Exception: left = 0
-    if mark == label and body and left is not None and left <= 0 and not choice and body not in held and not numbers(raw) and kept == raw: return True, ''
+    if body and raw == text and left <= 0 and not choice and body not in held and not numbers(raw) and kept == raw:
+        ok = given(path)
+        if ok is None or body in ok: return True, ''
     if check == 'promise_check.py' and kept != raw and not choice: return False, ''   # its own refusal holds the text that goes out
-    if left is None: left = ANSWER_S
     more = f'\nEntry {key(text)[:6]}: open until this choice reaches him.' if choice else ''
     bad = list(dict.fromkeys(numbers(raw))) if tool == POST and not choice else []
     how = 'Send the text below now, before any review starts' if left <= 0 else f'If this is still held {left} s from now, send the text below'
     if not choice:
         how = ('Correct only what this refusal names and keep every other word. He can see refused drafts, so never send him the same answer '
                'reworded. If it cannot be corrected: ' + how[0].lower() + how[1:].replace(', before any review starts', ''))
-    more += (f'\n{WAY}: {how}. It goes out as it stands, whatever any check says; so does any other reply that starts "{label}<the text>" in words, '
-             'with no numbers but dates and times and no promise that nothing backs' + (f' (not checked: {"; ".join(bad)[:600]}; what he holds, a target or a price: stored_answer.py answers that '
-             'with its numbers and no review)' if bad else '') + f'.{" The reviewed card is still owed after it." if choice else ""}\n' + READY.format(label + ready))
+    if drafts and not choice: how += '. A reviewer rejected an earlier draft here, so first take out anything it found wrong'
+    more += (f'\n{WAY}: {how}. Word for word it goes out, whatever any check says; another text gets its own refusal, which hands over what goes. '
+             'It holds no numbers but dates and times and no promise that nothing backs' + (f' (not checked: {"; ".join(bad)[:600]}; what he holds, a target or a price: stored_answer.py answers that '
+             'with its numbers and no review)' if bad else '') + f'.{" The reviewed card is still owed after it." if choice else ""}\n' + READY.format(ready))
     return False, more
 
 
-# ---- what he is still owed after a marked message ----
+# ---- what he is still owed after a text that was handed over ----
 SETTLED = re.compile(r'^\W*Owed choice settled\b(.*)$', re.I | re.M)   # counts when what went out is a card: options told again in a post are no card
 GONE = re.compile(r'^\W*Choice gone\b(.*)$', re.I | re.M)
 PROMISED = re.compile(r'^\W*Choice (not )?promised\b(.*)$', re.I | re.M)
@@ -289,7 +315,7 @@ def named(line): return re.findall(r'\b[0-9a-f]{6}\b', line)
 
 def debts(path):
     """{'entries': {name: entry}}. An entry is a refused card, or a context
-    that sets out one: text, state (open: he was told nothing; waits: a marked message went out after it and a reviewer has to say
+    that sets out one: text, state (open: he was told nothing; waits: a text handed over by a refusal went out after it and a reviewer has to say
     whether that promised it; owed), said (that message), told (an ordinary post reached him since)."""
     import audit_gate as A
     main = A.main_log(path)
@@ -298,7 +324,7 @@ def debts(path):
         if inp is None: continue
         prompt = A.prompt_of(inp)
         reviews.setdefault(n, []).append((A.KEY_LINE.search(prompt).group(1), prompt, inp, rep, A.CORRECTED.sub('', rep), A.fix_of(rep)))
-    calls, settles, entries, handed, past = {}, {}, {}, {}, []
+    calls, settles, entries, handed, past, out_ = {}, {}, {}, {}, [], set()   # out_: every text a refusal handed over so far
     end = lambda names: [entries.pop(k, None) for k in names]
     for n, e in enumerate(A._lines(main), 1):
         c = (e.get('message') or {}).get('content')
@@ -326,13 +352,14 @@ def debts(path):
             if x.get('type') != 'tool_result' or x.get('tool_use_id') not in calls: continue
             tool, text = calls.pop(x['tool_use_id']); out = A._flat(x.get('content'))
             if x.get('is_error') or out.startswith('refused by '):
+                out_ |= {squash(unmark(w)) for w in HANDED.findall(out)}
                 m = ENTRY.search(out)
                 if m:
                     entries.setdefault(m[1], {'state': 'open', 'said': ''})['text'] = text
-                    w = re.search(re.escape(READY).replace(r'\{\}', '(.*?)'), out, re.S)
+                    w = HANDED.search(out)
                     if w: handed.pop(m[1], None); handed[m[1]] = squash(unmark(w[1]))   # the last one that handed over these words stands last
                 continue
-            if tool == POST and text.startswith(MARKS):
+            if tool == POST and (unmark(text) != text or squash(text) in out_ and not any(k == A.key(text) and A.VERDICT_LINE.findall(rep)[-1].lower() == 'pass' for k, _, rep, _, _ in past)):
                 words = squash(unmark(text))
                 last = next((k for k in reversed(list(handed)) if handed[k] == words and k in entries), None)
                 for k, v in entries.items():
