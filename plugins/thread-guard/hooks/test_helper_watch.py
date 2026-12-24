@@ -110,9 +110,11 @@ assert W(FIRST, seen=['cmsg_1']) is None and W(FIRST, SECOND, seen=['cmsg_1']) =
 assert W(dict(FIRST, reactions=[{'emoji': '👀', 'count': 1, 'agent_reacted': True}])) is None
 sent = '{"kind":"activity","tool":"send_message","text":"From coordinator","direction":"received","content":"Kilian wrote ...","relay_message_ids":["cmsg_9"]}'
 assert W(FIRST, msg('cmsg_a', '16:34:18', sent.replace(',"relay_message_ids":["cmsg_9"]', ''), 'agent')) == 'cmsg_1'
-assert W(OLD, msg('cmsg_a', '16:48:29', sent, 'agent')) == 'cmsg_9'                                    # handed on by the coordinator
-assert W(OLD, msg('cmsg_a', '16:48:29', sent.replace('received', 'sent'), 'agent')) is None
-assert W(OLD, msg('cmsg_a', '16:48:29', sent, 'agent'), seen=['cmsg_9']) is None
+stop = sent.replace(json.loads(sent)['content'], 'STOP NOW: he wants this thread paused.')
+assert stop != sent and W(OLD, msg('cmsg_a', '16:48:29', stop, 'agent')) == 'cmsg_9'                       # an order of his to stop, handed on
+assert W(OLD, msg('cmsg_a', '16:48:29', sent, 'agent')) is None and W(FIRST, msg('cmsg_a', '16:34:18', sent, 'agent')) == 'cmsg_1'   # any other note stops nothing (18 reviewer runs lost 12-24); his own row under it does
+assert W(OLD, msg('cmsg_a', '16:48:29', stop.replace('received', 'sent'), 'agent')) is None
+assert W(OLD, msg('cmsg_a', '16:48:29', stop, 'agent'), seen=['cmsg_9']) is None
 # one the thread has in its wake record is not waiting, though no row answers it
 ev = session(); h(ev, '16:24:00')
 SEEN = msg('cmsg_ok', '16:23:50', 'go'); assert look(ev, '16:24:20', SEEN, OLD) is None and H.open_mark(ev) is None

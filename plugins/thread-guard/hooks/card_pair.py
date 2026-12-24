@@ -13,11 +13,21 @@ whose context has gone out, a pair's context needs the whole pair passed. As a h
 cards it owes once the context is out, until they are out, Kilian writes, or OWED_S is over. A card
 that must change after its context went out goes in a new pair, whose short context says what changed; --replaces N:M says
 that its card M takes the place of owed card N. When the pair's audit could not run, the context goes out under audit_gate.py's
-"the reviewer is down" words and the cards follow. A reply under way_out.py's mark is never held here. Tests: python3 test_card_pair.py
+"the reviewer is down" words and the cards follow. A reply under way_out.py's mark is never held here.
+
+NO CHECK LEAVES A CARD STUCK (Kilian 2026-12-24, on a card its thread could not finish and could not say why: "blocking cards is the same
+class of error as not being allowed to respond to me, there should be no case where you don't know why you can't finish a card").
+What a refusal says decides, not which check says it (sort()):
+  hold  the thread clears it itself by one act: a wrong figure (put right or taken out), a refused word, a step that comes first (HOLDS);
+  gap   anything else, a refusal nobody listed and one with no reason too. The card can go, and the context tells it (OPENINGS):
+            ... pair CONTEXT.md CARD.json --gap ID "why that stands, in plain words"      also: pair - , the whole pair as JSON on stdin:
+            {"context": "...", "cards": [{...}], "gaps": {"ID": "why"}, "replaces": ["N:M"]}
+run.py asks release() before a refusal of a card, or of a pair's context, stands. It gives way only to what that pair told him.
+Tests: python3 test_card_pair.py, python3 test_card_out.py
 """
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
-import datetime as dt, glob, json, os, re, sys, time
+import datetime as dt, glob, hashlib, json, os, re, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -161,13 +171,223 @@ def gone(path, rows):
     return out
 
 
-def refused(pair, path, cards_only=False):
-    """What the send checks would refuse in this pair, each card read as if its context had been posted."""
-    import audit_gate as A
+# ---- what holds a card, and what is only told ----
+FIGURE, WORD, STEP, GAP = 'figure', 'word', 'step', 'gap'
+WRONG = 'WRONG FIGURE: '
+PUT_RIGHT = 'put the right figure, or take it out of the text'
+HOLDS = [   # (check, how its own refusal starts, kind, the act that clears it)
+    ('figure_check.py', r'UNSOURCED FIGURE \(|UNRECONCILED GAP \(', FIGURE, PUT_RIGHT),
+    ('book_check.py', r'BOOK CHANGED \(RULES 32\)|[^\n]*\(RULES 32\)', FIGURE, 'read the book again, then ' + PUT_RIGHT),
+    ('target_label_check.py', r'TARGET LABEL \(', FIGURE, PUT_RIGHT + ', or give it its right name'),
+    ('wording_check.py', 'EXACT-WORD RULE', WORD, 'say it in other words'),
+    ('kilian_log.py', 'KILIAN LOG:', WORD, 'say it in other words'),
+    ('thread_guard.py', 'REPLY FIRST|KILIAN IS WAITING|LOOK FOR KILIAN|UPDATE KILIAN|KILIAN IS OWED|LONG COMMAND', STEP, 'do what it names first'),
+    ('answer_first.py', 'POST A STATUS', STEP, 'post the status first'),
+    ('stop_check.py', r'STOP \(RULES 41|RUN IT ALONE \(RULES 41', STEP, 'he ordered this work to stop, and only he ends that'),
+    ('audit_gate.py', r'PRE-SEND AUDIT \(|CARD AND CONTEXT TOGETHER \(', STEP, 'do the step it names'),
+    ('card_pair.py', r'CARD AND CONTEXT TOGETHER \(', STEP, 'do the step it names'),
+]
+OPENINGS = {   # what Kilian reads of a gap; {l}: the option, {f}: ' ' + what the check itself says, or why that can't be quoted
+    'full-case': 'The recommendation has no full case that passed.{f}',
+    'no-model-set': "No model set holds this choice, so the options' figures weren't compared with a model.",
+    'other-options': "The model set's card for this question has other options, so our model checks didn't cover every option here.{f}",
+    'fewer-options': "The model set's card for this question also has options that this one leaves out.{f}",
+    'not-compared': "The options' figures weren't compared with the model.{f}",
+    'checks-unfinished': "Our model checks on the options didn't finish.{f}",
+    'set-card': "The model set's card for this choice has a fault.{f}",
+    'target': '"{l}" has no research target (12m).',
+    'refused': 'Our model checks refuse {l} as it stands.{f}',
+    'live-fails': 'The live figures this is about already fail one of our checks.{f}',
+    'app': 'The app refused this step: {l}.',
+}
+OTHER = 'One of our checks refused this card{f}'
+NO_WORDS = " Its own words can't be quoted here, because our checks refuse a figure or a word in them."
+TOLD = 'Not checked: '
+ITEM = re.compile(r'^- (.*(?:\n(?!- |CARD REFUSED|Fix:|Also ).*)*)', re.M)
+SENTENCE = re.compile(r'Put this sentence in the context message: "(.*)"\s*$', re.S)
+
+
+def mark(text): return hashlib.sha256(re.sub(r'\d', '', squash(text)).encode()).hexdigest()[:8]
+
+
+def sort(name, reason):
+    """The refusal of one check in its parts: [{'check', 'kind', 'id' (a gap's), 'says' (the finding), 'clear' (what clears it)}]."""
+    reason = '' if str(reason or '').strip() in ('', 'refused') else str(reason).strip()
+    part = lambda kind, says, clear, gid='': {'check': name, 'kind': kind, 'id': gid, 'says': squash(says), 'clear': clear}
+    for check, starts, kind, clear in HOLDS:
+        if name == check and re.match(starts, reason): return [part(kind, reason, clear)]
+    items = ITEM.findall(reason) if name in ('card_check.py', 'rec_guard.py') else []
+    if name == 'rec_guard.py' and reason.startswith('FULL CASE') and items: return [part(GAP, items[0].split('\n')[0], 'write the full case and have it pass', 'full-case')]
+    out = []
+    for x in items:
+        says, _, how = x.partition('\n'); m = re.match(r'\[([a-z-]+(?::.*?)?)\] (?=\S)', says)
+        if says.startswith(WRONG): out.append(part(FIGURE, x, PUT_RIGHT))
+        elif m: out.append(part(GAP, says[m.end():], squash(how) or 'do what is missing', m[1]))
+        else: out.append(part(FIGURE, x, PUT_RIGHT) if WRONG in x else part(GAP, says, squash(how) or 'do what is missing', f'{name}-{mark(says)}'))
+    return out or [part(FIGURE, reason, PUT_RIGHT) if WRONG in reason else part(GAP, reason.split('\n')[0], 'do what it asks', f'{name}-{mark(reason)}')]
+
+
+def words(p):
+    return f'{p["check"]} [{p["id"] or p["kind"]}]: {p["says"] or "it gave no reason"}\n    TO CLEAR IT: {p["clear"]}' + (f'; or tell it: --gap "{p["id"]}" "<why that stands, in plain words>"' if p['kind'] == GAP else '')
+
+
+def ask(jobs, path, files=None):
+    """What the hooks hooks.json starts for each (tool, input, context) say to it now, as the app would start them, with nothing recorded:
+    (the parts of every refusal, one list per job, the wording notes). files: only these checks."""
+    import audit_gate as A, subprocess
     from concurrent.futures import ThreadPoolExecutor
-    jobs = ([] if cards_only else [(str(pair['context']), None)]) + [(json.dumps(c, ensure_ascii=False), str(pair['context'])) for c in pair['cards']]
-    with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda j: A.prechecks(j[0], A.main_log(path), context=j[1]), jobs))
-    return [x for no, _ in got for x in no], [x for _, notes in got for x in notes]
+    main = A.main_log(path); hooks = json.load(open(os.path.join(HERE, 'hooks.json'), encoding='utf-8'))['hooks'].get('PreToolUse') or []
+    def one(job):
+        n, tool, inp, context, name, limit = job
+        ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid(main), 'transcript_path': main, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
+        env = dict(os.environ, THREAD_GUARD_DRY='1', **({} if context is None else {'CARD_CONTEXT': context}))
+        try: p = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), name], input=ev, capture_output=True, text=True, timeout=limit, env=env)
+        except (OSError, subprocess.SubprocessError): return n, [], []   # the app lets a call through when its hook runs out of time
+        got, notes = [], []
+        for l in p.stdout.splitlines():
+            try: d = json.loads(l)
+            except ValueError: continue
+            if not isinstance(d, dict): continue
+            h = d.get('hookSpecificOutput') or {}
+            if h.get('permissionDecision') in ('deny', 'ask'): got += sort(name, h.get('permissionDecisionReason'))
+            elif d.get('decision') == 'block': got += sort(name, d.get('reason'))
+            elif h.get('additionalContext') and name in A.PRE_NOTE: notes.append(f'{name}: {h["additionalContext"]}')
+        return n, got or (sort(name, '') if p.returncode == 2 else []), notes
+    todo = []
+    for n, (tool, inp, context) in enumerate(jobs):
+        for m in hooks:
+            if m.get('matcher') and m['matcher'] != '*' and not re.fullmatch(m['matcher'], tool): continue
+            for h in m['hooks']:
+                name = os.path.basename(h['command'].split()[-1].strip('"'))
+                if 'run.py' in h['command'] and (files is None or name in files): todo.append((n, tool, inp, context, name, h.get('timeout') or 60))
+    out, notes = [[] for _ in jobs], []
+    with ThreadPoolExecutor(8) as ex:
+        for n, got, said in ex.map(one, todo): out[n] += got; notes += said
+    return out, notes
+
+
+def jobs_of(pair): return [(POST, {'text': str(pair['context'])}, None)] + [(CARDS[0], c, str(pair['context'])) for c in pair['cards']]
+
+
+def same(a, b): return a['id'] == b['id'] and mark(a['says']) == mark(b['says'])
+
+
+def opening(p, quote=True):
+    """What Kilian reads of this gap before the thread's own words."""
+    k, _, label = p['id'].partition(':')
+    f = '' if not p['says'] else f' The check says: "{p["says"].rstrip(".")}."' if quote else NO_WORDS
+    if k in OPENINGS: return OPENINGS[k].format(l=f'"{label}"' if k == 'refused' and label else label or 'this choice', f=f)
+    return OTHER.format(f='.' + f if p['says'] else ' and gave no reason.')
+
+
+def quotable(gaps, path):
+    """The gaps whose finding may be quoted: none of the checks on figures, the book, labels and words has anything against it (a note too).
+    Read without quote marks, which would let a refused word through. All at once first: only when that is refused, one by one."""
+    def clean(some):
+        text = '\n\n'.join(opening(p).replace('"', '') for p in some)
+        if text not in CLEAN:
+            got, notes = ask([(POST, {'text': text}, None)], path, ('figure_check.py', 'book_check.py', 'target_label_check.py', 'wording_check.py', 'kilian_log.py'))
+            CLEAN[text] = not got[0] and not notes
+        return CLEAN[text]
+    return gaps if not gaps or clean(gaps) else [p for p in gaps if clean([p])]
+
+
+CLEAN = {}   # what this run already asked
+
+
+def refuses(text, path): return any(p['kind'] in (FIGURE, WORD) for p in ask([(POST, {'text': text}, None)], path)[0][0])
+def tells(p, last): return any(squash(opening(p, q)) in squash(last) for q in (True, False))
+
+
+def carried(context, path):
+    """(the gaps only the sending met, the step the app refused) that the paragraph handed in again already tells: no run of the checks shows them."""
+    last, met, app = context.split('\n\n')[-1], [], ''
+    for d in saved(path) if last.startswith(TOLD) else []:
+        met += [p for p in d.get('told') or [] if p.get('met') and tells(p, last) and not any(same(p, q) for q in met)]
+        a = (d.get('why') or {}).get('app') or ''
+        if a and not app and squash(OPENINGS['app'].format(l=squash(a.partition('|')[0]).rstrip('.'))) in squash(last): app = a
+    return met, app
+
+
+def tell(context, gaps, why, path, app=''):
+    """(the context with its paragraph on what wasn't checked, the ids that still lack the thread's words). app: a refused step told before."""
+    sentences, rest = [], []
+    for p in gaps:   # the set's own sentence on a failing live figure tells it, unless a check of ours refuses that sentence
+        m = SENTENCE.search(p['clear']) if p['id'] == 'live-fails' else None
+        if m and not refuses(m[1], path): sentences.append(m[1])
+        else: rest.append(p)
+    gaps, last = rest, context.split('\n\n')[-1]
+    if last.startswith(TOLD):   # the pair's own paragraph, handed in again (a reviewer's corrected text): it stays when it tells exactly what is missing now
+        over = [p for d in saved(path) for p in d.get('told') or [] if tells(p, last) and opening(p) not in map(opening, gaps)]
+        if not why and not over and all(tells(p, last) for p in gaps) and all(squash(s) in squash(last) for s in sentences): return context, []
+        context = context[:-len(last)].rstrip()
+    app = why.get('app') or app
+    miss = list(dict.fromkeys(p['id'] for p in gaps if not squash(why.get(p['id']))))
+    if miss: return context, miss
+    def text(quoted):
+        out = []
+        for i in dict.fromkeys(p['id'] for p in gaps): out += [' '.join(dict.fromkeys(opening(p, p in quoted) for p in gaps if p['id'] == i)) + ' ' + squash(why[i]).rstrip('.') + '.']
+        if squash(app):
+            call, _, lacks = app.partition('|'); out.append(OPENINGS['app'].format(l=squash(call).rstrip('.')) + ' ' + squash(lacks).rstrip('.') + '.')
+        return context + '\n\n' + TOLD + ' '.join(out + sentences) if out or sentences else context
+    full = text(quotable([p for p in gaps if p['says']], path))
+    if full != text([]) and refuses(full, path): full = text([])   # together they read as something else
+    return full, []
+
+
+def told_section(pair):
+    """For the reviewer of a pair: the refusals this pair tells him of, as the checks gave them."""
+    told = pair.get('told') or []
+    if not told and not (pair.get('why') or {}).get('app'): return ''
+    return ('=== WHAT THE PAIR TELLS HIM IS NOT CHECKED ===\nThese checks of ours refused this card, or the app refused a step, and the last paragraph of the message ("Not checked: ...") says so. '
+            'A card is never kept from him for something missing (Kilian 2026-12-24: "blocking cards is the same class of error as not being allowed to respond to me"), so a gap told there '
+            'is no fault by itself, also where this brief says that the card is refused without it. It is a problem when the words beside it hide or soften what the check found, or give a reason the record contradicts '
+            '(an option said to be impossible to size that nobody tried to size on the present model). The refusals:\n'
+            + '\n'.join(f'- {p["check"]}: {p["says"] or "(no reason given)"}'.replace('===', '==') for p in told) + '\n\n')
+
+
+def lone(tool, inp):
+    """Is this Bash call nothing but the pair command? Then no gap refusal holds it: the way out can't be held itself."""
+    m = re.fullmatch(r"\s*python3 [\w./~*-]*/card_pair\.py pair (?:[^\n;&|<>`$()#'\"\\]|\"[^\"`$\\]*\"|'[^']*')*(?:<<\s*'(\w+)'[ \t]*\n(.*)\n\1)?\s*", str(inp.get('command') or ''), re.S)
+    return tool == 'Bash' and bool(m) and m[1] not in (m[2] or '').split('\n')   # the shell ends the text at the first such line
+
+
+def release(ev, name, reasons):
+    """run.py, before a check's refusal stands: (does the call go all the same, what the refusal adds)."""
+    tool, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') if isinstance(ev.get('tool_input'), dict) else {}
+    if ev.get('hook_event_name') != 'PreToolUse' or ev.get('agent_id') or tool not in CARDS + (POST, 'Bash'): return False, ''
+    parts = [p for r in reasons or [''] for p in sort(name, r)]
+    if tool == 'Bash': return lone(tool, inp) and all(p['kind'] != STEP for p in parts), ''
+    path = ev.get('transcript_path')
+    import audit_gate as A
+    if tool == POST: mine = [p for p in saved(path) if squash(p['context']) == squash(A.undown(str(inp.get('text') or '')))]
+    else: mine = [p for p in saved(path) if ident(inp) in [ident(c) for c in p['cards']]]
+    if tool == POST and not mine: return False, ''
+    new = [p for p in parts if p['kind'] != GAP or not any(same(p, t) for t in (mine[0].get('told') or [] if mine else []))]
+    if not new: return True, ''
+    return False, f'\nHELD BY {name}. ' + '\n'.join('TO CLEAR IT: ' + p['clear'].rstrip('.') + ('.' if p['kind'] != GAP else ('' if p['says'] else ' (it gave no reason)') +
+        f'. If that can\'t be had, the card still goes, and says so: run card_pair.py pair with --gap "{p["id"]}" "<why that stands, in plain words>"' + ('. Its context is out already, so with a new short context.' if tool in CARDS and mine and out_at(mine[0], calls(path)) else '.')) for p in new)
+
+
+def refused(pair, path, cards_only=False):
+    """What still stands against sending this pair, each card read as if its context had been posted: a figure, a word, a gap he isn't told of.
+    A step that comes first is no fault of the text: it is asked for when the text goes out."""
+    import audit_gate as A
+    got, notes = ask(jobs_of(pair)[1 if cards_only else 0:], path, A.PRE_REFUSE + A.PRE_NOTE if cards_only else None)
+    P = [p for g in got for p in g if p['kind'] != STEP and not any(same(p, t) for t in pair.get('told') or [])]
+    return list(dict.fromkeys(map(words, P))), notes
+
+
+def seen(gid, path):
+    """The gap of this id that a check met when a text of this session was sent, from the record; None when there is none."""
+    import audit_gate as A
+    for e in A._lines(A.main_log(path)):
+        c = (e.get('message') or {}).get('content')
+        for b in c if isinstance(c, list) else []:
+            t = A._flat(b.get('content')) if isinstance(b, dict) and b.get('type') == 'tool_result' and b.get('is_error') else ''
+            m = re.search(r'\nHELD BY (\w+\.py)\. TO CLEAR IT: ', t)   # what release() added names the check
+            for p in sort(m[1], re.split(r'\n(?:HELD BY |NO CHECK KEEPS HIM WAITING|Entry [0-9a-f]{6}: )', re.sub(r'^PreToolUse:\w+ hook error: ', '', t))[0]) if m else []:
+                if p['kind'] == GAP and p['id'] == gid: return p
 
 
 def passed(pair, path):
@@ -242,18 +462,50 @@ def hook(ev):
 
 
 def main(a):
-    if a[:1] == ['pair'] and len(a) >= 3:
+    if a[:1] == ['pair'] and len(a) >= 2:
         import audit_gate as A, card_check as C
-        swaps = [tuple(map(int, n.split(':'))) for x, n in zip(a, a[1:]) if x == '--replaces' and re.fullmatch(r'\d+:\d+', n)]
-        files = [x for x, before in zip(a[1:], a) if x != '--replaces' and before != '--replaces']
-        pair = {'context': open(files[0], encoding='utf-8').read().strip(), 'cards': []}
-        for f in files[1:]:
-            try: c = json.load(open(f, encoding='utf-8'))
-            except ValueError as e: sys.exit(f'{f}: not JSON ({e})')
+        files, repl, why, rest = [], [], {}, list(a[1:])
+        while rest:
+            x = rest.pop(0)
+            if x == '--replaces' and rest: repl.append(rest.pop(0))
+            elif x == '--gap':
+                if len(rest) < 2: sys.exit('--gap needs an id and, in quotes, why that stands')
+                why[rest[0]] = rest[1]; rest = rest[2:]
+            else: files.append(x)
+        if files == ['-']:
+            try: whole = json.load(sys.stdin); ctx, given = str(whole['context']), [(f'card {n}', c) for n, c in enumerate(whole['cards'], 1)]
+            except (ValueError, KeyError, TypeError) as e: sys.exit(f'stdin: not a pair as JSON, {{"context": ..., "cards": [...], "gaps": {{...}}}} ({e!r})')
+            why.update({str(k): str(v) for k, v in (whole.get('gaps') or {}).items()}); repl += map(str, whole.get('replaces') or [])
+        else:
+            if len(files) < 2: sys.exit(__doc__)
+            ctx, given = open(files[0], encoding='utf-8').read(), []
+            for f in files[1:]:
+                try: given.append((f, json.load(open(f, encoding='utf-8'))))
+                except ValueError as e: sys.exit(f'{f}: not JSON ({e})')
+        if 'app' in why and not all(squash(x) for x in (why['app'].partition('|')[0], why['app'].partition('|')[2])): sys.exit('--gap app needs both: "<the call the app refused> | <what the card lacks for it>"')
+        swaps = [tuple(map(int, n.split(':'))) for n in repl if re.fullmatch(r'\d+:\d+', n)]
+        pair = {'context': ctx.strip(), 'cards': []}
+        for f, c in given:
             if not isinstance(c, dict) or not squash(c.get('question')) or len({squash(o.get('label')) for o in c.get('options') or [] if isinstance(o, dict)}) < 2: sys.exit(f'{f}: not a card\'s input (a question and two or more options with labels)')
             pair['cards'].append(c)
         if not pair['context'] or not pair['cards']: sys.exit(__doc__)
         path = A.newest_log()
+        given_ctx = pair['context']; gaps, app = carried(given_ctx, path)
+        for _ in range(6):   # the paragraph and the set's own sentence are new to the checks, which may find something else in them
+            got, notes = ask(jobs_of(pair), path)
+            for p in (p for g in got for p in g if p['kind'] == GAP):
+                if not any(same(p, q) for q in gaps): gaps.append(p)
+            odd = [i for i in why if i != 'app' and i not in [p['id'] for p in gaps]]
+            gaps += [dict(p, met=True) for p in (seen(i, path) for i in odd) if p]   # met when a text was sent; this run doesn't see it
+            told, miss = tell(given_ctx, gaps, why, path, app)
+            held = [p for g in got for p in g if p['kind'] in (FIGURE, WORD)]
+            if miss or held:
+                print('NOT BUILT (no audit is spent on it). What holds this pair:\n- ' + '\n- '.join(dict.fromkeys(map(words, held + [p for p in gaps if p['id'] in miss])))); return 1
+            if told == pair['context']: break
+            pair['context'] = told
+        odd = [i for i in why if i != 'app' and i not in [p['id'] for p in gaps]]
+        if odd: sys.exit(f'NOT BUILT: no check refuses this with the id "{odd[0]}". The ids: ' + (', '.join(f'"{p["id"]}"' for p in gaps) or 'none; nothing is missing') + ', and "app" for a step the app refused.')
+        pair.update(told=gaps, why={'app': why.get('app') or app} if why.get('app') or app else {})
         out, mine = out_at(pair, calls(path)) is not None, [ident(c) for c in pair['cards']]
         if out and not any(squash(p['context']) == squash(pair['context']) and [ident(c) for c in p['cards']] == mine for p in saved(path)):
             sys.exit('NOT BUILT: this context is already with him. For another card, or a changed one, write a new short context that says what changed and why.')
@@ -264,8 +516,8 @@ def main(a):
         if open_: sys.exit('NOT BUILT: these cards are still owed. Put each in this pair as it is, or name the new card of this pair, one for each, that takes its place (M: its place in this command):\n' + '\n'.join(f'  --replaces {n}:M   "{squash(c.get("question"))}" ({", ".join(squash(o.get("label")) for o in c["options"])})' for n, c in open_))
         before = next((p.get('replaced') or [] for p in saved(path) if text(p) == text(pair)), [])   # run again: what it replaced stays replaced
         pair['replaced'] = list(dict.fromkeys(before + [old[n - 1] for n in swaps]))
-        no, notes = refused(pair, path, cards_only=out)
-        if no: print('NOT BUILT: these send checks would refuse this pair, so fix it first (no audit is spent on it):\n- ' + '\n- '.join(no)); return 1
+        if pair['context'] != given_ctx:
+            print(f'The context now tells what wasn\'t checked. Send it as it stands here:\n=== CONTEXT ===\n{pair["context"]}\n=== END CONTEXT ===\n')
         if notes: print('Notes from the wording checks (fix any that apply before the audit):\n- ' + '\n- '.join(dict.fromkeys(notes)) + '\n', file=sys.stderr)
         C.record_draft(pair['context'])
         save(pair, path)

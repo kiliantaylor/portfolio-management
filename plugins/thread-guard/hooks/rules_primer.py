@@ -23,8 +23,7 @@ PRIMER = '\n'.join([
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Ours vs Street vs whisper pre-print (EPS, revenue): preprint_figures.py SYM.",
-    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py; one call. "
-    "Thread list order is last activity, not start.",
+    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py.",
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load()/book_sync.trades(); trades from the page's next-share table (32, 24).",
     "- Input changes: linked_inputs.py show D SYM INPUT (67). Dry runs: sizing_dry.py (37). Backtests: no fees, tax per review_settings (36).",
@@ -39,8 +38,8 @@ PRIMER = '\n'.join([
     "card_pair.py pair CONTEXT.md CARD.json (context: brief item context, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
     "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
-    "naming its evidence (4, 48, 53).",
-    "- Status: a line before long steps and on news (57).",
+    "naming its evidence (4, 48, 53). NO CARD STAYS STUCK: tell the gap: --gap ID 'why'; "
+    "refused by the app: --gap app '<call> | <what's lacking>'.",
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
