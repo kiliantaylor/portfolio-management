@@ -29,7 +29,7 @@ def add(p, kind, *a):
 
 
 def prompt(r): return r.split('=== AGENT PROMPT ===\n')[1].split('\n=== END AGENT PROMPT ===')[0]
-def read(p, r, verdict, kind='thread-guard:new-work-reader', **k): add(p, 'call', 'Agent', dict({'subagent_type': kind, 'prompt': prompt(r)}, **k), f'Job: x\n- y: because z\nNew work verdict: {verdict}' if verdict else 'no idea')
+def read(p, r, verdict, kind='thread-guard:new-work-reader', close='no', **k): add(p, 'call', 'Agent', dict({'subagent_type': kind, 'prompt': prompt(r)}, **k), f'Job: x\n- y: because z\nClose call: {close}\nNew work verdict: {verdict}\ntoolu_x raw' if verdict else 'no idea')
 def brief_of(r): return open(prompt(r).split('New work brief: ')[1].split('\n')[0]).read()
 
 
@@ -40,14 +40,14 @@ note = {'thread_id': 'cmsg_T', 'text': 'Do for cards what you did for replies.',
 p = record(('call', 'mcp__hearthbot__start_thread', {'instructions': 'the job it was given'}, '{"thread_id": "cmsg_T"}'))
 r = N.check(MT, note, p); assert r and 'nobody has checked' in r and 'start a new thread' in r
 b = brief_of(r); assert note['text'] in b and 'cmsg_9' in b and 'the job it was given' in b and 'his words in that thread' in b and b.rstrip().endswith(AG.END)
-read(p, r, 'found'); r2 = N.check(MT, note, p); assert r2 and 'found new work' in r2 and 'because z' in r2 and 'Start a new thread' in r2
+read(p, r, 'found'); r2 = N.check(MT, note, p); assert r2 and 'found new work' in r2 and 'because z' in r2 and 'toolu_x' not in r2 and 'Start a new thread' in r2
 read(p, r, 'none'); assert N.check(MT, note, p) == r2, 'a second reading of the same text does not undo a finding'
 r3 = N.check(MT, dict(note, text='Please also do it for cards.'), p); assert r3 and 'EARLIER ITEMS' in brief_of(r3) and 'because z' in brief_of(r3)
 read(p, r3, 'none'); assert N.check(MT, dict(note, text='Please also do it for cards.'), p) is None
 assert N.check(MT, dict(note, text='Please also do it for cards.', thread_id='cmsg_U'), p), 'a pass counts for that thread only'
 assert N.check(MT, dict(note, text='Please also do it for cards.', context_message_ids=[]), p), 'and with what was attached'
-assert 'EARLIER ITEMS' not in brief_of(N.check(MT, dict(note, thread_id='cmsg_U'), p))
-r = N.check(SM, {'session_id': 'cse_1', 'message': 'do more'}, p); assert r and 'cse_1' in brief_of(r)
+b = brief_of(N.check(MT, dict(note, thread_id='cmsg_U'), p)); assert 'EARLIER ITEMS' not in b and 'list_threads' not in b
+r = N.check(SM, {'session_id': 'cse_1', 'message': 'do more'}, p); b = brief_of(r); assert 'cse_1' in b and 'list_threads' in b and 'get_session' in b
 assert not N.check(SM, {'session_id': '@parent', 'message': 'do more'}, p) and not N.check(SM, {'session_id': 'cse_1', 'message': N.STOP}, p)
 
 # goes at once: a stop, the coordinator, replies and cards, a new thread
@@ -76,6 +76,9 @@ p = record(); r = N.check(MT, note, p); os.makedirs(p[:-6] + '/subagents')
 open(p[:-6] + '/subagents/agent-ab12.jsonl', 'w').write(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'SubagentHandback', 'input': {'message': 'Job: x\nNew work verdict: none'}}]}}) + '\n')
 add(p, 'call', 'Agent', {'subagent_type': 'thread-guard:new-work-reader', 'prompt': prompt(r)}, 'delivered as a message\nagentId: ab12'); assert N.check(MT, note, p) is None
 
+def do(p, k, desc='step'): [add(p, 'call', 'Bash', {'command': 'x', 'description': f'{desc} {i}'}, 'ok') for i in range(k)]
+B, G = {'command': 'ls', 'description': 'List files'}, {'command': "cd x && git commit -qm 'y'", 'description': 'Save it'}
+
 # a thread's checklist
 L1 = 'Replies\n\n✓ Find the cause\n✱ Fix replies. Building it now\n○ Merge it: needs the tests'
 L2 = L1.replace('Building it now', 'Its tests pass').replace('needs the tests', 'tests are running').replace('✓ Find the cause', '✓ Found the cause and one more')
@@ -88,29 +91,80 @@ read(p, r, 'found'); r = N.check(LIST, {'text': L3}, p); assert 'Take these step
 assert N.check(LIST, {'text': L2}, p) is None, 'without the step it goes at once'
 add(p, 'call', LIST, {'text': L3}, 'refused by new_work_check.py', True); assert N.check(LIST, {'text': L3}, p), 'a refused list was not sent'
 r = N.check(LIST, {'text': L2 + '\n○ Write the test for replies'}, p); read(p, r, 'none'); assert N.check(LIST, {'text': L2 + '\n○ Write the test for replies'}, p) is None
+do(p, N.WINDOW); b = brief_of(N.check('Bash', B, p)); assert 'LET THROUGH ===\n- Write the test for replies' in b and 'are settled' not in b and 'belongs here. ' in b and '- Never leave a card' not in b.split('LET THROUGH')[1].split('===')[1]
 assert N.check(LIST, {'text': L1}, record()), 'a first list in a record without the thread\'s start is read'
 assert N.check(LIST, {'text': 'Replies\n\n✓ Done'}, record()) is None
 
 # what counts as an added step
 def adds(old, new): return len(N.added([old], new))
 A = '✱ Run the tests (3 of 5)\n○ Merge it'
-assert not adds(A, '✱ Run the tests (4 of 5)\n○ Merge it') and not adds(A, '✱ Running every test\n○ Merge it'), 'a count, and new words for an old step'
-assert not adds(A, '✓ All tests ran\n○ Merge and check it is live'), 'both in new words'
-assert adds(A, '✓ All tests ran\n○ Merge it\n○ Search page'), 'a tick in new words hides no added step'
-assert adds(A, '○ Merge it\n○ Search page\n○ Card page') and adds(A, '✓ Run the tests\n○ Merge it\n○ Search page') and adds(A, '✓ Run the tests\n○ Search page\n○ Card page')
-assert adds(A, '✱ Run the tests\n○ Search page\n○ Card page') == 2 and not adds(A, '✱ Test and merge')
+assert not adds(A, '✱ Run the tests (4 of 5)\n○ Merge it: now') and not adds(A, '✓ All tests ran\n○ Merge it'), 'a count, news, a ticked step'
+assert adds(A, '✱ Run the tests\n○ Search page') == 1 and adds(A, '✱ Test and merge') == 1, 'a swapped step, and new words, are read'
+assert adds(A, '✓ All tests ran\n○ Merge it\n○ Search page') == 1 and adds(A, '✱ Run the tests\n○ Search page\n○ Card page') == 2
 
 # a finding stands until he writes again; then the item needs a new reading, and passes on it
-p = record(); r = N.check(MT, note, p); read(p, r, 'none'); read(p, r, 'found'); assert 'found new work' in N.check(MT, note, p)
+p = record(); r = N.check(MT, note, p); read(p, r, 'found'); assert 'found new work' in N.check(MT, note, p)
 add(p, 'wake', '<message from="human" id="cmsg_5">have that thread do the cards too</message>'); r = N.check(MT, note, p); assert 'AGENT PROMPT' in r
-read(p, r, 'none'); assert N.check(MT, note, p) is None
-read(p, r, 'found'); assert 'found new work' in N.check(MT, note, p)
+assert 'EARLIER ITEMS' in brief_of(r); read(p, r, 'none'); assert N.check(MT, note, p) is None
+read(p, r, 'found'); assert N.check(MT, note, p) is None, 'a clear reading decides; a later one changes nothing'
+
+p = record(); r = N.check(MT, note, p); read(p, r, 'found'); add(p, 'wake', '<message from="human" id="cmsg_5">that thread does it</message>'); read(p, r, 'none')
+add(p, 'wake', '<message from="human" id="cmsg_6">status?</message>'); assert N.check(MT, note, p) is None, 'a pass with his words stands when he writes again'
+
+# a close call takes two readings that agree
+for votes, goes in (('nn', True), ('ff', False), ('nfn', True), ('fnf', False)):
+    p = record(); r = N.check(MT, note, p)
+    for i, v in enumerate(votes):
+        assert 'AGENT PROMPT' in N.check(MT, note, p) and ('close call' in N.check(MT, note, p)) == (i > 0)
+        read(p, r, {'n': 'none', 'f': 'found'}[v], close='yes')
+    x = N.check(MT, note, p); assert x is None if goes else 'found new work' in x, votes
+    assert goes or 'EARLIER ITEMS' not in brief_of(r)
+
+# what a thread did, listed or not
+p = record(SPAWN, ('call', LIST, {'text': L1}, 'Status updated.')); do(p, N.WINDOW - 1)
+assert N.check('Bash', B, p) is None and N.check('Bash', G, p), 'a commit is read whatever the number'
+do(p, 1, 'Fix the search page'); r = N.check('Bash', B, p); b = brief_of(r); assert 'Fix the search page 0' in b and L1 in b and 'Your one job' in b and 'List files' in b
+assert N.check('Write', {'file_path': '/x'}, p) and N.check('mcp__Claude_Docs__update', {}, p)
+for t in ('Read', 'mcp__hearthbot__post_message', 'mcp__hearthbot__message_coordinator', 'mcp__memory__memory_write', 'mcp__claude-code-remote__send_later'): assert N.check(t, {'text': 'x'}, p) is None, t
+assert N.check('Agent', {'prompt': prompt(r)}, p) is None and N.check('Agent', {'prompt': 'Audit key: 1'}, p) is None and N.check('Agent', {'prompt': 'dig'}, p)
+assert N.check('Bash', {'command': "python3 /p/hooks/session_log.py wake <<'W'\na; git commit\nW"}, p) is None and N.check('Bash', {'command': 'python3 /p/hooks/x.py; make'}, p)
+assert N.check('Bash', B, p[:-6] + '/subagents/agent-1.jsonl') is None, 'a helper cannot call a reader'
+assert 'a helper does not commit' in N.check('Bash', G, p[:-6] + '/subagents/agent-1.jsonl') and N.check('Bash', G, record()[:-6] + '/subagents/agent-1.jsonl') is None
+do(p, 2, 'late'); read(p, r, 'none'); assert N.check('Bash', B, p) is None
+r = N.check('Bash', G, p); b = brief_of(r); assert 'late 0' in b and 'Fix the search page' not in b, 'acts done beside the reading are in the next one'
+read(p, r, 'found'); x = N.check('Bash', B, p); assert 'because z' in x and 'message_coordinator' in x and 'AGENT PROMPT' not in x and N.check('Read', {}, p) is None
+q = open(p).read(); add(p, 'call', 'mcp__hearthbot__message_coordinator', {'text': 'take it'}, 'refused', True); assert N.check('Bash', B, p)
+add(p, 'call', 'mcp__hearthbot__message_coordinator', {'text': 'take it'}, 'delivered'); assert N.check('Bash', B, p) is None
+r = N.check('Bash', G, p); b = brief_of(r); assert 'EARLIER ITEMS' in b and 'was handed over since' in b and 'git commit' in b, 'the commit after a handover is read, with nothing done between'
+h = open(p).read(); add(p, 'wake', '<message from="human" id="cmsg_8">status?</message>'); add(p, 'call', 'mcp__hearthbot__post_message', {'text': 'x'}, 'ok')
+assert N.check('Bash', B, p) is None and 'was handed over since' in brief_of(N.check('Bash', G, p)) and 'late 0' not in brief_of(N.check('Bash', G, p)), 'what was handed over stays settled when he writes'
+open(p, 'w').write(h); do(p, N.WINDOW); r = N.check('Bash', B, p); read(p, r, 'none'); assert N.check('Bash', B, p) is None and N.check('Bash', G, p), 'a reading of other acts does not stand for the commit'
+open(p, 'w').write(h); r = N.check('Bash', G, p); read(p, r, 'none'); assert N.check('Bash', G, p) is None
+open(p, 'w').write(q); add(p, 'wake', '<message from="human" id="cmsg_6">why are you doing this</message>'); assert N.check('Bash', B, p) is None and N.check('Bash', G, p), 'a commit answers nobody'
+add(p, 'call', 'mcp__hearthbot__post_message', {'text': 'because'}, 'ok'); r = N.check('Bash', G, p); b = brief_of(r); assert 'late 0' in b and 'EARLIER ITEMS' in b, 'what was found is read again with his words'
+h = open(p).read(); read(p, r, 'found'); assert 'its work is held' in N.check('Bash', B, p)
+open(p, 'w').write(h); read(p, r, 'none'); assert N.check('Bash', G, p) is None
+add(p, 'wake', '<message from="human" id="cmsg_9">status?</message>'); add(p, 'call', 'mcp__hearthbot__post_message', {'text': 'x'}, 'ok'); assert N.check('Bash', G, p) is None, 'what he allowed stays allowed when he writes again'
+p = record(SPAWN, ('wake', '<relay from="coordinator"><cited author="user">fix it</cited></relay>')); do(p, 40); assert N.check('Bash', B, p), 'a handed-on message defers nothing'
+r = N.check('Bash', B, p)
+for i in range(N.REFUSED): assert N.check('Bash', B, p); add(p, 'call', 'Agent', {'subagent_type': 'thread-guard:new-work-reader', 'prompt': prompt(r)}, 'PreToolUse:Agent hook error: refused', True)
+assert N.check('Bash', B, p) is None, 'other checks that refuse every reader lock no tools'
+p = record(SPAWN); os.makedirs(p[:-6] + '/subagents')
+def dig(a, z):
+    with open(p[:-6] + '/subagents/agent-cd34.jsonl', 'a') as f: f.write(''.join(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash', 'input': {'command': 'x', 'description': f'Dig {i}'}}]}}) + '\n' for i in range(a, z)))
+dig(0, 40); add(p, 'call', 'Agent', {'prompt': 'dig', 'description': 'Dig'}, 'Async agent launched\nagentId: cd34'); r = N.check('Bash', B, p); assert 'its helper ran: Dig 39' in brief_of(r); read(p, r, 'none'); assert N.check('Bash', G, p) is None
+dig(40, 42); assert N.check('Bash', B, p) is None; b = brief_of(N.check('Bash', G, p)); assert 'Dig 41' in b and 'Dig 39' not in b, 'what it does after a reading is in the next one'
+p = record(); do(p, 40); assert N.check('Bash', G, p) is None, 'the project chat has no thread\'s job'
+assert N.act_line('Bash', {'command': 'sed -i s/a/b/ /mnt/project-files/valuation/x.py y.json'}).endswith('[files: valuation/x.py, y.json]')
+for c, y in (('git -C /x commit -m a', 1), ('/p/vgit.sh commit -m a', 1), ('python3 /p/safe_commit.py a', 1), ('git log | grep commit', 0), ("echo 'git commit'", 0), ("cat > x <<'E'\ngit commit\nE\nls", 0)):
+    assert N.commits('Bash', {'command': c}) == bool(y), c
 
 # it refuses for real: not among the checks whose refusals are notes, and wired to exactly these tools
 assert 'new_work_check.py' not in run.ADVISORY
 hooks = json.load(open(os.path.join(N.AG.HERE, 'hooks.json')))['hooks']['PreToolUse']
 m, = [h['matcher'] for h in hooks if any('new_work_check.py' in x['command'] for x in h['hooks'])]
-assert set(m.split('|')) == {MT, SM, LIST}
+import re
+assert all(re.fullmatch(m, x) for x in (MT, SM, LIST, *N.ACTS, 'mcp__Claude_Docs__update')) and not re.fullmatch(m, 'Read')
 ag = open(os.path.join(N.AG.HERE, '..', 'agents', 'new-work-reader.md')).read()
 assert 'model: sonnet' in ag and 'read_thread' in ag and not any(w in ag.split('---')[1] for w in ('Bash', 'Write', 'Edit', 'post_message'))
 print('ok')
