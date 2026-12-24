@@ -211,7 +211,7 @@ open(os.path.join(D, 's', 'subagents', 'agent-abc123.jsonl'), 'w').write(json.du
     {'type': 'tool_use', 'name': 'SubagentHandback', 'input': {'report': 'fine\nAudit verdict: pass'}}]}}) + '\n')
 check(A.check(POST, {'text': T}, MAIN) is None, 'a verdict handed back as a tool call counts')
 cb = A.brief(json.dumps(card), log=MAIN, digest=os.devnull)
-check(A.check(CARD, card, log(agent(cb, 'Audit verdict: pass'))) is None, 'a card passes on its JSON draft')
+check(A.verdicts(log(agent(cb, 'Audit verdict: pass')), A.text_of(CARD, card), sending=True)[0] == 'pass', 'a card passes on its JSON draft')   # that it also needs its context: test_card_pair.py
 
 # the session record cannot be edited
 L = A.LOG_DIR

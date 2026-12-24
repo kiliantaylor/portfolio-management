@@ -426,7 +426,7 @@ def scan(path):
             msg = inp['text']
         elif n == 'Bash' and ALLOW_CMD.search(inp.get('command', '')) and ok(u):
             allow = _why(inp.get('command', ''))
-    return msg, allow
+    return os.environ.get('CARD_CONTEXT') or msg, allow   # set by card_pair.py: the context this card goes out with
 
 
 def scan_shared(path):
@@ -850,12 +850,12 @@ def hook():
              'that period (later only by a lag the sentence states), then post the context message and the card again.')
         return
     head = ('CARD REFUSED (project rule, Kilian 11-10/11-13: every card comes with its reasoning laid out). ')
-    how = ('\nFix: post a message FIRST (its own step, not in the same batch as the card) with brief context on what the item '
+    how = ('\nFix: write the message that goes out right before the card (card_pair.py pair checks and audits the two together), with brief context on what the item '
            'is, then one line per option starting with the option label, giving the logic behind it and, for a valuation '
            'card, the research target (12m) it leads to with its % change and "Pick if: <the catalyst or evidence that makes it the '
            'rational pick over the others>"; a quoted vague source phrase is followed by what it means (a short source '
            'link is fine). Several cards may share one '
-           'message. Then post the card again. '
+           'message. '
            'Check a draft with: python3 ' + _stable('card_check.py') + ' draft MSG.md "' + '" "'.join(labels) + '"')
     if msg is None:
         deny(gate_txt + head + 'No context message was posted since the last card (an earlier card\'s message counts '

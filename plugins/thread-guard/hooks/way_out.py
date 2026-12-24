@@ -190,7 +190,16 @@ def text_of(tool, inp):
     except BaseException: return str((inp or {}).get('text') or json.dumps(inp, sort_keys=True))
 
 
-def is_choice(tool, text): return tool.endswith('_decision') or tool == POST and bool(CONTEXT.search(text))
+def pair_of(path, text):
+    """The saved pair whose context this text is (card_pair.py): {'context', 'cards', 'replaced'}; None when there is none."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            import card_pair as P
+            return next((p for p in P.saved(path) if squash(p.get('context')) == squash(text)), None)
+    except BaseException: return None
+
+
+def is_choice(tool, text, path=None): return tool.endswith('_decision') or tool == POST and (bool(CONTEXT.search(text)) or pair_of(path, text) is not None)
 
 
 def coming(inp):
@@ -217,7 +226,7 @@ def judge(ev, check='', reason='', now=None):
     text = text_of(tool, inp)
     mark = next((x for x in MARKS if text.startswith(x)), '')
     raw = text[len(mark):] if tool == POST else ''
-    choice = is_choice(tool, raw or text)
+    choice = is_choice(tool, raw or text, path)
     drafts = rejected(path)
     label = OPEN if drafts else LABEL
     body, held = squash(raw), drafts + [squash(blank(d)) for d in drafts]
@@ -244,7 +253,8 @@ def judge(ev, check='', reason='', now=None):
 
 
 # ---- what he is still owed after a marked message ----
-SETTLED = re.compile(r'^\W*Owed choice settled\b(.*)$', re.I | re.M)
+SETTLED = re.compile(r'^\W*Owed choice settled\b(.*)$', re.I | re.M)   # counts when what went out is a card: options told again in a post are no card
+GONE = re.compile(r'^\W*Choice gone\b(.*)$', re.I | re.M)
 PROMISED = re.compile(r'^\W*Choice (not )?promised\b(.*)$', re.I | re.M)
 LISTED = re.compile(r'^Entry ([0-9a-f]{6})[ :(]', re.M)
 OWED_HEAD = '=== CHOICES HE WAS TOLD ABOUT ==='
@@ -284,7 +294,7 @@ def debts(path):
                 if entries.get(k[:6], {}).get('state') == 'open': end([k[:6]])
         for x in c if isinstance(c, list) else []:
             if not isinstance(x, dict): continue
-            if x.get('type') == 'tool_use' and x.get('name') in REPLIES: calls[x.get('id')] = (x['name'], A.text_of(x['name'], x.get('input')))
+            if x.get('type') == 'tool_use' and x.get('name') in REPLIES: calls[x.get('id')] = (x['name'], A.text_of(CARD if x['name'].endswith('_decision') else x['name'], x.get('input')))
             if x.get('type') != 'tool_result' or x.get('tool_use_id') not in calls: continue
             tool, text = calls.pop(x['tool_use_id']); out = A._flat(x.get('content'))
             if x.get('is_error') or out.startswith('refused by '):
@@ -302,12 +312,18 @@ def debts(path):
                     elif v['state'] == 'open': v.update(state='waits', said=text)
                 continue
             answer, k, t = False, A.key(text), A.norm(text)
-            end([k[:6]])
+            end([k[:6], A.key(A.undown(text))[:6]])
+            pair = pair_of(path, A.undown(text)) if tool == POST else None
+            if pair:   # the context is out: each of its cards is owed until it has reached him, whatever he writes meanwhile
+                end([y for y, v in entries.items() if squash(v['text']) in (pair.get('replaced') or [])])
+                for card in pair['cards']: entries[A.key(A.text_of(CARD, card))[:6]] = {'state': 'owed', 'said': '', 'text': A.text_of(CARD, card)}
             for rk, prompt, rep, plain, fix in past:
-                corrected = bool(fix) and fix == t
-                if corrected: end([rk[:6]])
-                if not corrected and (rk != k or A.VERDICT_LINE.findall(rep)[-1].lower() == 'fail'): continue
-                end([y for m in SETTLED.finditer(plain) for y in named(m[1])])
+                drafts, fixes = A.pair_parts(A.draft_in(prompt)), A.pair_parts(fix)   # a card and its context, reviewed as one (card_pair.py)
+                corrected = bool(fix) and t in (fix, *fixes)
+                if corrected: end([rk[:6]] + [A.key(d)[:6] for d, f in zip(drafts, fixes) if f == t and len(drafts) == len(fixes)])
+                if not corrected and (rk != k and t not in drafts or A.VERDICT_LINE.findall(rep)[-1].lower() == 'fail'): continue
+                if t in (drafts[:-1] if not corrected else fixes[:-1]): continue   # what the review names has reached him with the last card
+                end([y for line in ([GONE] if tool == POST else [GONE, SETTLED]) for m in line.finditer(plain) for y in named(m[1])])
                 body = prompt.partition(OWED_HEAD)[2].partition('\n=== ')[0]
                 end([y for y in LISTED.findall(body) if entries.get(y, {}).get('state') == 'open'])
     return {'answer': answer, 'entries': entries}
@@ -321,8 +337,9 @@ def section(path, own):
     if not open_: return ''
     flat = lambda t: t.replace('===', '==').replace('\nEntry ', '\n Entry ')
     p = (OWED_HEAD + '\nCards, or messages that set out a card\'s options, that were held in this thread and have not reached him. This section asks for lines above '
-         'the verdict; it never decides the verdict. For each entry that the text he will get (the draft if it passes, else your corrected text) puts '
-         'to him as a choice, reworded or renumbered, or for which that text says why there is no such choice any more, write the line "Owed choice settled: <name>". '
+         'the verdict; it never decides the verdict. For each entry that a card in what he will get (the draft if it passes, else your corrected text) puts '
+         'to him, reworded or renumbered, write the line "Owed choice settled: <name>". A message that only sets out the options again is no card and settles nothing. '
+         'For each entry of which the text says why there is no such choice any more, or which card already sent to him asks it, write "Choice gone: <name>". '
          'A card and its context, or two wordings of one card, are named together. If you say SEND NOTHING, name each entry that is the same choice as the draft. '
          'For an entry marked TOLD HIM?, also say whether the message shown there promised him that choice: "Choice promised: <name>" or "Choice not promised: <name>".\n')
     for k, v in open_.items():
@@ -337,8 +354,8 @@ def still_owed(path):
     if d['answer']: P.append('he has only an unreviewed reply: the reviewed one, with the figures, is still owed. Post it with its review')
     head = lambda v: ' '.join(v['text'].split())[:160]
     for k, v in d['entries'].items():
-        if v['state'] == 'owed': P.append(f'he was told that a choice is coming, and it has not reached him (entry {k}: "{head(v)}"). Send that card, in any wording or number, or a post that says why there is no choice for him '
-                                          f'after all; its review then says "Owed choice settled: {k}". If the card is out already, a short reviewed post that says which card it was settles it')
+        if v['state'] == 'owed': P.append(f'he was told of a choice, and its card has not reached him (entry {k}: "{head(v)}"). Send that card, in any wording or number, or a post that says why there is no choice for him '
+                                          f'after all; its review then says "Choice gone: {k}". If the card is out already, a short reviewed post that says which card it was settles it')
         elif v['state'] == 'waits': P.append(f'nobody has said whether your unreviewed message promised him the choice you had ready (entry {k}: "{head(v)}"). The review of your next post or card answers that ("Choice promised" or "Choice not promised: {k}")')
     return '\n- '.join([''] + P).strip('\n') if P else ''
 
