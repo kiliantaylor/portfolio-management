@@ -21,7 +21,7 @@ are those on the helper's own calls, and only the helper itself can read the thr
    REPLY FIRST counts it.
 3. HAND BACK, at once (Kilian 2026-12-23, told a message was noticed in 70 seconds: "why not instant"). From then on every helper
    of the session can only hand back; a call already running ends by itself. A stopped helper can't be resumed, so its report
-   carries everything it found. The pre-send auditor is left out: it reviews the answer he waits for.
+   carries everything it found. A reviewer of posts too, once it can read the thread (exempt()).
    A helper's own command that may run past LONG_S in the foreground is refused: it can't look meanwhile (the harness doesn't end
    a helper's command for a message, 12-23), so it goes in the background and is waited for in short steps.
 4. After the Agent call the thread gets his words and what to do: a short answer first, then a helper with what is left.
@@ -45,7 +45,7 @@ STATUS_S = int(os.environ.get('ANSWER_FIRST_SECONDS', '300'))   # RULES 57, as i
 LOOK_S = 15     # Kilian 2026-12-23
 PAUSE_S = 1     # 12-23, 95 helpers: 51 calls began under 0.05 s after the last one ended, 910 of 1,373 a second or more after it
 LONGER = 4      # his busiest two minutes that day brought three rows
-LONG_S = STATUS_S - 2 * REPLY_S   # RULES 57's 5 minutes less 2 for the answer and its review
+LONG_S = LOOK_S   # a look can't come before the command it waits for ends (2026-12-24)
 MAX_REFUSED = 3
 THREAD, CHAT, CHECKLIST = 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_project_chat', 'mcp__hearthbot__update_progress_checklist'
 LOOKS = (THREAD, CHAT)
@@ -74,19 +74,14 @@ def when(s):
 
 
 def exempt(ev):
-    """The pre-send auditor, or the general-purpose agent standing in for it: a helper whose first call opens an audit brief.
-    2026-12-23: the plugin's auditor could not be loaded in one chat, and its stand-in was told to hand back before it had read
-    anything, so nothing could review the answer Kilian was waiting for."""
+    """The pre-send auditor while its file gives it no tool to read the thread: it can't look, so it isn't asked. Any other reviewer of
+    posts, the general-purpose stand-in too, looks and hands back like every helper: a review only starts once he has had something
+    for his newest message (thread_guard.check), so a message found while it runs is a new one."""
     import audit_gate
-    if str(ev.get('agent_type') or '').endswith(audit_gate.AUDITOR): return True
-    p, tool, inp = os.path.join(folder(ev), 'audit-' + SL._clean(ev['agent_id']) + '.json'), str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
-    st = load(p)
-    if not st:
-        if tool == 'ToolSearch': return False   # it only loads a tool
-        at = os.path.normpath(os.path.join(str(inp.get('path') or ''), str(inp.get('file_path') or inp.get('pattern') or '')))
-        st = {'audit': tool in ('Read', 'Glob') and at.startswith(audit_gate.BRIEF_DIR + os.sep)}
-        save(p, st)
-    return st['audit']
+    if not str(ev.get('agent_type') or '').endswith(audit_gate.AUDITOR): return False
+    try: head = open(os.path.join(SL.HERE, '..', 'agents', audit_gate.AUDITOR + '.md'), encoding='utf-8').read().split('---')[1]
+    except (OSError, IndexError): return True
+    return THREAD not in head
 
 
 def wrote(ev):
@@ -292,8 +287,8 @@ def _helper(ev, now, kind, tool, inp, st):
     if pre:
         if tool == 'Bash' and not inp.get('run_in_background') and long_run(inp) > LONG_S:
             return out(kind, deny=f'LONG COMMAND (RULES 57): this may run {int(long_run(inp))} s, and you can\'t look for a message of Kilian\'s '
-                                  'meanwhile. Send the same command with run_in_background: true, then wait for it in steps of a minute or '
-                                  'two (sleep, then read its output file), or give it a timeout of 3 minutes or less.')
+                                  f'meanwhile. Give a short one a timeout of {LONG_S * 1000}. Send a longer one with run_in_background: true, then wait '
+                                  f'for it in steps (sleep 10 with that timeout, then read its output file).')
         if own_look(tool, inp):
             if limit(inp) < st.get('need', 1): return out(kind, deny=look_text(st['need']))
             st['look'], st['pauses'], st['asked_look'] = now, 0, False; st.get('refused', {}).pop('look', None); return None
@@ -319,8 +314,8 @@ def _helper(ev, now, kind, tool, inp, st):
 
 
 def long_run(inp):
-    try: return float(inp.get('timeout') or 0) / 1000   # none given: the harness's 120 s
-    except (TypeError, ValueError): return 0
+    try: return float(inp.get('timeout') or 120000) / 1000   # none given: the harness's 120 s
+    except (TypeError, ValueError): return 120
 
 
 def is_mine(m): return m.get('author') != 'user' and is_answer(m)
@@ -364,8 +359,7 @@ def answer(ev):
         if os.environ.get('CLAUDE_CODE_PROJECTS_SESSION') != '1': return None
         if ev.get('agent_id'): return None if exempt(ev) else helper(ev, time.time())
         if ev.get('tool_name') in ('Agent', 'Task') and ev.get('hook_event_name') != 'PreToolUse':
-            import audit_gate   # the review of the answer itself is no helper to go on from
-            if not str((ev.get('tool_input') or {}).get('subagent_type') or '').endswith(audit_gate.AUDITOR): return after_agent(ev)
+            return after_agent(ev)
     except Exception as e:   # fail open
         sys.stderr.write(f'helper_watch: {type(e).__name__}: {e}\n')
     return None
