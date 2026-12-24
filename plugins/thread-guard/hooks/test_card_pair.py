@@ -26,6 +26,7 @@ class T(Thread):
         with open(f, 'a') as h:
             h.write(json.dumps({'type': 'assistant', 'timestamp': at, 'message': {'content': [{'type': 'tool_use', 'id': 'first', 'name': POST, 'input': {'text': 'I am on it.'}}]}}) + '\n')
             h.write(json.dumps({'type': 'user', 'timestamp': at, 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'first', 'content': 'm'}]}}) + '\n')
+        self.later()   # in the turn he wrote, a post that is no pair's context needs no review
 
     def pair(self, ctx, *cards, more=()):
         """The pair command as the thread runs it: its printout."""
