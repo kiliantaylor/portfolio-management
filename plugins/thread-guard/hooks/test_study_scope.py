@@ -4,6 +4,7 @@ import testenv  # noqa: F401  (first: never touch the live record)
 import contextlib, io, json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import approach_gate as g, study_results, study_scope as s
+g.save_refuses = lambda pairs: []   # tested in test_save_refuses.py
 
 fails = []
 def ok(cond, name):

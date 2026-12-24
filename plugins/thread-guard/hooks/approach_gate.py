@@ -40,6 +40,7 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
 The brief carries what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
    gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
    (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
+   No review starts on work the project save would refuse (save_refuses; until now only the older `build` tried that). Kilian 2026-12-24.
    A study's code is not written or run, scratch copies and trials included, until `approach_gate.py scope DESIGN.md` has recorded a design that says which
    companies, dates and peers each measurement and the rule are taken over and works his cases through them (study_scope.py; 2026-12-24).
 4. A STUDY'S RESULTS ARE REVIEWED TOO, before they are saved or told: `approach_gate.py results` (study_results.py; Kilian 2026-12-24).
@@ -1051,6 +1052,37 @@ def save_says(files):
     if no: sys.stderr.write('THE SAVE WOULD REFUSE THIS (fix it before the review, or settle it in the message or with the files it misses):\n- ' + '\n- '.join(map(str, no)) + '\n')
 
 
+def save_refuses(pairs, verify=True):
+    """What the project save would refuse in the finished copies. They stand in a private index and object folder, so nothing in the project changes.
+    A check that cannot run holds nothing. verify=False leaves out the project's own save checks, 12 s of them, for the tests."""
+    import subprocess, tempfile
+    root = '/mnt/project-files'
+    P = {os.path.relpath(real(f), root): c for f, c in pairs if real(f).startswith(root + '/')}
+    if not P: return []
+    code = """import json, os, subprocess, sys
+root, tmp, P = sys.argv[1], sys.argv[2], json.loads(sys.argv[3])
+sys.path[:0] = [root + '/valuation', root + '/routines']
+import safe_commit as c, own_choices as oc
+head = lambda p: (lambda r: r.stdout.decode('utf-8', 'replace') if r.returncode == 0 else '')(subprocess.run(['git', '-c', 'safe.directory=*', '-C', root, 'show', 'HEAD:' + p], capture_output=True))
+copy = lambda p: open(P[p], encoding='utf-8', errors='replace').read()
+no = [x for x in oc.commit_problems('x\\n\\nOwn choices: none', oc.staged_specifics(list(P), head, copy)) if x.startswith('MADE-UP NUMBER')]
+gd = c._ok(c._git(root, 'rev-parse', '--absolute-git-dir'), 'rev-parse').strip()
+os.makedirs(tmp + '/objects')
+env = dict(os.environ, GIT_INDEX_FILE=tmp + '/index', GIT_OBJECT_DIRECTORY=tmp + '/objects', GIT_ALTERNATE_OBJECT_DIRECTORIES=gd + '/objects')
+base = c._ok(c._git(root, 'rev-parse', '--verify', 'HEAD'), 'rev-parse').strip()
+c._ok(c._git(root, 'read-tree', base, env=env), 'read-tree')
+for p, f in P.items():
+    h = c._ok(c._git(root, 'hash-object', '-w', '--no-filters', f, env=env), 'hash-object').strip()
+    c._ok(c._git(root, 'update-index', '--add', '--cacheinfo', '100644,' + h + ',' + p, env=env), 'update-index')
+print('\\x01' + json.dumps(no + c.check(root, c._changes(root, env, base), list(P), [], env, base, verify=len(sys.argv) < 5)))
+"""
+    with tempfile.TemporaryDirectory(prefix='save-try-') as t:
+        try:
+            r = subprocess.run([sys.executable, '-c', code, root, t, json.dumps(P), *([] if verify else ['quick'])], cwd=root, capture_output=True, text=True, timeout=100)  # source: under the 120 s a command gets by default
+            return [f'the save refuses it: {x}' for x in json.loads(r.stdout.rsplit('\x01', 1)[1])]
+        except Exception as e: sys.stderr.write(f'the trial save did not run ({type(e).__name__}); the review goes on without it\n'); return []
+
+
 END = '=== END OF BRIEF ==='
 
 
@@ -1122,13 +1154,27 @@ def _commits(f):
     except (OSError, IndexError): return None
 
 
+def _head(f):
+    """(the commit f's repository is at, f's path in it), read from git's own log of HEAD; None when that is not to be had."""
+    at = _commits(f)
+    if not at: return None
+    try:
+        with open(at[0] + '/logs/HEAD', 'rb') as h:
+            h.seek(max(0, at[2] - 4096)); sha = h.read().rstrip(b'\n').rsplit(b'\n', 1)[-1].split(b' ')[1].decode()
+        d = os.path.dirname(os.path.abspath(f))
+        while not os.path.lexists(d + '/.git'): d = os.path.dirname(d)
+        return (sha, os.path.relpath(os.path.abspath(f), d)) if re.fullmatch('[0-9a-f]{40}', sha) else None
+    except (OSError, IndexError, ValueError): return None
+
+
 def _git_once(f, args, kept={}, **k):
-    """git's answer about f; the same question is asked again only after another commit (each took 20 to 50 ms, and one command asked it many times)."""
+    """git's answer about f; the same question is asked again only after another commit (each took 20 to 50 ms, and one command asked it many times).
+    One commit holds the same files wherever its repository was copied to, so the answer is kept by the commit and the path in it."""
     import subprocess
-    at = _commits(f); q = (f, tuple(args), at)
+    at = _head(f); q = (at, tuple(args))
     if at and q in kept: return kept[q]
     o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), *args], capture_output=True, timeout=10, **k)
-    if at and at == _commits(f): kept[q] = o
+    if at and o.returncode in (0, 128) and at == _head(f): kept[q] = o
     return o
 
 
@@ -1810,6 +1856,8 @@ def fix(argv, log):
             print('NOT PUT IN PLACE: the review did not ask for a change here: ' + '; '.join(own) + ''.join(f'. It named no place for: {x[:200]}' for x in nowhere(o[5], o[4])) + f'. {ORDER}. Take it out of the copy and run this again; it is new work once this is saved. If Kilian asked for it (it then has a review of its own): python3 {HERE}/approach_gate.py '
                   f'change {" ".join(F)} --kilian "his words", then this command again.'); return 1
         return corrected(log, o, k, head, design, where)
+    no = [] if STOPPED[0] else save_refuses(pairs)
+    if no: print('NOT BUILT: the review has not started, because this would fail after it (Kilian 2026-12-24: 6 of that day\'s 20 changes after a review were for the save\'s own checks). Fix it in the copy and run this again:\n- ' + '\n- '.join(no)); return 1
     p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: 1\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\n{ACTS}\n\n{ONE_REVIEW}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if past: p += ('=== EARLIER REPORTS ON THIS WORK ===\nTo look things up in. ' + ('The last one ruled its way out: is this another way, and does it solve that?' if barred else 'What they found and the saved code solves is settled.') + '\n'
                    + '\n\n'.join(e[5] for e in past[-3:]) + '\n\n')
