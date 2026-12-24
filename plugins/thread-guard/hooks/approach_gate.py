@@ -207,9 +207,10 @@ ONE_REVIEW = (
     'line, and right or flagged. Cover the cases the design names and those it leaves out: a value missing, partial, empty, doubled, late, of the other sign or in another layout; two of them at once; '
     'the step run twice or stopped half way. A case that has not happened yet belongs in the list too, and you say that it has not.\n'
     '4. Tell every flag, all of them now, in plain words that Kilian can follow, because he is told each one. Two lists, each flag a bullet at the left margin:\n'
-    '   "Problems:" what should be fixed: whatever meets the bar for rework, in the design or the code. With each one the change that solves it for its whole class, exact enough to be made without asking you.\n'
+    '   "Problems:" what should be fixed: whatever meets the bar for rework, in the design or the code. With each one the change that solves it for its whole class, exact enough to be made without asking you, and the place it goes in: a function with its brackets, name(), or a line of the finished copy, "line 12"; for something missing, the function it belongs in; for a file that is not Python, its file name; for the design alone, the design file by name. After this review only the places you name can change, so name every one the fix touches. '
+    'A report with a problem that names no place is not taken.\n'
     '   "Notes (not blocking):" everything else you flagged: a case that has never happened and would neither delete forecast data nor put a wrong live number or claim in front of Kilian, a refinement, a risk. '
-    'With each one whether you would fix it along with the rest or leave it, and why.\n'
+    'With each one whether you would fix it along with the rest or leave it, and why. For each one you would fix, name its place the same way; after this review only the places you name can change.\n'
     '5. When fixing cannot help, because this is a new check that nobody asked this session for, or because the work cannot do what it is for however it is repaired (a study whose data cannot decide its question), also write a '
     'line that starts "Not this way:" with the reason; then nothing is put in.')
 DESIGN_HELP = ('the design states: Ask (Kilian\'s words and the words of the post or card he answered, read from the chat; or, in one '
@@ -482,12 +483,12 @@ def _events(log):
                 rep = content if VERDICT_LINE.search(content) else ''
                 rep_parts = []
                 if aid:  # the reviewer's own log holds its final text whole
-                    parts = []
-                    for s in _lines(os.path.join(sub, f'agent-{aid.group(1)}.jsonl')):
+                    parts = []; own_log = os.path.join(sub, f'agent-{aid.group(1)}.jsonl'); no = not_taken(own_log)
+                    for s in _lines(own_log):
                         if s.get('type') != 'assistant': continue
                         for x in (s.get('message') or {}).get('content') or []:
                             if isinstance(x, dict) and x.get('type') == 'text': parts.append(x.get('text') or '')
-                            elif isinstance(x, dict) and x.get('type') == 'tool_use':
+                            elif isinstance(x, dict) and x.get('type') == 'tool_use' and x.get('id') not in no:
                                 parts += [v for v in (x.get('input') or {}).values() if isinstance(v, str)]
                     rep_parts = parts
                     own = '\n'.join(p for p in parts if VERDICT_LINE.search(p))
@@ -1372,13 +1373,23 @@ def calls(log):
 def _agent_log(log, aid): return os.path.join(log[:-len('.jsonl')], 'subagents', f'agent-{aid}.jsonl')
 
 
+def not_taken(path):
+    """The hand-backs of this agent that were refused: it is still at work, and they are no report. One that went through all the same (its result is no error) is one."""
+    no = {x.get('id') for x in _lines(path + '.refused')}
+    for d in _lines(path) if no else ():
+        c = (d.get('message') or {}).get('content')
+        for b in c if isinstance(c, list) else []:
+            if isinstance(b, dict) and b.get('type') == 'tool_result' and not b.get('is_error') and not re.match(r'\s*(?:PreToolUse:|refused by )', _flat(b.get('content'))): no.discard(b.get('tool_use_id'))
+    return no
+
+
 def agent_over(path):
     """Has the agent handed back, or ended on a text with its verdict? Other words can still be followed by more work; one that stopped without either is ended with TaskStop."""
-    last = ''
+    last, no = '', not_taken(path)
     for d in _lines(path):
         c = (d.get('message') or {}).get('content')
         c = c if isinstance(c, list) else [dict(type='text', text=c)] if isinstance(c, str) else []
-        if any(isinstance(b, dict) and b.get('type') == 'tool_use' and b.get('name') == 'SubagentHandback' for b in c): return True
+        if any(isinstance(b, dict) and b.get('type') == 'tool_use' and b.get('name') == 'SubagentHandback' and b.get('id') not in no for b in c): return True
         last = ''.join(str(b.get('text') or '') + '\n' for b in c if isinstance(b, dict)) if d.get('type') == 'assistant' and not any(isinstance(b, dict) and b.get('type') == 'tool_use' for b in c) else ''
     return bool(VERDICT_LINE.search(last))
 
@@ -1804,7 +1815,7 @@ def fix(argv, log):
         if o[3] == 'rework' and was and all(new == was.get(f, ('',))[0] for f, (new, _) in fix_files(head).items()): print('NOT PUT IN PLACE: this is the very text the review sent back. Fix what it found first.'); return 1
         own = unflagged(o, head, reasons_text(log, F, o[1]))   # a crash opens the lines its trace names
         if own:
-            print('NOT PUT IN PLACE: the review did not ask for a change here: ' + '; '.join(own) + f'. {ORDER}. Take it out of the copy and run this again; it is new work once this is saved. If Kilian asked for it (it then has a review of its own): python3 {HERE}/approach_gate.py '
+            print('NOT PUT IN PLACE: the review did not ask for a change here: ' + '; '.join(own) + ''.join(f'. It named no place for: {x[:200]}' for x in nowhere(o[5], o[4])) + f'. {ORDER}. Take it out of the copy and run this again; it is new work once this is saved. If Kilian asked for it (it then has a review of its own): python3 {HERE}/approach_gate.py '
                   f'change {" ".join(F)} --kilian "his words", then this command again.'); return 1
         return corrected(log, o, k, head, design, where)
     p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: 1\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\n{ACTS}\n\n{ONE_REVIEW}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
@@ -1833,28 +1844,71 @@ def places(text):
     return out
 
 
+LINES = re.compile(r'(?:\blines?\s+|\.py:)(\d+)(?:\s*(?:-|to|and|,)\s*(\d+))?')
+
+
+def names_it(n, text):
+    """Does this text name n as code, not as a word of a sentence ("the data is late" does not name a value called data)?"""
+    n_ = re.escape(n)
+    if n == 'docstring' or '_' in n.strip('_') or n.isupper() and len(n) > 1 or '.' in n: return bool(re.search(r'(?<![\w.])(?:\w+\.)?' + n_ + r'(?!\w)', text))
+    return bool(re.search(r'(?<![\w.])(?:\w+\.)?' + n_ + r'\(|`(?:\w+\.)?' + n_ + r'`', text))
+
+
+def nowhere(report, brief):
+    """The problems of a report that name no place: no line, no function or value of the reviewed files, no test, no reviewed file that is not Python, not the design file."""
+    if NOT_THIS_WAY.search(report): return []
+    known = set()
+    for f, (new, _) in fix_files(brief).items():
+        if not f.endswith('.py'): known.add(os.path.basename(f)); continue
+        try: known |= {n for x in places((disk(os.path.join(TEXTS, new)) or b'').decode('utf-8', 'replace')) for n in x[2]}
+        except Exception: pass
+    m = re.search(r'^Design file: (.+)$', brief[:4000], re.M)
+    if m: known.add(os.path.basename(m[1].strip()))
+    read = {os.path.basename(f) for f in fix_files(brief) if f.endswith('.py')}   # naming one of these says no more than "in the code"; another file is a place
+    other = lambda p: any(os.path.basename(x) not in read for x in re.findall(r'[\w./-]*\w\.(?:py|json|sh|md)\b', p))
+    return [p for p in flags(report)[0] if not LINES.search(p) and not re.search(r'\btest_\w+', p) and not other(p) and not any(names_it(n, p) for n in known)]
+
+
+REFUSALS = 2   # then the report is taken: the comparison holds without it, a place it does not name stays closed
+
+
+def hand_back(inp, aid, uid):
+    """The reviewer hands in its report: refused while a problem in it names no place."""
+    text = ' \n'.join(str(v) for v in inp.values() if isinstance(v, str))
+    for p in glob.glob(os.path.join(glob.escape(LOG_DIR), '*', 'subagents', f'agent-{glob.escape(aid)}.jsonl')) if aid else []:
+        m = next((m for _, d in zip(range(4), _lines(p)) for m in [BRIEF_LINE.search(json.dumps(d)) or re.search(r'(/[^"\s]*approach_briefs/[^"\s]+)', json.dumps(d))] if m), None)
+        brief = (disk(m[1]) or b'').decode('utf-8', 'replace') if m else ''
+        if kind(brief) != 'fix' or len(not_taken(p)) >= REFUSALS: return None
+        half = bool(not_taken(p)) and not VERDICT_LINE.search(text); L = [] if half else nowhere(text, brief)
+        if not L and not half: return None
+        _put(p + '.refused', dict(id=uid, t=time_now()))
+        if half: return 'NOT TAKEN YET: this holds no "Approach verdict:" line. Hand in the whole report, not only what was added.'
+        return ('NOT TAKEN YET: each problem has to name the place its fix goes in, because after this review only the places it names can change. Name the function with its brackets, name(), or a line of the finished copy '
+                '("line 12"); for something missing, the function it belongs in; for the design alone, the design file by name. Hand the whole report in again, unchanged but for that. No place in:\n' + '\n'.join(x[:300] for x in L))
+    return None
+
+
+def time_now():
+    import time
+    return time.time()
+
+
 def unflagged(e, head, more=''):
     """What a corrected text changes that the review did not point at: a file it never saw, or a function it neither named nor gave a line of (a new
-    one goes in when a place that was flagged uses it). Where a problem names no place at all, nothing says what its fix touches, and
-    functions are not compared. Kilian 2026-12-24: "hard blocked from changing a fix after reviews started"."""
+    one goes in when a place that was flagged uses it). A problem that names no place opens none (hand_back asks the reviewer for it). Kilian 2026-12-24: "hard blocked from changing a fix after reviews started"."""
     import difflib
     must, may = flags(e[5])
     said, was, out = '\n'.join(must + may + [more]), fix_files(e[4]), []
-    spans = [(int(a), int(b or a)) for a, b in re.findall(r'(?:\blines?\s+|\.py:)(\d+)(?:\s*(?:-|to|and|,)\s*(\d+))?', said)]
+    spans = [(int(a), int(b or a)) for a, b in LINES.findall(said)]
     at = {n for a, b in spans for n in (range(a, b + 1) if 0 <= b - a < 400 else (a, b))}
-    named = lambda n, t=said: bool(re.search(r'(?<![\w.])(?:\w+\.)?' + re.escape(n) + r'(?!\w)', t))
-    known = set()
-    for new, _ in was.values():
-        try: known |= {n for x in places((disk(os.path.join(TEXTS, new)) or b'').decode('utf-8', 'replace')) for n in x[2] if len(n) > 1}
-        except Exception: pass
-    vague = any(not re.search(r'\blines?\s+\d|\.py:\d', m) and not any(named(n, m) for n in known) for m in must)
+    named = lambda n: names_it(n, said)
     for f, (new, _) in fix_files(head).items():
         base = os.path.basename(f)
         if base.startswith('test_'): continue
         if f not in was:
             if not named(base): out.append(f'{base}, a file the review never saw')
             continue
-        if vague or was[f][0] == new or not f.endswith('.py') and named(base): continue
+        if was[f][0] == new or not f.endswith('.py') and named(base): continue
         if not f.endswith('.py'): out.append(base); continue
         a, b = (disk(os.path.join(TEXTS, x)) for x in (was[f][0], new))
         try: old, now = a.decode('utf-8', 'replace'), b.decode('utf-8', 'replace'); P, Q = places(old), places(now)
@@ -2126,7 +2180,7 @@ def main(argv):
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
     if ev.get('hook_event_name') not in (None, 'PreToolUse'): return 0
-    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path') or '', ev.get('cwd') or '', ev.get('tool_use_id'))
+    r = hand_back(ev.get('tool_input') or {}, str(ev.get('agent_id') or ''), ev.get('tool_use_id')) if ev.get('tool_name') == 'SubagentHandback' else check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path') or '', ev.get('cwd') or '', ev.get('tool_use_id'))
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))
