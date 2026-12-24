@@ -42,6 +42,26 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" promise_check.py",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__hearthbot__message_thread|mcp__claude-code-remote__send_message|mcp__hearthbot__update_progress_checklist",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" new_work_check.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": ".*",
         "hooks": [
           {

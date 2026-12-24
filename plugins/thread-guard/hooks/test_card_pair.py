@@ -26,6 +26,7 @@ class T(Thread):
         with open(f, 'a') as h:
             h.write(json.dumps({'type': 'assistant', 'timestamp': at, 'message': {'content': [{'type': 'tool_use', 'id': 'first', 'name': POST, 'input': {'text': 'I am on it.'}}]}}) + '\n')
             h.write(json.dumps({'type': 'user', 'timestamp': at, 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'first', 'content': 'm'}]}}) + '\n')
+        self.later()   # in the turn he wrote, a post that is no pair's context needs no review
 
     def pair(self, ctx, *cards, more=()):
         """The pair command as the thread runs it: its printout."""
@@ -227,7 +228,8 @@ def part11():
     ok('could not be built' in p.stdout, 'the brief of a pair cannot be built', p.stdout + p.stderr); no = t.say(A.DOWN + CTX) + t.card(c); ok(not no, '... context and card go out all the same', no)
     t = T('chat'); no = t.ready(CTX, c) + t.say(CTX) + t.card(c, ASK); ok(not no, "the project chat's card tool", no); ok(not any('KILIAN IS OWED' in x for x in t.hooks('Stop', '', {})), '... settles it too')
 
-with ThreadPoolExecutor(4) as ex:
-    for f in [ex.submit(p) for p in (part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11)]: f.result()   # each part has its own threads and files
-print(f'FAILED: {len(bad)}' if bad else 'test_card_pair ok')
-sys.exit(1 if bad else 0)
+if __name__ == '__main__':
+    with ThreadPoolExecutor(4) as ex:
+        for f in [ex.submit(p) for p in (part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11)]: f.result()   # each part has its own threads and files
+    print(f'FAILED: {len(bad)}' if bad else 'test_card_pair ok')
+    sys.exit(1 if bad else 0)

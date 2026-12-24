@@ -128,6 +128,13 @@ NUMBER_WORDS = f"(?:{_TENS.replace(' ', '|')})(?:[- ](?:{_UNITS.replace(' ', '|'
 
 def answer_gets_out(ev, path, text, code):
     """(output, exit code) of a check that refuses: nothing when way_out lets the message go, else its refusal with the way out added."""
+    tail = ''
+    try:   # a card, or the message it goes out with, is held only by what its thread can clear itself (card_pair.py, 2026-12-24)
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):   # a broken one's words are no check's answer
+            import card_pair
+            goes, tail = card_pair.release(ev, os.path.basename(path), refusals(text))
+        if goes: return '', 0
+    except BaseException: tail = ''
     label = 'Not reviewed yet'   # how way_out's LABEL and OPEN start, kept here for when that file cannot be loaded
     try:
         import way_out
@@ -136,6 +143,7 @@ def answer_gets_out(ev, path, text, code):
     except BaseException:
         if ev.get('tool_name') == 'mcp__hearthbot__post_message' and str((ev.get('tool_input') or {}).get('text') or '').startswith(label) and not re.search(rf'\d|\b(?:{NUMBER_WORDS})\b', ev['tool_input']['text'], re.I): return '', 0
         more = f'\nNO CHECK KEEPS HIM WAITING (Kilian 2026-12-23): post it as "{label}. <the text>" in words, with no numbers, and it goes out.'
+    more += tail
     def change(d):
         h = d.get('hookSpecificOutput') or {}
         if _refusal(d) is None: return d
@@ -150,7 +158,7 @@ def main():
     script = sys.argv[1] if len(sys.argv) > 1 else ''
     path = os.path.join(HERE, os.path.basename(script))
     raw = sys.stdin.read()
-    ev, sl, began = None, None, None
+    ev, sl, began, dry = None, None, None, bool(os.environ.get('THREAD_GUARD_DRY'))   # dry: card_pair.py asks what a check would say; nothing is recorded
     try:
         ev = json.loads(raw)
         sys.path.insert(0, HERE)
@@ -163,7 +171,7 @@ def main():
         if not sl.has_transcript(ev):
             ev['transcript_path'] = sl.transcript(ev)
             raw = json.dumps(ev)
-        began = sl.clock(ev, os.path.basename(path), t=T0)
+        began = None if dry else sl.clock(ev, os.path.basename(path), t=T0)
     except Exception as e:
         sys.stderr.write(f'thread-guard run.py: {e}\n')
     out, code = io.StringIO(), 0
@@ -184,7 +192,7 @@ def main():
         kind = (ev or {}).get('hook_event_name')
         soft = keep_going(soft)
         if kind == 'UserPromptSubmit' and (refuses(soft) or code == 2): soft, code = '', 0   # his own message always comes in
-        if refuses(soft) or code == 2: soft, code = answer_gets_out(ev or {}, path, soft, code)
+        if (refuses(soft) or code == 2) and not dry: soft, code = answer_gets_out(ev or {}, path, soft, code)
         if soft != text and code == 2: code = 0
         text = soft
     except Exception as e:
@@ -192,7 +200,7 @@ def main():
     sys.stdout.write(text)
     sys.stdout.flush()
     try:
-        if ev is not None and sl is not None and ev.get('hook_event_name') == 'PreToolUse' and (refuses(text) or code == 2):
+        if ev is not None and sl is not None and not dry and ev.get('hook_event_name') == 'PreToolUse' and (refuses(text) or code == 2):
             for why in refusals(text) or ['refused with exit code 2']:
                 if str(ev.get('transcript_path', '')).startswith(sl.LOG_DIR): sl.record_refusal(ev, os.path.basename(path), why)
     except Exception as e:
