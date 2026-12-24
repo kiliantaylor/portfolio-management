@@ -5,7 +5,7 @@ The page only applies a live patch whose base key matches its own data (as_of|ge
 rebuild has a new key, so a publish without `live/nightly.sh push` leaves the page on the prior close until
 someone pushes (2026-11-04, 2026-11-11: 3:18pm ET publish, page stuck until 4:50pm ET). Kilian 2026-11-11:
 "do it in code instead". This hook:
-  1. reads the published file's key (tool_input.file_path, else valuation/report.html),
+  1. reads the published file's key (tool_input.file_path; a call without one put no page up, so it does nothing),
   2. reads live-data's slice.json base,
   3. if they differ and the published file matches report.html on disk, runs publish_check.push_live() (the
      same push + verify as `publish_check.py D --stamp`); if the published file is not report.html's build it
@@ -49,13 +49,14 @@ def main():
     except ValueError: return
     inp = ev.get('tool_input') or {}
     if inp.get('action') not in (None, 'publish') or inp.get('asset'): return
+    if not inp.get('file_path'): return  # no page went up (a look, or side files only): 2026-12-23 7:16 PM ET, a look pushed the next build's inputs and the page lost its live prices
     if PAGE not in json.dumps(inp) + ' ' + json.dumps(ev.get('tool_response')): return
     resp = json.dumps(ev.get('tool_response')).lower()
     if any(w in resp for w in ('refused', 'rejected', 'conflict')) and 'published' not in resp: return
     try:
         pc = load_publish_check()
         disk = os.path.join(VAL, 'report.html')
-        fp = inp.get('file_path') or disk
+        fp = inp['file_path']
         if not os.path.isabs(fp): fp = os.path.join(os.environ.get('CLAUDE_PROJECT_DIR', os.getcwd()), fp)
         want, disk_key = pc['page_key'](fp), pc['page_key'](disk)
     except Exception as e:
