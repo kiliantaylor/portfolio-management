@@ -60,7 +60,7 @@ def test():
     ev = {'hook_event_name': 'PreToolUse', 'tool_name': 'Edit', 'tool_input': {}, 'transcript_path': L.p, 'session_id': 's'}
     out = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), 'stop_check.py'], input=json.dumps(ev), capture_output=True, text=True).stdout
     assert '"deny"' in out and 'STOP (RULES 41' in out, out
-    H = json.load(open(os.path.join(HERE, 'hooks.json')))['hooks']
+    H = json.load(open(os.path.join(HERE, 'checks.json')))['hooks']
     assert [g['matcher'] for g in H['PreToolUse'] if 'stop_check.py' in json.dumps(g)] == ['.*']
     print('stop_check tests passed')
 
