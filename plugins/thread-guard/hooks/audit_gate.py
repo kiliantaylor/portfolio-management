@@ -1105,6 +1105,8 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
         except Exception: pass
     if tool == PAIR:
         p += PAIRED + '\n'
+        import card_pair
+        p += card_pair.told_section(inp_)
         for c in inp_['cards']: p += case_section(c, log)
     elif asks is None and tool.endswith('post_message'): p += LONE
     p += f'=== NEVER SEND ===\n{rules}\n'
@@ -1333,7 +1335,7 @@ def ready_prompt(tool, inp, text, path):
     cannot be started)."""
     import subprocess
     log = main_log(path)
-    if not log: return ''
+    if not log or os.environ.get('THREAD_GUARD_DRY'): return ''
     d = _draft_of(tool, inp)
     t_, i_ = tool_and_input(d)
     if norm(d if t_ == 'mcp__hearthbot__post_message' else text_of(t_, i_)) != norm(text): return ''

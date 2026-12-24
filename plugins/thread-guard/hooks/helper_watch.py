@@ -15,8 +15,8 @@ are those on the helper's own calls, and only the helper itself can read the thr
    A look is done only when its page shows a message of his or the thread's own answer, or reaches back to a row already seen: a
    hand-off row can cover his message. Until then a page LONGER times as long is owed, and a shorter one is refused.
 2. WAITING. His messages with no answer after them, no reaction of the thread's, and not in the thread's own wake record (one the
-   thread has seen is REPLY FIRST's job), or handed on by the coordinator when the row names his message (relay_message_ids: so
-   for one from the project chat; a row for one from another thread names none, and the coordinator interrupts for those). The OLDEST is saved as this session's marker until the
+   thread has seen is REPLY FIRST's job), or handed on by the coordinator as an order to stop (STOP NOW:) when the
+   row names his message (relay_message_ids: so for one from the project chat; a row for one from another thread names none). The OLDEST is saved as this session's marker until the
    thread answers, so writing again never makes him wait longer, and is written into the record as the server gave it, so
    REPLY FIRST counts it.
 3. HAND BACK, at once (Kilian 2026-12-23, told a message was noticed in 70 seconds: "why not instant"). From then on every helper
@@ -102,12 +102,16 @@ def is_answer(m):
     return True
 
 
+STOP = 'STOP NOW:'   # the coordinator's mark on such an order; the senders have it from project memory (helper-answer-1223.md)
+
+
 def his(m):
-    """(id, words) when the row is a message of his: his own, or one the coordinator hands on with it attached. Else None."""
+    """(id, words) when the row is a message of his, or an order of his to stop that the coordinator hands on: with his message attached and its
+    words opening with STOP. Any other note stops no helper: he wrote it in another chat, which answers him there (18 reviewer runs lost, 12-24)."""
     if m.get('author') == 'user': return m['id'], m['body']
     try: b = json.loads(m['body']) if m['body'].startswith('{') else {}
     except ValueError: return None
-    if isinstance(b, dict) and b.get('direction') == 'received' and b.get('text') == 'From coordinator' and b.get('relay_message_ids'):
+    if isinstance(b, dict) and b.get('direction') == 'received' and b.get('text') == 'From coordinator' and b.get('relay_message_ids') and str(b.get('content') or '').lstrip().startswith(STOP):
         return b['relay_message_ids'][-1], 'The coordinator hands on a message of his: ' + str(b.get('content') or '')
     return None
 

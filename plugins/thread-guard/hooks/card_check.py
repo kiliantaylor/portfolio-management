@@ -713,7 +713,7 @@ def refused_options(inp, msg):
     import target_label_check as TL
     if VAL not in sys.path: sys.path.append(VAL)
     try: import option_check
-    except Exception as e: return [f'valuation/option_check.py could not be loaded ({type(e).__name__}: {str(e)[:200]}): repair it, then send the card']
+    except Exception as e: return [f'[not-compared] valuation/option_check.py could not be loaded ({type(e).__name__}: {" ".join(str(e).split())})\n    Repair it, then send the card.']
     return option_check.check(inp, msg, TL)
 
 
@@ -727,17 +727,17 @@ def target_missing(inp, msg, valuation):
         L = TL.live()  # the same live figures target_label_check holds the card to
         if not L and TL.names_in(TL.plain(inp) + ' ' + (msg or ''), TL.NAMES):  # nothing to measure an option from: not a pass
             left = [o for o in TL.option_texts(CARD_TOOL, inp) if not TL.NO_MODEL_CHANGE.search(o)]
-            return [f'the live research targets could not be read ({TL.VAL}/runs), so the options can\'t be checked against them. Restore the '
-                    'read, then send the card'] if left else []
+            return [f'[not-compared] the live research targets could not be read, so the options can\'t be checked against them.\n    Restore the '
+                    f'read of {TL.VAL}/runs, then send the card'] if left else []
         whole = TL._clean(TL.plain(inp) + '\n' + (msg or ''))
-        P = [f'option "{l}": its card line gives no research target (12m) with its % change. Write "{TL.FORM}" (unchanged: "research '
+        P = [f'[target:{l}] option "{l}": its card line gives no research target (12m) with its % change.\n    Write "{TL.FORM}" (unchanged: "research '
              'target (12m) stays $X, 0.00%"; a round that is not live: "round research target (12m) $X (+Y%)"). A pick that changes no '
              'model, a share trade included, says "no model change"' for l in TL.option_missing(inp, whole, L)]
         miss = TL.round_without_live(TL.option_texts(CARD_TOOL, inp), whole, L)
-        P += TL.option_problems(TL.option_texts(CARD_TOOL, inp), whole, L)  # the name may stand only in the context message
-        return P + ([f'the options use a round research target (12m) and neither the card nor its context gives the live one ({miss})'] if miss else [])
+        P += [f'WRONG FIGURE: {x}' for x in TL.option_problems(TL.option_texts(CARD_TOOL, inp), whole, L)]  # the name may stand only in the context message
+        return P + ([f'WRONG FIGURE: the options use a round research target (12m) and neither the card nor its context gives the live one ({miss})'] if miss else [])
     except Exception as e:  # a failed read is not a pass (Kilian: "for each option always")
-        return [f'the options could not be checked against the live research target ({e!r}). Fix the read, then send the card']
+        return [f'[not-compared] the options could not be checked against the live research target ({type(e).__name__}: {" ".join(str(e).split())}).\n    Fix the read, then send the card']
 
 
 def _draft_key(text):
@@ -780,20 +780,16 @@ def hook():
     card_text = ' '.join([str(inp.get('question', '')), str(inp.get('reason', ''))] + labels +
                          [str(o.get('consequence', '')) for o in inp.get('options') or [] if isinstance(o, dict)])
     msg, allow = scan(path)
-    # RULES 65 and the option check stop the card (run.py BINDING_MARKS); every other refusal here reaches the session as a note. The
-    # first refusal ends the run, so these two are read first and start with their marks.
+    # RULES 65 and the option check stop the card (run.py BINDING_MARKS); every other refusal here reaches the session as a note. These two are
+    # read first and together, so that one never hides the other's wrong figure (2026-12-24). card_pair.py sorts their lines.
     seen = msg if msg is not None else (scan_shared(path)[0] or '')
     TM = target_missing(inp, seen, recommends(labels, card_text, seen))
-    if TM:
-        deny('CARD REFUSED (RULES 65, Kilian 2026-12-21: "i need the blended research target impact quoted for each option '
-             'always"; "THE RESEARCH TARGET IS THE BLENDED VALUE"):\n- ' + '\n- '.join(TM) + '\nFix the card\'s option lines only and send '
-             'the card again; the context message stays as posted. No override.')
-        return
     OP = refused_options(inp, seen)
-    if OP:
-        deny('CARD REFUSED (OPTION CHECK, RULES 51: no option may be one the project refuses once Kilian picks it, and a live figure '
-             'that already fails is told on the card):\n- ' + '\n- '.join(OP) + '\nAn option that fails is rebuilt from what drives the '
-             'figure or dropped. No override.')
+    if TM or OP:
+        deny('\n'.join((['CARD REFUSED (RULES 65, Kilian 2026-12-21: "i need the blended research target impact quoted for each option '
+             'always"; "THE RESEARCH TARGET IS THE BLENDED VALUE"):\n- ' + '\n- '.join(TM)] if TM else []) +
+             (['CARD REFUSED (OPTION CHECK, RULES 51: no option may be one the project refuses once Kilian picks it, and a live figure '
+             'that already fails is told on the card):\n- ' + '\n- '.join(OP)] if OP else [])))
         return
     if is_repost(path, inp):
         deny('CARD REFUSED (project rule 5, Kilian 11-19: "why are you closing and reopening every card" ... "if '
