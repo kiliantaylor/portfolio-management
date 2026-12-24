@@ -42,6 +42,7 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
 Both briefs carry what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
    gives each message of his with the posts it can be answering. Work that differs from it without his being asked is sent back
    (2026-12-22: an approved EV/FCF leg was built as a yield; design and cases in the project's thread-guard/repeat folder).
+4. A STUDY'S RESULTS ARE REVIEWED TOO, before they are saved or told: `approach_gate.py results` (study_results.py; Kilian 2026-12-24).
 Sessions with no wake in the record (a scheduled nightly) are not checked. Subagents are judged on the parent's record.
 Briefs are saved inside the session record folder, which no session may write (audit_gate.log_tamper).
 Tests: python3 test_approach_gate.py
@@ -51,7 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
 
-import built_by, shell_writes
+import built_by, shell_writes, study_results
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
@@ -143,7 +144,15 @@ BUILD = (
     'that the code hard-codes or changes is a problem)? Did anything in the code move after a failure, a result or a message in '
     'a way that bends the method to that case (a moved number, an added exception, a widened or narrowed pattern, a '
     'special-cased input) instead of following what decides the outcome? A real bug fixed in carrying out the design, or a '
-    'change Kilian\'s message sets, is sound. If the failures show the approach itself is wrong, that is rework: a new design.')
+    'change Kilian\'s message sets, is sound. If the failures show the approach itself is wrong, that is rework: a new design.\n'
+    'DOES WHAT IT TESTS ACT? For a study: for each thing it varies or compares (a setting, a rule, a method), does its output show, at each value, '
+    'how many decisions (trades, picks, sizes, forecasts, rows) came out different from the run with it off, at its live value or at the next value? '
+    'The number of decisions there were is not that count. Without it nobody can tell "it makes no difference" from "a bug kept it from acting" '
+    '(2026-12-23: a tested trading penalty decided almost nothing, and four reviews of the code passed it). Missing: rework, and say what to print. '
+    'Shown, and it hardly acts in the trial: find out why in the code before you pass it. No problem: a study that varies and compares nothing.\n'
+    'Then, before your verdict, one line of its own: "Findings: yes" when this code prints figures or statements that somebody will read as a '
+    'result (a study, a test on past data, a replay, a case worked out, a measurement), "Findings: none" when it does not (a data pull, plumbing, a '
+    'check, a tool whose output has a review or check of its own). On "yes" its results get their own review after the run.')
 FIRST_READING = (
     'FIRST FULL READING. This is meant to be the one full reading of this code, and every problem you leave out costs the session another whole '
     'review. So be complete, not brief:\n'
@@ -428,7 +437,7 @@ def qualified(inp):
     b = brief_of(inp)
     own = built_by.genuine(b, BRIEF_DIR, '')
     if not b: return 'its prompt does not name a brief built by approach_gate.py'
-    if not own and not any(norm(x) in norm(b) for x in (INSTR, ERROR_ASK, LAST_CHECK)): return 'its brief is not the standard brief'
+    if not own and not any(norm(x) in norm(b) for x in (INSTR, ERROR_ASK, LAST_CHECK, study_results.RESULTS)): return 'its brief is not the standard brief'
     m = KEY_LINE.search(str(inp.get('prompt') or ''))
     if not m or f'Approach key: {m.group(1)}' not in b: return 'its key does not match its brief'
     return ''
@@ -1882,14 +1891,14 @@ def _staged(d, all_):
     return out
 
 
-def acts(cmd, cwd=''):
-    """Guarded files a command commits, or study scripts it runs."""
+def saves(cmd, cwd=''):
+    """Every file a command commits, guarded or not."""
     out = []
     if trial_call(cmd): return out
     for n, v in re.findall(r'(?:^|[;&\n]\s*)(\w+)=([^\s;&|"\'$`]+)(?=\s*(?:[;&\n]|$))', cmd): cmd = re.sub(r'\$(?:\{' + n + r'\}|' + n + r'\b)', lambda m: v, cmd)
     # inside $( ) the script being run is no file of the commit (2026-12-23: `-- $(sh vgit.sh status ...)` counted vgit.sh)
-    saves = re.sub(r'(\$\(\s*)(?:sh|bash|python[\d.]*)\s+(?:-\S+\s+)*[^\s)]+', r'\1', cmd)
-    for seg in re.split(r'\|\||&&|;|\||\n', saves):
+    text = re.sub(r'(\$\(\s*)(?:sh|bash|python[\d.]*)\s+(?:-\S+\s+)*[^\s)]+', r'\1', cmd)
+    for seg in re.split(r'\|\||&&|;|\||\n', text):
         m = COMMIT.search(seg)
         if m:
             d = _abs(m.group(1), cwd) if m.group(1) else (cwd or os.getcwd())
@@ -1899,8 +1908,24 @@ def acts(cmd, cwd=''):
             args = (m.group(1) or '').split(' -- ', 1)[-1]
             root = '/mnt/project-files'
             out += [_abs(x, root) if not x.startswith('/') else x for x in re.findall(CAND, args)]
-    out += [_abs(m.group(0).split()[-1], cwd) for m in STUDY_RUN.finditer(cmd)]
-    return [f for f in dict.fromkeys(out) if guarded(f, cwd)]
+            for p in dict.fromkeys(_abs(x, root) for x in re.findall(r'(?<![\w./~-])[\w./~-]+', args)):   # results of any type, and a study folder named whole
+                if os.path.isfile(p): out.append(p)
+                elif p != root and STUDY_DIR.search(p + '/') and os.path.isdir(p): out += [os.path.join(b, f) for b, _, fs in os.walk(p) for f in fs]
+    return list(dict.fromkeys(out))
+
+
+def runs(cmd, cwd=''):
+    """The study scripts a command runs, a cd before it, a relative path and python -m included (2026-12-24: "cd FOLDER && python3 x.py" went unseen)."""
+    if trial_call(cmd): return []
+    out = [_abs(m.group(0).split()[-1], cwd) for m in STUDY_RUN.finditer(cmd)]
+    try: out += study_results.ran(cmd, cwd)
+    except Exception: pass
+    return list(dict.fromkeys(out))
+
+
+def acts(cmd, cwd=''):
+    """Guarded files a command commits, or study scripts it runs."""
+    return [f for f in dict.fromkeys(saves(cmd, cwd) + runs(cmd, cwd)) if guarded(f, cwd)]
 
 
 def check(tool, inp, path, cwd='', uid=None):
@@ -1914,6 +1939,9 @@ def check(tool, inp, path, cwd='', uid=None):
                 '(or build FILES). ' + HOW)
         return start(inp, main_log(path), cwd, uid, meant)
     cmd_ = str(inp.get('command') or '') if tool == 'Bash' else ''
+    if cmd_:
+        try: study_results.before(cmd_, cwd, uid)
+        except Exception as e: sys.stderr.write(f'study_results before: {e}\n')
     if tries(cmd_) and not trial_call(cmd_):
         return ('TRIAL RUN: approach_gate.py try has to be the whole command (a cd before it is fine): no pipe, redirect, second command or $( ), '
                 'since only what it starts itself runs in the throwaway layer. Its output is printed whole.')
@@ -1924,6 +1952,13 @@ def check(tool, inp, path, cwd='', uid=None):
     log = main_log(path)
     no = locked(tool, inp, W, log, cwd) if tool in WRITERS + ('Bash',) and log and not trial_call(cmd_) else None
     if no: return no
+    if log and thread_session(log):
+        try:
+            C = saves(cmd_, cwd) if cmd_ else []
+            (study_results.note_reviews if C else study_results.note_if_ended)(log)
+            no = study_results.held(C, os.path.splitext(os.path.basename(log))[0], FINDINGS) if C else None
+        except Exception as e: no = None; sys.stderr.write(f'study_results: {e}\n')
+        if no: return no
     if not W and not A: return None
     if not log or not thread_session(log): return None
     for f in W + [a for a in A if a not in W]:
@@ -1943,7 +1978,7 @@ def check(tool, inp, path, cwd='', uid=None):
             return (HEAD + f'there was no time to read every command run since the last review of {name}, so whether one of them changed it is not '
                     'known yet. What was read is kept: run the same command again, unchanged, and it goes on from there. No new review is needed for this.')
         if f in A and f not in W and edit > rline:
-            act = 'commit' if f not in [_abs(m.group(0).split()[-1], cwd) for m in STUDY_RUN.finditer(str(inp.get('command')))] else 'run'
+            act = 'commit' if f not in runs(cmd_, cwd) else 'run'
             files = ' '.join(x for x in A if state(log, x)[3] > state(log, x)[2]) or f
             return (HEAD + f'{name} changed after its last review, so before this {act} the reviewer checks the code against the '
                     'design and against what failed, returned or what Kilian wrote since. Run python3 '
@@ -1953,7 +1988,7 @@ def check(tool, inp, path, cwd='', uid=None):
 
 
 def main(argv):
-    if argv[:1] in (['brief'], ['build'], ['fix']) and len(argv) >= 2:
+    if argv[:1] in (['brief'], ['build'], ['fix'], ['results']) and len(argv) >= 2:
         l_ = argv[argv.index('--log') + 1] if '--log' in argv else newest_log()
         ids = unread(l_)
         if ids:
@@ -1983,6 +2018,10 @@ def main(argv):
         b = build_brief(a, log); print(b if full else save_brief(b), flush=True)
         save_says([_abs(f, os.getcwd()) for f in a]); return 0  # after the brief: a slow trial save never costs it
     if argv[:1] == ['try'] and len(argv) >= 2: return trial(argv[1:])
+    if argv[:1] == ['results']:
+        a, log = argv[1:], newest_log()
+        if '--log' in a: i = a.index('--log'); log = a[i + 1]; a = a[:i] + a[i + 2:]
+        return study_results.brief(a, log)
     if argv[:1] in (['change'], ['fix'], ['apply']):
         log = argv[argv.index('--log') + 1] if '--log' in argv else newest_log()
         a = argv[1:]

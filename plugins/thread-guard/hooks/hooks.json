@@ -543,6 +543,16 @@
         ]
       },
       {
+        "matcher": "Bash|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" study_results.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": ".*",
         "hooks": [
           {
@@ -628,6 +638,16 @@
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/session_log.py\"",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" study_results.py",
+            "timeout": 15
           }
         ]
       }

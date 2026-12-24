@@ -1111,6 +1111,10 @@ def brief(draft, notes='', log=None, digest=None, until=None, later=None, replie
     if asks is None:   # a live brief; a replayed case is given his messages of its day and no later answer
         p += settled()
         try:
+            import study_results
+            p += study_results.section(log, os.path.splitext(os.path.basename(log))[0])
+        except Exception as e: sys.stderr.write(f'study_results section: {e}\n')
+        try:
             import way_out
             p += way_out.section(log, key(text))   # after a held card: which choice he was told about (12-24)
         except Exception: pass

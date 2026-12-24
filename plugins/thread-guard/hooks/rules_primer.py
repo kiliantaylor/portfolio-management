@@ -23,19 +23,19 @@ PRIMER = '\n'.join([
     "- Filing figures: XBRL via secfacts.py; text only after secfacts.py untagged SYM URL (18).",
     f"- SYM's history (target by day/at a trade, legs, Street, sizing, trades, 8-Ks): {V}name_history.py SYM --since D (43).",
     "- Ours vs Street vs whisper pre-print (EPS, revenue): preprint_figures.py SYM.",
-    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X], beside session_log.py.",
+    "- Project start, first message (or first naming X): hooks/project_facts.py [--first X].",
     "- Figures: only what code printed from source fields; explain ours vs another via reconcile.py (45).",
     "- Book: book.load()/book_sync.trades(); trades from the page's next-share table (32, 24).",
     "- Input changes: linked_inputs.py show D SYM INPUT (67). Dry runs: sizing_dry.py (37). Backtests: no fees, tax per review_settings (36).",
     "- Wording: these words REFUSE a post (name one only in double quotes): fair value/FV, bull/bear,"
     " UTC/Z times (say ET), lint, fees, close enough/immaterial/negligible, 'within X'. Any other wording rule"
     " (upside vs last price, values sourced, plain English, no ids) holds an unprompted post or card for the audit (10,30,52).",
-    "- ANSWERS GO UNREVIEWED in the turn he wrote: post once, a source seen for each fact. Refused: change only what it names.",
+    "- ANSWERS GO UNREVIEWED in the turn he wrote: post once, a source seen for each fact; a study's results after approach_gate.py results. Refused: change only what it names.",
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step before it runs (31). Stop halts (41).",
     "- Any ask for Kilian to act (merge, approve, click, tell me when) is a card, never text (30). Cards: "
-    "card_pair.py pair CONTEXT.md CARD.json (context: brief item context, one '**Label**: logic' "
+    "card_pair.py pair CONTEXT.md CARD.json (context: brief, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
     "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53). NO CARD STAYS STUCK: tell the gap: --gap ID 'why'; "
@@ -44,7 +44,7 @@ PRIMER = '\n'.join([
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
     "- Quoting him: attach that message. His flag: ask the cause across all names.",
-    "- An accuracy study with no trades or weights: name it analyze_*.py (36).",
+    "- Accuracy study, no trades or weights: analyze_*.py (36).",
     "- Tokens: grep -n, then Read limit <= 500; cap Bash output; "
     "new work, new thread.",
 ])
