@@ -43,7 +43,7 @@ BINDING_MARKS = {
     # this is a process failure": an option without its research target, and a recommendation without its full case, stop the card.
     # An option the project refuses once he picks it (Broadcom optics card 2026-12-22) stops the card too.
     'card_check.py': ('CARD REFUSED (RULES 65', 'CARD REFUSED (OPTION CHECK'), 'rec_guard.py': 'FULL CASE',
-    'thread_guard.py': ('REPLY FIRST', 'KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND', 'KILIAN IS OWED'), 'answer_first.py': 'POST A STATUS',
+    'thread_guard.py': ('REPLY FIRST', 'KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND', 'KILIAN IS OWED', 'ANSWERER'), 'answer_first.py': 'POST A STATUS',
     'wording_check.py': 'EXACT-WORD RULE'}
 
 
