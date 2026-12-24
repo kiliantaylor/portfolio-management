@@ -96,7 +96,7 @@ if __name__ == '__main__':
              remarked=remark['remarked'],
              # why a name has no fresh leg this run, read by live/verify.py (Kilian 2026-11-17): {SYM: {code, detail, ...}}
              remark_failed=remark['failed'], remark_skipped=remark.get('skipped', {}), remark_retried=remark.get('retried', {}), remark_nasdaq=remark.get('nasdaq', {}),
-             scorecard_live=scard)
+             scorecard_live=scard, swap_failed=swaps.get('failed'))  # both read by live/verify.py --chains: a part that failed turns the run red
     os.makedirs(OUT, exist_ok=True)
     json.dump(p, open(f'{OUT}/patch.json', 'w'), separators=(',', ':'))
     # 2026-11-30 (thread 'Make sizing levels self-explaining'): review.py's per-rung breakdown of this run's levels, so

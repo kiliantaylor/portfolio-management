@@ -171,6 +171,11 @@ def chains(path):  # live.yml's last step: no researched name may be left withou
     kept = sorted(s for s, f in fails.items() if 'kept_leg_utc' in f or 'kept_leg_utc' in (f.get('pull') or {}))
     bad = {} if early else {s: reason(s, fails, False) for s in sorted(fails) if s not in kept}
     nq = sorted(p.get('remark_nasdaq') or {})
+    # 2026-12-23: the swap test failed in the Dec 23 afternoon runs and the Scorecard in every run, and each run was green
+    parts = {k: v for k, v in (('swap test', p.get('swap_failed')), ('Scorecard', (p.get('scorecard_live') or {}).get('failed'))) if v}
+    if parts:
+        fail(f"the live {' and the '.join(parts)} failed; the page keeps its last close for {'them' if len(parts) > 1 else 'it'}",
+             'read failed_parts, fix the script it names in valuation/, then live/nightly.sh push', failed_parts=parts, version=p.get('version'), **({'stale': bad} if bad else {}))
     if bad:
         fail(f'{len(bad)} researched name(s) have no option chain quoted in this session from Cboe or Nasdaq; they were not '
              're-marked (never built on a stale chain)', 'read the reasons below; a Nasdaq parse error means nasdaq_chain.py '

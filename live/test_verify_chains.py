@@ -6,9 +6,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STALE = dict(code='stale_chain', detail='chain quoted 2026-12-02, not 2026-12-03', nasdaq='SystemExit: X: no usable expiries')
 
 
-def run(version, failed):
+def run(version, failed, **parts):
     f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False)
-    json.dump(dict(version=version, remark_failed=failed, remark_nasdaq={}), f); f.close()
+    json.dump(dict(version=version, remark_failed=failed, remark_nasdaq={}, **parts), f); f.close()
     r = subprocess.run([sys.executable, f'{HERE}/verify.py', '--chains', f.name], capture_output=True, text=True)
     os.remove(f.name)
     return r.returncode, json.loads(r.stdout.strip().splitlines()[-1])
@@ -27,6 +27,13 @@ def test():
     # refusal: a fetch failure on a combine retry with no session leg
     rc, out = run('2026-12-03T18:00:00Z', {'T': dict(code='combine', detail='x', pull=dict(STALE))})
     assert rc == 1 and list(out['stale']) == ['T'], out
+    # refusal: a part of the run failed, before the open too; both named; a stale name beside it is still listed
+    rc, out = run('2026-12-23T18:24:00Z', {'ABT': dict(STALE)}, swap_failed='beats_check: cannot patch', scorecard_live=dict(as_of='x'))
+    assert rc == 1 and list(out['failed_parts']) == ['swap test'] and list(out['stale']) == ['ABT'], out
+    rc, out = run('2026-12-23T13:53:00Z', {}, swap_failed='x', scorecard_live=dict(failed="No module named 'step_ok'"))
+    assert rc == 1 and list(out['failed_parts']) == ['swap test', 'Scorecard'], out
+    rc, out = run('2026-12-23T18:24:00Z', {}, swap_failed=None, scorecard_live=dict(as_of='x', fetch_failed={}))
+    assert rc == 0 and out['live_verify'] == 'ok', out
     print('ok')
 
 
