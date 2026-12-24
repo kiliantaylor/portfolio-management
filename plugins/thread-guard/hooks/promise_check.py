@@ -19,7 +19,7 @@ A pass says which of the two backed it. Cards, checklists, titles and notes to t
 tell of the future by nature.
 
 HE NEVER WAITS FOR THIS. The refusal hands over the same call with the promise cut out, and that call has nothing left to refuse. A reply
-marked "Not reviewed yet" is let past every check by way_out.py; for this one way_out.py calls cut() itself, and when this file is broken
+that a refusal handed over is let past every check by way_out.py; for this one way_out.py calls cut() itself, and when this file is broken
 the reply goes out. Whatever fails in here lets the call through.
 What it cannot see: a promise in words not listed here, whether the code named really keeps that very promise, and whether the running
 work covers all that the sentence says.
@@ -372,6 +372,8 @@ def look(tool, inp, path):
     if not sp: return [], [], inp
     (fields, which), bad, good = sp, [], []
     def f(s, key):
+        if re.match(r'\W*Not reviewed', s):   # the line audit_gate.py refuses: what goes back has none
+            import audit_gate; s = audit_gate.undown(s)
         tags = tool == HB + 'post_widget' and '<' in s
         for a, b, _, k, by, no in findings(s, which, path, tool, tags): (good if by else bad).append((' '.join(s[a:b].split()), k, by or no))
         return cut(s, which, path, tool, tags, EMPTY.get(key, LEFT))

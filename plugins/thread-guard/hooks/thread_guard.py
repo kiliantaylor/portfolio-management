@@ -146,20 +146,27 @@ def _events(path):
     return wake, ev, refused
 
 
-def his_turn(path):
-    """Did a new message of Kilian's start the newest turn in the record, or arrive in it? A turn is the lines with one promptId. A
-    message already seen in an earlier turn is not new."""
-    seen, turn, his = set(), None, False
+def his_turn(path, turn=None):
+    """Did a new message of Kilian's start this turn, or arrive in it? A turn is the lines with one promptId, wherever they stand; with
+    no id given it is the newest one. A message already seen in an earlier turn is not new."""
+    return turn_of(path, turn)[0]
+
+
+def turn_of(path, want=None):
+    """(his: see his_turn(), does the record hold a wake of this turn)."""
+    seen, turn, his, woke = set(), None, {}, set()
     with open(path, encoding='utf-8') as f:
         for l in f:
             try: e = json.loads(l)
             except ValueError: continue
             if e.get('isSidechain'): continue
-            if e.get('promptId') and e['promptId'] != turn: turn, his = e['promptId'], False
+            if e.get('promptId'): turn = e['promptId']
             if e.get('type') != 'user': continue
             new = set(human_ids(text_of((e.get('message') or {}).get('content')))) - seen
-            seen |= new; his = his or bool(new)
-    return his
+            seen |= new; his[turn] = his.get(turn) or bool(new)
+            if '<wake' in text_of((e.get('message') or {}).get('content')): woke.add(turn)
+    t = want or turn
+    return bool(his.get(t)), t in woke
 
 
 def held_text(tool, inp):
@@ -262,7 +269,7 @@ def check(tool, inp, path, now=None, sub=False):
     wake, last_h, replied, last_line, wrote, hold, since_calls = state(path, held=True)
     if not wake or last_h is None: return None
     if cards_hold_lines(path): return None
-    # a review of the held post runs, but never while he has had nothing: his marked reply can always go first (way_out.py)
+    # a review of the held post runs, but never while he has had nothing: the text a refusal hands over can always go first (way_out.py)
     if hold is not None and releases_line(tool, inp, hold) and (replied or tool not in ('Agent', 'Task')): return None
     now = now or dt.datetime.now(dt.timezone.utc)
     h_age = (now - last_h).total_seconds()

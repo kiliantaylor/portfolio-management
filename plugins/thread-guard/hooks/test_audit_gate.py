@@ -79,13 +79,15 @@ for t_, passes in (('Nvidia sales were $5B.', True), ('Here it is.\n**Full case:
     check((r is None) == passes, f'corrected text clears a message, not a full case: {t_[:20]}')
     check(passes or 'does not clear a full case' in r, 'the refusal says to do the missing work')
 
-# when the auditor cannot run, the text goes out only behind DOWN; nothing a session can cause counts as an outage
+# when the auditor cannot run, the text goes out as it is; nothing a session can cause counts as an outage
 def err(b_, msg, **inp):
     r_ = agent(b_, msg, **inp); r_[1]['message']['content'][0]['is_error'] = True; return r_
-def down(rows, t=T): return A.check(POST, {'text': A.DOWN + t}, log(rows)) is None
+def down(rows, t=T): return A.check(POST, {'text': t}, log(rows)) is None
 SVC = 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'
-check(down(err(b, SVC)), 'the agent service failed: goes out marked')
-check(A.check(POST, {'text': T}, log(err(b, SVC))) is not None, '... never unmarked')
+check(down(err(b, SVC)), 'the agent service failed: goes out')
+for m_ in ('Not reviewed yet. ', 'Not reviewed yet, and a reviewer rejected an earlier draft here. ', 'Not reviewed, the reviewer is down: ', 'Not reviewed, the reviewer is down, and an earlier post here was rejected and is still open: ', '**Not reviewed yet.** '):
+    check('NO LINE ABOUT REVIEWS' in (A.check(POST, {'text': m_ + T}, log(err(b, SVC))) or '') and A.undown(m_ + T) == T, '... never with a line about reviews before it: ' + m_)
+check(A.undown('Not reviewed with him.') == 'Not reviewed with him.', 'a sentence of its own is no such line')
 check(not down(err(b, SVC), T + ' And more.'), '... never with other text')
 for msg, what in (('refused by filing_route_check.py: API Error: 529 overloaded', 'a hook refusal'),
                   ('PreToolUse:Agent hook error: API Error: 529', 'a hook refusal in a transcript'),
@@ -107,8 +109,7 @@ def two(*rows):
         r_[0]['message']['content'][0]['id'] = r_[1]['message']['content'][0]['tool_use_id'] = f'try{k}'; out += r_
     return out
 GONE, PLUG = "Agent type 'thread-guard:pre-send-auditor' could not be loaded from its plugin.", dict(model=None, subagent_type='thread-guard:pre-send-auditor')
-check(down(two(err(b, GONE, **PLUG), agent(b, 'Not finished. I could not read the brief.'))), 'neither auditor gave a verdict: goes out marked')
-check(A.check(POST, {'text': T}, log(two(err(b, GONE, **PLUG), agent(b, 'Not finished.')))) is not None, '... never unmarked')
+check(down(two(err(b, GONE, **PLUG), agent(b, 'Not finished. I could not read the brief.'))), 'neither auditor gave a verdict: goes out')
 check(not down(two(err(b, GONE, **PLUG))), 'one auditor that did not load: the other is tried first')
 check(not down(two(err(b, GONE, **PLUG), err(b, GONE, **PLUG))), '... however often the same one is tried')
 def held(t=T): return [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 'h1', 'name': POST, 'input': {'text': t}}]}},
@@ -181,7 +182,6 @@ check(A.verdicts(RJ, case_) == ('pass', '') and says(cased, 'All 120 pass.') is 
 check(says(cased, case_), 'the case itself sent as a post is reviewed beside the rejection')
 chain = two + agent(c1, '- "All": no\n=== CORRECTED TEXT ===\n120 pass.\n=== END CORRECTED TEXT ===\nAudit verdict: fail', 'x3') + sent('120 pass.', 's2')
 log(chain, RJ); check(list(A.open_rejections(RJ)) == [A.key(OTHER)], 'a corrected text of a corrected text settles both')
-check(A.down_label(RJ) == A.DOWN_OPEN and A.down_label(MAIN) in (A.DOWN, A.DOWN_OPEN), 'the outage label says an earlier rejection is open')
 # a long thread: every settled rejection is judged once, so the check stays far inside the hook's 30 s
 import time as _t
 long_, t0 = list(base), None

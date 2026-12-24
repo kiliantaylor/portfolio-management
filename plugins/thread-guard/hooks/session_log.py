@@ -16,8 +16,11 @@ This module writes a stand-in transcript, in the transcript's own line format so
         python3 <hooks>/session_log.py wake <<'WAKE_END'
         <the wake's opening <wake> line and its <message>, <relay>, <cited> lines, verbatim>
         WAKE_END
-    PreToolUse writes it as a user line (the text the checks parse for Kilian's messages, taps and stops) stamped with the
-    wake's current-time. run.py lets that exact command through every other check. WAKE LOG: in a project session with no
+    It becomes a user line (the text the checks parse for Kilian's messages, taps and stops) stamped with the wake's
+    current-time. The command saves what it read (save_wake) and the PostToolUse hook of that call writes the line (take_wake), so
+    it counts however the command was written (2026-12-24: a pipe after it or a variable before it was not recognised, nothing was
+    recorded, and his messages were answered as if nobody had asked). PreToolUse already writes it for a command it recognises.
+    run.py lets that exact command through every other check. WAKE LOG: in a project session with no
     transcript, the first other call of a turn (new prompt_id) is refused once with the command to run; the second goes
     through, so a session that cannot run it is never stuck; after GIVE_UP asked turns with no wake ever logged (a session
     with no Bash) it stops asking.
@@ -333,6 +336,61 @@ def record_refusal(ev, check, reason):
     except OSError: pass
 
 
+def pending_wake(sid): return os.path.join(LOG_DIR, sid + '.wake')
+
+
+def save_wake(body):
+    """What `session_log.py wake` read, kept for the PostToolUse hook of its call; False when it could not be kept."""
+    sid = os.environ.get('CLAUDE_CODE_SESSION_ID')
+    if not sid or not body.strip(): return False
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(pending_wake(_clean(sid)), 'w', encoding='utf-8') as f: f.write(body)
+        return True
+    except OSError: return False
+
+
+RUNS_WAKE = re.compile(r'session_log.*?\bwake\b', re.S)
+
+
+def own_wake(ev):
+    """Is this a call of the session itself whose command may run `session_log.py wake`? Helpers share its session id: none of their
+    calls may touch what it saved, and no other command of its own may write it down under a later turn."""
+    return ev.get('tool_name') == 'Bash' and not ev.get('agent_id') and bool(RUNS_WAKE.search(str((ev.get('tool_input') or {}).get('command') or '')))
+
+
+def drop_wake(ev):
+    """Before such a call: what an earlier command left behind is not this call's."""
+    try: os.remove(pending_wake(_sid(ev)))
+    except OSError: pass
+
+
+def take_wake(ev):
+    """After it: write down the wake the command has read, unless PreToolUse did."""
+    p = pending_wake(_sid(ev))
+    try:
+        with open(p, encoding='utf-8') as f: body = f.read()
+        os.remove(p)
+    except OSError: return
+    if not _recorded(ev, body): record_wake(ev, body)
+
+
+def _recorded(ev, body):
+    want = _wake_text(body)
+    try:
+        with open(main_log(ev), encoding='utf-8') as f:
+            for l in f:
+                if '"type": "user"' not in l[:40]: continue
+                try: e = json.loads(l)
+                except ValueError: continue
+                if str(e.get('promptId') or '') == str(ev.get('prompt_id') or '') and isinstance(e['message']['content'], str) and e['message']['content'].split() == want.split(): return True
+    except (OSError, KeyError, TypeError): pass
+    return False
+
+
+def _wake_text(body): return body if '<wake' in body else '<wake source="thread-guard-log">\n' + body + '\n</wake>'
+
+
 def record_wake(ev, body):
     t = _now()
     m = CUR.search(body)
@@ -342,8 +400,7 @@ def record_wake(ev, body):
             if abs((t - w).total_seconds()) < 1800: t = w
         except ValueError:
             pass
-    text = body if '<wake' in body else '<wake source="thread-guard-log">\n' + body + '\n</wake>'
-    _append(main_log(ev), [dict(_base(ev, 'user', t), message={'role': 'user', 'content': text})])
+    _append(main_log(ev), [dict(_base(ev, 'user', t), message={'role': 'user', 'content': _wake_text(body)})])
     _turns(ev, logged=True)
 
 
@@ -429,6 +486,7 @@ def hook(ev):
     kind = ev.get('hook_event_name')
     if kind == 'PreToolUse':
         sync_all_quiet()
+        if own_wake(ev): drop_wake(ev)
         lead = wake_lead(name, inp)
         if lead is not None:
             return record_wake(ev, lead[0])
@@ -437,6 +495,7 @@ def hook(ev):
             print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': r}}))
     elif kind in ('PostToolUse', 'PostToolUseFailure'):
         if has_transcript(ev): return
+        if own_wake(ev): take_wake(ev)
         lead = wake_lead(name, inp)
         if lead is not None: ev = dict(ev, tool_input={'command': ('session_log.py wake\n' + lead[1]).strip()})
         record_call(ev)
@@ -495,7 +554,7 @@ def cli(argv):
         if KILIAN_MSG.search(body):  # the session decides whether he ordered a stop; the note asks (RULES 41)
             import stop_check
             note = stop_check.wake_note(main_log({}))
-        print('Wake logged.' + unconfirmed_note(body) + kilian_note(body) + note)
+        print(('Wake logged.' if save_wake(body) else 'NOT LOGGED unless this command stood alone, as the startup note shows it: this shell has no session id, or the record cannot be written.') + unconfirmed_note(body) + kilian_note(body) + note)
     elif argv[:1] == ['sync']:
         done = sync_all()
         print(f'Brought {len(done)} older plugin copy(ies) up to the newest synced copy.' if done else
