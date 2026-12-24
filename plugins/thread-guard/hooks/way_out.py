@@ -6,7 +6,7 @@ stopping threads ever replying to me", "NEVER LET THIS HAPPEN AGAIN"; 2026-12-24
 "wtf no, speeding up work is NOT permission to not do what I ask". run.py runs every check and asks this file before it lets a
 refusal of a message through, so a check written later is covered without anyone thinking of it.
 1. AT ONCE. While nothing has reached him since his newest message, a plain message that starts with LABEL goes out whatever any
-   check says, on the first try. After that a reply takes its review; it still goes out marked once its wait (opens()) is over, or as
+   check says, on the first try, but for a promise that nothing backs: that goes back once, and the same text without it goes out (unpromised()). After that a reply takes its review; it still goes out marked once its wait (opens()) is over, or as
    soon as its own review ended with no verdict or could not start.
 2. READY TO SEND. The refusal hands over a text that goes out as it stands: the mark, then the reply with each figure replaced by
    HELD (blank()). "references to the live book absolutely must be correct", and no pattern can tell a wrong number, or one about his
@@ -223,6 +223,16 @@ ENTRY = re.compile(r'Entry ([0-9a-f]{6}): open until this choice reaches him')
 WAY = 'NO CHECK KEEPS HIM WAITING (Kilian 2026-12-23)'
 
 
+def unpromised(raw, path):
+    """The reply without its unbacked promises (promise_check.py, Kilian 2026-12-24). It is cut here and not left to that check's refusal,
+    so neither a broken check nor one that always refuses can hold a reply: then this is the reply as it was."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            import promise_check as P
+            return P.cut(raw, path=path)
+    except BaseException: return raw
+
+
 def judge(ev, check='', reason='', now=None):
     """(does this message go out although this check refuses it, what its refusal adds)."""
     tool, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') if isinstance(ev.get('tool_input'), dict) else {}
@@ -231,13 +241,14 @@ def judge(ev, check='', reason='', now=None):
     text = text_of(tool, inp)
     mark = next((x for x in MARKS if text.startswith(x)), '')
     raw = text[len(mark):] if tool == POST else ''
+    kept = unpromised(raw, path) if raw else raw
     choice = is_choice(tool, raw or text, path)
     drafts = rejected(path)
     label = OPEN if drafts else LABEL
     body, held = squash(raw), drafts + [squash(blank(d)) for d in drafts]
     if choice: ready = coming(inp)
     elif tool != POST: ready = 'What I have for you is being checked. It follows.'
-    else: ready = SORRY if body in held else blank(raw)
+    else: ready = SORRY if body in held else blank(kept)
     if waiting(path): left = 0
     else:
         try:
@@ -246,7 +257,8 @@ def judge(ev, check='', reason='', now=None):
             elif first is None: left = None if mark else int(opens(now, called, ended, owed(path)) - now + 0.999)
             else: left = int(opens(first, called, ended, owed(path)) - now + 0.999)
         except Exception: left = 0
-    if mark == label and body and left is not None and left <= 0 and not choice and body not in held and not numbers(raw): return True, ''
+    if mark == label and body and left is not None and left <= 0 and not choice and body not in held and not numbers(raw) and kept == raw: return True, ''
+    if check == 'promise_check.py' and kept != raw and not choice: return False, ''   # its own refusal holds the text that goes out
     if left is None: left = ANSWER_S
     more = f'\nEntry {key(text)[:6]}: open until this choice reaches him.' if choice else ''
     bad = list(dict.fromkeys(numbers(raw))) if tool == POST and not choice else []
@@ -255,7 +267,7 @@ def judge(ev, check='', reason='', now=None):
         how = ('Correct only what this refusal names and keep every other word. He can see refused drafts, so never send him the same answer '
                'reworded. If it cannot be corrected: ' + how[0].lower() + how[1:].replace(', before any review starts', ''))
     more += (f'\n{WAY}: {how}. It goes out as it stands, whatever any check says; so does any other reply that starts "{label}<the text>" in words, '
-             'with no numbers but dates and times' + (f' (not checked: {"; ".join(bad)[:600]}; what he holds, a target or a price: stored_answer.py answers that '
+             'with no numbers but dates and times and no promise that nothing backs' + (f' (not checked: {"; ".join(bad)[:600]}; what he holds, a target or a price: stored_answer.py answers that '
              'with its numbers and no review)' if bad else '') + f'.{" The reviewed card is still owed after it." if choice else ""}\n' + READY.format(label + ready))
     return False, more
 

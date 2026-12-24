@@ -305,6 +305,9 @@ def text_of(tool, inp):
     return str(inp.get('text') or '') if tool in TOOLS + WORDING_ONLY else '\n'.join(_strings(inp))
 
 
+def raw_fix(rep): return (CORRECTED.findall(rep) or [''])[-1] if fix_of(rep) else ''
+
+
 def fix_of(rep):
     """The corrected text a report hands back, '' without one. A line "SEND NOTHING: why" or "FINISH FIRST: what" between the
     markers is for the session, so a text that holds one is not a text to post: a check he would only be told is undone gets done (12-22)."""
@@ -506,7 +509,7 @@ def open_rejections(main, upto=None):
     for n, inp, rep in events(main):
         if upto is not None and n > upto: break
         if inp is None:
-            done = [k for k, r in out.items() if r[3] and norm(rep) in (r[3], *pair_parts(r[3])[-1:])]   # a pair's: with its last card
+            done = [k for k, r in out.items() if r[3] and (norm(rep) in (r[3], *pair_parts(r[3])[-1:]) or unpromised(rep, r[4], main))]   # a pair's: with its last card
             while done:
                 r = out.pop(done.pop(), None)
                 if r: done += [k for k, q in out.items() if q[3] and q[3] == norm(r[1])]
@@ -518,7 +521,7 @@ def open_rejections(main, upto=None):
             for a in ans: out.pop(a, None)
         if VERDICT_LINE.findall(rep)[-1].lower() == 'fail':
             out.pop(k, None)
-            out[k] = (n, draft, CORRECTED.sub('', rep).strip(), fix_of(rep))
+            out[k] = (n, draft, CORRECTED.sub('', rep).strip(), fix_of(rep), raw_fix(rep))
     return out
 
 
@@ -535,6 +538,14 @@ def full_case(text):
     The auditor can cut or mark a claim but not supply missing evidence or sizing, so no corrected text ever clears a full case."""
     m = FULL_CASE.search(text or '')
     return m.group(1).strip() if m else None
+
+
+def unpromised(text, draft, path):
+    """Is this text that draft with nothing but its unbacked promises cut out (promise_check.py)? A cut needs no second review."""
+    try:
+        import promise_check as P
+        return bool(draft) and norm(text) != norm(draft) and norm(text) == norm(P.cut(draft, path=path))
+    except Exception: return False
 
 
 def verdicts(path, text, sending=False):
@@ -554,9 +565,9 @@ def verdicts(path, text, sending=False):
         if m and m.group(1) == k: draft = text
         else:
             fix, draft = fix_of(rep), draft_in(prompt)
-            if fix and norm(text) in (fix, *pair_parts(fix)) and full_case(text) is None:
+            if fix and (norm(text) in (fix, *pair_parts(fix)) or unpromised(text, raw_fix(rep), path)) and full_case(text) is None:
                 own = m.group(1)   # its own rejection is what this corrected text answers
-            elif norm(text) not in pair_parts(draft) or VERDICT_LINE.findall(rep)[-1].lower() == 'fail': continue
+            elif norm(text) not in pair_parts(draft) and not unpromised(text, draft, path) or VERDICT_LINE.findall(rep)[-1].lower() == 'fail': continue
         bad = qualified(inp, draft, main) if draft is not None else 'its brief holds no draft'
         if bad: why = bad; continue
         if own is None and VERDICT_LINE.findall(rep)[-1].lower() == 'fail': out = 'fail'; continue
@@ -824,7 +835,7 @@ SENT = re.compile(r'(?<=[.!?])\s+|\n+')
 # Send checks that refuse a post (run.py keeps only data checks refusing) and wording checks that only note. The brief command
 # runs them on the draft first, so a post is not refused after its audit passed (12-21: a one-line answer took four send
 # attempts because a figure check refused it after the audit).
-PRE_REFUSE = ('figure_check.py', 'book_check.py', 'target_label_check.py')
+PRE_REFUSE = ('figure_check.py', 'book_check.py', 'target_label_check.py', 'promise_check.py')
 PRE_NOTE = ('wording_check.py', 'own_choices_check.py', 'relay_choices_check.py', 'card_check.py', 'card_number_check.py', 'rec_guard.py')
 
 
@@ -1284,6 +1295,10 @@ def check(tool, inp, path, cwd=None):
     if full_case(text) is not None: head += FULL_CASE_HOW
     k, how = key(text), HOW.format(here=HERE)
     if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Send its corrected text word for word, or fix what it reported. Any new wording is reviewed beside this rejection. If the rejection was mistaken, have this text reviewed again: ' + how
+    try:   # no review of a text that promise_check.py sends back: the review would then have read other words than those that go out
+        import promise_check
+        if promise_check.look(tool, inp, path)[0]: return head + 'it holds a promise that nothing backs. Send it without that, as the refusal of promise_check.py beside this one shows; this review starts on that text.'
+    except Exception: pass
     ready = ready_prompt(tool, inp, text, path)
     if why: head += f'an audit of this text was not counted: {why}. '
     if ready:
