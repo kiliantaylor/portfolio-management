@@ -10,10 +10,9 @@ This file decides only when a reader is needed, and refuses until one has read t
     the thread up itself, also behind a session id, so the sender cannot describe its job.
   - STEPS: a thread's checklist with an open step whose name was on no earlier list. A step's name is its text up to the first ". " or
     ": ", without what stands in brackets; news after a name, a count and a ticked step need no reading. A thread's first list is its own ask.
-  - WORK: what the thread did, listed or not (Kilian 2026-12-24, to the gaps he was told of: "fix all"). Before a commit and after WINDOW
-    acts, the acts since the last such reading are read beside the list, so work that is on no list, or runs under another step's name, is
-    seen before it is saved. When a turn ends (Stop, after its messages went out) they are read too, as long as the thread did something since
-    the last end; that reading passes only the end, so the next commit still shows everything together. A finding holds the thread's acts until it has handed the work to the
+  - WORK: what the thread did, listed or not (Kilian 2026-12-24, to the gaps he was told of: "fix all"). Before a commit, and after WINDOW
+    acts, the acts since the last reading are read beside the list, so work that is on no list, or runs under another step's name, is
+    seen before it is saved. A finding holds the thread's acts until it has handed the work to the
     coordinator; when Kilian writes, the same acts are read again with his words. A helper's acts are read with the thread's, and only the thread commits.
 A reader ends "New work verdict: none" (the item goes) or "found" (refused, with its reasons), and says whether it was a close call: then
 two readings that agree decide. The reports found on earlier items for the same thread go into the next brief.
@@ -266,7 +265,6 @@ SAID = re.compile(r"<<-?\s*(['\"]?)(\w+)\1.*?^\s*\2\s*$|'[^']*'|\"(?:\\.|[^\"\\]
 COMMIT = re.compile(r'\bgit\b[^\n;&|]*\scommit\b|\bvgit\.sh\s+commit\b|\bsafe_commit\.py\b')
 FILES = re.compile(r'(?<![\w./-])(?:/mnt/project-files/)?((?:[\w.-]+/)*[\w-]+\.(?:py|md|jsonl?|html|csv|ya?ml|sh))\b')
 ABOUT_COMMIT = 'About to do, a commit: '
-ENDING = 'end this turn'
 UPTO = re.compile(r'^Read up to: (.+)$', re.M)   # {"": record line, helper id: acts of its own record}
 
 
@@ -323,29 +321,19 @@ def acts(main):
     return out, handed, thread, owed, n
 
 
-def at_base(all_, his, handed):
-    """(the decision that settles these acts or None, the readings still waiting for one, [how far each passed turn end was read]). Every
-    reading of the same acts is one more vote, whatever it was asked for. "None" at a turn's end passes only that end, so pieces too small
-    to name one by one are read together before a commit."""
-    body, R, passed = {n: b for _, b, _, _, n in all_}, [(r, kind, n) for _, _, r, kind, n in all_], []
-    while True:
-        d, R = standing(R, his, lambda line: any(h > line for h in handed))
-        if not d and sum(kind == UNTRIED for _, kind, _ in R) >= REFUSED: d = ('none', '', R[-1][2])
-        if not d or d[0] == 'found' or f'\nAbout to do: {ENDING}\n' not in body[d[2]]: return d, R, passed
-        passed.append(json.loads(UPTO.search(body[d[2]])[1])); R = [x for x in R if x[2] > d[2]]
-
-
 def work(tool, inp, main):
     """The refusal of this act, or None. Readings follow one another: each covers the acts from the end of the one before to the line its
     brief names. A finding stands until the work is handed over; then it is settled for good, but the next commit is read whatever came
     between, so that it does not save it. When Kilian writes before that, the same acts are read again with his words."""
     done, handed, thread, owed, end = acts(main)
-    commit, stop = commits(tool, inp), tool == 'Stop'
-    if not thread or owed and not (commit or stop): return None   # an answer he waits for may need a look-up, never a commit
+    commit = commits(tool, inp)
+    if not thread or owed and not commit: return None   # an answer he waits for may need a look-up, never a commit
     all_, his, base, left = readings(main), he_wrote(main), {}, False
     while True:
-        js = json.dumps(base, sort_keys=True); k = AG.key('work\n' + js)
-        d, R, passed = at_base([x for x in all_ if x[0] == k], his, handed)
+        k = AG.key('work\n' + json.dumps(base, sort_keys=True))
+        R = [(r, kind, n) for key, _, r, kind, n in all_ if key == k]
+        d, R = standing(R, his, lambda line: any(h > line for h in handed))
+        if not d and sum(kind == UNTRIED for _, kind, _ in R) >= REFUSED: d = ('none', '', R[-1][2])
         if not d: break
         if d[0] == 'found' and not any(h > d[2] for h in handed):
             return (HEAD + 'an independent reader found work in what this thread did that is not its job, so its work is held.\n' + d[1].strip() + '\nHand that work over now with '
@@ -354,19 +342,14 @@ def work(tool, inp, main):
         body = next(b for key, b, r, kind, n in all_ if key == k and n == d[2])
         left = d[0] == 'found' or left and ABOUT_COMMIT not in body
         base = json.loads(UPTO.search(body)[1])
-    beyond = lambda upto: [(at, a) for at, a in done if at[1] > upto.get(at[0], -1)]
-    new = beyond(base)
-    if stop and any(not beyond(u) for u in passed): return None
-    if len(new) < WINDOW and not (commit and (new or left) or stop and new): return None
+    new = [(at, a) for at, a in done if at[1] > base.get(at[0], -1)]
+    if len(new) < WINDOW and not (commit and (new or left)): return None
     upto = {'': end, **{at[0]: at[1] for at, _ in done if at[0]}}
     sent, _ = sent_lists(main)
-    now = ENDING if stop else act_line(tool, inp) + (': ' + re.sub(r'\s+', ' ', str(inp.get('command') or ''))[:600] if commit else '')
+    now = act_line(tool, inp) + (': ' + re.sub(r'\s+', ' ', str(inp.get('command') or ''))[:600] if commit else '')
     it = {'to': '', 'key': k, 'mark': f'Read up to: {json.dumps(upto, sort_keys=True)}\n', 'what': 'A RECORD OF WHAT THE THREAD DID since it was last looked at, oldest first, as its own calls describe it:\n'
           + '\n'.join('- ' + a for _, a in new) + '\n' + (ABOUT_COMMIT if commit else 'About to do: ') + now + '\n' + ('Work found before (below) was handed over since. Doing it is settled; saving it here or going on with it is not.\n' if left else '')
           + '\nIts list of work now:\n<<<\n' + (sent[-1] if sent else '(none sent)') + '\n>>>'}
-    if stop: return (HEAD + f'this turn ends after work nobody has read ({len(new)} acts since the last full reading). Your messages have gone out; before you end, an independent reader looks whether it is '
-                     'its own job. ' + again(R) + f'Reading {len(R) + 1}. Run' + HOW.replace('Then send this again unchanged. Several can be read side by side.', 'If it finds work outside the job, hand that over with '
-                     'message_coordinator. Then end the turn, without another message to Kilian about it; you are told if it takes a second reading.') + ask(it, main))
     return (HEAD + ('a commit is read first' if commit else f'{len(new)} acts of this thread are unread') + ': an independent reader looks whether what it did is its own job. '
             + again(R) + 'Run' + HOW + ask(it, main))
 
@@ -404,23 +387,9 @@ def check(tool, inp, path):
     return HEAD + again(R) + first + ':' + HOW + ask(it, main)
 
 
-def ends_held(d, path):
-    """The refusal to end this turn, or None. A turn held before is held again only when something was read or done since, so none is held for good."""
-    import thread_guard
-    r = work('Stop', {}, AG.main_log(path))
-    if not r: return None
-    fresh = thread_guard.first_time(d, 'new work ' + re.sub(r'^New work brief: .*$', '', r, flags=re.M))
-    return r if fresh or not d.get('stop_hook_active') else None
-
-
 def main():
     try: d = json.load(sys.stdin)
     except ValueError: return
-    if d.get('hook_event_name') == 'Stop':
-        path = d.get('transcript_path')
-        r = None if d.get('agent_id') or not path else ends_held(d, path)
-        if r: print(json.dumps({'decision': 'block', 'reason': r}))
-        return
     r = check(str(d.get('tool_name') or ''), d.get('tool_input') or {}, d.get('transcript_path'))
     if r: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': r}}))
 
