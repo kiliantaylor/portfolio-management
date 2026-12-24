@@ -18,7 +18,8 @@ A changed file's tests are test_FILE.py and every test that imports it; a change
 run is run again. A file no test covers that way, or one that every hook goes through (WIDE), takes the full run.
 A file that takes over LONGEST_S seconds or starts Python more than STARTS times counts as failed (Kilian 2026-12-24: "never do that"), and
 merge_check.py lets a plugin change be merged only when a full run of exactly its files is recorded here with none failed.
-The hash covers every file of the plugin and the project's valuation/*.py and routines/*.py, which some hooks and tests load.
+A result holds for exactly the plugin's files. The project's own scripts, which some tests load, do not count: another thread may save one at any time, and each
+save made every test run again on code that had passed (seen 2026-12-24 right after the merge of 0.3.107). A test by name always runs.
 Tests: python3 test_run_tests.py
 """
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
@@ -27,21 +28,9 @@ import ctypes, fcntl, glob, hashlib, json, os, re, signal, subprocess, sys, temp
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VAL = '/mnt/project-files/valuation'
 RESULT = '/tmp/thread-guard-suite.json'   # the last full run; beside it, one file for each version of the plugin with the result of each test
 
 LIBC = ctypes.CDLL(None)
-
-
-def code_hash(here=HERE, val=VAL):
-    h, top = hashlib.sha256(), os.path.dirname(here)
-    files = [os.path.join(d, f) for d, sub, fs in os.walk(top) if '__pycache__' not in d for f in fs]
-    for p in sorted(files):
-        h.update(os.path.relpath(p, top).encode() + b'\0')
-        with open(p, 'rb') as f: h.update(hashlib.sha256(f.read()).digest())
-    for p in sorted(glob.glob(os.path.join(val, '*.py')) + glob.glob(os.path.join(os.path.dirname(val), 'routines', '*.py'))):  # a network folder: size and time of change, not the bytes
-        s = os.stat(p); h.update(f'{p}\0{s.st_size}\0{s.st_mtime_ns}\0'.encode())
-    return h.hexdigest()
 
 
 # A slow test is a failed one (Kilian 2026-12-24: "never do that", on tests that started Python anew for every check, and "THATS RIDICULOUS", on slow steps that ended in a note).
@@ -94,7 +83,6 @@ def touched(here=HERE):
     now, was = prints(here), last.get('prints') if last.get('here') == here else None
     changed = sorted(p for p in {*now, *was} if now.get(p) != was.get(p)) if was else since_main(here)
     if changed is None: return None, 'what changed is not known'
-    if was and not changed and last.get('code') != code_hash(here): return None, 'the project scripts some tests load changed'
     code = [os.path.basename(p) for p in changed if p.endswith(('.py', 'hooks.json', 'checks.json'))]
     wide = [f for f in code if f in WIDE]
     if wide: return None, f'every hook goes through {wide[0]}'
@@ -118,7 +106,7 @@ def results(ver):
     except (OSError, ValueError): return {}
 
 
-def save(ver, code, r, here):
+def save(ver, r, here):
     """Keep one test's result; once every test has one, write the full run. False: a plugin file changed while it ran, so it is of no one version."""
     def put(path, d):
         with open(path + '.tmp', 'w') as f: json.dump(d, f)
@@ -126,19 +114,19 @@ def save(ver, code, r, here):
     with open(RESULT + '.lock', 'w') as k:
         fcntl.flock(k, fcntl.LOCK_EX)
         if version(here) != ver: return False
-        got = {**results(ver), r['file']: dict(ok=r['ok'], seconds=r['seconds'], code=code)}
+        got = {**results(ver), r['file']: dict(ok=r['ok'], seconds=r['seconds'])}
         put(f'{RESULT}.{ver[:16]}', got)
         names = sorted(os.path.basename(p) for p in glob.glob(os.path.join(here, 'test_*.py')))
         if all(n in got for n in names):
-            put(RESULT, dict(code=code if all(got[n]['code'] == code for n in names) else ver, here=here, prints=prints(here), blobs=blobs(here), files=len(names),
+            put(RESULT, dict(code=ver, here=here, prints=prints(here), blobs=blobs(here), files=len(names),
                              failed=[n for n in names if not got[n]['ok']], seconds=round(sum(got[n]['seconds'] for n in names), 1)))
     return True
 
 
 def left(here=HERE):
-    """The tests with no pass yet on exactly this code."""
-    got, code = results(version(here)), code_hash(here)
-    return [f[5:-3] for f in sorted(os.path.basename(p) for p in glob.glob(os.path.join(here, 'test_*.py'))) if not (got.get(f, {}).get('ok') and got[f]['code'] == code)]
+    """The tests with no pass yet on exactly these plugin files."""
+    got = results(version(here))
+    return [f[5:-3] for f in sorted(os.path.basename(p) for p in glob.glob(os.path.join(here, 'test_*.py'))) if not got.get(f, {}).get('ok')]
 
 
 def _ends_with_us():
@@ -149,7 +137,7 @@ def _ends_with_us():
 def run(names=(), here=HERE):
     if os.environ.get('APPROACH_TRIAL'): raise SystemExit('NOT RUN: inside approach_gate.py try the result would be thrown away and the tests would have to be run again. Run run_tests.py by itself.')
     files = [os.path.join(here, f'test_{n}.py') for n in names] or sorted(glob.glob(os.path.join(here, 'test_*.py')))
-    code, ver, t0 = code_hash(here), version(here), time.time()
+    ver, t0 = version(here), time.time()
 
     count = tempfile.mkdtemp(prefix='tg_starts_')
     with open(os.path.join(count, 'sitecustomize.py'), 'w') as f: f.write(COUNTER)
@@ -160,7 +148,7 @@ def run(names=(), here=HERE):
         s, starts = round(time.time() - t, 1), os.path.getsize(n) if os.path.exists(n) else 0
         slow = [x for x in (s > LONGEST_S and f'TOO SLOW: it took {s} s, and no test file may take more than {LONGEST_S}.', starts > STARTS and f'STARTS PYTHON {starts} TIMES, and no test file may do so more than {STARTS} times: start the hooks with testwarm.py.') if x]
         row = dict(file=os.path.basename(p), ok=r.returncode == 0 and not slow, seconds=s, starts=starts, out=''.join(x[:600] + '\n' for x in (r.stdout + r.stderr)[:-3000].split('\n') if x.startswith('FAIL')) + (r.stdout + r.stderr)[-3000:] + ''.join('\n' + x + ' Find what takes the time and fix it now (Kilian 2026-12-24).' for x in slow))
-        return dict(row, saved=save(ver, code, row, here))
+        return dict(row, saved=save(ver, row, here))
     with ThreadPoolExecutor(os.cpu_count() or 1) as ex: rows = list(ex.map(one, files))
     res = dict(files=len(rows), failed=[r['file'] for r in rows if not r['ok']], seconds=round(time.time() - t0, 1), unsaved=[r['file'] for r in rows if not r['saved']],
                slowest=[[r['file'], r['seconds']] for r in sorted(rows, key=lambda r: -r['seconds'])[:3]])
@@ -175,7 +163,7 @@ def main(argv, here=HERE):
         print(f'{why}: ' + ('every test' if names is None else ' '.join(names) or 'no test to run') + ('' if names is None else '. Before a merge, once: run_tests.py --all'))
     if names is None:
         names, n = left(here), len(glob.glob(os.path.join(here, 'test_*.py')))
-        if len(names) < n: print(f'{n - len(names)} of {n} tests already passed on exactly this code: not run again.')
+        if len(names) < n: print(f'{n - len(names)} of {n} tests already passed on exactly these files: not run again.')
     if not names: return 0
     res, rows = run(names, here)
     for r in rows:

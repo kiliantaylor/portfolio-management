@@ -36,7 +36,8 @@ del os.environ['APPROACH_TRIAL']
 assert cli('b')[0] == 0 and ran() == 1
 rc, o = cli('--all'); assert rc == 0 and '1 of 2 tests already passed' in o and ran() == 1 and full(h)['failed'] == [], o
 rc, o = cli('--all'); assert rc == 0 and '2 of 2' in o and ran() == 1, o
-was = R.code_hash; R.code_hash = lambda *a: str(os.urandom(4)); w('a.py', 'x = 3\n'); assert cli('--all')[0] == 0 and full(h)['code'] and not full(h)['failed'], 'a project script saved meanwhile by another thread takes no record away'; R.code_hash = was
+assert cli('b')[0] == 0 and ran() == 2, 'a test by name always runs'
+assert not hasattr(R, 'code_hash') and '/mnt/' not in open(R.__file__).read(), 'what other threads save in the project takes no pass away'
 main = os.path.join(R.HERE, 'test_glob_args.py')
 assert testrun.by_hand(main, {}) == 'glob_args' and not testrun.by_hand(main, {'TG_STARTS': 'x'}) and not testrun.by_hand(main, {}, ['x']) and not testrun.by_hand('/tmp/test_glob_args.py', {}) and not testrun.by_hand(os.path.join(R.HERE, 'run.py'), {})
 for p in glob.glob(os.path.join(R.HERE, 'test_*.py')):   # a new test file has to follow it too
