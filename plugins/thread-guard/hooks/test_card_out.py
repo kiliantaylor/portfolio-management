@@ -3,6 +3,7 @@
 respond to me, there should be no case where you don't know why you can't finish a card". The hooks of hooks.json run as the app runs
 them; a check's answer is put in its place where the project's model sets would be needed (valuation/test_option_check.py has those).
 python3 plugins/thread-guard/hooks/test_card_out.py [part or way ...]"""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import json, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 

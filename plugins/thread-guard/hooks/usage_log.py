@@ -127,9 +127,20 @@ THINK = 'thinking and writing'
 AFTER = ('PostToolUse', 'PostToolUseFailure', 'Stop', 'SessionEnd')
 
 
+BRIEF = re.compile(r'(?<![\w-])(brief_[A-Za-z_]+|[A-Za-z_]+_brief)[\w-]*\.(?:md|txt)\b')
+
+
+def helper_kind(inp):
+    """'agent TYPE', and for a type that does any job the job too: the brief it was handed (2026-12-24: 571 runs of general-purpose, 26 h, that nobody could tell apart)."""
+    t, q = str(inp.get('subagent_type') or 'general-purpose'), str(inp.get('prompt') or '')
+    if ':' in t: return 'agent ' + t
+    m = BRIEF.search(q); k = 'answerer' if 'answer_copy.py wait' in q else m.group(1).rstrip('_') if m else ''
+    return f'agent {t} {k}'.rstrip()
+
+
 def steps_of(name, inp):
     """The steps one call is made of, by a plain pattern (the reader the checks share took 8 s on one long record)."""
-    if name in ('Agent', 'Task'): return ['agent ' + str(inp.get('subagent_type') or 'general-purpose')]
+    if name in ('Agent', 'Task'): return [helper_kind(inp)]
     if name != 'Bash': return [name]
     out, scratch = [], False
     for c in re.split(r'\|\||&&|[;|\n]|\$\(', HEREDOC.sub(r' \3\n', re.sub(r'\$\([^()\s]+ [^()\s]+\)', '', str(inp.get('command') or '')))):  # $(cat FILE) names a folder
@@ -199,7 +210,14 @@ def check_runs(path, calls, now):
 
 
 def calls_of(transcript):
-    """(calls of the thread itself, [(time, text) of what woke it])."""
+    """(calls of the thread itself, [(time, text) of what woke it]). Two readers of one summary share one reading of the file."""
+    try: st = os.stat(transcript)
+    except OSError: return [], []
+    return _calls_of(transcript, st.st_size, st.st_mtime_ns)
+
+
+@functools.lru_cache(maxsize=1)
+def _calls_of(transcript, size, changed):
     use, calls, wakes, turn = {}, [], [], None
     try: f = open(transcript, encoding='utf-8')
     except OSError: return [], []
@@ -307,6 +325,12 @@ def timeline(transcript, times, now=None):
     return S, turns, gaps
 
 
+def helpers(transcript):
+    """[start, 'agent TYPE JOB', seconds, the call's own description] of every helper the thread started and that ran."""
+    return [[dt.datetime.fromtimestamp(c['start'], dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), helper_kind(c['inp']), round(c['end'] - c['start'], 1), ' '.join(str(c['inp'].get('description') or '').split())[:120]]
+            for c in calls_of(transcript)[0] if c['name'] in ('Agent', 'Task') and not c['refused']]
+
+
 def summarize(transcript, session_id):
     acc = {'session': session_id, 'title': None, 'thread': None, '_prompt': None, 'first': None, 'last': None, 'models': {},
            'main_calls': 0, 'max_context': 0, 'max_context_agents': 0, 'agents_started': 0, 'agent_transcripts': 0,
@@ -322,7 +346,9 @@ def summarize(transcript, session_id):
     if not acc['title']: acc['title'] = acc['_prompt']
     acc['remote_session'] = os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID')
     for k in ('_reads', '_msg_ids', '_prompt'): acc.pop(k)
-    try: acc['steps'], acc['turns'], acc['gaps'] = timeline(transcript, os.path.join(OWN_LOG_DIR, re.sub(r'[^\w.-]', '_', str(session_id)) + '.times'))
+    try:
+        acc['steps'], acc['turns'], acc['gaps'] = timeline(transcript, os.path.join(OWN_LOG_DIR, re.sub(r'[^\w.-]', '_', str(session_id)) + '.times'))
+        acc['helpers'] = helpers(transcript)
     except Exception as e: sys.stderr.write(f'usage_log steps: {e}\n')  # the token log stands without it
     return acc
 

@@ -38,4 +38,17 @@ C.refresh, C.LIMIT = (lambda: time.sleep(9)), 1; r, w = os.pipe(); pid = os.fork
 if not pid: os.dup2(w, 1); sys.stdout = open(1, 'w', closefd=False); C.check('Bash', {'command': 'rg x ' + C.COPY}, 'l'); os._exit(1)
 os.close(w); said = os.read(r, 9999).decode(); assert os.waitpid(pid, 0)[1] == 0 and 'not done in 1 s' in said and '"deny"' in said, said
 C.refresh = keep
+
+# a search of a large folder one file at a time (the first two are the ones that held helpers up 123 and 126 s)
+V = '/mnt/project-files/valuation'
+def slow(c, cwd='/home/user'): return (C.slow_search(c, cwd) or (None, None))[1]
+assert slow('cat /tmp/q3.txt | head -30; grep -rl "000169281926000025" /mnt/project-files/valuation --include=index.json | head; ls /tmp') == V
+assert slow("cat /tmp/w/fixcheck* 2>/dev/null; cd /mnt/project-files/valuation; python3 a.py --help 2>&1 | head -40; find / -iname '*GOOG*10-Q*' -not -path x | head") == '/'
+assert slow(f'cd {V}; cat x; grep -rn "statement" --include=*.py . | grep -i -E "dates|pick" | head') == V
+for c in (f'grep -Rin "a|b" {V}', f'V={V}; grep -rn x $V/runs', f'cd {V} && timeout 60 rg -n -A 3 foo', f'rg -g "*.json" foo {V}/runs/2026-12-11/AVGO', 'find /mnt/attach/project-files -name x', f'if true; then find {V}/runs -name a; fi',
+          f'grep -r -e x {V}/runs/2026-12-11', f'ls -lR {V}', f'du -sh {V}', f'x=$(find {V} -name y)', f'grep x a.py\ngrep -rA3 x {V}'): assert slow(c), c
+for c in (f'grep -n x {V}/a.py', f'grep -n "find / -name x" {V}/a.py', f'cat a | grep -r x', f'cat a | rg x', f'cd {V}; grep -n rR pick.py', f'find {V} -maxdepth 1 -name "*.py"', 'find / -xdev -name x', f'find {V}/runs/2026-12-11/AVGO -name x', 'cd /tmp && grep -rn x .',
+          f'grep -rn x {C.COPY}/valuation', f"python3 - <<'E'\ngrep -r x {V}\nE", f'echo "grep -r x {V}"', f'grep -rn x {V}/runs/2026-12-11/AVGO/update.json', f'grep -rl x {V}/runs/2026-12-11/AVGO/sources', f'ls {V}', f'python3 {V}/psearch.py -l x {V}/runs', f'grep -A 3 x {V}', f'git log --grep find {V}', "echo 'unclosed"): assert not slow(c), c
+assert slow('rg x', V) == V and not slow('rg x', '/tmp')
+no, note = C.check('Bash', {'command': f'grep -r x {V}/runs/2026-12-11/AVGO'}, 'l'); assert f'psearch.py [-i] [-l] [--name \'*.json\'] REGEX {V}/runs/2026-12-11/AVGO ' in no and note is None, no
 print('code_copy tests passed')

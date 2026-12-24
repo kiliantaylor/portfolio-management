@@ -14,7 +14,7 @@ are those on the helper's own calls, and only the helper itself can read the thr
    against that call (live test 12-23, when it did: 7 of 7 refused).
    A look is done only when its page shows a message of his or the thread's own answer, or reaches back to a row already seen: a
    hand-off row can cover his message. Until then a page LONGER times as long is owed, and a shorter one is refused.
-2. WAITING. His messages with no answer after them, no reaction of the thread's, and not in the thread's own wake record (one the
+2. WAITING. His messages with no answer after them, and not in the thread's own wake record (one the
    thread has seen is REPLY FIRST's job), or handed on by the coordinator as an order to stop (STOP NOW:) when the
    row names his message (relay_message_ids: so for one from the project chat; a row for one from another thread names none). The OLDEST is saved as this session's marker until the
    thread answers, so writing again never makes him wait longer, and is written into the record as the server gave it, so
@@ -127,7 +127,7 @@ def waiting(msgs, seen):
     for m in sorted(msgs, key=lambda m: when(m.get('created_at')) or 0, reverse=True):
         h = his(m)
         if h:
-            if h[0] in seen or any(r.get('agent_reacted') for r in m.get('reactions') or []): break
+            if h[0] in seen: break
             w = dict({'stop': True} if m.get('author') != 'user' or w and w.get('stop') else {}, id=h[0], at=m.get('created_at') or '', body=h[1])   # stop: handed on, here or later
         elif is_answer(m): break
     return w

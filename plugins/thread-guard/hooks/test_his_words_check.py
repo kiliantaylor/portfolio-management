@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for his_words_check.py. The texts are real hand-offs and messages of 2026-12-21/22, except "x y" forms and short lead-ins."""
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import json, os, re, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import his_words_check as H

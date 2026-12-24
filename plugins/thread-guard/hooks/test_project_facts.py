@@ -3,6 +3,7 @@
 (Kilian 2026-12-21: "you can't take 7 (?) minutes to answer simple requests incorrectly, fix whatever caused this").
 Run: python3 plugins/thread-guard/hooks/test_project_facts.py
 """
+import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import json, os, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
