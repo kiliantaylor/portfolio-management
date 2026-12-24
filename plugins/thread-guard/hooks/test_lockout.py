@@ -7,6 +7,8 @@ GitHub runs this file on every plugin change, and also the one that stands on ma
 merge without both. So it holds this guarantee and nothing else: what is held back, the seconds, the mark and its wording may
 change, and are tested in test_way_out.py, which uses the helpers here.
 python3 plugins/thread-guard/hooks/test_lockout.py [PLUGIN FOLDER]   (default: the plugin this file is in)"""
+try: import testrun  # noqa: F401  (first: the result of a run by hand is kept)
+except ImportError: pass   # GitHub also runs the copy of main from /tmp
 import datetime as dt, functools, json, os, re, shutil, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE] + [os.path.abspath(a) + '/hooks' for a in sys.argv[1:2]]   # GitHub runs main's copy of this file from another folder
