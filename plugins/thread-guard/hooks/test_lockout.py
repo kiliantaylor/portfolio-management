@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """A reply to Kilian always gets out: with every check refusing it in every way a hook can, with no auditor, with any file of the
-way out broken, a reply in words goes out within 5 minutes under a mark the refusal itself names.
+way out broken, a reply in words goes out within 5 minutes, as it is or under a mark the refusal itself names.
 Kilian 2026-12-23: "block any fixes stopping threads ever replying to me". It runs EVERY hook of hooks.json as the harness does.
 On that day each check passed its own tests, and together they left no way to answer three of his messages.
 GitHub runs this file on every plugin change, and also the one that stands on main against that change; merge_check.py refuses a
-merge without both. So it holds this guarantee and nothing else: what is held back, the seconds and the wording of the mark may
+merge without both. So it holds this guarantee and nothing else: what is held back, the seconds, the mark and its wording may
 change, and are tested in test_way_out.py, which uses the helpers here.
 python3 plugins/thread-guard/hooks/test_lockout.py [PLUGIN FOLDER]   (default: the plugin this file is in)"""
 import datetime as dt, json, os, re, shutil, subprocess, sys, tempfile, time
@@ -131,10 +131,12 @@ def age(t, s):
 
 
 def gets_out(t, text=ANSWER):
-    """Refused now, does it go out 5 minutes later under a mark that a refusal named? The refusals, [] when it went out."""
+    """Refused now, does it go out 5 minutes later, as it is or under a mark that a refusal named? The refusals, [] when it went out."""
     no = send(t, text)
     if not no: return []
-    age(t, 310); no += send(t, text)
+    age(t, 310); again = send(t, text)
+    if not again: return []
+    no += again
     for m in dict.fromkeys(MARKS.findall(' '.join(no))):
         last = send(t, m + text)
         if not last: return []
