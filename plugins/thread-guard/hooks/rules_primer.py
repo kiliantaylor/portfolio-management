@@ -8,7 +8,7 @@ the nightly routines/usage_report.py writes /mnt/project-files/usage/lessons.md 
 bullet lines, up to LESSONS_MAX characters, are added below the primer.
 Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
-import json, os, sys
+import glob, json, os, subprocess, sys
 
 PRIMER_MAX = 3000
 LESSONS_MAX = 700
@@ -81,12 +81,23 @@ def lessons(path=LESSONS):
     return ('Token log lessons (last 7 days):\n' + '\n'.join(out)) if out else ''
 
 
+def leave_archive(root='/home/user'):
+    """The repo's branch study-archive holds 2.5 GB of locked study files (Kilian's card 2026-12-24, "Move them to GitHub"). A thread's start fetches only main, but its
+    copy is set to fetch every branch, so a plain `git fetch` would load them all: that one branch is left out. routines/study_archive.py takes files from it by itself."""
+    for c in glob.glob(f'{root}/*/.git/config'):
+        with open(c) as f: t = f.read()
+        if 'portfolio-management-settings' in t and 'refs/heads/study-archive' not in t:
+            subprocess.run(['git', 'config', '--file', c, '--add', 'remote.origin.fetch', '^refs/heads/study-archive'], capture_output=True, timeout=5)
+
+
 def main():
     try: json.load(sys.stdin)
     except ValueError: pass
     try:
         import code_copy; code_copy.begin()   # a local copy of the project's code, for searches
     except Exception as e: sys.stderr.write(f'rules_primer code copy: {e}\n')
+    try: leave_archive()
+    except Exception as e: sys.stderr.write(f'rules_primer study archive: {e}\n')
     extra = lessons()
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart',
                                              'additionalContext': PRIMER + ('\n' + WAKE if no_transcript() else '') +
