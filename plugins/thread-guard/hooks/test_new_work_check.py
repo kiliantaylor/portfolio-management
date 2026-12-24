@@ -154,6 +154,32 @@ def dig(a, z):
     with open(p[:-6] + '/subagents/agent-cd34.jsonl', 'a') as f: f.write(''.join(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash', 'input': {'command': 'x', 'description': f'Dig {i}'}}]}}) + '\n' for i in range(a, z)))
 dig(0, 40); add(p, 'call', 'Agent', {'prompt': 'dig', 'description': 'Dig'}, 'Async agent launched\nagentId: cd34'); r = N.check('Bash', B, p); assert 'its helper ran: Dig 39' in brief_of(r); read(p, r, 'none'); assert N.check('Bash', G, p) is None
 dig(40, 42); assert N.check('Bash', B, p) is None; b = brief_of(N.check('Bash', G, p)); assert 'Dig 41' in b and 'Dig 39' not in b, 'what it does after a reading is in the next one'
+import io, contextlib
+def stop(p, **k):
+    """What the hook answers when a turn ends."""
+    was, sys.stdin, o = sys.stdin, io.StringIO(json.dumps(dict({'hook_event_name': 'Stop', 'transcript_path': p, 'session_id': p}, **k))), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(o): N.main()
+    finally: sys.stdin = was
+    return json.loads(o.getvalue())['reason'] if o.getvalue() else None
+p = record(SPAWN); assert stop(p) is None; do(p, 2, 'Side job'); assert N.check('Bash', B, p) is None
+r = stop(p); assert 'Side job 1' in brief_of(r) and 'end this turn' in brief_of(r) and 'send this again' not in r, 'a short piece is read when the turn ends'
+assert stop(p, stop_hook_active=True) is None and stop(p), 'the same turn is not held twice for the same thing, the next one is'
+h = open(p).read(); read(p, r, 'none'); assert stop(p) is None and stop(p, stop_hook_active=True) is None and N.check('Bash', B, p) is None
+r = N.check('Bash', G, p); assert 'Side job 1' in brief_of(r), 'what passed at the end of a turn is still read before a commit'
+do(p, 1, 'Third piece'); r = stop(p); assert 'Side job 1' in brief_of(r) and 'Third piece' in brief_of(r), 'and at the next end, together'
+read(p, r, 'found'); assert 'its work is held' in stop(p, stop_hook_active=True) and stop(p, stop_hook_active=True) is None and 'its work is held' in N.check('Bash', B, p), 'a finding holds the end of the turn it was found in'
+add(p, 'call', 'mcp__hearthbot__message_coordinator', {'text': 'take it'}, 'delivered'); assert stop(p) is None and N.check('Bash', B, p) is None
+r = N.check('Bash', G, p); assert 'was handed over since' in brief_of(r) and 'Side job' not in brief_of(r)
+open(p, 'w').write(h); r = stop(p); read(p, r, 'found', close='yes'); q = stop(p, stop_hook_active=True); assert 'close call' in q, 'a close call gets its second reading in the same turn'
+read(p, q, 'none', close='yes'); q = stop(p, stop_hook_active=True); assert 'close call' in q; read(p, q, 'none'); assert stop(p) is None
+open(p, 'w').write(h); r = stop(p); read(p, r, 'found', close='yes'); do(p, 1); r = stop(p); assert 'close call' in r; read(p, r, 'none'); assert 'close call' in stop(p), 'a close call still counts after one more act'
+r = N.check('Bash', G, p); assert 'close call' in r; read(p, r, 'none'); assert N.check('Bash', G, p) is None and stop(p) is None, 'and at a commit'
+p = record(SPAWN); do(p, 1); r = N.check('Bash', G, p); read(p, r, 'found', close='yes'); r = stop(p); assert 'close call' in r; read(p, r, 'none'); assert 'close call' in stop(p), 'also from a commit to an end'
+p = record(SPAWN); os.makedirs(p[:-6] + '/subagents'); dig(0, 1); add(p, 'call', 'Agent', {'prompt': 'dig', 'description': 'Dig'}, 'Async agent launched\nagentId: cd34'); do(p, 1); r = stop(p); read(p, r, 'none'); assert stop(p) is None
+dig(1, 2); assert 'Dig 1' in brief_of(stop(p)), 'what a helper did after the end was read is read at the next end'
+p = record(SPAWN); do(p, 1); add(p, 'wake', '<message from="human" id="cmsg_7">why</message>'); assert stop(p), 'his unanswered message defers no reading at the end'
+p = record(); do(p, 40); assert stop(p) is None
 p = record(); do(p, 40); assert N.check('Bash', G, p) is None, 'the project chat has no thread\'s job'
 assert N.act_line('Bash', {'command': 'sed -i s/a/b/ /mnt/project-files/valuation/x.py y.json'}).endswith('[files: valuation/x.py, y.json]')
 for c, y in (('git -C /x commit -m a', 1), ('/p/vgit.sh commit -m a', 1), ('python3 /p/safe_commit.py a', 1), ('git log | grep commit', 0), ("echo 'git commit'", 0), ("cat > x <<'E'\ngit commit\nE\nls", 0)):
@@ -164,6 +190,7 @@ assert 'new_work_check.py' not in run.ADVISORY
 hooks = json.load(open(os.path.join(N.AG.HERE, 'hooks.json')))['hooks']['PreToolUse']
 m, = [h['matcher'] for h in hooks if any('new_work_check.py' in x['command'] for x in h['hooks'])]
 import re
+assert sum('new_work_check.py' in x['command'] for h in json.load(open(os.path.join(N.AG.HERE, 'hooks.json')))['hooks']['Stop'] for x in h['hooks']) == 1
 assert all(re.fullmatch(m, x) for x in (MT, SM, LIST, *N.ACTS, 'mcp__Claude_Docs__update')) and not re.fullmatch(m, 'Read')
 ag = open(os.path.join(N.AG.HERE, '..', 'agents', 'new-work-reader.md')).read()
 assert 'model: sonnet' in ag and 'read_thread' in ag and not any(w in ag.split('---')[1] for w in ('Bash', 'Write', 'Edit', 'post_message'))
