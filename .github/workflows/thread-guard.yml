@@ -10,7 +10,27 @@ on:
 permissions:
   contents: read
 jobs:
+  can-reply:  # a thread can always answer Kilian, whatever the checks do (2026-12-23); merge_check.py refuses a merge without it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 plugins/thread-guard/hooks/test_lockout.py
+      - name: The test as it stands on main, on this version
+        run: |
+          T=plugins/thread-guard/hooks/test_lockout.py
+          git fetch -q --depth 1 origin main
+          if git cat-file -e FETCH_HEAD:$T; then git show FETCH_HEAD:$T > /tmp/test_lockout_main.py && python3 /tmp/test_lockout_main.py plugins/thread-guard; fi
+
+  way-out:  # what an unreviewed reply holds back and when it opens, as this version sets it; replay, which a merge needs, waits for it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 plugins/thread-guard/hooks/test_way_out.py
+
   replay:
+    needs: [can-reply, way-out]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

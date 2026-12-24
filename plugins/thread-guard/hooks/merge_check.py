@@ -6,19 +6,21 @@ here is made by a Claude. Kilian 2026-12-22: "I NEED YOU TO ACTUALLY ENFORCE THE
 
 A gh or curl call that merges a pull request of this repository (never text that only names one: data_delete_check's reader)
   - goes through when the pull request changes no plugin file, by GitHub's own list;
-  - for a plugin change, goes through when it names the full commit id (GitHub then refuses a head that moved since), the check
+  - for a plugin change, goes through when the check "can-reply" (test_lockout.py) passed on that commit, run as main runs it, and when it names the full commit id (GitHub then refuses a head that moved since), the check
     "replay" succeeded on that commit, and main holds no plugin change the commit lacks (two changes can pass apart and fail together).
 A number that only exists once another command ran is refused with the way to do it: open first, then merge by number.
 When GitHub cannot be asked, the call goes through with a note.
 Tests: python3 plugins/thread-guard/hooks/test_merge_check.py
 """
-import json, os, re, subprocess, sys
+import base64, json, os, re, subprocess, sys
 import data_delete_check as DD
 import shell_writes as SW
 
 REPO = 'kiliantaylor/portfolio-management-settings'
 OURS = ('plugins/thread-guard/', '.github/workflows/thread-guard.yml')
 CHECK = 'replay'
+REPLY = 'can-reply'   # test_lockout.py: a thread can always answer Kilian (12-23: "block any fixes stopping threads ever replying to me")
+FLOW = '.github/workflows/thread-guard.yml'
 PATH = re.compile(r'(?:^|/)(?:repos/)?([^/]*/[^/]*|[^/]*)/pulls/([^/?]*)/(merge|ccr/auto_merge)/?(?:\?.*)?$')
 SHA = re.compile(r'[0-9a-f]{40}')
 PUT = re.compile(r'(?:-\w*X=?|--(?:method|request)=)?PUT', re.I)   # its own word, or joined to its option, also in curl's bundled -sXPUT
@@ -99,6 +101,28 @@ def pull_files(num):
         page += 1
 
 
+def job(ref):
+    """The can-reply job of the workflow as it stands on that commit or branch."""
+    text = base64.b64decode(ask(f'repos/{REPO}/contents/{FLOW}?ref={ref}')['content']).decode()
+    m = re.search(rf'^  {REPLY}:[^\n]*\n(?:(?:    .*)?\n)+', text + '\n', re.M)
+    return m[0].rstrip() if m else ''
+
+
+def can_reply(num, sha):
+    """Why this version is not shown to always let a reply to Kilian through, or None."""
+    head = 'A THREAD MUST ALWAYS BE ABLE TO ANSWER KILIAN (12-23: "block any fixes stopping threads ever replying to me"): '
+    try:
+        runs = [r for r in ask(f'repos/{REPO}/commits/{sha}/check-runs?check_name={REPLY}&filter=latest')['check_runs'] if r.get('name') == REPLY]
+        here, main = job(sha), job('main')
+    except (OSError, ValueError, KeyError) as e: return head + f'the result of the check "{REPLY}" on {sha[:7]} could not be read ({e}). Try again.'
+    if any(r.get('status') != 'completed' for r in runs): return head + f'the check "{REPLY}" of pull request {num} is still running. Merge once it is green.'
+    if not here or not runs or any(r.get('conclusion') != 'success' for r in runs):
+        return head + (f'pull request {num} has no passed check "{REPLY}" on {sha[:7]}. Run python3 plugins/thread-guard/hooks/test_lockout.py in the checkout, fix what it '
+                       'lists, never the test, then commit and push.')
+    if main and here != main: return head + f'pull request {num} changes how the check "{REPLY}" runs. Put that part of {FLOW} back as it is on main; only Kilian can loosen it.'
+    return None
+
+
 HEAD = 'REPLAY FIRST (Kilian 2026-12-22: "ACTUALLY ENFORCE THEM WITH FUTURE CLAUDES"): '
 
 
@@ -117,6 +141,8 @@ def judge(repo, num, sha, later, before):
     if later: return HEAD + f'an automatic merge takes whatever is on the branch later. Merge pull request {num} once its checks are green, with -f sha=<full commit id>.'
     if not SHA.fullmatch(sha):
         return HEAD + f'pull request {num} changes the plugin, so name the exact commit: add -f sha=<its full 40-character commit id, written out>.'
+    no = can_reply(num, sha)
+    if no: return no
     try:
         runs = [r for r in ask(f'repos/{REPO}/commits/{sha}/check-runs?check_name={CHECK}&filter=latest')['check_runs'] if r.get('name') == CHECK]
     except (OSError, ValueError, KeyError) as e: return HEAD + f'the result of the replay on {sha[:7]} could not be read ({e}). Try again.'

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests: python3 test_merge_check.py"""
-import json, os, subprocess, sys
+import base64, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import merge_check as M
 R, S, n = 'repos/' + M.REPO, 'a' * 40, 0
@@ -14,15 +14,19 @@ def ok(c, m):
 
 
 asked = []
-def github(files=PLUGIN, runs=(('completed', 'success'),), main=OTHER, fail=()):
+def github(files=PLUGIN, runs=(('completed', 'success'),), main=OTHER, fail=(), reply=(('completed', 'success'),), job='x', main_job='x'):
     """GitHub's answers; fail: what cannot be read."""
     asked.clear()
     def ask(path):
         asked.append(path)
-        kind = 'files' if '/files' in path else 'runs' if 'check-runs' in path else 'main'
+        kind = 'files' if '/files' in path else 'flow' if '/contents/' in path else 'reply' if 'check_name=can-reply' in path else 'runs' if 'check-runs' in path else 'main'
         if kind in fail: raise OSError('no answer')
         if kind == 'files': return files[100 * (int(path.split('&page=')[1]) - 1):][:100]
         if kind == 'runs': return {'check_runs': [{'name': 'replay', 'status': a, 'conclusion': b} for a, b in runs]}
+        if kind == 'reply': return {'check_runs': [{'name': 'can-reply', 'status': a, 'conclusion': b} for a, b in reply]}
+        if kind == 'flow':
+            j = main_job if path.endswith('ref=main') else job
+            return {'content': base64.b64encode(('jobs:\n' + (f'  can-reply:\n    steps:\n      - run: {j}\n\n' if j else '') + '  replay:\n    needs: can-reply\n').encode()).decode()}
         return {'files': main}
     M.ask = ask
 
@@ -68,6 +72,16 @@ github(files=[{'filename': '.github/workflows/thread-guard.yml'}], runs=()); no(
 github(main=OTHER * 300); no(GO, 'main changed the plugin', 'more changes on main than GitHub lists')
 github(files=OTHER, runs=()); yes(f'for k in 7 8; do gh api -X PUT {R}/pulls/$k/merge; done', 'a loop of merges without plugin files')
 no(f'for k in 8 $(cat n); do gh api -X PUT {R}/pulls/$k/merge; done', 'second command', 'one number of a loop that cannot be read')
+# a thread can always answer Kilian: the check can-reply, run as main runs it (12-23)
+for k, word, m in ((dict(reply=(('completed', 'failure'),)), 'no passed check', 'a red one'), (dict(reply=()), 'no passed check', 'a missing one'), (dict(reply=(('completed', 'skipped'),)), 'no passed check', 'a skipped one'),
+                   (dict(reply=(('queued', None),)), 'still running', 'an unfinished one'), (dict(job=''), 'no passed check', 'its job taken out of the workflow'), (dict(job='true'), 'changes how the check', 'its job changed to pass'),
+                   (dict(fail=('reply',)), 'could not be read', 'an unreadable one'), (dict(fail=('flow',)), 'could not be read', 'an unreadable workflow')):
+    github(**k); no(GO, word, 'can-reply: ' + m)
+github(main_job=''); yes(GO, 'can-reply: the version that brings it in')
+_y = os.path.join(HERE, '..', '..', '..', '.github', 'workflows', 'thread-guard.yml')
+if os.path.exists(_y):
+    _t = open(_y).read(); M.ask = lambda p: {'content': base64.b64encode(_t.encode()).decode()}
+    _j = M.job('main'); ok('test_lockout.py' in _j and 'FETCH_HEAD' in _j and 'repeat_cases' not in _j, 'the real workflow has the job, and it is read whole'); ok('needs: [can-reply, way-out]' in _t and 'hooks/test_way_out.py' in _t and 'test_way_out' not in _j, 'the replay waits for it and for test_way_out.py')
 # never in the way
 github(files=OTHER, runs=(('completed', 'failure'),))
 yes(f'gh api -X PUT {R}/pulls/7/merge', 'no plugin file: any checks, no commit named'); yes(f'gh api -X PUT {R}/pulls/7/ccr/auto_merge', '... and auto-merge')
