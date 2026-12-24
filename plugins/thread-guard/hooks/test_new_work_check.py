@@ -167,4 +167,9 @@ import re
 assert all(re.fullmatch(m, x) for x in (MT, SM, LIST, *N.ACTS, 'mcp__Claude_Docs__update')) and not re.fullmatch(m, 'Read')
 ag = open(os.path.join(N.AG.HERE, '..', 'agents', 'new-work-reader.md')).read()
 assert 'model: sonnet' in ag and 'read_thread' in ag and not any(w in ag.split('---')[1] for w in ('Bash', 'Write', 'Edit', 'post_message'))
+# one reading passes one commit, whatever ran beside it (2026-12-24: five for one commit), and that is read at the next
+p = record(SPAWN); do(p, 2, 'First'); r = N.check('Bash', G, p); do(p, 1, 'Beside'); read(p, r, 'none'); assert N.check('Bash', G, p) is None
+h = open(p).read(); do(p, 1, 'Later'); assert 'Later 0' in brief_of(N.check('Bash', G, p)), 'what ran after the verdict is read first'
+open(p, 'w').write(h); add(p, 'call', 'Bash', G, 'ok'); assert 'Beside 0' in brief_of(N.check('Bash', G, p))
+p = record(SPAWN); do(p, 1); r = N.check('Bash', G, p); do(p, 1); read(p, r, 'found'); assert 'its work is held' in N.check('Bash', G, p)
 print('ok')
