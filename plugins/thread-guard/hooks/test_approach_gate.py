@@ -517,7 +517,6 @@ ok(_ag.log_tamper('Bash', {'command': f'echo x >> {_o}'}, '/tmp'), 'long: no ses
 # ---- 2026-12-23: a review is paid for once ("that has to be hard blocked") ----
 import re, time
 from datetime import datetime, timezone
-g.LATE = os.path.join(T, 'late.jsonl')
 def cli(*a):
     o = io.StringIO()
     with contextlib.redirect_stdout(o):
@@ -622,18 +621,17 @@ w.put('MORE.md', '# More\nAsk: none.\n## Files\nanalyze_more.py\n'); rc, out = c
 ok(w.write('# Flow, more\n', 'DESIGN.md') is not None and cli('brief', w.d, '--log', w.path)[0] == 1, 'once: the passed design is not reopened')
 _o = os.path.join(tempfile.mkdtemp(), 'OTHER.md'); open(_o, 'w').write('# Other\nAsk: none.\n## Files\nother_tool.py\n'); ok('one review' in cli('brief', _o, '--log', w.path)[1], 'once: unrelated work is not held by it')
 w.git('add', '-A'); w.git('commit', '-qm', 'saved'); ok(w.write('x = 6\n') is None, 'once: saved, it is open again')
-# his words, a crash, the independent reader
+# his words, a crash, and nothing else
 w = Work(); w.built(); _his1 = lambda b, at: json.dumps(dict(messages=[dict(id='cmsg_h', author='user', body=b, created_at=at, thread_id='cmsg_T')]))
 w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h']}, _his1('use the seasonal split please', '2026-12-01T00:00:00Z')); ok(cli('change', w.a, '--kilian', 'seasonal split', '--log', w.path)[0] == 1, 'once: an older message of his does not open it')
 w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h2']}, _his1('use the seasonal split please', '2099-01-01T00:00:00Z').replace('cmsg_h', 'cmsg_h2'))
 ok(cli('change', w.a, '--kilian', 'seasonal spLit', '--log', w.path)[0] == 0 and w.write('x = 3\n') is None, 'once: his words after it began open it')
 w = Work(); w.built(); ok(cli('change', w.a, '--crash', '--log', w.path)[0] == 1, 'once: no crash, no opening'); w.ran(rc=1, crash=True); ok(cli('change', w.a, '--crash', '--log', w.path)[0] == 0 and w.write('x = 3\n') is None, 'once: a crash of this text opens it')
 w = Work(); w.reviewed('brief', w.d); w.write('x = 22\n'); ok(cli('change', w.d, '--crash', '--log', w.path)[0] == 1, 'once: a passed design and no crash'); w.ran(rc=1, crash=True); ok(cli('change', w.d, '--crash', '--log', w.path)[0] == 0 and 'NO FURTHER REVIEW' in cli('brief', w.d, '--log', w.path)[1], 'once: a crash of its code opens the design')
-w = Work(); w.built(); rc, out = cli('change', w.a, '--error', 'the tax owed back is counted twice', '--log', w.path); _b = open(g.BRIEF_LINE.search(out)[1]).read()
-ok(rc == 0 and g.ERROR_ASK in _b and 'counted twice' in _b and 'x = 2' in _b and w.write('x = 3\n') is not None, 'once: an error named opens nothing by itself')
-u, no = w.begin(out); w.done(u, 'NO.\nApproach verdict: rework'); ok(w.write('x = 3\n') is not None, "once: the reader's no keeps it closed")
-rc, out = cli('change', w.a, '--error', 'the tax owed back is counted twice, see line 1', '--log', w.path); u, no = w.begin(out); w.done(u, 'YES.\nApproach verdict: sound'); ok(w.write('x = 3\n') is None, "once: the reader's yes opens it")
-ok(g.state(w.path, w.a)[0] == '' and g.state(w.path, w.a)[3] > g.state(w.path, w.a)[2] and len(open(g.LATE).readlines()) == 2, "once: the reader's yes is no review of the code, and both askings are logged")
+w = Work(); w.built(); rc, out = cli('change', w.a, '--error', 'the tax owed back is counted twice', '--log', w.path)
+ok(rc == 1 and 'NOT OPENED' in out and not g.BRIEF_LINE.search(out) and w.write('x = 3\n') is not None, 'closed: an error the session finds opens nothing and starts no reader')
+ok(cli('change', w.a, '--crash', '--error', 'x', '--log', w.path)[0] == 1 and '--error' not in g.how_to_open(w.a), 'closed: nor beside another reason, and no refusal offers it')
+g._put(g._side(w.path, '.changes'), dict(t=time.time(), n=10 ** 6, work=[w.a], why=['an error'], needs='abc')); ok(w.write('x = 3\n') is not None, 'closed: one still waiting for a reader when this went in opens nothing')
 w = Work(); w.built(); ok(w.ask('Bash', {'command': 'git checkout -- analyze_flow.py'}) is None and w.ask('Bash', {'command': 'git checkout -- analyze_flow.py; echo x > analyze_flow.py'}) is not None, 'once: going back to the saved text is free')
 
 # trial runs
@@ -667,7 +665,7 @@ _good = lambda *o, **k: dict(options=[dict(option=x, verdict='holds', view='good
 _open, _none = {'rev': dict(cause='c', open=True, why='w')}, {'rev': dict(build='', none='nothing further', reopens='x')}
 w = Round({'rev': [('a1', 'one', 1), ('a2', 'two', 2)]}); ok(w.read(['rev / a1', 'rev / a2'], _good('rev / a1', 'rev / a2', gap=_open, next={'rev': None}, missing={'rev': []}, model_wrong={'rev': []})) is None, 'round: a first reading starts')
 w.items['rev'].append(('a3', 'three', 3)); w.save(); no = w.read(['rev / a3']); ok(no and 'NOT ASKED FOR' in no and 'rev / a3' in no, 'round: an option added to a finished item is refused')
-rc, out = cli('change', w.f, '--error', 'the round is refused without it', '--log', w.path); u, no = w.begin(out); w.done(u, 'Approach verdict: sound'); ok(w.read(['rev / a3']) is None, "round: the reader's yes lets it through")
+ok(cli('change', w.f, '--error', 'the round is refused without it', '--log', w.path)[0] == 1 and w.read(['rev / a3']) is not None, 'closed: nor does an error open a finished round')
 w = Round({'rev': [('a1', 'one', 1), ('a2', 'two', 2)]}); w.read(['rev / a1', 'rev / a2'], _good('rev / a1', 'rev / a2', gap=_open)); ok(w.read(['rev / a1']) is None, 'round: an unchanged option asked again (an input moved) is not touched')
 w.items['rev'][0] = ('a1', 'one', 9); w.save(); ok('rewritten' in (w.read(['rev / a1']) or ''), 'round: a good option rewritten is refused')
 w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], dict(options=[dict(option='rev / a1', verdict='holds', view='weak')], next=_none)); w.items['rev'][0] = ('a1', 'one', 9); w.save(); ok(w.read(['rev / a1']) is None, 'round: a weak one rewritten is free')
@@ -706,8 +704,48 @@ ok(cli('apply', g.KEY_LINE.search(out)[1], '--log', w.path)[0] == 0 and open(w.a
 w = Work(); out = w.reviewed(*_fix(w, 'x = 7\n'), report='Notes (not blocking):\n- a split on the day: leave it\n', tell=False); _k = g.KEY_LINE.search(out)[1]; rc, out = cli('apply', _k, '--log', w.path); ok(rc == 1 and 'a split on the day' in out, 'told: a flag beside a sound verdict is told too'); _say(w, 1); ok(cli('apply', _k, '--log', w.path)[0] == 0, '... then it goes in')
 # every way back to the reviewer is closed: another name for the plan, another approach, a file that comes with the fix, a crash after it went in
 w = Work(); w.reviewed(*_fix(w, 'x = 7\n'), verdict='rework'); _say(w, 1); _d2 = os.path.join(w.dir, 'OTHER.md'); open(_d2, 'w').write(open(w.d).read() + 'Another way.\n'); _u = _fix(w, 'x = 8\n'); rc, out = cli('fix', _d2, _u[2], '--new-approach', '--log', w.path); ok(rc == 0 and 'NO FURTHER REVIEW' in out, 'one: neither a new name nor a new approach starts a review')
-w = Work(); w.reviewed(*_fix(w, 'x = 7\n'), verdict='rework'); _say(w, 1); _np = w.dir + '/new_part.py'; _u = _fix(w, 'x = 8\n'); _v = _fix(w, 'new = 1\n', _np, 'part.py'); rc, out = cli(*_u, _v[2], '--log', w.path); ok(rc == 0 and 'NO FURTHER REVIEW' in out and open(_np).read() == 'new = 1\n', 'one: nor does a file the fix needs')
+w = Work(); w.reviewed(*_fix(w, 'x = 7\n'), verdict='rework', report='- too long: put the sum in new_part.py\n'); _say(w, 1); _np = w.dir + '/new_part.py'; _u = _fix(w, 'x = 8\n'); _v = _fix(w, 'new = 1\n', _np, 'part.py'); rc, out = cli(*_u, _v[2], '--log', w.path); ok(rc == 0 and 'NO FURTHER REVIEW' in out and open(_np).read() == 'new = 1\n', 'one: nor does a file the fix needs')
 w.ran(rc=1, crash=True); rc, out = cli('change', w.a, '--crash', '--log', w.path); ok(rc == 0, 'one: a crash opens it: ' + out); rc, out = cli(*_fix(w, 'x = 9\n'), '--log', w.path); ok(rc == 0 and 'NO FURTHER REVIEW' in out and open(w.a).read() == 'x = 9\n', 'one: nor does a crash after it went in: ' + out)
+# only what the review pointed at goes in with the fixes (2026-12-24: "hard blocked from changing a fix after reviews started")
+_old = 'LIMIT = 5\n\n\ndef tax_of(a):\n    return a\n\n\ndef gain_of(a):\n    return a * 2\n\n\ndef main():\n    return tax_of(1) + gain_of(2)\n'
+def _go(report, new, verdict='rework', more=()):
+    global w; w = Work(); w.reviewed(*_fix(w, _old), verdict=verdict, report=report); _say(w, 5); u = _fix(w, new); m = [_fix(w, t, w.dir + '/' + n, n)[2] for n, t in more]
+    return cli(*u, *m, '--log', w.path)
+_tax = _old.replace('return a\n', 'return a - 1\n'); _both = _tax.replace('a * 2', 'a * 3')
+for _r in ('- tax_of() takes nothing off\n', '- the tax is not taken off (line 5)\n', '- the tax is not taken off, analyze_flow.py:5\n', '- in analyze_flow.py, lines 4-5: no tax\n'):
+    rc, out = _go(_r, _tax); ok(rc == 0 and open(w.a).read() == _tax, 'flagged: its fix goes in: ' + _r + out[:300])
+    rc, out = _go(_r, _both); ok(rc == 1 and 'gain_of in analyze_flow.py' in out and 'tax_of in' not in out and open(w.a).read() == 'x = 1\n', 'own: a change of my own beside it does not: ' + _r + out[:300])
+rc, out = _go('- tax_of() takes nothing off\n', _tax.replace('LIMIT = 5', 'LIMIT = 6')); ok(rc == 1 and 'LIMIT in' in out, 'own: nor a value: ' + out[:200])
+rc, out = _go('- tax_of() takes nothing off\n', _old.replace('return a\n', 'return a - rate()\n').replace('def main', 'def rate():\n    return 1\n\n\ndef main').replace('LIMIT', '# why\nLIMIT')); ok(rc == 0, 'flagged: a new function its fix calls, and a remark, go in: ' + out[:300])
+rc, out = _go('- tax_of() takes nothing off\n', _old.replace('def gain_of(a):\n    return a * 2\n\n\n', '').replace(' + gain_of(2)', '')); ok(rc == 1 and 'gain_of' in out, 'own: nor taking a function out')
+rc, out = _go('- tax_of() takes nothing off\n', _tax, more=(('other.py', 'o = 1\n'),)); ok(rc == 1 and 'other.py, a file the review never saw' in out and not os.path.exists(w.dir + '/other.py'), 'own: nor a file nobody asked for')
+rc, out = _go('- tax_of() takes nothing off\n', _tax, more=(('test_flow.py', 'o = 1\n'),)); ok(rc == 0, 'flagged: a test comes with the fix: ' + out[:200])
+rc, out = _go('Notes (not blocking):\n- gain_of() could be shorter\n', _tax, 'sound'); ok(rc == 1 and 'tax_of' in out, 'own: nor after a sound review with a note about something else')
+rc, out = _go('- the tax is never taken off\n', _both); ok(rc == 0, 'flagged: a problem that names no place holds back no function')
+_go('- tax_of() takes nothing off\n', _both); w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h2']}, _his1('make the gain three times', '2099-01-01T00:00:00Z').replace('cmsg_h', 'cmsg_h2'))
+ok(cli('change', w.a, '--kilian', 'gain', '--log', w.path)[0] == 1, 'his words: one word is not enough'); ok(cli('change', w.a, '--kilian', 'the gain', '--log', w.path)[0] == 0, 'his words: two in a row are')
+rc, out = _go('- tax_of() takes nothing off\n', _tax + '\n\ndef extra():\n    return 1\n'); ok(rc == 1 and 'extra in analyze_flow.py, new' in out and 'tax_of in' not in out, 'own: nor a new function nothing flagged uses: ' + out[:200])
+rc, out = _go('- tax_of() takes nothing off\n', _tax.replace('LIMIT = 5', 'LIMIT = 5\nMORE = 6')); ok(rc == 1 and 'MORE in' in out, 'own: nor a new value')
+rc, out = _go('- tax_of() takes nothing off\n', _old.replace('return a\n', 'return a - rate()\n').replace('LIMIT = 5', 'LIMIT = 5\nRATE = 6') + '\n\ndef rate():\n    return RATE\n'); ok(rc == 0, 'flagged: a new value that its new function uses goes in: ' + out[:300])
+w = Work(); w.reviewed(*_fix(w, _old), verdict='rework', report='- tax_of() takes nothing off\n'); ok(w.write('x = 2\n') is not None, 'closed: sent back, the live file is not written by hand either')
+open(w.d, 'w').write('# D\nAsk: "now count the votes"\n## Files\nanalyze_flow.py\n'); rc, out = cli(*_fix(w, 'y = 1\n'), '--log', w.path); ok(rc == 0 and 'Approach brief' in out, 'closed: work that was sent back and dropped does not hold up another ask: ' + out[:300])
+w = Work(); w.reviewed(*_fix(w, 'x = 7\n', w.dir + '/a.json', 'a.json'), verdict='rework', report='- tax_of() takes nothing off (line 1)\n'); _say(w, 1); rc, out = cli(*_fix(w, 'x = 8\n', w.dir + '/a.json', 'a.json'), '--log', w.path); ok(rc == 1 and 'a.json' in out, 'own: nor a file that is no Python and that no flag names: ' + out[:200])
+def _crashed(cmd, trace):
+    global w; w = Work(); w.reviewed(*_fix(w, _old), report=''); cli('apply', [e for e in g.events(w.path) if e[0] == 'review'][-1][2], '--log', w.path); w.ran(rc=1, crash=True)
+    t = list(g._lines(g.TRIALS))[-1]; oid = 'c' + str(len(cmd)); open(os.path.join(g.TEXTS, 'trial-' + oid), 'w').write(trace); g._put(g.TRIALS, dict(t, cmd=cmd, out=oid)); return cli('change', w.a, '--crash', '--log', w.path)
+_tb = 'Traceback (most recent call last):\n  File "/x/analyze_flow.py", line 5, in tax_of\n    return a\nValueError\n'
+ok(_crashed('python3 -c import analyze_flow; analyze_flow.tax_of(None, 1)', _tb)[0] == 1, 'crash: a call written for the purpose opens nothing')
+ok(_crashed('python3 /tmp/break_it.py', _tb)[0] == 1 and _crashed('python3 -B -c import analyze_flow.py', _tb)[0] == 1, 'crash: nor a script written for it')
+ok(_crashed('python3 -B /x/test_analyze_flow.py', _tb)[0] == 0 and _crashed('python3 -B /x/test_other.py', _tb)[0] == 1, 'crash: its own test does, another does not')
+ok(_crashed('python3 analyze_flow.py', _tb)[0] == 0, 'crash: the file run as it is does'); rc, out = cli(*_fix(w, _both), '--log', w.path); ok(rc == 1 and 'gain_of' in out and 'tax_of in' not in out, 'crash: but only where its trace points: ' + out[:300])
+rc, out = cli(*_fix(w, _tax), '--log', w.path); ok(rc == 0 and open(w.a).read() == _tax, 'crash: and that repair goes in: ' + out[:300])
+for _rep in (None, '- tax_of() takes nothing off\n'):   # his order to stop, while the review runs and after it
+    w = Work(); rc, out = cli(*_fix(w, _old), '--log', w.path); u, no = w.begin(out)
+    if _rep: w.done(u, _rep + 'Approach verdict: rework')
+    time.sleep(.01)   # what the session does next is what shows that the stopped reviewer is over, and times are kept in milliseconds
+    w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h2']}, _his1('no more reviews', '2099-01-01T00:00:00Z').replace('cmsg_h', 'cmsg_h2')); _st = lambda t: cli(*_fix(w, t), '--his-stop', 'no more reviews', '--log', w.path)
+    rc, out = _st(_both); ok(rc == 1 and 'gain_of' in out and open(w.a).read() == 'x = 1\n', 'stop: words of his carry no change of mine in: ' + out[:300])
+    rc, out = _st(_tax if _rep else _old); ok(rc == 0, 'stop: the work goes in as the review had it: ' + out[:300])
 # his own new ask is new work; what cannot be mended is not put in
 w = Work(); w.reviewed(*_fix(w, 'x = 7\n')); w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_h2']}, json.dumps(dict(messages=[dict(id='cmsg_h2', author='user', body='use the other split', created_at='2099-12-01T00:00:00Z', thread_id='cmsg_T')])))
 _say(w, 1); assert cli('change', w.a, '--kilian', 'the other split', '--log', w.path)[0] == 0; rc, out = cli(*_fix(w, 'x = 8\n'), '--log', w.path); ok(rc == 0 and 'Approach brief' in out, 'one: what he asks for after it is new work: ' + out[:300])
@@ -725,7 +763,7 @@ w = Work(); _ask(w, 'He wants the split.'); w.reviewed(*_fix(w, 'x = 7\n'), verd
 for _v in ('sound', 'rework'):
     w = Work(); w.reviewed('brief', w.d, verdict=_v); _say(w, 1); rc, out = cli(*_fix(w, 'x = 7\n'), '--log', w.path); ok('NO FURTHER' not in out and open(w.a).read() == 'x = 1\n', f'whose: code of a plan that alone was read ({_v}) is not put in unread: ' + out[:200])
 # notes of a review that passed the work: made in the same go
-w = Work(); w.reviewed(*_fix(w, 'x = 7\n'), report='Notes (not blocking):\n- a clearer name: fix it along\n'); ok('tell him first' in cli(*_fix(w, 'x = 8\n'), '--log', w.path)[1], 'notes: told first'); _say(w, 1); rc, out = cli(*_fix(w, 'x = 8\n'), '--log', w.path); ok(rc == 0 and open(w.a).read() == 'x = 8\n', 'notes: then the fixes go in unread: ' + out[:300])
+w = Work(); w.reviewed(*_fix(w, 'x = 7\n'), report='Notes (not blocking):\n- a clearer name for x: fix it along\n'); ok('tell him first' in cli(*_fix(w, 'x = 8\n'), '--log', w.path)[1], 'notes: told first'); _say(w, 1); rc, out = cli(*_fix(w, 'x = 8\n'), '--log', w.path); ok(rc == 0 and open(w.a).read() == 'x = 8\n', 'notes: then the fixes go in unread: ' + out[:300])
 rc, out = cli(*_fix(w, 'x = 9\n'), '--log', w.path); ok(rc == 1 and open(w.a).read() == 'x = 8\n', 'notes: once')
 # saved work is done: a later edit of it is new work, which the one review reads whole
 w.git('add', '-A'); ok(w.ask('Bash', {'command': f'cd {w.dir} && git commit -qm x'}) is None, 'later: the text that went in is saved'); w.git('commit', '-qm', 'x'); no = w.write('x = 10\n'); ok(no and 'new work' in no and 'approach_gate.py fix' in no and w.ask('Bash', {'command': f'python3 {w.a}'}) is None, 'later: by hand it is refused, and what was saved still runs: ' + str(no)[:200])

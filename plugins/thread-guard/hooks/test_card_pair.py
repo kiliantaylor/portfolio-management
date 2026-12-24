@@ -4,7 +4,7 @@ harness runs it (test_lockout.py's Thread). python3 plugins/thread-guard/hooks/t
 import json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
-import audit_gate as A, card_pair as P, test_lockout as L, testwarm
+import audit_gate as A, card_pair as P, helper_watch as W, test_lockout as L, testwarm
 from test_lockout import AUDITOR, POST, Thread, age, bad, ok, tree
 L.Thread.every = False
 
@@ -14,12 +14,14 @@ def card(q='1. Start the clean-up thread?', why='The files are backed up.', labe
     return {'question': q, 'options': [{'label': l, 'consequence': f'{l}: the clean-up thread follows it.'} for l in labels], 'recommended': 0, 'reason': why, 'update_type': 'needs_you'}
 OURS = 'CARD AND CONTEXT TOGETHER'
 ours = lambda no: [x for x in no if OURS in x]
+SLOW = {'THREAD_GUARD_REPLY_S': '3600'}   # on a busy machine a part takes over a minute, and then the check that he is answered within one refused its steps (12-24)
 
 
 class T(Thread):
     def __init__(self, name):
         """A thread that has just answered him."""
         super().__init__(name)
+        self.env.update(SLOW)
         import datetime as dt
         f = [f'{d}/{f}' for d, _, fs in os.walk(self.log) for f in fs if f == name + '.jsonl'][0]
         at = dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00', 'Z')
@@ -171,7 +173,7 @@ def part8():
 
 def part9():
     # 9. he waits and the card is not ready: he hears that a choice is coming, and the pair then settles it
-    t = Thread('waits', 0); t.pair, t.review, t.ready = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)), None
+    t = Thread('waits', 0); t.env.update(SLOW); t.pair, t.review, t.ready = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)), None
     c = card('1. Start the clean-up thread?'); no = ' '.join(t.call(CARD, c, 'x')); m = re.search(r'=== GOES OUT AS IT STANDS ===\n(.*?)\n=== END ===', no, re.S); k = re.search(r'Entry ([0-9a-f]{6}): open', no)
     ok(m and k and OURS in no, 'he waits: a card with no pair is refused, and the refusal hands over words for now', no)
     no = T.say(t, m[1]) if m else ['']; ok(not no, '... they go out', no)
@@ -180,7 +182,7 @@ def part9():
     t.review(out, f'Owed choice settled: {k[1]}\nAudit verdict: pass'); no = T.say(t, CTX) + T.card(t, c2); ok(not no, 'context and card go out', no)
     ok(not t.hooks('Stop', '', {}), '... and nothing is owed any more', t.hooks('Stop', '', {}))
     # the context of a pair is a choice whatever words it uses, and his next message does not make the thread forget its card
-    t = Thread('short', 0); t.pair, t.review = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)); c = card(); out = t.pair(CTX, c)
+    t = Thread('short', 0); t.env.update(SLOW); t.pair, t.review = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)); c = card(); out = t.pair(CTX, c)
     due = lambda: any('Start the clean-up' in x for x in t.hooks('Stop', '', {}))
     no = T.say(t, CTX); m = re.search(r'=== GOES OUT AS IT STANDS ===\n(.*?)\n=== END ===', ' '.join(no), re.S); ok(m and 'A choice for you' in m[1], "he waits: a pair's context with neither \"Pick if:\" nor \"Recommended:\" hands over the coming words", no)
     no = T.say(t, m[1]) if m else ['']; ok(not no, '... they go out', no)
@@ -217,6 +219,8 @@ def part11():
     ok(ours(t.bash()), '... its card is next'); no = t.card(c); ok(not no, '... and goes', no); ok(not any('KILIAN IS OWED' in x for x in t.hooks('Stop', '', {})), '... then nothing is owed')
     # 2026-12-23: the auditor could not be loaded and a check of ours stopped its stand-in
     def dead(t, prompt, kind, why):
+        if kind == A.STANDIN:   # with its answerer beside it, as a thread has to start it; without one the hook looks for it for 3 seconds
+            t.n += 1; t.hooks('PreToolUse', 'Agent', {'description': 'Answer Kilian meanwhile', 'subagent_type': 'thread-guard:answerer', 'prompt': W.COPY_PROMPT.format(me=t.env['CLAUDE_PLUGIN_ROOT'] + '/hooks/answer_copy.py')}, tool_use_id=f'{t.sid}_{t.n}')
         t.n += 1; k = {'tool_use_id': f'{t.sid}_{t.n}'}; inp = {'description': 'Audit', 'prompt': prompt[prompt.index('Audit key:'):].strip(), 'subagent_type': kind, **({'model': 'sonnet'} if kind == A.STANDIN else {})}
         t.hooks('PreToolUse', 'Agent', inp, **k); t.hooks('PostToolUseFailure', 'Agent', inp, **dict(k, error=why))
     t = T('unloaded'); out = t.pair(CTX, c); LOST, STOP = f"Agent type '{AUDITOR}' could not be loaded from its plugin.", 'PreToolUse:Agent hook error: some check'
