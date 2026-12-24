@@ -60,7 +60,7 @@ WAKE = ("- No transcript on disk here, so thread-guard cannot see your wakes: ma
         "any reply, card or no_reply_needed) log the wake. Put it first in the turn's first batch, with the turn's other first calls after it in the same "
         "batch (no extra round trip). A wake with no message from Kilian and no note (status, PR event, task notice) may be "
         "logged as one line, e.g. its reason. A coordinator or thread note is evidence the audit needs: log its <note> text "
-        "verbatim, including one that arrives in the middle of a turn (log it in your next batch):\n"
+        "verbatim. A message of his or a note that arrives in the middle of a turn: log it in your next batch, before any post that answers it:\n"
         "  python3 " + _stable() + " wake <<'WAKE_END'\n"
         "  <the wake's opening <wake ... current-time=...> line, its <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines, verbatim>\n  WAKE_END")
 

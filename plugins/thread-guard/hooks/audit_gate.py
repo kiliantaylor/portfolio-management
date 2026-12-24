@@ -13,7 +13,9 @@ the posts Kilian complained about, 6 of 17 went out that way (Kilian 2026-12-22:
 There is no exempt wording: any test for "claims nothing" can be written around, and a post held for the audit had been
 reworded without its figures and sent. So an answer is told by the turn it is in, not by its words. Unedited stored_answer.py
 output, matched exactly, goes out too.
-When the auditor cannot run (outage() below), a held post may go out only behind DOWN, which tells Kilian so.
+When the auditor cannot run (outage() below), the held post goes out as it is. No line about reviews stands on what he reads (Kilian
+2026-12-24, on "Not reviewed yet, and a reviewer rejected an earlier draft here": "why do you keep saying this just answer my
+questions!!", "stop doing that"): a text that begins with one is refused (LINE).
 
 A text passes only on an auditor report that ends "Audit verdict: pass" from an Agent call that
   - is a fresh agent (not a fork of the session) running on Sonnet (model "sonnet", or the plugin's pre-send-auditor agent,
@@ -1176,17 +1178,17 @@ def stored_current(text):
 CHOICE = re.compile(r'\bPick if:|^\W*Recommended:', re.M)   # a message that sets out a card's options
 
 
-def is_answer(tool, text, path):
+def is_answer(tool, text, path, turn=None):
     """A message in the turn Kilian's own message started or arrived in that is no card's context and no full case: it goes out with no
     review. The checks on live figures, the book and target labels are hooks of their own and still refuse a wrong one."""
     if not tool.endswith(('post_message', 'edit_message')) or CHOICE.search(text) or full_case(text) is not None: return False
     try:
         import thread_guard
-        if not thread_guard.his_turn(main_log(path)): return False
+        if not thread_guard.his_turn(main_log(path), turn): return False
     except Exception: return False
     try:   # a draft its auditor failed stays held under any mark, with its figures blanked too
         import way_out
-        body = norm(way_out.unmark(undown(text)))
+        body = norm(way_out.unmark(text))
         if any(body in (norm(d), norm(way_out.blank(d))) for d in way_out.rejected(path)): return False
     except Exception: pass
     try:
@@ -1195,8 +1197,28 @@ def is_answer(tool, text, path):
     except Exception: return True   # a broken card_pair.py never holds an answer
 
 
-DOWN = 'Not reviewed, the reviewer is down: '
-DOWN_OPEN = 'Not reviewed, the reviewer is down, and an earlier post here was rejected and is still open: '
+LOG_FIRST = ('If this answers a message of Kilian\'s that this turn has not logged (he may have written while you worked), log it first with the wake '
+             'command of the startup note, then send this same text: an answer needs no review. ')
+
+
+def not_logged(tool, text, path, turn):
+    """(what a refusal of this post begins with, is that all it says). A post in a turn whose record holds no message of his may still be
+    an answer: the thread wrote before it logged him (2026-12-24, two of his messages). With no wake logged at all, the first refusal
+    in the turn says only this."""
+    if not turn or not tool.endswith(('post_message', 'edit_message')) or CHOICE.search(text) or full_case(text) is not None: return '', False
+    try:
+        import thread_guard
+        main = main_log(path)
+        his, woke = thread_guard.turn_of(main, turn)
+        if his: return '', False
+        told = any(e.get('promptId') == turn and b.get('is_error') and LOG_FIRST[:60] in _flat(b.get('content')) for e in _lines(main)
+                   for b in (e.get('message') or {}).get('content') or [] if isinstance(b, dict) and b.get('type') == 'tool_result')
+        return LOG_FIRST, not woke and not told
+    except Exception: return '', False
+
+
+# The four lines of the versions up to 0.3.88, refused at the start of what he reads and taken off the texts of older records.
+LINE = re.compile(r'[\s*_>]*Not reviewed(?: yet)?(?:, and a reviewer rejected an earlier draft here|, the reviewer is down(?:, and an earlier post here was rejected and is still open)?)?[.:][*_]*\s+')
 # Service failures as the harness words them. Anything else (a hook's refusal, a bad argument, an unknown agent, an
 # interruption, a denied permission) is not an outage and holds the post.
 SERVICE = re.compile(r'overloaded(?:_error)?\b|rate_limit_error|\bAPI Error:? \(?(?:429|5\d\d)\b|\bapi_error\b|'
@@ -1269,22 +1291,20 @@ def silent(text, main):
 
 
 def undown(text):
-    """The text without the words that say its reviewer was down."""
-    return next((text[len(d):] for d in (DOWN, DOWN_OPEN) if text.startswith(d)), text)
+    """The text without the line on reviews it may begin with."""
+    return LINE.sub('', text, count=1) if LINE.match(text) else text
 
 
-def down_label(path):
-    """What a post the reviewer could not read starts with; it also says so when an earlier rejection is unsettled."""
-    return DOWN_OPEN if path and open_rejections(main_log(path)) else DOWN
-
-
-def check(tool, inp, path, cwd=None):
+def check(tool, inp, path, cwd=None, turn=None):
     head = ('PRE-SEND AUDIT (Kilian 2026-12-20: "prevents any misinformation or anything i have complained about from reaching '
             'me"): ')
     if log_tamper(tool, inp if isinstance(inp, dict) else {}, cwd):
         return head + 'the session record is the auditor\'s ground truth, so nothing in this session may write to it.'
     if tool not in TOOLS + WORDING_ONLY and not unlisted(tool, inp): return None
     text = text_of(tool, inp)
+    if undown(text) != text:
+        return ('NO LINE ABOUT REVIEWS (Kilian 2026-12-24, on "Not reviewed yet, and a reviewer rejected an earlier draft here": "stop doing that"): '
+                'send the same without that line at its start.')
     if not text.strip() or not (needs_audit(tool, text, path) or unlisted(tool, inp)): return None
     if tool.endswith('post_message'):  # an unedited stored_answer.py answer that still prints the same: no session wrote a word of it
         got, new = stored_current(text)
@@ -1297,9 +1317,11 @@ def check(tool, inp, path, cwd=None):
     except Exception: together = None   # a broken card_pair.py holds nothing: each text then needs its own audit, as before
     if together: return together
     v, why = verdicts(path, text, sending=True)
-    if v == 'pass' or v != 'fail' and is_answer(tool, text, path): return None
-    down = down_label(path)
-    if text.startswith(down) and outage(text[len(down):], path): return None
+    if v == 'pass' or v != 'fail' and is_answer(tool, text, path, turn): return None
+    if outage(text, path): return None
+    first, alone = not_logged(tool, text, path, turn) if v != 'fail' else ('', False)
+    if alone: return first
+    head = first + head
     if full_case(text) is not None: head += FULL_CASE_HOW
     k, how = key(text), HOW.format(here=HERE)
     if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Send its corrected text word for word, or fix what it reported. Any new wording is reviewed beside this rejection. If the rejection was mistaken, have this text reviewed again: ' + how
@@ -1315,7 +1337,7 @@ def check(tool, inp, path, cwd=None):
                        '"thread-guard:pre-send-auditor" (if that agent cannot be loaded: general-purpose with model "sonnet"), then send the text once its report ends "Audit verdict: pass", or on '
                        '"Audit verdict: fail" send its corrected text word for word.\n=== AGENT PROMPT ===\n'
                        f'{ready}\n=== END AGENT PROMPT ===\nIf that audit ends with no verdict, run it once with the other agent named above. If neither gives a verdict, or the agent service '
-                       f'fails, the exact text goes out as "{down}<the text>". To build a brief by hand: ' + how)
+                       f'fails, the exact text goes out as it is: send it again, with no word about reviews. To build a brief by hand: ' + how)
     return head + f'no auditor has passed this exact text (key {k}). ' + how
 
 
@@ -1408,7 +1430,7 @@ def main(argv):
     try: ev = json.load(sys.stdin)
     except ValueError: return 0
     if ev.get('hook_event_name') != 'PreToolUse': return 0
-    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path'), ev.get('cwd'))
+    r = check(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}, ev.get('transcript_path'), ev.get('cwd'), ev.get('prompt_id'))
     if r:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                  'permissionDecisionReason': r}}))
