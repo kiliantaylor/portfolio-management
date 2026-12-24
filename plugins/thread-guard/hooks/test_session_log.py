@@ -68,6 +68,14 @@ def kilian(text, cid='cmsg_01KILIANAAAAAAAAAA', ago=5):
             '</thread></project></wake>')
 
 
+def ran(cmd, e, pid, sid='s1', **kw):
+    """The command between its hooks, as in a thread: what it prints."""
+    pre = ev('PreToolUse', 'Bash', {'command': cmd}, pid, sid, **kw); sl(pre, e)
+    out = subprocess.run(['bash', '-c', cmd], capture_output=True, text=True, env=dict(e, CLAUDE_CODE_SESSION_ID=sid)).stdout
+    sl(dict(pre, hook_event_name='PostToolUse', tool_response={'stdout': out, 'stderr': ''}), e)
+    return out
+
+
 def rows(path):
     try: return [json.loads(l) for l in open(path)]
     except OSError: return []
@@ -94,6 +102,28 @@ def main():
     check('wake log: after logging, the turn runs free', r is None, r)
     r = call('Bash', {'command': 'ls'}, e, pid='p3', agent_id='a1')
     check('wake log: a subagent is never asked', r is None, r)
+
+    # --- 2026-12-24: the wake counts however the command was written, once, and never as "logged" when nothing was kept ---
+    logw = tempfile.mkdtemp(prefix='tglog_'); ew = env(logw)
+    held = lambda pid: [x for x in rows(os.path.join(logw, 's1.jsonl')) if x['promptId'] == pid and isinstance(x['message']['content'], str)]
+    for n, (what, c) in enumerate({'plain': '{}', 'a variable before it': 'H=1; {}', 'after another heredoc': "cat > /dev/null <<'X'\na\nX\n{}"}.items()):
+        out = ran(c.format(wake_cmd(kilian('why?', f'cmsg_W{n}'))), ew, f'w{n}')
+        check(f'wake log, {what}: recorded once with its turn', 'Wake logged' in out and len(held(f'w{n}')) == 1, (out, held(f'w{n}')))
+    ran('H=1; ' + wake_cmd(kilian('why?', 'cmsg_W9')), ew, 'w9', agent_id='a1'); call('Bash', {'command': 'ls'}, ew, pid='w9')
+    check("wake log: a helper's is dropped", not held('w9'), held('w9'))
+    def halves(cmd, pid, between=()):   # another call's hooks run while the command has not ended
+        pre = ev('PreToolUse', 'Bash', {'command': cmd}, pid); sl(pre, ew)
+        subprocess.run(['bash', '-c', cmd], capture_output=True, text=True, env=dict(ew, CLAUDE_CODE_SESSION_ID='s1'))
+        for b in between: sl(b, ew)
+        return dict(pre, hook_event_name='PostToolUse', tool_response={'stdout': 'Wake logged.', 'stderr': ''})
+    other = lambda cmd, pid, **kw: [ev(k, 'Bash', {'command': cmd}, pid, **kw) for k in ('PreToolUse', 'PostToolUse')]
+    sl(halves('H=1; ' + wake_cmd(kilian('why?', 'cmsg_W10')), 'w10', other('ls', 'w10', agent_id='a1') + other('grep wake session_log.py; echo wake', 'w10', agent_id='a1')), ew)
+    check("wake log: a helper's call that ends first takes nothing", len(held('w10')) == 1, held('w10'))
+    halves('H=1; ' + wake_cmd(kilian('why?', 'cmsg_W11')), 'w11')   # its PostToolUse never came
+    for b in other('ls', 'w12') + other('grep x session_log.py; echo wake', 'w12'): sl(b, ew)
+    check('wake log: what a call left behind is not written under a later turn', not held('w12'), held('w12'))
+    p = subprocess.run([sys.executable, os.path.join(HERE, 'session_log.py'), 'wake'], input=kilian('x'), capture_output=True, text=True, env={k: v for k, v in ew.items() if k != 'CLAUDE_CODE_SESSION_ID'}).stdout
+    check('wake log: with no session id it says NOT LOGGED', p.startswith('NOT LOGGED'), p)
 
     # --- server answers listing threads and messages are kept whole (the merge gate replays them); other results are cut ---
     big, log2 = 'x' * 40000, tempfile.mkdtemp(prefix='tglog_')

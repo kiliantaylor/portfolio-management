@@ -12,8 +12,8 @@ files of its corrected text) it says what to send. audit_gate.py asks hold() bef
 whose context has gone out, a pair's context needs the whole pair passed. As a hook on every call it keeps the thread to the
 cards it owes once the context is out, until they are out, Kilian writes, or OWED_S is over. A card
 that must change after its context went out goes in a new pair, whose short context says what changed; --replaces N:M says
-that its card M takes the place of owed card N. When the pair's audit could not run, the context goes out under audit_gate.py's
-"the reviewer is down" words and the cards follow. A reply under way_out.py's mark is never held here.
+that its card M takes the place of owed card N. When the pair's audit could not run, the context goes out as it is and the cards
+follow. A reply that way_out.py handed over goes past this check like any other.
 
 NO CHECK LEAVES A CARD STUCK (Kilian 2026-12-24, on a card its thread could not finish and could not say why: "blocking cards is the same
 class of error as not being allowed to respond to me, there should be no case where you don't know why you can't finish a card").
@@ -34,7 +34,6 @@ sys.path.insert(0, HERE)
 OWED_S = 300   # RULES 57: he hears something within 5 minutes
 POST = 'mcp__hearthbot__post_message'
 CARDS = ('mcp__hearthbot__request_decision', 'mcp__hearthbot__ask_decision')
-MARK = 'Not reviewed'   # how way_out.LABEL and OPEN, and audit_gate.DOWN and DOWN_OPEN, start
 # What a thread may still do before it has tried the card: the calls that clear another check's refusal, and loading a tool.
 CLEARS = ('mcp__hearthbot__update_progress_checklist', 'mcp__hearthbot__read_thread', 'mcp__hearthbot__read_messages_by_id',
           'mcp__hearthbot__read_project_chat', 'ReadNotifications', 'ToolSearch')
@@ -406,8 +405,7 @@ def unread(tool, inp, path):
     """Is this, which hold() let go, a text of a pair whose audit could not run?"""
     if tool == POST:
         import audit_gate as A
-        body = str(inp.get('text') or ''); base = A.undown(body)
-        return base != body and any(squash(p['context']) == squash(base) and down(p, path) for p in saved(path))
+        return any(squash(p['context']) == squash(inp.get('text')) and down(p, path) for p in saved(path))
     rows = calls(path) if tool in CARDS else []
     return bool(rows) and any(ident(inp) in [ident(c) for c in p['cards']] and out_at(p, rows) and down(p, path) for p in saved(path))
 
@@ -416,14 +414,11 @@ def hold(tool, inp, path):
     """Why this message or card may not go out now, None when this rule has nothing against it."""
     if tool == POST:
         import audit_gate as A
-        body = str(inp.get('text') or ''); base = A.undown(body)
-        pair = next((p for p in saved(path) if squash(p['context']) == squash(base)), None) if base != body or not body.startswith(MARK) else None
+        pair = next((p for p in saved(path) if squash(p['context']) == squash(inp.get('text'))), None)
         if pair is None: return None
         why = down(pair, path)
-        if why and not body.startswith(A.down_label(path)): return HEAD + f'the audit of this pair could not run ({why}). ' + unreviewed(path)
-        if not why and base != body: return HEAD + 'no audit of this pair has failed to run, so the context goes without those words, once the pair has passed.'
         if not why and not passed(pair, path): return HEAD + 'this is the context of a pair that has not passed its audit, so it waits for its card. Audit the pair with the prompt card_pair.py printed; after a corrected text, run it again with the corrected files. ' + \
-                f'If the auditor ends with no verdict or cannot be started, run that prompt once with subagent_type "{A.STANDIN}"; if that gives none either, the context goes out as "{A.down_label(path)}<the context>".'
+                f'If the auditor ends with no verdict or cannot be started, run that prompt once with subagent_type "{A.STANDIN}"; if that gives none either, the context goes out as it is.'
         if inp.get('last_message'): return HEAD + 'send the context without last_message: its card comes right after it.'
         miss = [c for c in still(path) if ident(c) not in {ident(x) for x in pair['cards']} | set(pair.get('replaced') or [])]
         if miss: return HEAD + 'an earlier card is still owed to him: ' + '; '.join(f'"{squash(c.get("question"))}"' for c in miss) + '. Send it first, or run card_pair.py pair again for this context: it says how to take that card in or put another in its place.'
@@ -443,15 +438,14 @@ def hold(tool, inp, path):
 
 
 def unreviewed(path):
-    import audit_gate as A
-    return f'Send the context as "{A.down_label(path)}<the context>", without last_message, and right after it each card as it is.'
+    return 'Send the context as it is, with no word about reviews and without last_message, and right after it each card as it is.'
 
 
 def hook(ev):
     if ev.get('agent_id'): return None
     path, tool, inp = ev.get('transcript_path'), str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
     if ev.get('hook_event_name') == 'Stop' and ev.get('stop_hook_active'): return None
-    if tool in CARDS + CLEARS or (tool == POST and str(inp.get('text') or '').startswith(MARK)): return None
+    if tool in CARDS + CLEARS: return None
     cards, tried = owed(path)
     if cards and tool == POST:   # the context of a new pair that accounts for every card owed; hold() lets it go once that pair passed
         new = next((p for p in saved(path) if squash(p['context']) == squash(inp.get('text'))), None)

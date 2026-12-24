@@ -203,7 +203,7 @@ m = ready(no); ok(m and m[1] == 'The cap was my own pick.', 'the refusal holds t
 again = T.send(t, m[1]) if m else ['none']; ok(not again, 'HE NEVER WAITS: sent again at once, it goes out', again)
 t = T.Thread('marked', 0)
 no = T.send(t, "Not reviewed yet. The cap was my own pick. Nothing more from you.")
-m = ready(no); ok(m and m[1] == 'Not reviewed yet. The cap was my own pick.', 'a reply marked "Not reviewed yet" is refused too, and handed back marked', no)
+m = ready(no); ok(m and m[1] == 'The cap was my own pick.', 'a reply that begins "Not reviewed yet" is refused too, and handed back without that line', no)
 again = T.send(t, m[1]) if m else ['none']; ok(not again, '... and that goes out at once', again)
 t = T.Thread('ack', 0)
 no = [x for x in t.call(START, {'project_ack': L115, 'title': 'Find half-followed orders', 'instructions': 'Look.', 'message_id': 'cmsg_1'}, 'ok') if 'promise_check' in x]
@@ -218,7 +218,6 @@ ok(A.unpromised('- The cap was my own pick.', A.raw_fix(rep), None) and not A.un
 
 broken = T.tree('this is not python (', ['promise_check.py']); T.ROOT = broken
 no = T.send(T.Thread('broken', 0), "The cap was my own pick. Nothing more from you."); ok(not no, 'this file broken: the answer goes out', no)
-no = T.send(T.Thread('broken2', 0), "Not reviewed yet. The cap was my own pick. Nothing more from you."); ok(not no, '... a marked one too', no)
 
 print(f'FAILED: {len(bad)}' if bad else 'test_promise_check ok')
 sys.exit(bool(bad))

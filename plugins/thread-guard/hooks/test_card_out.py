@@ -79,7 +79,6 @@ def part1(reviewer):
         t.say(ctx)
         for kind in (AUDITOR, STANDIN):
             t.n += 1; t.hooks('PostToolUseFailure', 'Agent', {'description': 'Audit', 'prompt': prompt(out).strip(), 'subagent_type': kind, **({'model': 'sonnet'} if kind == STANDIN else {})}, tool_use_id=f'{t.sid}_{t.n}', error=L.GONE)
-        ctx = A.DOWN + ctx
     no = go(t, ctx, c); ok(not no, f'EVERY CHECK ANSWERS {how.upper()}, the reviewer {reviewer}: the card gets out after its context', no)
 
 

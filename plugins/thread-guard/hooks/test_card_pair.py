@@ -13,7 +13,6 @@ def card(q='1. Start the clean-up thread?', why='The files are backed up.', labe
     return {'question': q, 'options': [{'label': l, 'consequence': f'{l}: the clean-up thread follows it.'} for l in labels], 'recommended': 0, 'reason': why, 'update_type': 'needs_you'}
 OURS = 'CARD AND CONTEXT TOGETHER'
 ours = lambda no: [x for x in no if OURS in x]
-MARK = 'Not reviewed yet. '
 
 
 class T(Thread):
@@ -75,7 +74,6 @@ def part1():
     ok(ours(t.bash()), 'then a command waits'); ok(ours(t.say('Something else.')), '... and any other post')
     ok(ours(t.hooks('Stop', '', {})), '... and the end of the turn'); ok(not t.hooks('Stop', '', {}, stop_hook_active=True), '... once')
     no = ours(t.call('mcp__hearthbot__update_progress_checklist', {'text': 'Clean up\n\n✱ Ask'}, 'ok')); ok(not no, '... a checklist does not', no)
-    no = ours(t.say(MARK + 'Here is where it stands.')); ok(not no, '... nor does a marked reply', no)
     no = t.card(c); ok(not no, 'the card goes out with no audit of its own', no)
     ok(not ours(t.bash()) and not ours(t.hooks('Stop', '', {})) and not ours(t.say('Something else.')), 'then everything is free')
 
@@ -151,7 +149,7 @@ def part6():
 def part7():
     # 7. the project chat's card tool; ordinary answers; a broken file
     t = T('chat'); c = card(); ok(ours(t.card(c, ASK)), 'the project chat: a card with no pair is refused'); t.ready(CTX, c); t.say(CTX); ok(ours(t.bash()), '... the card is owed'); no = t.card(c, ASK); ok(not no, '... and goes', no)
-    for text, name in (('The cap was my own pick.', 'no options'), (CTX, 'two option lines'), (MARK + 'It was my own pick.', 'the mark')):
+    for text, name in (('The cap was my own pick.', 'no options'), (CTX, 'two option lines')):
         t = T('plain' + str(len(name))); no = ours(t.say(text)); ok(not no, f'an ordinary answer with {name} is not held by this', no)
     t = T('replay'); t.say('x'); lg = [f'{d}/{f}' for d, _, fs in os.walk(t.log) for f in fs if f == t.sid + '.jsonl'][0]
     ok('NO CARD WITH IT' not in A.brief('Hello there.', log=lg, digest=os.devnull, asks=''), 'the brief of a saved case is unchanged')
@@ -205,27 +203,27 @@ def part10():
 
 
 def part11():
-    # 11. nobody can review: the pair goes out and says so
+    # 11. nobody can review: the pair goes out as it is
     def fails(t, prompt):
         t.n += 1; inp, k = {'description': 'Audit', 'prompt': prompt[prompt.index('Audit key:'):].strip(), 'subagent_type': AUDITOR}, {'tool_use_id': f'{t.sid}_{t.n}'}
         return t.hooks('PreToolUse', 'Agent', inp, **k) or t.hooks('PostToolUseFailure', 'Agent', inp, **dict(k, error='API Error: 529 overloaded_error'))
     t = T('down'); c = card(); out = t.pair(CTX, c)
-    ok(ours(t.say(A.DOWN + CTX)), 'no audit has failed to run: the context does not go out as unreviewed'); no = fails(t, out); ok(not no, 'the reviewer is down', no)
-    ok('could not run' in ' '.join(t.say(CTX)), 'then the refusal says how the context goes out'); ok('COULD NOT RUN' in t.pair(CTX, c), '... and so does the pair command'); ok(ours(t.card(c)), '... the card still waits for its context')
-    ok(ours(t.say(A.DOWN + CTX, last_message=True)), '... which may not end the turn'); no = t.say(A.DOWN + CTX); ok(not no, '... the context goes out and says so', no)
+    ok(ours(t.say(CTX)), 'no audit has failed to run: the context does not go out unreviewed'); no = fails(t, out); ok(not no, 'the reviewer is down', no)
+    ok('COULD NOT RUN' in t.pair(CTX, c), 'then the pair command says how the context goes out'); ok(ours(t.card(c)), '... the card still waits for its context')
+    ok(ours(t.say(CTX, last_message=True)), '... which may not end the turn'); no = t.say(CTX); ok(not no, '... the context goes out', no)
     ok(ours(t.bash()), '... its card is next'); no = t.card(c); ok(not no, '... and goes', no); ok(not any('KILIAN IS OWED' in x for x in t.hooks('Stop', '', {})), '... then nothing is owed')
     # 2026-12-23: the auditor could not be loaded and a check of ours stopped its stand-in
     def dead(t, prompt, kind, why):
         t.n += 1; k = {'tool_use_id': f'{t.sid}_{t.n}'}; inp = {'description': 'Audit', 'prompt': prompt[prompt.index('Audit key:'):].strip(), 'subagent_type': kind, **({'model': 'sonnet'} if kind == A.STANDIN else {})}
         t.hooks('PreToolUse', 'Agent', inp, **k); t.hooks('PostToolUseFailure', 'Agent', inp, **dict(k, error=why))
     t = T('unloaded'); out = t.pair(CTX, c); LOST, STOP = f"Agent type '{AUDITOR}' could not be loaded from its plugin.", 'PreToolUse:Agent hook error: some check'
-    dead(t, out, AUDITOR, LOST); ok(ours(t.say(A.DOWN + CTX)), 'one auditor could not be loaded: its stand-in has to be tried'); dead(t, out, A.STANDIN, STOP)
-    no = t.say(A.DOWN + CTX); ok(not no, '... a check stopped the stand-in after the context was held: it goes out and says so', no); no = t.card(c); ok(not no, '... and so does its card', no)
-    t = T('early'); out = t.pair(CTX, c); dead(t, out, AUDITOR, LOST); dead(t, out, A.STANDIN, STOP); ok(ours(t.say(A.DOWN + CTX)), 'a stop before anything of the pair was held counts for nothing')
-    dead(t, out, A.STANDIN, STOP); no = t.say(A.DOWN + CTX); ok(not no, '... tried once more after that, it does', no)
+    dead(t, out, AUDITOR, LOST); ok(ours(t.say(CTX)), 'one auditor could not be loaded: its stand-in has to be tried'); dead(t, out, A.STANDIN, STOP)
+    no = t.say(CTX); ok(not no, '... a check stopped the stand-in after the context was held: it goes out', no); no = t.card(c); ok(not no, '... and so does its card', no)
+    t = T('early'); out = t.pair(CTX, c); dead(t, out, AUDITOR, LOST); dead(t, out, A.STANDIN, STOP); ok(ours(t.say(CTX)), 'a stop before anything of the pair was held counts for nothing')
+    dead(t, out, A.STANDIN, STOP); no = t.say(CTX); ok(not no, '... tried once more after that, it does', no)
     t = T('crash'); d = tempfile.mkdtemp(); open(d + '/c.md', 'w').write(CTX); json.dump(c, open(d + '/0.json', 'w')); H = t.env['CLAUDE_PLUGIN_ROOT'] + '/hooks'
     p = subprocess.run([sys.executable, '-c', f"import sys; sys.path.insert(0, {H!r})\nimport audit_gate as A, card_pair as P\ndef no(*a, **k): raise ValueError('x')\nA.brief = no; sys.exit(P.main(['pair', {d + '/c.md'!r}, {d + '/0.json'!r}]))"], capture_output=True, text=True, env=dict(t.env, CLAUDE_CODE_SESSION_ID=t.sid))
-    ok('could not be built' in p.stdout, 'the brief of a pair cannot be built', p.stdout + p.stderr); no = t.say(A.DOWN + CTX) + t.card(c); ok(not no, '... context and card go out all the same', no)
+    ok('could not be built' in p.stdout, 'the brief of a pair cannot be built', p.stdout + p.stderr); no = t.say(CTX) + t.card(c); ok(not no, '... context and card go out all the same', no)
     t = T('chat'); no = t.ready(CTX, c) + t.say(CTX) + t.card(c, ASK); ok(not no, "the project chat's card tool", no); ok(not any('KILIAN IS OWED' in x for x in t.hooks('Stop', '', {})), '... settles it too')
 
 if __name__ == '__main__':
