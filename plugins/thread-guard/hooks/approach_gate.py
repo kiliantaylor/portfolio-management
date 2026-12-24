@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: no study, forecast or model method, or check is built until an independent reviewer has critiqued its
+"""PreToolUse hook: no study, and no code that sets a forecast, a target or a position size, is built until an independent reviewer has critiqued its
 approach (RULES 66; Kilian 2026-12-21: "I want the reviewer to critique your approach in building studies or forecasting in
 general", "you have already forgotten "BE GENERAL"", after a check read dates with no year by a hand-tuned day window, 180
 days and then 90, instead of by the sentence's tense: "this is the exact approach i hate and which is detrimental to
@@ -9,12 +9,15 @@ The reviewer is general on purpose: it is not a list of patterns. It asks what a
 design reads that, where every number comes from, whether the fix covers the class or only the incident, and (for studies and
 forecasts) whether the evidence can carry the claim. See INSTR.
 
+CHECKS AND TOOLS TAKE NO REVIEW (Kilian 2026-12-24: "if the tests in stop holding answers to me all pass why the hell does it need code review",
+"get rid of that code review shit", "if it's not necessary"): the thread-guard plugin's code, scripts that fetch, print, save, publish or check, and shell
+scripts. Their tests decide. A review stays where tests cannot show that the answer is right: whether a method is a good one.
+
 Guarded files (a Write, Edit, MultiEdit, NotebookEdit, or a Bash command that writes them):
-  - every .py in the project folder (/mnt/project-files or /mnt/attach/project-files: model, forecast, scoring, sizing, study
-    and check code), except test files and per-round files under runs/;
-  - the thread-guard plugin's hook code (its checks), except test files;
+  - the project's method code: the scripts named in METHOD, the models under driver_models/ and the scores under scoring/, except test files and
+    per-round files under runs/. A new script reaches a live number only through one of these, so putting it to use is what gets reviewed;
   - any analyze_*.py, and any .py under an audit/, adhoc/, risk/, wrds/ or *backtest*/ folder, wherever it is (a study);
-  - valuation/data/method_factors.json (the method factors).
+  - the method settings under data/ (method_factors.json, review_settings.json).
 Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design they test is.
 
 1. ONE REVIEW FOR EVERY BUILD (Kilian 2026-12-24, on three for studies and models: "no. one review, all cases, reviewer must be thorough and tell me what was flagged and what
@@ -249,8 +252,24 @@ def real(p, cwd=''):
 def guarded(p, cwd=''): return protected(real(p, cwd))
 
 
+# valuation/NAME.py that works out a forecast, a target, a position size or a trade. Every other script there is a check or a tool.
+METHOD = frozenset("""ai_cap allocate bench buyback_reprice calibrate combine conviction cw_spread deal_odds dep_engine derived_lines derived_sync
+    eps_path erc erp_update exit_growth expected_miss fit_options market_dist market_fcf_feed method_fit minor_drivers model_drivers model_engine momentum
+    multiple_remark multiple_vol one_eps one_target optimize peer_fcf_feed peers quarter_path real_view regt research_inputs review riskcal rule_drivers
+    score share_schedule shared_drivers shared_inputs shared_markets short_interest stake_marks stock_price sup_confidence swap_size swap_test tape_hold
+    tax_harvest vol_target whisper""".split())
+
+
 def protected(p):
-    """Is the file at exactly this path study, method or check code?"""
+    """Does a change to the file at exactly this path need a review: a study, or code or settings that set a forecast, a target or a size?"""
+    if not project_code(p) or re.search(r'/thread-guard[^/]*/hooks/', p): return False
+    if STUDY_DIR.search(p) or os.path.basename(p).startswith('analyze_') or p.endswith('.json'): return True
+    m = re.match(r'/mnt/project-files/valuation/(?:([\w-]+)\.py$|(?:driver_models|scoring)/.*\.py$)', p)
+    return bool(m) and (m[1] is None or m[1] in METHOD)
+
+
+def project_code(p):
+    """Is the file at exactly this path the project's own code: study, method, check or tool?"""
     name = os.path.basename(p)
     if not name or name.startswith('test_') or name in ('testenv.py', 'conftest.py'): return False
     if p.endswith('/valuation/data/method_factors.json'): return True
@@ -262,12 +281,6 @@ def protected(p):
     if name.startswith('analyze_') or STUDY_DIR.search(p): return True
     if PROJECT.match(p): return '/runs/' not in p
     return False
-
-
-def is_check(p):
-    """Is it a check: code that judges posts, files or steps, and holds no study, forecast or model method?"""
-    return protected(p) and not STUDY_DIR.search(p) and not os.path.basename(p).startswith('analyze_') and bool(
-        re.search(r'/thread-guard[^/]*/hooks/', p) or re.search(r'_(?:check|guard|gate)\.py$', p))
 
 
 def held(p):
@@ -1015,32 +1028,11 @@ def build_brief(files, log):
     p += '=== PASSED DESIGN ===\n' + '\n\n'.join(designs) + '\n\n'
     if still: p += '=== LISTED IN THE DESIGN, NOT CHANGED ===\n' + ', '.join(still) + '\n\n'
     p += '=== SINCE THE DESIGN REVIEW ===\n' + ('\n\n'.join(ev) or '(nothing)') + '\n\n'
-    p += suite_text(files)
     if new: p += f'=== NEW WORK SINCE THE LAST SAVE ===\n{", ".join(new)}\n{NEW_WORK}\n\n'
     if past:
         p += '=== EARLIER REPORTS ON THIS CODE ===\n' + '\n\n'.join(f'--- report {n}\n{e[5]}' for n, e in enumerate(past, 1)) + '\n\n'
     p += '=== THE CHANGES ===\n' + changes + '\n\n' + _tail(rules=False)
     return p
-
-
-def suite_text(files):
-    """For the plugin's own hooks: the suite's result on exactly this code, so the reviewer need not run it again (2026-12-22:
-    three reviews in one evening re-ran it for 232, 137 and 22 s after the builder had). Run here when no result is saved."""
-    if STOPPED[0]: return ''
-    dirs = {os.path.dirname(f) for f in files if re.search(r'/thread-guard[^/]*/hooks/[^/]+$', f)}
-    if not dirs: return ''
-    import run_tests
-    out, known = [], True
-    for d in sorted(dirs):
-        r = run_tests.recorded(d)
-        if not r or r['failed']: r = run_tests.run(here=d)[0]  # a failure can come from the parallel run: run again
-        if not r.get('code'):
-            out.append(f'{d}: a file changed while the tests ran, so there is no result for this code.'); known = False; continue
-        out.append(f'{d}: all {r["files"]} test files were run on exactly this code (hash {r["code"][:12]}); '
-                   + (f'FAILED: {", ".join(r["failed"])}' if r['failed'] else 'none failed') + '.')
-    return ('=== TEST SUITE ===\n' + '\n'.join(out) + ('\nA script ran it, not the builder\'s word: do not run the suite again. '
-            'Run or write a single test only to settle a claim it does not cover.\n\n' if known else
-            '\nNobody has a result for this code: the suite still has to be run (python3 run_tests.py in that folder).\n\n'))
 
 
 def save_says(files):
@@ -1959,7 +1951,10 @@ def apply_fix(argv, log):
         if _sha(disk(os.path.join(TEXTS, new)) or b'') != new: print(f'NOT APPLIED: the reviewed text of {f} is no longer kept.'); return 1
     for f, (new, _) in F.items():
         with open(f, 'wb') as fh: fh.write(disk(os.path.join(TEXTS, new)))
-    print('In place, exactly as reviewed: ' + ', '.join(F) + '. Save it now.')
+    seen, past = F, re.search(r'^After: (\w+)$', e[4][:4000], re.M)
+    if '\nCorrected: yes\n' in e[4][:4000]: seen = fix_files(next((x[4] for x in events(log) if past and x[0] == 'review' and x[2] == past[1]), ''))
+    unread_ = [f for f in F if f not in seen]   # 2026-12-24: nine files no review had read were called reviewed
+    print('In place: ' + ', '.join(F) + '. Save it now.' + (' No review has read ' + ', '.join(unread_) + ': never call it reviewed.' if unread_ else ''))
     return 0
 
 
@@ -2101,7 +2096,7 @@ def check(tool, inp, path, cwd='', uid=None):
             return (HEAD + f'the review of a plan naming {name} said rework. Mend the plan, tell him what was flagged and what gets fixed, then run python3 {HERE}/approach_gate.py brief NEW_DESIGN.md --prior OLD_DESIGN.md '
                     'OLD_REPORT.md: it passes with no further review.')
         if why == 'none':
-            return HEAD + f'{name} is study, method or check code, and no independent review in this session has passed it. {ONE_WAY} In the design: {DESIGN_HELP}. ' + HOW
+            return HEAD + f'{name} is a study or sets a forecast, a target or a size, and no independent review in this session has passed it. {ONE_WAY} In the design: {DESIGN_HELP}. ' + HOW
         if f in A and f not in W and edit <= rline and unread_since(log, rline):
             return (HEAD + f'there was no time to read every command run since the last review of {name}, so whether one of them changed it is not '
                     'known yet. What was read is kept: run the same command again, unchanged, and it goes on from there. No new review is needed for this.')

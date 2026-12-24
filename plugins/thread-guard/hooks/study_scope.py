@@ -240,7 +240,7 @@ def unnamed(tool, inp, log, cwd):
     """The code this call writes or runs that computes on market history and is neither saved, nor the project's other code, nor named by a recorded design."""
     import approach_gate as g, shell_writes, study_results
     rows = recorded(log)
-    own = lambda p: g.guarded(p) and not is_code(p) and g.saved_text(p) is not None or os.path.isfile(os.path.join(os.path.dirname(p), 'run_tests.py'))   # the project's own code has its review; a test of the checks quotes such code
+    own = lambda p: g.project_code(g.real(p)) and not is_code(p) and g.saved_text(p) is not None or os.path.isfile(os.path.join(os.path.dirname(p), 'run_tests.py'))   # the project's own code has its review; a test of the checks quotes such code
     if tool in g.WRITERS:
         p = g._abs(str(inp.get('file_path') or ''), cwd)
         return p if p.endswith('.py') and not own(p) and not covered(p, rows) and measures(changed(inp, p), log) else ''
