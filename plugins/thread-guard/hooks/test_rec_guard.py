@@ -2,9 +2,12 @@
 """Tests for rec_guard.py, RULES 53 (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rec_guard.py).
 Builds fake transcripts and runs the hook; the text checks come from valuation/rec_check.py (ESTIMATE_CHECK_DIR)."""
 import testenv  # first: a test never touches the live thread-guard record
+import testwarm; testwarm.ALONE[0] = False   # the cases Kilian approved lie in the project folder
 import json, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import audit_gate as A
+import functools, book_check; book_check.live_section = functools.lru_cache(None)(book_check.live_section)   # the book is read once for this file, not again for each brief
+A.SETTINGS_REPO = testenv.small_repo()
 
 HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rec_guard.py')
 LABELS = ['Keep 11-25 basis', 'Last full year less fuel']

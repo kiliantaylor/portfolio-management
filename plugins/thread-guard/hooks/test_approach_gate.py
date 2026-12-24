@@ -5,6 +5,8 @@ import json, os, shutil, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import approach_gate as g
 g.study_scope.gate = g.study_scope.gaps = lambda *a, **k: ''   # what a study's design must pin down has its own tests: test_study_scope.py
+g.save_refuses = lambda pairs: []   # tested in test_save_refuses.py
+import shell_writes, testwarm; shell_writes.apart = testwarm.near
 
 T = tempfile.mkdtemp(prefix='tg_approach_')
 g.RULES_MD = os.path.join(T, 'RULES.md')

@@ -461,17 +461,18 @@ class PyDeletes:
 
     def __init__(self, scan, tree, env, cwd):
         self.scan, self.tree, self.env, self.cwd = scan, tree, env, cwd
-        self.vals, self.alias = {}, {}
-        self.defs = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-        prose = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value and not re.search(r'\s', n.value)]
+        self.vals, self.alias, self.known = {}, {}, {}
+        self.all = list(ast.walk(tree))   # walked once, not again for each attribute the program uses (half the time of reading a long script, 2026-12-24)
+        self.defs = {n.name: n for n in self.all if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+        prose = [n.value for n in self.all if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value and not re.search(r'\s', n.value)]
         self.unk = YES if scan.named(scan.argv, env, cwd) or any(scan.data_word(v) for v in prose) else NO
-        for n in ast.walk(tree):
+        for n in self.all:
             if isinstance(n, ast.Import):
                 for a in n.names: self.alias[a.asname or a.name.split('.')[0]] = a.name if a.asname else a.name.split('.')[0]
             elif isinstance(n, ast.ImportFrom):
                 for a in n.names: self.alias[a.asname or a.name] = f'{n.module}.{a.name}'
         self.scope(tree, [])
-        for n in ast.walk(tree):
+        for n in self.all:
             if isinstance(n, ast.Assign):
                 for t in n.targets: self.bind(t, n.value, False)
             elif isinstance(n, (ast.AnnAssign, ast.NamedExpr)) and n.value is not None: self.bind(n.target, n.value, False)
@@ -544,7 +545,7 @@ class PyDeletes:
     def settle(self, calls):
         """What each name and local function behind these calls may be, from what they are built from: repeated until nothing changes. One that
         keeps growing (x = x + 'a') is unknown past what was found."""
-        self.given = [g for n in ast.walk(self.tree) for g in self.settings(n)]
+        self.given = [g for n in self.all for g in self.settings(n)]
         need, todo = set(), [x for n in calls for x in [n.func] + list(n.args) + [k.value for k in n.keywords]] + [v for _, v in self.given]
         while todo:  # only the names a delete's path is built from
             for x in ast.walk(todo.pop()):
@@ -627,11 +628,15 @@ class PyDeletes:
         return {self.unk}
 
     def fresh(self, attr):
+        if attr not in self.known: self.known[attr] = self.set_fresh(attr)
+        return self.known[attr]
+
+    def set_fresh(self, attr):
         """Is this attribute (self.r) only ever set to a new temp folder in this program, and set nowhere out of its sight?"""
-        sets = [(t, n.value) for n in ast.walk(self.tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Attribute) and t.attr == attr]
-        stores = sum(isinstance(x, ast.Attribute) and x.attr == attr and not isinstance(x.ctx, ast.Load) for x in ast.walk(self.tree))
-        named = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('setattr', 'exec', 'eval') for n in ast.walk(self.tree)) \
-            or any(isinstance(n, ast.ClassDef) and attr in {x.id for b in n.body for x in ast.walk(b) if isinstance(b, (ast.Assign, ast.AnnAssign)) and isinstance(x, ast.Name)} for n in ast.walk(self.tree))
+        sets = [(t, n.value) for n in self.all if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Attribute) and t.attr == attr]
+        stores = sum(isinstance(x, ast.Attribute) and x.attr == attr and not isinstance(x.ctx, ast.Load) for x in self.all)
+        named = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('setattr', 'exec', 'eval') for n in self.all) \
+            or any(isinstance(n, ast.ClassDef) and attr in {x.id for b in n.body for x in ast.walk(b) if isinstance(b, (ast.Assign, ast.AnnAssign)) and isinstance(x, ast.Name)} for n in self.all)
         return bool(sets) and len(sets) == stores and not named and all(isinstance(v, ast.Call) and self.full(v.func) == 'tempfile.mkdtemp' and not v.args
                                                                             and all(k.arg in ('prefix', 'suffix') and isinstance(k.value, ast.Constant) and '/' not in str(k.value.value) for k in v.keywords) for _, v in sets)
 
@@ -717,11 +722,11 @@ class PyDeletes:
         return self.ev(node)
 
     def run(self):
-        calls = [n for n in ast.walk(self.tree) if isinstance(n, ast.Call) and not (self.full(n.func) == '.replace' and len(n.args) != 1 and not n.keywords) and (self.full(n.func) == 'map' or self.full(n.func).split('.')[-1] in self.ACTS or self.full(n.func).startswith('subprocess.'))]
+        calls = [n for n in self.all if isinstance(n, ast.Call) and not (self.full(n.func) == '.replace' and len(n.args) != 1 and not n.keywords) and (self.full(n.func) == 'map' or self.full(n.func).split('.')[-1] in self.ACTS or self.full(n.func).startswith('subprocess.'))]
         if not calls: return False
         self.settle(calls)
         calls.sort(key=lambda n: (n.lineno, n.col_offset))
-        maybe = {id(x) for b in ast.walk(self.tree) if isinstance(b, (ast.If, ast.IfExp, ast.Try, ast.BoolOp)) for x in ast.walk(b)}  # may not run
+        maybe = {id(x) for b in self.all if isinstance(b, (ast.If, ast.IfExp, ast.Try, ast.BoolOp)) for x in ast.walk(b)}  # may not run
         for n in calls:
             f, a = n.func, n.args
             name = self.full(f)

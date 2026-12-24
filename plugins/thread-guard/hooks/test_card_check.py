@@ -87,6 +87,7 @@ def live_code():
 
 
 os.environ.setdefault('ESTIMATE_CHECK_DIR', live_code())
+import testwarm; testwarm.ALONE[0] = False   # the project's own checks are part of these cases
 
 
 def bash(cmd, uid):
@@ -99,37 +100,9 @@ def put(rel, obj, age=0):
     t = time.time() - age; os.utime(p, (t, t))
 
 
-def fresh(ev, env, warm=[]):
-    """The hook's output for one event, run as its own process: a fork of this one, which holds no project module but has the patterns
-    compiled. Compiling them again was most of each run's time (2026-12-22: 118 runs one after another took 42 s)."""
-    import io, runpy
-    def go():
-        sys.argv, sys.stdin = [HOOK], io.StringIO(json.dumps(ev))
-        sys.path[:] = PATH0  # a folder this test added would hide a missing one in the check
-        try: runpy.run_path(HOOK, run_name='__main__')
-        except SystemExit: pass
-        sys.stdout.flush()
-    if not warm:
-        warm.append(1); keep = (sys.argv, sys.stdin, sys.stdout, list(sys.path), dict(os.environ), set(sys.modules))
-        os.environ.clear(); os.environ.update(env); sys.stdout = io.StringIO()
-        try: go()  # once here, for the patterns alone
-        finally:
-            sys.argv, sys.stdin, sys.stdout, sys.path[:] = keep[:4]
-            os.environ.clear(); os.environ.update(keep[4])
-            for m in set(sys.modules) - keep[5]:
-                if not (getattr(sys.modules[m], '__file__', None) or sys.prefix).startswith(sys.base_prefix): del sys.modules[m]
-    r, w = os.pipe(); sys.stdout.flush(); pid = os.fork()
-    if not pid:
-        try:
-            os.close(r); os.dup2(w, 1); os.environ.clear(); os.environ.update(env)
-            for m in list(sys.modules):  # a project module this test imported itself is read afresh, as a new process would
-                if m not in ('__main__', 'testenv') and not (getattr(sys.modules[m], '__file__', None) or sys.base_prefix).startswith(sys.base_prefix): del sys.modules[m]
-            sys.stdout = open(1, 'w', closefd=False); go()
-        finally: os._exit(0)
-    os.close(w)
-    with open(r) as fh: out = fh.read()
-    os.waitpid(pid, 0)
-    return out
+def fresh(ev, env):
+    """The hook's output for one event, run as its own process by the helper, which compiles each file once (118 runs one after another took 42 s)."""
+    return testwarm.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True, env=env).stdout
 
 
 def run(blocks, pending):

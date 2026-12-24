@@ -40,6 +40,7 @@ class Thread:
         self.recording, self.sid, self.n, self.log, self.pid = False, name, 0, d + '/logs', 'p1'
         self.env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_CODE_PROJECTS_SESSION='1', THREAD_GUARD_NO_SELF_UPDATE='1', THREAD_GUARD_BATCH_WAIT_S='0', THREAD_GUARD_LOG_DIR=self.log,
                         THREAD_GUARD_SHARED=d + '/shared', FIGURE_CHECK_DIR=d + '/figs', USAGE_ROOT=d + '/usage', CARD_CHECK_LOG=d + '/o.jsonl', KILIAN_LOG=d + '/logs/k.jsonl')
+        if not self.every: self.env[testwarm.IN_TURN] = '1'   # this file runs each check in a process of its own, as the plugin does; the files that import it need not
         self.env.update(AUDIT_SETTINGS_REPO=repo(), AUDIT_PROJECT_REPO=repo(), AUDIT_GIT_CACHE=tempfile.gettempdir() + '/tg_gitcache')   # no history read off the slow shared folder or from GitHub
         for x in ('logs', 'shared', 'figs'): os.makedirs(f'{d}/{x}')
         at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M:%SZ')
