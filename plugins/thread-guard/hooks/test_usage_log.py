@@ -120,6 +120,8 @@ o, n, _ = line([(0, 0, 'Bash', B('git push'), 't1', bg), (0, 40, 'Read', {}, 't1
 o, _, _ = line([(0, 0, 'Bash', B('git push'), 't1', bg), (0, 95, 'Read', {}, 't1')]); assert o['git push']['held'] == 0, o
 o, _, _ = line([(0, 4, 'Read', {}, 't1', bg)]); assert o['Read']['held'] == 4, o  # a file that only quotes the marker
 open(f, 'w').write('x'); o, _, _ = line([(0, 0, 'Bash', B('git push'), 't1', bg), (0, 40, 'Read', {}, 't1')]); assert 'git push' not in o, o
+# hours between two calls of one prompt are a wait, not thinking (the project chat, 2026-12-24)
+o, _, _ = line([(0, 1, 'Read', {}, 't1'), (101, 102, 'Read', {}, 't1'), (9102, 9103, 'Read', {}, 't1')]); assert o[h.THINK]['held'] == 100, o
 # gaps between turns: never ranked; listed with both first lines unless a person ended them
 C = [(0, 1, 'mcp__hearthbot__message_coordinator', {'text': 'Narrow fixes are in.\nMore'}, 't1'), (1, 2, P, {'text': 'x', 'last_message': True}, 't1'), (36000, 36001, 'Read', {}, 't1')]
 o, n, g = line(C, wakes=[(36000, '<wake reason="relay">\n<relay from="coordinator"><note>\nPlease start on X.\nWhy</note></relay></wake>')])

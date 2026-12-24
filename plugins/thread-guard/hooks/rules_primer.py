@@ -84,6 +84,9 @@ def lessons(path=LESSONS):
 def main():
     try: json.load(sys.stdin)
     except ValueError: pass
+    try:
+        import code_copy; code_copy.begin()   # a local copy of the project's code, for searches
+    except Exception as e: sys.stderr.write(f'rules_primer code copy: {e}\n')
     extra = lessons()
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart',
                                              'additionalContext': PRIMER + ('\n' + WAKE if no_transcript() else '') +
