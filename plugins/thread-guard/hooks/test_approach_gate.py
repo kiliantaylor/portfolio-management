@@ -956,6 +956,14 @@ ok(g.problems('- Item 1: solved\n- Item 2: not solved\nProblems (both in x.py):\
 _ends = lambda *a: cli(*a, '--his-stop', 'no more reviews', '--log', w.path)
 def _his(w, at): w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_' + at[:4]]}, json.dumps(dict(messages=[dict(id='cmsg_' + at[:4], author='user', body='No more reviews, save it', created_at=at, thread_id='cmsg_T')])))
 w = Work(); _his(w, '2099-12-01T00:00:00Z'); rc, out = _ends(*_fix(w, 'x = 2\n')); ok(rc == 1 and 'NOT PASSED' in out, 'stop: no review has started, so there is none to end')
+# he wants no review at all (2026-12-24): tried work goes in before any review started; untried work and words that say something else don't
+def _none(w, words, body='I SAID NO CODE REVIEW WHY ARE YOU DOING ONE'):
+    w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_nr']}, json.dumps(dict(messages=[dict(id='cmsg_nr', author='user', body=body, created_at='2020-12-01T00:00:00Z', thread_id='cmsg_T')])))
+    return cli(*_fix(w, 'x = 2\n'), '--his-stop', words, '--log', w.path)
+w = Work(); rc, out = _none(w, 'I SAID NO CODE REVIEW'); ok(rc == 0 and open(w.a).read() == 'x = 2\n' and 'No review has read' in out and w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'}) is None, 'no review: his words put tried work in: ' + out)
+w = Work(); rc, out = _none(w, 'why are you doing one'); ok(rc == 1 and 'NOT PASSED' in out, 'no review: only words that say so')
+w = Work(); rc, out = _none(w, 'I said no code review', body='go on'); ok(rc == 1 and 'NOT PASSED' in out, 'no review: only words he wrote')
+w = Work(); rc, out = cli('build', w.a, '--his-stop', 'no code review', '--log', w.path); ok(rc == 1, 'no review: only with fix')
 w = Work(); _his(w, '2020-12-01T00:00:00Z'); w.reviewed(*_fix(w, 'x = 2\n'), verdict='rework'); rc, out = _ends(*_fix(w, 'x = 3\n')); ok(rc == 1 and 'NOT PASSED' in out, 'stop: words older than the review end nothing')
 _his(w, '2099-12-01T00:00:00Z'); rc, out = cli(*_fix(w, 'x = 3\n'), '--his-stop', 'stop it all', '--log', w.path); ok(rc == 1, 'stop: only words he wrote')
 rc, out = _ends(*_fix(w, 'x = 2\n')); ok(rc == 0 and open(w.a).read() == 'x = 2\n' and w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'}) is None, 'stop: his order saves the work as it stands, the text sent back too: ' + out)
