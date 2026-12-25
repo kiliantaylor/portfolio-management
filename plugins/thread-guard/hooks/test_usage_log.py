@@ -138,4 +138,12 @@ with tempfile.TemporaryDirectory() as d2:
     with open(q, 'w') as f: f.write('\n'.join([J('2026-12-24T10:00:00Z', 'assistant', [{'type': 'tool_use', 'id': 'a', 'name': 'Agent', 'input': {'description': 'Check  figures', 'prompt': 'Read gate/brief_pick_check.md'}}]),
         J('2026-12-24T10:04:23Z', 'user', [{'type': 'tool_result', 'tool_use_id': 'a', 'content': 'ok'}])]))
     assert h.summarize(q, 's2')['helpers'] == [['2026-12-24T10:00:00Z', 'agent general-purpose brief_pick_check', 263.0, 'Check figures']]
+# a hook or its test in a copy of the repo keeps its name; what has no name is listed with its command, the longest first
+assert N('python3 /tmp/tg/hooks/run_tests.py --all') == ['run_tests.py'] and N('python3 /tmp/x.py') == ['scratch script']
+with tempfile.TemporaryDirectory() as d2:
+    q = os.path.join(d2, 's.jsonl'); L = []
+    for i, (n, cmd) in enumerate([(12, 'grep -c x  big.txt'), (40, 'python3 /tmp/x.py'), (9, 'cat a'), (50, 'python3 a.py')]):
+        L += [J(f'2026-12-24T10:0{i}:00Z', 'assistant', [{'type': 'tool_use', 'id': str(i), 'name': 'Bash', 'input': {'description': 'Look', 'command': cmd}}]), J(f'2026-12-24T10:0{i}:{n:02}Z', 'user', [{'type': 'tool_result', 'tool_use_id': str(i), 'content': 'ok'}])]
+    with open(q, 'w') as f: f.write('\n'.join(L))
+    assert h.summarize(q, 's3')['unnamed'] == [['2026-12-24T10:01:00Z', 'scratch script', 40.0, 'Look: python3 /tmp/x.py'], ['2026-12-24T10:00:00Z', 'other commands', 12.0, 'Look: grep -c x big.txt']]
 print('usage_log tests passed')

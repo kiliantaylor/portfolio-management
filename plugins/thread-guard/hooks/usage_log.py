@@ -138,6 +138,11 @@ def helper_kind(inp):
     return f'agent {t} {k}'.rstrip()
 
 
+HOOKS = os.path.dirname(os.path.abspath(__file__))
+LUMPS = ('other commands', 'scratch script')  # steps_of's names for what has no name of its own
+LONG = 10  # source: own choice, seconds; the shortest run listed. In the 5 days to 2026-12-24 these two held threads up 57,000 s and no record said what ran
+
+
 def steps_of(name, inp):
     """The steps one call is made of, by a plain pattern (the reader the checks share took 8 s on one long record)."""
     if name in ('Agent', 'Task'): return [helper_kind(inp)]
@@ -149,7 +154,7 @@ def steps_of(name, inp):
         elif re.match(r'\s*sleep\s', c): k = 'sleep'
         elif RUNS.match(c):
             m = SCRIPT.search(c)
-            if m and (m.group(1) or '').startswith('/tmp/'): scratch = True
+            if m and (m.group(1) or '').startswith('/tmp/') and not os.path.exists(os.path.join(HOOKS, m.group(2))): scratch = True  # a hook or test run in a copy of the repo keeps its name
             elif m: k = m.group(2) + (' ' + m.group(3) if m.group(3) else '')
         if k and k not in out: out.append(k)
     return out or (['scratch script'] if scratch else ['other commands'])
@@ -325,6 +330,13 @@ def timeline(transcript, times, now=None):
     return S, turns, gaps
 
 
+def unnamed(transcript):
+    """[start, 'other commands' or 'scratch script', seconds, its description and command] of the thread's 20 longest runs that have no name of their own."""
+    L = [(c['end'] - c['start'], c) for c in calls_of(transcript)[0] if c['name'] == 'Bash' and not c['refused'] and c['end'] - c['start'] >= LONG and steps_of('Bash', c['inp'])[0] in LUMPS]
+    return [[dt.datetime.fromtimestamp(c['start'], dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), steps_of('Bash', c['inp'])[0], round(n, 1),
+             ' '.join(f"{c['inp'].get('description') or ''}: {c['inp'].get('command') or ''}".split())[:240]] for n, c in sorted(L, key=lambda x: -x[0])[:20]]  # source: own choice, about one screen a thread
+
+
 def helpers(transcript):
     """[start, 'agent TYPE JOB', seconds, the call's own description] of every helper the thread started and that ran."""
     return [[dt.datetime.fromtimestamp(c['start'], dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), helper_kind(c['inp']), round(c['end'] - c['start'], 1), ' '.join(str(c['inp'].get('description') or '').split())[:120]]
@@ -348,7 +360,7 @@ def summarize(transcript, session_id):
     for k in ('_reads', '_msg_ids', '_prompt'): acc.pop(k)
     try:
         acc['steps'], acc['turns'], acc['gaps'] = timeline(transcript, os.path.join(OWN_LOG_DIR, re.sub(r'[^\w.-]', '_', str(session_id)) + '.times'))
-        acc['helpers'] = helpers(transcript)
+        acc['helpers'], acc['unnamed'] = helpers(transcript), unnamed(transcript)
     except Exception as e: sys.stderr.write(f'usage_log steps: {e}\n')  # the token log stands without it
     return acc
 
