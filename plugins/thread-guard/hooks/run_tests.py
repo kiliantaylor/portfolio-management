@@ -7,17 +7,16 @@ test_*.py runs in its own process, one worker per processor core (126 s to 43 s)
 on, so nobody runs it again for the same code.
 
     python3 run_tests.py            the tests of what changed: since the last full run here, else since origin/main; exit 1 on a failure
-    python3 run_tests.py --all      every test, once before a merge; one that already passed on exactly this code is not run again
+    python3 run_tests.py --all      every test; one that already passed on exactly this code is not run again
     python3 run_tests.py a b        only test_a.py and test_b.py
 EVERY RUN KEEPS ITS RECORD (Kilian 2026-12-24: "make all runs follow a protocol that keeps a record"; every test had been run twice, since the first run left
-none for the merge). Each test's result is saved as it ends, for exactly the plugin files it ran on, whichever way it was started: alone, in a loop, in a run
-that is cut off, or by hand (testrun.py brings it here). Once every test has a result for the same files, that is the full run merge_check.py asks for.
+none). Each test's result is saved as it ends, for exactly the plugin files it ran on, whichever way it was started: alone, in a loop, in a run
+that is cut off, or by hand (testrun.py brings it here). Once every test has a result for the same files, that is the full run.
 Inside approach_gate.py try nothing saved is kept, so no test starts there.
 Why not every test each time (Kilian 2026-12-24: "this has taken an hour stop taking so long"): it was run again after each small edit.
 A changed file's tests are test_FILE.py and every test that imports it; a changed test is run itself; one that failed in the last full
 run is run again. A file no test covers that way, or one that every hook goes through (WIDE), takes the full run.
-A file that takes over LONGEST_S seconds or starts Python more than STARTS times counts as failed (Kilian 2026-12-24: "never do that"), and
-merge_check.py lets a plugin change be merged only when a full run of exactly its files is recorded here with none failed.
+A file that takes over LONGEST_S seconds or starts Python more than STARTS times counts as failed (Kilian 2026-12-24: "never do that").
 A result holds for exactly the plugin's files. The project's own scripts, which some tests load, do not count: another thread may save one at any time, and each
 save made every test run again on code that had passed (seen 2026-12-24 right after the merge of 0.3.107). A test by name always runs.
 Tests: python3 test_run_tests.py
@@ -62,7 +61,7 @@ def prints(here=HERE):
 
 
 def blobs(here=HERE):
-    """{file of the plugin: the id git gives its text}, which GitHub names for a commit too (merge_check.py)."""
+    """{file of the plugin: the id git gives its text}."""
     top, out = os.path.dirname(here), {}
     for f in prints(here):
         with open(os.path.join(top, f), 'rb') as h: b = h.read()
@@ -165,7 +164,7 @@ def main(argv, here=HERE):
     if '--all' in argv: names = None
     elif not names:
         names, why = touched(here)
-        print(f'{why}: ' + ('every test' if names is None else ' '.join(names) or 'no test to run') + ('' if names is None else '. Before a merge, once: run_tests.py --all'))
+        print(f'{why}: ' + ('every test' if names is None else ' '.join(names) or 'no test to run') + ('' if names is None else '. Every test: run_tests.py --all'))
     if names is None:
         names, n = left(here), len(glob.glob(os.path.join(here, 'test_*.py')))
         if len(names) < n: print(f'{n - len(names)} of {n} tests already passed on exactly these files: not run again.')
