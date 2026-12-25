@@ -13,9 +13,9 @@
 # The push is a plain fast-forward on top of the cloned live-data (no force push, which sessions may be refused);
 # the live workflow folds live-data back to one commit so the branch never grows.
 set -euo pipefail
-# Kilian renamed the repo to project-management (2026-12-24): a thread reaches it only under the name it started with, which is the one this
+# Kilian renamed the repo to portfolio-management (2026-12-24): a thread reaches it only under the name it started with, which is the one this
 # copy was cloned under. No copy to ask: the old name, which GitHub sends on to the new.
-OWN=$(git -C "$(dirname "${BASH_SOURCE[0]}")" remote get-url origin 2>/dev/null | grep -oE 'project-management|portfolio-management-settings' | tail -1 || true)
+OWN=$(git -C "$(dirname "${BASH_SOURCE[0]}")" remote get-url origin 2>/dev/null | grep -oE 'portfolio-management(-settings)?|project-management' | tail -1 || true)
 REPO=${REPO:-https://github.com/kiliantaylor/${OWN:-portfolio-management-settings}}
 ROOT=${ROOT:-/mnt/project-files}
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT

@@ -37,9 +37,9 @@ from zoneinfo import ZoneInfo
 
 
 def own_repo():
-    """The address this copy came from. Kilian renamed the repo to project-management (2026-12-24): a thread reaches it only under the name it started with."""
+    """The address this copy came from. Kilian renamed the repo to portfolio-management (2026-12-24): a thread reaches it only under the name it started with."""
     r = subprocess.run(['git', '-C', os.path.dirname(os.path.abspath(__file__)), 'remote', 'get-url', 'origin'], capture_output=True, text=True)
-    m = re.search(r'github\.com[/:]kiliantaylor/(project-management|portfolio-management-settings)(?:\.git)?/?$', r.stdout.strip())
+    m = re.search(r'github\.com[/:]kiliantaylor/(portfolio-management(?:-settings)?|project-management)(?:\.git)?/?$', r.stdout.strip())
     return 'https://github.com/kiliantaylor/' + (m[1] if m else 'portfolio-management-settings')   # not known: GitHub sends the old name on to the new
 
 

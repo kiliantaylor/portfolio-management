@@ -5,8 +5,8 @@
 // fills can't be put on the page straight away"). Page writes go through the Sheets API, which fires no onEdit/onChange
 // trigger, hence the one-minute check; it reads the fills tab and calls GitHub only for a fill it has not started a run for.
 // Setup: Script property GITHUB_TOKEN = a fine-grained GitHub token for
-// kiliantaylor/project-management with "Actions: Read and write"; then run setup() once.
-// By the repo's number, not its name: the address stays right whatever the repo is called (renamed to project-management 2026-12-24).
+// kiliantaylor/portfolio-management with "Actions: Read and write"; then run setup() once.
+// By the repo's number, not its name: the address stays right whatever the repo is called (renamed to portfolio-management 2026-12-24).
 const WORKFLOW = 'https://api.github.com/repositories/1424911418/actions/workflows/live.yml/dispatches';
 
 function marketOpen_(d) {
