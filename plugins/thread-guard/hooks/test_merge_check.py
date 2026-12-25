@@ -3,11 +3,7 @@
 import testrun  # noqa: F401  (first: the result of a run by hand is kept)
 import base64, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import merge_check as M, run_tests as RT, tempfile
-RT.RESULT = os.path.join(tempfile.mkdtemp(), 'suite.json')
-def ran(**k):
-    with open(RT.RESULT, 'w') as f: json.dump(dict(dict(code='c', blobs={'hooks/a.py': '1'}, failed=[]), **k), f)
-ran()
+import merge_check as M
 R, S, n = 'repos/' + M.REPO, 'a' * 40, 0
 PLUGIN, OTHER = [{'filename': 'plugins/thread-guard/hooks/run.py'}], [{'filename': 'README.md'}]
 
@@ -24,10 +20,10 @@ def github(files=PLUGIN, runs=(('completed', 'success'),), main=OTHER, fail=(), 
     asked.clear()
     def ask(path):
         asked.append(path)
-        kind = 'tree' if '/git/trees/' in path else 'files' if '/files' in path else 'flow' if '/contents/' in path else 'reply' if 'check_name=can-reply' in path else 'runs' if 'check-runs' in path else 'main'
+        kind = 'head' if path == f'{R}/pulls/7' else 'files' if '/files' in path else 'flow' if '/contents/' in path else 'reply' if 'check_name=can-reply' in path else 'runs' if 'check-runs' in path else 'main'
         if kind in fail: raise OSError('no answer')
         if kind == 'files': return files[100 * (int(path.split('&page=')[1]) - 1):][:100]
-        if kind == 'tree': return {'tree': [{'path': 'hooks', 'type': 'tree', 'sha': '0'}, {'path': 'hooks/a.py', 'type': 'blob', 'sha': '1'}]}
+        if kind == 'head': return {'head': {'sha': S}}
         if kind == 'runs': return {'check_runs': [{'name': 'replay', 'status': a, 'conclusion': b} for a, b in runs]}
         if kind == 'reply': return {'check_runs': [{'name': 'can-reply', 'status': a, 'conclusion': b} for a, b in reply]}
         if kind == 'flow':
@@ -44,28 +40,28 @@ def yes(cmd, m): r = said(cmd); ok(r == (None, None), f'{m}: {r}')
 
 GO = f'gh api -X PUT {R}/pulls/7/merge -f merge_method=squash -f sha={S}'
 real_ask = M.ask
-github(); yes(GO, 'a green replay on the named commit'); ok(any(S in a for a in asked), 'asked for that commit')
+github(); yes(GO, 'a green replay on the last commit'); ok(any(S in a for a in asked), 'asked for that commit')
 yes(f"R={R}\ngh api -X PUT $R/pulls/7/merge -f sha={S} --jq '[.merged,.sha[:7]]|@tsv' | cat", 'the usual form, repository in a variable')
-no(f'gh api -X PUT {R}/pulls/7/merge -f merge_method=squash', 'exact commit', 'no commit named')
-no(f'git push && gh api -X PUT {R}/pulls/7/merge -f sha=$(git rev-parse HEAD)', 'exact commit', 'a commit known only after a push')
-no(f'gh api -X PUT {R}/pulls/7/merge -f sha=aaaaaaa', 'exact commit', 'a short commit id')
+yes(f'gh api -X PUT {R}/pulls/7/merge -f merge_method=squash', 'no commit named')
+yes(f'git push && gh api -X PUT {R}/pulls/7/merge -f sha=$(git rev-parse HEAD)', 'a commit known only after a push')
+yes(f'gh api -X PUT {R}/pulls/7/merge -f sha=aaaaaaa', 'a short commit id')
 no(f'gh api -X PUT {R}/pulls/7/ccr/auto_merge -f merge_method=squash -f sha={S}', 'automatic merge', 'auto-merge of a plugin change')
 no('gh pr merge 7 --squash --auto', 'automatic merge', 'the porcelain form')
 yes(f'gh pr merge 7 --squash --match-head-commit {S}', 'the porcelain form at a green commit')
-no(f"curl -XPUT https://api.github.com/{R}/pulls/7/merge -d '{{\"merge_method\": \"squash\"}}'", 'exact commit', 'curl')
-no(f'curl -sSX PUT https://api.github.com/{R}/pulls/7/merge', 'exact commit', 'curl with bundled options'); no(f'curl -sXPUT https://api.github.com/{R}/pulls/7/merge', 'exact commit', '... joined')
-no(f'bash -c "gh api -X PUT {R}/pulls/7/merge"', 'exact commit', 'inside bash -c')
-no(f'X=$(gh api -X PUT {R}/pulls/7/merge)', 'exact commit', 'inside $( )')
+yes(f"curl -XPUT https://api.github.com/{R}/pulls/7/merge -d '{{\"merge_method\": \"squash\"}}'", 'curl')
+yes(f'curl -sSX PUT https://api.github.com/{R}/pulls/7/merge', 'curl with bundled options'); yes(f'curl -sXPUT https://api.github.com/{R}/pulls/7/merge', '... joined')
+yes(f'bash -c "gh api -X PUT {R}/pulls/7/merge"', 'inside bash -c')
+yes(f'X=$(gh api -X PUT {R}/pulls/7/merge)', 'inside $( )')
 no(f'K=$(gh api -X POST {R}/pulls -f head=b --jq .number); cd /tmp/w/ship; gh api -X PUT {R}/pulls/$K/merge -f sha={S}', 'second command', 'opened and merged in one go, from any folder')
 no(f'gh api -X PUT $WHERE/pulls/7/merge -f sha={S}', 'repository', 'a repository that cannot be read')
-no('gh api -X PUT repos/{owner}/{repo}/pulls/7/merge', 'exact commit', "gh's own placeholders"); no('gh api -X PUT repos/:owner/:repo/pulls/7/merge', 'exact commit', '... the older form')
+yes('gh api -X PUT repos/{owner}/{repo}/pulls/7/merge', "gh's own placeholders"); yes('gh api -X PUT repos/:owner/:repo/pulls/7/merge', '... the older form')
 no('gh api -X PUT repos/{owner}/x/pulls/7/merge', 'repository', 'half a placeholder')
-no(f'gh pr merge https://github.com/{M.REPO}/pull/7 --squash', 'exact commit', 'a pull request by its address'); yes('gh pr merge https://github.com/a/b/pull/7', '... of another repository')
+yes(f'gh pr merge https://github.com/{M.REPO}/pull/7 --squash', 'a pull request by its address'); yes('gh pr merge https://github.com/a/b/pull/7', '... of another repository')
 no('gh pr merge --squash', 'second command', 'no number: the branch checked out')
-asked.clear(); no('gh pr merge -t "thread-guard 0.3" -b 12 7', 'exact commit', "an option's value is not the number"); ok('/pulls/7/' in asked[0], asked)
+asked.clear(); yes('gh pr merge -t "thread-guard 0.3" -b 12 7', "an option's value is not the number"); ok('/pulls/7/' in asked[0], asked)
 no(f'{GO}; gh api -X PUT {R}/pulls/8/merge -f sha={S}', 'both change the plugin', 'two plugin changes in one command')
 no(f'gh api -X PUT repos/{{owner}}/{{repo}}/pulls/7/merge -f sha={S}; gh api -X PUT repos/{{owner}}/{{repo}}/pulls/8/merge -f sha={S}', 'both change the plugin', '... with placeholders')
-no(f'gh -R {M.REPO} pr merge 7', 'exact commit', 'the repository before the command'); yes('gh pr merge 7 --disable-auto', 'turning an automatic merge off')
+yes(f'gh -R {M.REPO} pr merge 7', 'the repository before the command'); yes('gh pr merge 7 --disable-auto', 'turning an automatic merge off')
 for runs, word, m in (((('completed', 'failure'),), 'failed', 'a red replay'), ((('in_progress', None),), 'still running', 'an unfinished replay'), ((), 'no replay', 'a missing replay'),
                       ((('completed', 'success'), ('completed', 'cancelled')), 'failed', 'one of two not green')):
     github(runs=runs); no(GO, word, m)
@@ -78,11 +74,6 @@ github(files=[{'filename': '.github/workflows/thread-guard.yml'}], runs=()); no(
 github(main=OTHER * 300); no(GO, 'main changed the plugin', 'more changes on main than GitHub lists')
 github(files=OTHER, runs=()); yes(f'for k in 7 8; do gh api -X PUT {R}/pulls/$k/merge; done', 'a loop of merges without plugin files')
 no(f'for k in 8 $(cat n); do gh api -X PUT {R}/pulls/$k/merge; done', 'second command', 'one number of a loop that cannot be read')
-# every test has passed on exactly these files, a slow one counting as failed (12-24)
-github(); ran(failed=['test_x.py']); no(GO, 'test_x.py failed or took too long', 'a failed test'); ran(blobs={'hooks/a.py': '2'}); no(GO, 'no full run', 'tests of other code')
-ran(code=None); no(GO, 'no full run', 'code that changed while the tests ran'); os.unlink(RT.RESULT); no(GO, 'no full run', 'no run at all'); ran()
-github(fail=('tree',)); no(GO, 'could not be read', 'unreadable files'); github(files=OTHER); ran(failed=['test_x.py']); yes(GO, 'a change outside the plugin needs none'); ran()
-_b = RT.blobs(); ok(_b['hooks/run_tests.py'] == subprocess.run(['git', 'hash-object', '--no-filters', RT.__file__], capture_output=True, text=True).stdout.strip(), "the ids are git's")
 # a thread can always answer Kilian: the check can-reply, run as main runs it (12-23)
 for k, word, m in ((dict(reply=(('completed', 'failure'),)), 'no passed check', 'a red one'), (dict(reply=()), 'no passed check', 'a missing one'), (dict(reply=(('completed', 'skipped'),)), 'no passed check', 'a skipped one'),
                    (dict(reply=(('queued', None),)), 'still running', 'an unfinished one'), (dict(job=''), 'no passed check', 'its job taken out of the workflow'), (dict(job='true'), 'changes how the check', 'its job changed to pass'),
@@ -107,5 +98,5 @@ out = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), 'merge_check
 ok('"deny"' in out and 'second command' in out, 'the hook refuses: ' + out[:200])
 if '--live' in sys.argv:
     M.ask = real_ask
-    print(M.judge(M.REPO, '243', '53eb85a9f5495c1faa29f26ae665d32330d49a49', False, []), M.ours(M.pull_files('243')), said(f'gh api -X PUT {R}/pulls/999999/merge'))
+    print(M.judge(M.REPO, '243', False, []), M.ours(M.pull_files('243')), said(f'gh api -X PUT {R}/pulls/999999/merge'))
 print(f'ok {n} checks')

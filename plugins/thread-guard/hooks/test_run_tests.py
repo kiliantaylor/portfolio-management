@@ -7,7 +7,7 @@ d = tempfile.mkdtemp(); R.RESULT = os.path.join(d, 'result.json')
 def full(h):
     try: r = json.load(open(R.RESULT))
     except OSError: return None
-    return r if r['blobs'] == R.blobs(h) else None   # as merge_check.py reads it
+    return r if r['blobs'] == R.blobs(h) else None
 h = os.path.join(d, 'plugin', 'hooks'); os.makedirs(h)
 w = lambda n, t: open(os.path.join(h, n), 'w').write(t)
 w('a.py', 'x = 1\n'); w('test_a.py', 'print("fine")\n'); w('test_b.py', 'print("why it broke"); raise SystemExit(1)\n')
