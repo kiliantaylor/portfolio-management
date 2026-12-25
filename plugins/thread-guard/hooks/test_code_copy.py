@@ -42,6 +42,11 @@ C.refresh = keep
 # a search of a large folder one file at a time (the first two are the ones that held helpers up 123 and 126 s)
 V = '/mnt/project-files/valuation'
 def slow(c, cwd='/home/user'): return (C.slow_search(c, cwd) or (None, None))[1]
+# a full clone of the settings repo, under both its names; a shallow one, one branch, another repo or a local copy goes through
+U = 'https://github.com/kiliantaylor/portfolio-management'
+assert all(C.full_clone(c) for c in (f'git clone {U}', f'cd /tmp && git clone -q {U}-settings.git x', f'git -c a=b clone -b main {U}/ x', 'git clone git@github.com:kiliantaylor/portfolio-management.git'))
+assert not any(C.full_clone(c) for c in (f'git clone -q --depth 1 {U} x', f'git clone --single-branch -b main {U} x', f'git clone --filter=blob:none {U}', 'git clone https://github.com/a/b', f'git clone {U}-other', 'git clone /home/user/portfolio-management-settings x', f'echo clone {U}', f"cat > a <<'E'\ngit clone {U}\nE"))
+assert 'SLOW CLONE' in C.check('Bash', {'command': f'git clone {U}'}, 'x')[0]
 assert slow('cat /tmp/q3.txt | head -30; grep -rl "000169281926000025" /mnt/project-files/valuation --include=index.json | head; ls /tmp') == V
 assert slow("cat /tmp/w/fixcheck* 2>/dev/null; cd /mnt/project-files/valuation; python3 a.py --help 2>&1 | head -40; find / -iname '*GOOG*10-Q*' -not -path x | head") == '/'
 assert slow(f'cd {V}; cat x; grep -rn "statement" --include=*.py . | grep -i -E "dates|pick" | head') == V
