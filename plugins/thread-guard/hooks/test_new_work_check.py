@@ -181,12 +181,8 @@ assert N.act_line('Bash', {'command': 'sed -i s/a/b/ /mnt/project-files/valuatio
 for c, y in (('git -C /x commit -m a', 1), ('/p/vgit.sh commit -m a', 1), ('python3 /p/safe_commit.py a', 1), ('git log | grep commit', 0), ("echo 'git commit'", 0), ("cat > x <<'E'\ngit commit\nE\nls", 0)):
     assert N.commits('Bash', {'command': c}) == bool(y), c
 
-# it refuses for real: not among the checks whose refusals are notes, and wired to exactly these tools
-assert 'new_work_check.py' not in run.ADVISORY
-hooks = json.load(open(os.path.join(N.AG.HERE, 'checks.json')))['hooks']['PreToolUse']
-m, = [h['matcher'] for h in hooks if any('new_work_check.py' in x['command'] for x in h['hooks'])]
-import re
-assert all(re.fullmatch(m, x) for x in (MT, SM, LIST, *N.ACTS, 'mcp__Claude_Docs__update')) and not re.fullmatch(m, 'Read')
+# it holds nothing up any more: no event runs it (PR 332, 2026-12-25)
+assert 'new_work_check.py' not in open(os.path.join(N.AG.HERE, 'checks.json')).read()
 ag = open(os.path.join(N.AG.HERE, '..', 'agents', 'new-work-reader.md')).read()
 assert 'model: sonnet' in ag and 'read_thread' in ag and not any(w in ag.split('---')[1] for w in ('Bash', 'Write', 'Edit', 'post_message'))
 # one passed reading covers the later commits of the same work (2026-12-25: 41 readings for commits in one thread)
