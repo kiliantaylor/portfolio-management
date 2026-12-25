@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """PreToolUse hook on Bash: a study or scratch script, or a project test that takes over a minute, is started through valuation/once.py, which saves its
 output and result files and hands them back when the same script is asked for again on the same code and inputs (Kilian 2026-12-25, about a job run again
-although its results were saved: "c'mon man stop doing this i beg"). once.py also times the script's functions and refuses a script that would build a slow
-thing again after throwing it away (Kilian 2026-12-25, about a factor model rebuilt because another setting changed: "I MEAN THE THING THAT STOPS YOU THROWING
-STUFF AWAY"; and of a version that let the first run lose it: "doesn't this still allow stuff to be thrown away"); valuation/keep.py saves whatever a function
-builds in a minute or more as soon as it is built, from the first run on.
+although its results were saved: "c'mon man stop doing this i beg"). once.py also saves the result of every function of the script with a label
+(when built, date and random seed, inputs, settings, code) and loads it by itself when the label is the same: valuation/keep.py (Kilian 2026-12-25, about a factor model rebuilt because another setting changed: "I MEAN THE THING THAT STOPS YOU THROWING
+STUFF AWAY"; and of a version that let the first run lose it: "doesn't this still allow stuff to be thrown away"; "just clearly label shit").
 
 Refused, with the command to run instead: a script in a study folder (study_design_check.DIR: audit, adhoc, risk, wrds, backtests), any analyze_ script, a
 script of one's own under /tmp (a copy of the project's own programs or of this plugin is not one), and a test_ script when usage/long_tests.json lists it
@@ -56,7 +55,7 @@ def check(tool, inp, cwd=None):
     for seg in shell_writes.executed(cmd, cwd)[0]:
         if long and INLINE.match(seg):
             return (f'PUT IT IN A FILE (Kilian 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY"): this call may run long, and what Python typed into the command builds is not saved. '
-                    f'Write the program to a file and start it with `python3 {ONCE} python3 FILE.py ...`: what takes a minute or more to build is then saved by itself.')
+                    f'Write the program to a file and start it with `python3 {ONCE} python3 FILE.py ...`: what it builds is then saved with a label, and loaded by itself next time.')
         m = STUDY.match(seg)
         if not m: continue
         path, stem = m.group(1), m.group(2)
@@ -68,7 +67,7 @@ def check(tool, inp, cwd=None):
         return (f'RUN IT THROUGH once.py (Kilian 2026-12-25: "c\'mon man stop doing this i beg", "THE THING THAT STOPS YOU THROWING STUFF AWAY"): put '
                 f'`python3 {ONCE}` right before the python3 that starts {os.path.basename(path)}, the rest of the command unchanged: `python3 {ONCE} python3 {path} ...`. The first run is the '
                 'same as before and is saved. The same script on the same code and inputs then hands back the saved output at once; anything changed, or a result file missing, runs. '
-                'Whatever a function builds in a minute or more is saved by itself; `@keep.step` on it (valuation/keep.py) loads it in later runs, whatever other setting changed.')
+                'Every result is saved with a label and loaded by itself when its own inputs, settings, code, date and random seed are the same, whatever other setting changed.')
     return None
 
 

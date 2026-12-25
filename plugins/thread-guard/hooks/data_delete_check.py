@@ -9,7 +9,8 @@ blocks: two scripts that edited check code, whose text held a variable named rm 
 
 SAVED RESULTS too (Kilian 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY", and, about a factor model deleted from a scratch folder and built again
 while this check was live: "THATS ALREADY SUPPOSED TO BE LIVE"): anything in usage/kept or usage/once, and in any other place, scratch folders included, a
-result valuation/keep.py saved from SLOW_S seconds of work or more. Whether a scratch folder holds one is looked up on the disk.
+result valuation/keep.py saved, however quick it was to build (Kilian the same day, about a 60-second cutoff: "no"). Whether a scratch folder holds one is
+looked up on the disk.
 
 The command is read by shell_writes' shell reader. Delete operations:
   - shell: rm, unlink, shred, truncate, git rm, git clean, find -delete / -exec, xargs of these, rsync --delete /
@@ -52,26 +53,22 @@ YES, NO, SAFE = '\ue020', '\ue021', '/tmp/\ue022'
 UNK = re.compile(f'[{YES}{NO}]')
 
 
-SLOW_S = 60  # source: valuation/once.py STEP_S
 SAVED = re.compile(r'_[0-9a-f]{20}_\d+\.(?:json|pkl)$')  # keep.py's name for a result and for its record
 
 KEPT_AS = ('/0_f_' + 'a' * 20 + '_1.pkl', '/0_f_' + 'a' * 20 + '_1.json', '/left/0_f_1.pkl', '/2026-12-25_a.json', '/slow/a.json')  # what files in usage/kept and usage/once are called
 
 
-def slow_result(p):
-    """A result on disk that took SLOW_S or more to build; what keep.py left by name (left/) is only saved from such a step."""
-    if not SAVED.search(p): return bool(re.search(r'/left/\w+_\d+\.pkl$', p)) and os.path.isfile(p)
-    try:
-        with open(os.path.splitext(p)[0] + '.json') as f: return json.load(f).get('seconds', 0) >= SLOW_S
-    except (OSError, ValueError, AttributeError): return False
+def saved_result(p):
+    """A result of keep.py on disk, or its label; left/ holds what it saved by name."""
+    return bool(SAVED.search(p) or re.search(r'/left/[^/]+_\d+\.(?:pkl|json)$', p)) and os.path.isfile(p)
 
 
 def saved_in(p, rec=True):
-    """The slow results that go when this path (globs allowed) is deleted."""
+    """The saved results that go when this path (globs allowed) is deleted."""
     for q in glob.glob(p, recursive=True):
         if os.path.isdir(q) and not os.path.islink(q):
-            if rec: yield from (os.path.join(d, f) for d, _, fs in os.walk(q) for f in fs if slow_result(os.path.join(d, f)))
-        elif slow_result(q): yield q
+            if rec: yield from (os.path.join(d, f) for d, _, fs in os.walk(q) for f in fs if saved_result(os.path.join(d, f)))
+        elif saved_result(q): yield q
 
 
 def comps(p): return [c for c in p.split('/') if c]
@@ -831,7 +828,7 @@ def check(tool, inp, cwd=None):
         hit = by_words(cmd)
     if not hit: return None
     return ('NO DATA DELETES (Kilian 2026-11-30: "don\'t delete data ever unless it\'s in scope ... that data is critical"; '
-            'RULES 34; 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY"). This command deletes forecast, run, scoring or book data, or a result saved from a minute of work or more '
+            'RULES 34; 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY"). This command deletes forecast, run, scoring or book data, or a saved result '
             '(usage/kept, usage/once, or keep.py\'s files in a scratch folder). A saved result stays: a run whose code or inputs changed builds what changed by itself, and a tool is tested on a small made-up script. Nothing under runs/ or scoring/, no '
             'forecast or pre-print log, no trades.json/book.json and no round Sheet file is deleted by hand; old run '
             'files leave the disk only through routines/runs_archive.py (git keeps them). No override; if a file truly '
