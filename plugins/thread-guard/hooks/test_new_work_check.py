@@ -45,14 +45,16 @@ read(p, r, 'none'); assert N.check(MT, note, p) == r2, 'a second reading of the 
 r3 = N.check(MT, dict(note, text='Please also do it for cards.'), p); assert r3 and 'EARLIER ITEMS' in brief_of(r3) and 'because z' in brief_of(r3)
 read(p, r3, 'none'); assert N.check(MT, dict(note, text='Please also do it for cards.'), p) is None
 assert N.check(MT, dict(note, text='Please also do it for cards.', thread_id='cmsg_U'), p), 'a pass counts for that thread only'
-assert N.check(MT, dict(note, text='Please also do it for cards.', context_message_ids=[]), p), 'and with what was attached'
+assert N.check(MT, dict(note, text='Please also do it for cards.', context_message_ids=['cmsg_8']), p), 'and with what was attached'
+assert N.check(MT, dict(note, text='Please also do it for cards.', context_message_ids=[]), p) is None, 'an attachment left out asks for nothing new'
 b = brief_of(N.check(MT, dict(note, thread_id='cmsg_U'), p)); assert 'EARLIER ITEMS' not in b and 'list_threads' not in b
 r = N.check(SM, {'session_id': 'cse_1', 'message': 'do more'}, p); b = brief_of(r); assert 'cse_1' in b and 'list_threads' in b and 'get_session' in b
 assert not N.check(SM, {'session_id': '@parent', 'message': 'do more'}, p) and not N.check(SM, {'session_id': 'cse_1', 'message': N.STOP}, p)
 
 # goes at once: a stop, the coordinator, replies and cards, a new thread
 assert N.check(MT, {'thread_id': 'cmsg_T', 'text': N.STOP + '\n'}, p) is None
-assert N.check(MT, {'thread_id': 'cmsg_T', 'text': N.STOP + ' Then build X.'}, p)
+assert N.check(MT, {'thread_id': 'cmsg_T', 'text': 'STOP NOW: Kilian did not approve this. Commit nothing further.'}, p) is None, 'a stop with its reason never waits'
+assert N.check(MT, {'thread_id': 'cmsg_T', 'text': 'Stop that and build X.'}, p)
 assert N.check(SM, {'to': 'parent', 'message': 'please start a thread'}, p) is None
 for t in ('post_message', 'edit_message', 'request_decision', 'ask_decision', 'message_coordinator', 'start_thread', 'react'):
     assert N.check('mcp__hearthbot__' + t, {'text': 'new work'}, p) is None, t
@@ -111,8 +113,8 @@ read(p, r, 'found'); assert N.check(MT, note, p) is None, 'a clear reading decid
 p = record(); r = N.check(MT, note, p); read(p, r, 'found'); add(p, 'wake', '<message from="human" id="cmsg_5">that thread does it</message>'); read(p, r, 'none')
 add(p, 'wake', '<message from="human" id="cmsg_6">status?</message>'); assert N.check(MT, note, p) is None, 'a pass with his words stands when he writes again'
 
-# a close call takes two readings that agree
-for votes, goes in (('nn', True), ('ff', False), ('nfn', True), ('fnf', False)):
+# a close call that found something takes a second reading; one that let the item through does not
+for votes, goes in (('n', True), ('ff', False), ('fn', True)):
     p = record(); r = N.check(MT, note, p)
     for i, v in enumerate(votes):
         assert 'AGENT PROMPT' in N.check(MT, note, p) and ('close call' in N.check(MT, note, p)) == (i > 0)
@@ -136,8 +138,8 @@ assert N.check('Agent', {'prompt': prompt(r)}, p) is None and N.check('Agent', {
 assert N.check('Bash', {'command': "python3 /p/hooks/session_log.py wake <<'W'\na; git commit\nW"}, p) is None and N.check('Bash', {'command': 'python3 /p/hooks/x.py; make'}, p)
 assert N.check('Bash', B, p[:-6] + '/subagents/agent-1.jsonl') is None, 'a helper cannot call a reader'
 assert 'a helper does not commit' in N.check('Bash', G, p[:-6] + '/subagents/agent-1.jsonl') and N.check('Bash', G, record()[:-6] + '/subagents/agent-1.jsonl') is None
-do(p, 2, 'late'); read(p, r, 'none'); assert N.check('Bash', B, p) is None
-r = N.check('Bash', G, p); b = brief_of(r); assert 'late 0' in b and 'Fix the search page' not in b, 'acts done beside the reading are in the next one'
+do(p, 2, 'late'); read(p, r, 'none'); assert N.check('Bash', B, p) is None and N.check('Bash', G, p) is None, 'a commit of work just read'
+add(p, 'wake', '<message from="human" id="cmsg_7">also do the footer</message>'); add(p, 'call', 'mcp__hearthbot__post_message', {'text': 'x'}, 'ok'); r = N.check('Bash', G, p); b = brief_of(r); assert 'late 0' in b and 'Fix the search page' not in b, 'acts done beside the reading are in the next one'
 read(p, r, 'found'); x = N.check('Bash', B, p); assert 'because z' in x and 'message_coordinator' in x and 'AGENT PROMPT' not in x and N.check('Read', {}, p) is None
 q = open(p).read(); add(p, 'call', 'mcp__hearthbot__message_coordinator', {'text': 'take it'}, 'refused', True); assert N.check('Bash', B, p)
 add(p, 'call', 'mcp__hearthbot__message_coordinator', {'text': 'take it'}, 'delivered'); assert N.check('Bash', B, p) is None
@@ -159,7 +161,7 @@ p = record(SPAWN); os.makedirs(p[:-6] + '/subagents')
 def dig(a, z):
     with open(p[:-6] + '/subagents/agent-cd34.jsonl', 'a') as f: f.write(''.join(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash', 'input': {'command': 'x', 'description': f'Dig {i}'}}]}}) + '\n' for i in range(a, z)))
 dig(0, 40); add(p, 'call', 'Agent', {'prompt': 'dig', 'description': 'Dig'}, 'Async agent launched\nagentId: cd34'); r = N.check('Bash', B, p); assert 'its helper ran: Dig 39' in brief_of(r); read(p, r, 'none'); assert N.check('Bash', G, p) is None
-dig(40, 42); assert N.check('Bash', B, p) is None; b = brief_of(N.check('Bash', G, p)); assert 'Dig 41' in b and 'Dig 39' not in b, 'what it does after a reading is in the next one'
+dig(40, 42); assert N.check('Bash', B, p) is None and N.check('Bash', G, p) is None; dig(42, 40 + N.WINDOW); b = brief_of(N.check('Bash', G, p)); assert 'Dig 41' in b and 'Dig 39' not in b, 'what it does after a reading is in the next one'
 p = record(); do(p, 40); assert N.check('Bash', G, p) is None, 'the project chat has no thread\'s job'
 assert N.act_line('Bash', {'command': 'sed -i s/a/b/ /mnt/project-files/valuation/x.py y.json'}).endswith('[files: valuation/x.py, y.json]')
 for c, y in (('git -C /x commit -m a', 1), ('/p/vgit.sh commit -m a', 1), ('python3 /p/safe_commit.py a', 1), ('git log | grep commit', 0), ("echo 'git commit'", 0), ("cat > x <<'E'\ngit commit\nE\nls", 0)):
@@ -173,9 +175,27 @@ import re
 assert all(re.fullmatch(m, x) for x in (MT, SM, LIST, *N.ACTS, 'mcp__Claude_Docs__update')) and not re.fullmatch(m, 'Read')
 ag = open(os.path.join(N.AG.HERE, '..', 'agents', 'new-work-reader.md')).read()
 assert 'model: sonnet' in ag and 'read_thread' in ag and not any(w in ag.split('---')[1] for w in ('Bash', 'Write', 'Edit', 'post_message'))
-# one reading passes one commit, whatever ran beside it (2026-12-24: five for one commit), and that is read at the next
+# one passed reading covers the later commits of the same work (2026-12-25: 41 readings for commits in one thread)
 p = record(SPAWN); do(p, 2, 'First'); r = N.check('Bash', G, p); do(p, 1, 'Beside'); read(p, r, 'none'); assert N.check('Bash', G, p) is None
-h = open(p).read(); do(p, 1, 'Later'); assert 'Later 0' in brief_of(N.check('Bash', G, p)), 'what ran after the verdict is read first'
-open(p, 'w').write(h); add(p, 'call', 'Bash', G, 'ok'); assert 'Beside 0' in brief_of(N.check('Bash', G, p))
+add(p, 'call', 'Bash', G, 'ok'); do(p, 5, 'Later'); assert N.check('Bash', G, p) is None
+h = open(p).read(); add(p, 'wake', '<message from="human" id="cmsg_9">also do the footer</message>'); add(p, 'call', 'mcp__hearthbot__post_message', {'text': 'x'}, 'ok')
+b = brief_of(N.check('Bash', G, p)); assert 'Beside 0' in b and 'Later 4' in b and 'First' not in b, 'what he asked for since is read before it is saved'
+open(p, 'w').write(h); do(p, N.WINDOW - 8, 'More'); assert N.check('Bash', G, p) is None; do(p, 1); r = N.check('Bash', G, p); assert 'More 0' in brief_of(r), 'and so is work nobody has read for WINDOW acts'
+read(p, r, 'found'); assert 'its work is held' in N.check('Bash', G, p)
 p = record(SPAWN); do(p, 1); r = N.check('Bash', G, p); do(p, 1); read(p, r, 'found'); assert 'its work is held' in N.check('Bash', G, p)
+
+# only a command that commits is one (2026-12-25: 36 of 209 refused commits were commands that only read the save script)
+for c, y in (('cd /p && timeout 9 python3 valuation/safe_commit.py -m "$(cat /m)" a', 1), ('sh valuation/vgit.sh commit -F /m -- a', 1), ("bash -c 'git commit -m a'", 1), ('if true; then git commit -qm x; fi', 1),
+             ("git add -A && git commit -q -F - <<'E' && git push\nmsg\nE", 1), ('python3 -c "import subprocess; subprocess.run([\'git\', \'commit\', \'-m\', \'x\'])"', 1),
+             ('sed -n 1,30p valuation/safe_commit.py | cut -c1-200', 0), ('grep -n argv valuation/safe_commit.py', 0), ('wc -l valuation/safe_commit.py; ls', 0),
+             ('python3 valuation/safe_commit.py --help | head', 0), ('python3 valuation/safe_commit.py --dry-run -m x a', 0)):
+    assert N.commits('Bash', {'command': c}) == bool(y), c
+
+# an edited message, and a list whose steps were read before, are not read again
+two = dict(note, text='Your pull request merged. Take version 0.3.9 next.')
+p = record(SPAWN); r = N.check(MT, two, p); assert N.check(MT, dict(two, text='Take version 0.3.9 next.'), p); read(p, r, 'none')
+assert N.check(MT, dict(two, text='Take version 0.3.9 next.'), p) is None and N.check(MT, dict(two, text=two['text'] + ' Then do the cards.'), p) and N.check(MT, dict(two, thread_id='cmsg_U'), p)
+add(p, 'call', LIST, {'text': L1}, 'ok'); r = N.check(LIST, {'text': L3 + '\n○ Write its test'}, p); read(p, r, 'none')
+assert N.check(LIST, {'text': L3}, p) is None, 'a step that passed on a list another check then refused'
+r = N.check(LIST, {'text': L3 + '\n○ Redo the search page'}, p); assert r and '"Redo the search page"' in r and '"Never leave' not in r
 print('ok')
