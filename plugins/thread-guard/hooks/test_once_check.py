@@ -33,6 +33,9 @@ try:
     for c in ("python3 - <<'E'\nprint(1)\nE", "cd /tmp && timeout 500 python3 -u - 5 <<'E' > o.txt\nimport x\nE", "python3 -c 'print(1)' | tail", 'python3 <<E\nprint(2)\nE'):
         assert I(c) is None and I(c, timeout=120000) is None and 'IN A FILE' in I(c, timeout=600000) and 'IN A FILE' in I(c, run_in_background=True), c
     for c in (O + 'python3 /tmp/probe.py', f'python3 {V}/nightly.py', 'python3 -m http.server', "git commit -m 'python3 - x'", 'python3 -V'): assert I(c, timeout=600000) is None, c
+    # another store or time limit hides what is saved
+    for c in (f'export KEEP_STORE=/tmp/x; {O}python3 /tmp/a.py', f'ONCE_STEP_S=9999 {O}python3 /tmp/a.py'): assert 'ONE STORE' in B(c), c
+    assert B('ONCE_STEP_S=1 python3 valuation/test_keep.py') is None and B("git commit -m 'KEEP_STORE=x is refused'") is None
     t = time.perf_counter(); [B('git log --oneline -5 && ls -la /tmp && python3 -V') for _ in range(1000)]; assert time.perf_counter() - t < .2   # an ordinary command: under 0.2 ms
     # the study check still sees a study that is started through once.py
     assert [s for _, s in sd.scripts(O + f'python3 {V}/{NAME}.py 1')] == [NAME] == [s for _, s in sd.scripts(f'python3 {V}/{NAME}.py 1')]

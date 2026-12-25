@@ -11,6 +11,8 @@ script of one's own under /tmp (a copy of the project's own programs or of this 
 (written each night by routines/usage_report.py from the measured times). Python typed into the command itself (-c, or a heredoc) can't be recorded, so it is
 refused, to be put in a file, when the call is meant to run long: in the background, or with more than the usual two minutes. Every other command passes after one look at its words. The plugin's own tests keep their record themselves
 (run_tests.py), and the full nightly refuses a repeat itself (valuation/saved_run.py).
+Also refused: starting a script with another store or time limit, which leaves the saved results out of sight (Kilian 2026-12-25, about a model deleted and
+built again as a test: "I CANT SAVE YOU FROM YOURSELF"). Deleting them is refused by data_delete_check.py.
 Judged by what the command runs (shell_writes.executed), never by words in quoted or written text.
 Tests: python3 plugins/thread-guard/hooks/test_once_check.py
 """
@@ -37,8 +39,15 @@ def mine(path, stem, cwd):
     return bool(stem.startswith('analyze_') or DIR.search(p) or (p.startswith('/tmp/') and not PROGRAM.search(p)))
 
 
+ONCE_RUN = re.compile(r'\bpython[\d.]*\s+(?:\S*/)?once\.py\s')
+OTHER_STORE = re.compile(r'(?:^|[\s;&(])(?:KEEP_STORE|ONCE_STORE|ONCE_STEP_S|ONCE_LONG_S)=')
+
+
 def check(tool, inp, cwd=None):
     cmd = str(inp.get('command') or '')
+    if tool == 'Bash' and OTHER_STORE.search(cmd) and any(ONCE_RUN.search(str(x)) for x in __import__('shell_writes').executed(cmd, cwd)[0]):
+        return ('KEEP TO THE ONE STORE (Kilian 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY"): with another store or time limit, results already saved are not found and are built again. '
+                'Start it without that setting.')
     long = 'python' in cmd and (inp.get('run_in_background') or (isinstance(inp.get('timeout'), (int, float)) and inp['timeout'] > USUAL_MS))
     if tool != 'Bash' or not (long or QUICK.search(cmd)) or not os.path.exists(os.path.join(ROOT, 'valuation', 'once.py')): return None
     import shell_writes
