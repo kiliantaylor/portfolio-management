@@ -8,6 +8,7 @@ the same search of a copy on this machine 0.01 s. Kilian 2026-12-24: "nah optimi
   - A Grep or Glob of a whole folder of the project gets a note that names the copy, once in each log (a thread's, a helper's).
   - A Bash search of a large folder of the project, or of the whole machine, by grep -r, rg, find, du or ls -R is refused with the command that does the same
     side by side (valuation/psearch.py): one such search held a helper up 123 of its 263 s and another 126 of its 383 s (2026-12-22 and 23).
+  - A full clone of the settings repo from GitHub is refused with the shallow one: its history holds 2.4 GB of study files, 67 s against 0.6 s (2026-12-25).
   - rules_primer.py starts the first copy in the background when a session starts.
 What it holds: every .py, .md and .sh file, saved in git or not, outside hidden folders. It does not hold data (json, csv, xlsx); the note says so. A folder that was
 never saved and in which no code changed for a day is looked into once a session. It is only read: a file written there is undone at the next use.
@@ -15,6 +16,7 @@ Tests: python3 test_code_copy.py
 """
 import glob_args  # noqa: F401  (first: drops a second copy's path a glob put in argv)
 import concurrent.futures as cf, fcntl, hashlib, json, os, re, shlex, signal, subprocess, sys, time
+import settings_repo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = '/mnt/project-files'
@@ -184,6 +186,13 @@ def slow_search(cmd, cwd=''):
     return None
 
 
+def full_clone(cmd):
+    """Does this command download the settings repo with its whole history?"""
+    return 'clone' in cmd and any(
+        'clone' in ws and 'git' in map(os.path.basename, ws[:ws.index('clone')]) and any(map(settings_repo.URL.search, ws))
+        and not any(w.startswith(('--depth', '--single-branch', '--filter', '--shallow')) for w in ws) for ws, _ in commands(cmd))
+
+
 def faster(name, p):
     tool, at = f'python3 {ROOT}/valuation/psearch.py', ROOT if p in ('/', '/mnt', '/mnt/attach') else p
     return (f'SLOW SEARCH: {name} goes through {p} one file at a time on a network folder, up to 2 minutes. Send one of these instead:\n'
@@ -216,6 +225,8 @@ def check(tool, inp, log, cwd=''):
         except Exception as e: return old(f'{type(e).__name__}: {e}'), None
         finally: signal.alarm(0)
     if tool == 'Bash':
+        if full_clone(str(inp.get('command') or '')):
+            return 'SLOW CLONE: this repo has 2.4 GB of study files in its history, over a minute to download. Add --depth 1 (one second), or --single-branch when the history of one branch is needed.', None
         slow = slow_search(str(inp.get('command') or ''), cwd)
         if slow: return faster(*slow), None
     elif folder_search(tool, inp) and once(log): return None, NOTE
