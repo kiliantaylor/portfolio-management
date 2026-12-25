@@ -180,7 +180,7 @@ HOLDS = [   # (check, how its own refusal starts, kind, the act that clears it)
     ('target_label_check.py', r'TARGET LABEL \(', FIGURE, PUT_RIGHT + ', or give it its right name'),
     ('wording_check.py', 'EXACT-WORD RULE', WORD, 'say it in other words'),
     ('kilian_log.py', 'KILIAN LOG:', WORD, 'say it in other words'),
-    ('promise_check.py', 'PROMISE WITH NOTHING BEHIND IT', WORD, 'take the promise out, as its refusal shows'),
+    ('promise_check.py', 'PROMISE WITH NOTHING BEHIND IT|A NOTE IS NO FIX', WORD, 'take the promise or the note out, as its refusal shows'),
     ('rec_guard.py', 'REJECTED TEST', STEP, 'take the test he rejected out of the card, its context and its case'),
     ('rec_guard.py', 'NO TEST BEHIND IT', STEP, 'link the study result or opened source that tested it, or recommend what is live now'),
     ('thread_guard.py', 'REPLY FIRST|KILIAN IS WAITING|LOOK FOR KILIAN|UPDATE KILIAN|KILIAN IS OWED|LONG COMMAND', STEP, 'do what it names first'),

@@ -13,10 +13,15 @@ Two kinds of promise, each with its own backing:
   - WORK, something Claude will do ("I'll send the table", "it will be fixed"): backed the same way, or by work that is running by the
     session record (running()): a thread, a message to a thread, work handed to the coordinator, a background run or agent, a timer;
     start_thread is itself that work. "If you pick the second, I'll ..." waits on him and passes.
+A third thing is refused with them: a NOTE, a memory entry or a written rule offered as the answer ("I'm saving that as a standing rule",
+"I also saved a note for later threads"). Kilian 2026-12-24, on the second: "man hard enforce that shit stop lying to me about notes";
+2026-12-25: "STOP OFFERING NON-SOLUTIONS LIKE PUTTING SHIT IN NOTES FOR MY COMPLAINTS ENTIRELY". It goes out only when the same sentence
+names the fix: a pull request or commit that main holds with code in it, or a link to a thread that this session's record shows at work;
+or when he asked for the note, or where one is (note_asked()). Whether his message was a complaint is not guessed. Saving the note is not refused.
 Only Claude and its own work make a promise: "The campus will be built in 2027" is a forecast, "The table will be posted" is not
 (about_us()). The sentence is judged by its own words: what "it" or "the model" stands for is not guessed from the sentence before.
-A pass says which of the two backed it. Cards, checklists, titles and notes to threads are read for assurances only: options and steps
-tell of the future by nature.
+A pass says which of the two backed it. Cards, checklists and titles are read for assurances and notes only: options and steps
+tell of the future by nature. What one thread tells another is read for assurances only: there a note is a hand-over.
 
 HE NEVER WAITS FOR THIS. The refusal hands over the same call with the promise cut out, and that call has nothing left to refuse. A reply
 that a refusal handed over is let past every check by way_out.py; for this one way_out.py calls cut() itself, and when this file is broken
@@ -33,13 +38,14 @@ except ImportError: pass
 HB = 'mcp__hearthbot__'
 I = re.I
 STARTS = tuple(HB + t for t in ('start_thread', 'create_thread', 'new_thread', 'spawn_thread'))
-ALL, SURE = 'all', 'assurance'
+ALL, SURE, NOTE = 'all', 'assurance', 'note'
+SURE_ONLY = 'assurance, notes allowed'
 CARD = ('question', 'context', 'label', 'consequence', 'reason')
 # tool: (the fields he reads, None for every string in the call; which kinds are read)
 READS = {**{t: (('project_ack', 'thread_ack'), ALL) for t in STARTS},
          HB + 'post_message': (('text',), ALL), HB + 'edit_message': (('text',), ALL), HB + 'post_widget': (None, ALL),
          HB + 'request_decision': (CARD, SURE), HB + 'ask_decision': (CARD, SURE),
-         HB + 'update_progress_checklist': (('text',), SURE), HB + 'rename_thread': (('title',), SURE), HB + 'message_thread': (('text',), SURE)}
+         HB + 'update_progress_checklist': (('text',), SURE), HB + 'rename_thread': (('title',), SURE), HB + 'message_thread': (('text',), SURE_ONLY)}
 HIS_VOICE = ('message_compose_v1', 'writing_draft_v0')   # a draft that he sends as his own
 
 OURS = r'(?:reply|replies|answers?|messages?|posts?|cards?|threads?|checks?|chats?|reviews?|titles?|blocks?|sessions?|drafts?|figures? I \w+)'
@@ -110,6 +116,24 @@ GRANTED = re.compile(r"\s*(?:me|us|it|them)\b\s*(?P<head>.*?)(?:\s+(?P<of>that|w
 HIS = re.compile(r"'s\b|\b(?:go-ahead|OK|okay|yes|no|nod|word|green light|call|pick|choice|answer|name|ticker|link|file|number|figure|password|access|key|permission|approval|list|date|price|target|example|screenshot|rights|note)s?$", I)
 ADV = r"(?: (?:still|just|also|now|only|first|then|do|\w+ly))*"
 PLAN = re.compile(rf"\b(?:let's|let (?:me|us)(?! know)|(?:I|we)(?:'ll|(?:'ve|'m|'re)?{ADV}(?: (?:am|are|have))?{ADV} (?:will|must|(?:have|need|want|plan|got|going|about) to)))\b", I)   # Claude's own plan before the order: then it is no order to him
+# A note offered as the answer. LATER, STORE and AS_RULE say where it goes; a rule of a model or a backtest is none of these.
+LATER = r"for (?:(?:the )?(?:later|future|next|new) (?:\w+ )?(?:threads?|sessions?|chats?|Claudes?)|(?:every|any) (?:\w+ )?(?:thread|session|chat)|(?:other|all)(?: the)? (?:\w+ )?(?:threads|sessions|chats|Claudes))\b"
+STORE = (r"(?:to|in|into|inside) (?:(?:the|my|our|your|this) )?(?:(?:project(?:'s)?|long-term|permanent|shared|saved|standing|written) )*"
+         r"(?:memory(?=\s*(?:[^\w\s]|$|(?:so|as|for|that|and|now|too|with|where|which|to|entry|file|notes?)\b))|(?:rules|RULES(?:\.md)?|rulebook|rule (?:file|list)|notes)\b(?!\s+(?:column|tab|row|section|cell|of|on|to)\b))")
+AS_RULE = r"(?:as (?:a|an|your|one) (?:\w+ )?(?:rule|note|instruction|standing order)|(?:a|one|your) (?:\w+ )?(?:standing|written|permanent|house) (?:rule|instruction|order|note)|a (?:\w+ )?(?:memory|project) (?:note|entry|rule))s?\b(?! (?:of|in|for) (?:the|a|this|that|each) (?:\w+ )?(?:backtest|model|study|strategy|sizing|test)\b)"
+A_NOTE = r"(?:a|the|another|one) (?:\w+ )?note\b(?!\s+(?:to|on|in|under|beside|at) (?:the|your|its|each|that) (?:\w+ )?(?:cell|row|page|sheet|model|card|tab|table|chart|column|line|source|figure|doc|file)s?\b)"
+WHAT = r"(?:\s+(?:it|this|that|your \w+|(?:a|the) (?:\w+ )?(?:note|rule|lesson|line)))?(?: down)?\s+"   # what is kept for later threads: a script or a table is no note
+PUTS = r"(?:sav(?:e|ed|ing)|writ(?:e|ing|ten)|wrote|put(?:ting)?|add(?:ed|ing)?|record(?:ed|ing)?|not(?:e|ed|ing)|logg?(?:ed|ing)?|stor(?:e|ed|ing)|keep(?:ing)?|kept|mak(?:e|ing)|made|turn(?:ed|ing)?|left|leav(?:e|ing)|jott?(?:ed|ing)?|tak(?:e|en|ing)|took|pinn?(?:ed|ing)?)"
+NOT_DONE = r"(?!(?:\s+[\w']+){0,3}?(?:\s+(?:not|never|no longer|cannot|had)|\s+\w+n't|n't)\b)"
+NOTED = re.compile('|'.join((
+    rf"\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,4}}?\s+{PUTS}\b(?:{WHAT}{LATER}|[^.,!?\n]*?\b(?:{STORE}|{AS_RULE}))",
+    rf"\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,3}}?\s+(?:sav|wr|add|mak|made|left|leav|tak|took|put)\w*\s+{A_NOTE}",
+    r"\b(?:I|we)(?:'ve|'m|'ll| have| will| am)?(?: also| now| just)* (?:noted|noting|note|remember) (?:(?:that|this|it)(?=\s*(?:[^\w\s]|$|(?:down|now|for|from|next)\b))|your (?:words?|point|complaint|order|correction)\b)",
+    rf"\b(?:it|this|that|which|your (?:\w+ ){{1,3}}?|(?:a|the|this|that|your) (?:\w+ )?(?:note|rule|lesson|order))\s*(?:'s|is|are|has been|have been|gets?|goes|went|was|will be|now)\b{NOT_DONE}(?:\s+[\w']+){{0,3}}?\s+(?:saved|written|recorded|noted|added|stored|kept|logged)\b[^.,!?\n]*?\b(?:{LATER}|{STORE}|{AS_RULE})",
+    rf"\b(?:it|this|that|your words?)(?:'s| is| are| goes| went) (?:{STORE} now\b|now (?:{STORE}|{AS_RULE}))",
+    rf"^\W*(?:(?:also|and|then|now) )?{PUTS}\b(?:{WHAT}{LATER}|[^.,!?\n]*?\b(?:{STORE}|{AS_RULE}))",
+    r"\bso(?: that)? (?:later|future|every|other|all|the next|new|any) (?:\w+ )?(?:threads?|sessions?|chats?) (?:will |can )?(?:knows?|remembers?|reads?)\b")), I)
+ADMITS = re.compile(r"\b(?:instead of|rather than)\b|\b(?:is|was|are|were)(?:n't| not| no) (?:a |an |the )?(?:real )?(?:fix|solution|answer)\b|\b(?:fix(?:es|ed)?|solve[sd]?|stop(?:s|ped)?|change[sd]?) nothing\b|\b(?:doesn't|didn't|does not|did not|won't) (?:fix|solve|stop)\b", I)   # owns up to a note
 CANNED = re.compile(r"^(?:It follows|They follow)\.$|^The card follows, so there is nothing to pick yet\.$")   # way_out.py's own lines, not a session's
 CITES = re.compile(r"\bPR\s*#?\s*(\d+)\b|\bpull request\s*#?\s*(\d+)\b|/pull/(\d+)\b|(?:/|\b)commit[/ ]([0-9a-f]{7,40})\b|(?<![\w/-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])([0-9a-f]{7,40})(?![\w-])", I)
 CODE = re.compile(r'\.(?:py|sh|js|ts|yml|yaml)$|(?:^|/)hooks\.json$')
@@ -187,12 +211,14 @@ def waits(s):
     return False
 
 
-def kind(s, which, before=''):
-    """The promise in this sentence: (assurance or work, where it starts), None when there is none. before: its line up to there."""
+def kind(s, which, before='', notes=True):
+    """The promise in this sentence: (note, assurance or work, where it starts), None when there is none. before: its line up to there."""
+    m = NOTED.search(s) if notes and which != SURE_ONLY and not ADMITS.search(s) else None
+    if m: return NOTE, m.start()
     def it(rx): return next((m for m in rx.finditer(s) if about_us(m, s, before)), None)
     m = SURELY.search(s) or it(SURELY_IT)
     if m: return SURE, m.start()
-    if which == SURE: return None
+    if which != ALL: return None
     m = AHEAD.search(s) or (None if waits(s) else HOLD_BACK.search(s))
     if m and not MODELS.search(s): return SURE, m.start()
     m = None if waits(s) or CANNED.match(s.strip()) else WORK.search(s) or it(WORK_IT)
@@ -234,10 +260,10 @@ def _at(e):
     except ValueError: return None
 
 
-def running(path, tool='', now=None):
-    """What the session started that still goes on by itself, in words; '' when nothing. It is over when a later note or tool result
+def running(path, tool='', now=None, named=None):
+    """named: only work whose id is one of these counts. What the session started that still goes on by itself, in words; '' when nothing. It is over when a later note or tool result
     names it (its id) as ended, when it was stopped, or when its time is up: its own limit, at most LONGEST_S."""
-    if tool in STARTS: return 'the thread this call starts'
+    if tool in STARTS and named is None: return 'the thread this call starts'
     if not path: return ''
     import audit_gate as A
     now, open_, on = now or time.time(), {}, {}
@@ -266,8 +292,27 @@ def running(path, tool='', now=None):
                     if not b.get('is_error') and not t.startswith('refused by '): on[k] = (w, at, ids, last)
                 elif b.get('type') != 'tool_result' and OVER.search(t):
                     on = {x: v for x, v in on.items() if not any(d in t for d in v[2])}
-    live = [w for w, at, _, last in on.values() if at is None or now - at < last]
+    live = [w for w, at, ids, last in on.values() if (at is None or now - at < last) and (named is None or ids & named)]
     return live[-1] if live else ''
+
+
+STOPS = re.compile(r"\b(?:stop|quit|enough|never|not|no|dont|cant|instead|lying|lies?)\b|n't\b", I)
+ASKS_NOTE = re.compile('|'.join((
+    r"^\W*(?:(?:and|so|also|ok|okay|please|pls|just|can you|could you) )*(?:remember (?:that|this|it|to|my|I)\b|(?:save|write|put|add|note|record|keep|make|jot|log)\b.*\b(?:notes?|memory|rules?|down)\b|note (?:that|this|it)\b)",
+    r"^\W*(?:(?:and|so|ok|okay) )*(?:where|what|which|did|do|does|is|are|have|has)\b.*\b(?:notes?|memory|rules?|saved?)\b")), I)
+
+
+def note_asked(path):
+    """Did one of his last messages here ask for a note or a written rule, or where or what one is."""
+    if not path: return False
+    import his_words_check as W
+    for body in list(W.from_wakes(path).values())[-LAST:]:
+        said = '\n'.join(l for l in body.replace('\u2019', "'").split('\n') if not l.lstrip().startswith('>'))
+        if any(ASKS_NOTE.search(x) and not STOPS.search(x) for x in re.split(r'(?<=[.!?;,])\s+|\n', said)): return True
+    return False
+
+
+LAST = 1   # his newest message only: an older ask for a note was answered already
 
 
 def backing(s, k, path, tool):
@@ -277,6 +322,11 @@ def backing(s, k, path, tool):
         yes, words = in_main(m[1] or m[2] or m[3], m[4] or m[5])
         if yes: return 'code: ' + words, ''
         no = f'main holds no code change under {words}'
+    if k == NOTE:
+        if note_asked(path): return 'his own ask for a note', ''
+        named = set(re.findall(r'\bcmsg_\w+', s))
+        on = running(path, tool, named=named) if named else ''
+        return ('running work: ' + on, '') if on else ('', no or 'a note fixes nothing, and the sentence names no merged code change and no thread at work on one')
     on = running(path, tool) if k == 'work' else ''
     if on: return 'running work: ' + on, ''
     return '', no or ('no code is named that keeps it' if k == SURE else 'nothing that runs now does it, and no code is named that does')
@@ -287,7 +337,13 @@ def findings(text, which=ALL, path=None, tool='', tags=False):
     p, out = plain(text), []
     for a, b in sentences(p, tags):
         k = kind(p[a:b], which, p[p.rfind('\n', 0, a) + 1:a])
-        if k: out.append((a, b, a + k[1], k[0], *backing(text[a:b], k[0], path, tool)))
+        if not k: continue
+        by = backing(text[a:b], k[0], path, tool)
+        if k[0] == NOTE and by[0]:   # what backs the note may not back a promise beside it
+            k2 = kind(p[a:b], which, p[p.rfind('\n', 0, a) + 1:a], notes=False)
+            by2 = backing(text[a:b], k2[0], path, tool) if k2 else by
+            if not by2[0]: k, by = k2, by2
+        out.append((a, b, a + k[1], k[0], *by))
     return out
 
 
@@ -388,12 +444,18 @@ def look(tool, inp, path):
 HEAD = 'PROMISE WITH NOTHING BEHIND IT (RULES 30; Kilian 2026-12-24: "THERE IS ALSO A DIRECTIVE TO BLOCK YOU FROM MAKING PROMISES NOT BACKED UP BY ANYTHING"):\n'
 
 
+NOTE_HEAD = ('A NOTE IS NO FIX (Kilian 2026-12-25: "STOP OFFERING NON-SOLUTIONS LIKE PUTTING SHIT IN NOTES FOR MY COMPLAINTS ENTIRELY"; 2026-12-24: "man hard enforce that shit stop lying to me about notes"). '
+             'Do not tell him of a note, a memory entry or a written rule. Fix the thing in code, or have a thread at work on it, and name that:\n')
+
+
 def refusal(tool, inp, bad, new):
+    note, says = [x for x in bad if x[1] == NOTE], {SURE: 'how things go from here', NOTE: 'a note offered as the answer'}
+    head = (NOTE_HEAD if note else '') + (HEAD if len(note) < len(bad) else '')
     gone = [s for s, _, _ in bad if lost(s, json.dumps(new, ensure_ascii=False))]
     ready = '\n\n'.join(f'{k}:\n' + (v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)) for k, v in new.items() if v != inp.get(k))
-    return (HEAD + '\n'.join(f'- "{s}" ({"how things go from here" if k == SURE else "work to come"}): {no}.' for s, k, no in bad) +
-            f'\nSend the {tool.replace(HB, "")} call again now with this in place of what it had and every other field as it was. The promise is cut out, so this check has nothing left to refuse; '
-            'add no new promise.' + (' MORE WENT WITH IT (' + '; '.join(f'"{x[:120]}"' for x in gone) + '): if it told him a fact, put that back, as a sentence of its own without the promise.' if gone else '') + ' Of a company\'s one-off, say that it will not recur. To say the promise after all, first do it or start it, or name in the same sentence the merged pull request whose code keeps it.\n'
+    return (head + '\n'.join(f'- "{s}" ({says.get(k, "work to come")}): {no}.' for s, k, no in bad) +
+            f'\nSend the {tool.replace(HB, "")} call again now with this in place of what it had and every other field as it was. The {'note' if note else 'promise'} is cut out, so this check has nothing left to refuse; '
+            'add no new promise.' + (' If the note was all it said, send what is being fixed instead.' if note else '') + (' MORE WENT WITH IT (' + '; '.join(f'"{x[:120]}"' for x in gone) + '): if it told him a fact, put that back, as a sentence of its own without the promise.' if gone else '') + ' Of a company\'s one-off, say that it will not recur. To say the promise after all, first do it or start it, or name in the same sentence the merged pull request whose code keeps it.\n'
             f'=== WITHOUT THE PROMISE ===\n{ready}\n=== END ===')
 
 
