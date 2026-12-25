@@ -81,10 +81,12 @@ assert o['Read'] == dict(n=2, held=15, el=20, long=10, killed=0) and o['Grep']['
 assert o[h.THINK]['held'] == 10 and sum(v['held'] for v in o.values()) == 40 and n == 1 and not g, o
 # names: scripts, git, sleep, scratch, a heredoc that names a script, an agent
 N = lambda c: h.steps_of('Bash', B(c))
-assert N('cd /x && python3 valuation/safe_commit.py -m "a" p; git -C /r status --short') == ['safe_commit.py', 'git status']
+assert N('cd /x && python3 valuation/safe_commit.py -m "a" p; git -C /r status --short') == ['safe_commit.py']  # a quick git question beside a program gets none of its time
+assert N('git config a b && git push origin c') == ['git config', 'git push'] and N('git fetch -q; git rev-parse HEAD; python3 a.py') == ['git fetch', 'a.py']
+assert N("git config a b; python3 - <<'E'\nimport x\nE") == N('git config a b; python3 -c "import x"') == ['scratch script']
 assert N('python3 $(cat /tmp/tgdir)hooks/approach_gate.py build --log x | tail -3') == ['approach_gate.py build']
-assert N("cat > /tmp/a.txt <<'E'\npython3 safe_commit.py\nE\nsleep 5") == ['sleep'] and N("python3 - <<'E'\nimport x\nE") == ['other commands']
-assert N('python3 /tmp/x.py') == ['scratch script'] and N('python3 /tmp/x.py && python3 a.py') == ['a.py'] and N('grep x a.py') == ['other commands']
+assert N("cat > /tmp/a.txt <<'E'\npython3 safe_commit.py\nE\nsleep 5") == ['sleep'] and N("python3 - <<'E'\nimport x\nE") == ['scratch script']
+assert N('python3 /tmp/x.py') == ['scratch script'] and N('python3 /tmp/x.py && python3 a.py') == ['a.py', 'scratch script'] and N('grep x a.py') == ['other commands']
 assert N('sh valuation/vgit.sh log') == ['vgit.sh log'] and N('X=1 python3 -I a/b.py --f') == ['b.py']
 assert N('(timeout 100 python3 run_tests.py | tail -3) 2>&1') == ['run_tests.py'] and N('for i in 1 2; do python3 x.py; done') == ['x.py']
 assert N('while ! git push origin b; do sleep 10; done') == ['git push', 'sleep'] and N('if true; then git push; else { python3 a.py; }; fi') == ['git push', 'a.py']
@@ -142,8 +144,8 @@ with tempfile.TemporaryDirectory() as d2:
 assert N('python3 /tmp/tg/hooks/run_tests.py --all') == ['run_tests.py'] and N('python3 /tmp/x.py') == ['scratch script']
 with tempfile.TemporaryDirectory() as d2:
     q = os.path.join(d2, 's.jsonl'); L = []
-    for i, (n, cmd) in enumerate([(12, 'grep -c x  big.txt'), (40, 'python3 /tmp/x.py'), (9, 'cat a'), (50, 'python3 a.py')]):
+    for i, (n, cmd) in enumerate([(12, 'grep -c x  big.txt'), (40, 'python3 /tmp/x.py'), (9, 'cat a'), (50, 'python3 a.py'), (30, 'python3 a.py && python3 /tmp/x.py')]):
         L += [J(f'2026-12-24T10:0{i}:00Z', 'assistant', [{'type': 'tool_use', 'id': str(i), 'name': 'Bash', 'input': {'description': 'Look', 'command': cmd}}]), J(f'2026-12-24T10:0{i}:{n:02}Z', 'user', [{'type': 'tool_result', 'tool_use_id': str(i), 'content': 'ok'}])]
     with open(q, 'w') as f: f.write('\n'.join(L))
-    assert h.summarize(q, 's3')['unnamed'] == [['2026-12-24T10:01:00Z', 'scratch script', 40.0, 'Look: python3 /tmp/x.py'], ['2026-12-24T10:00:00Z', 'other commands', 12.0, 'Look: grep -c x big.txt']]
+    assert h.summarize(q, 's3')['unnamed'] == [['2026-12-24T10:01:00Z', 'scratch script', 40.0, 'Look: python3 /tmp/x.py'], ['2026-12-24T10:04:00Z', 'a.py + scratch script', 30.0, 'Look: python3 a.py && python3 /tmp/x.py'], ['2026-12-24T10:00:00Z', 'other commands', 12.0, 'Look: grep -c x big.txt']]
 print('usage_log tests passed')

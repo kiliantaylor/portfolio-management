@@ -140,11 +140,14 @@ def helper_kind(inp):
 
 HOOKS = os.path.dirname(os.path.abspath(__file__))
 LUMPS = ('other commands', 'scratch script')  # steps_of's names for what has no name of its own
+ASKS = {'git ' + x for x in ('add', 'branch', 'cat-file', 'check-ignore', 'config', 'diff', 'log', 'ls-files', 'ls-tree', 'merge-base', 'remote', 'rev-list', 'rev-parse', 'show', 'status', 'symbolic-ref')}  # quick beside a program
 LONG = 10  # source: own choice, seconds; the shortest run listed. In the 5 days to 2026-12-24 these two held threads up 57,000 s and no record said what ran
 
 
 def steps_of(name, inp):
-    """The steps one call is made of, by a plain pattern (the reader the checks share took 8 s on one long record)."""
+    """The steps one call is made of, by a plain pattern (the reader the checks share took 8 s on one long record). A line's time is split between
+    them, so an unnamed script on it counts too, and a quick git question gets none of a program's time (2026-12-25: `git config` in front of a
+    long script stood on the list of slow steps with 302 s)."""
     if name in ('Agent', 'Task'): return [helper_kind(inp)]
     if name != 'Bash': return [name]
     out, scratch = [], False
@@ -156,8 +159,11 @@ def steps_of(name, inp):
             m = SCRIPT.search(c)
             if m and (m.group(1) or '').startswith('/tmp/') and not os.path.exists(os.path.join(HOOKS, m.group(2))): scratch = True  # a hook or test run in a copy of the repo keeps its name
             elif m: k = m.group(2) + (' ' + m.group(3) if m.group(3) else '')
+            elif re.search(r'\bpython[\d.]*\s+-(?:c\b|\s|$)', c): scratch = True  # its text is on the line itself
         if k and k not in out: out.append(k)
-    return out or (['scratch script'] if scratch else ['other commands'])
+    if scratch: out.append('scratch script')
+    if any(k != 'sleep' and not k.startswith('git ') for k in out): out = [k for k in out if k not in ASKS]
+    return out or ['other commands']
 
 
 def secs(t):
@@ -331,10 +337,11 @@ def timeline(transcript, times, now=None):
 
 
 def unnamed(transcript):
-    """[start, 'other commands' or 'scratch script', seconds, its description and command] of the thread's 20 longest runs that have no name of their own."""
-    L = [(c['end'] - c['start'], c) for c in calls_of(transcript)[0] if c['name'] == 'Bash' and not c['refused'] and c['end'] - c['start'] >= LONG and steps_of('Bash', c['inp'])[0] in LUMPS]
-    return [[dt.datetime.fromtimestamp(c['start'], dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), steps_of('Bash', c['inp'])[0], round(n, 1),
-             ' '.join(f"{c['inp'].get('description') or ''}: {c['inp'].get('command') or ''}".split())[:240]] for n, c in sorted(L, key=lambda x: -x[0])[:20]]  # source: own choice, about one screen a thread
+    """[start, its steps, seconds, its description and command] of the thread's 20 longest runs that have no name of their own or are several steps on one line."""
+    L = [(c['end'] - c['start'], c, ks) for c in calls_of(transcript)[0] if c['name'] == 'Bash' and not c['refused'] and c['end'] - c['start'] >= LONG
+         for ks in [steps_of('Bash', c['inp'])] if len(ks) > 1 or ks[0] in LUMPS]
+    return [[dt.datetime.fromtimestamp(c['start'], dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), ' + '.join(ks), round(n, 1),
+             ' '.join(f"{c['inp'].get('description') or ''}: {c['inp'].get('command') or ''}".split())[:240]] for n, c, ks in sorted(L, key=lambda x: -x[0])[:20]]  # source: own choice, about one screen a thread
 
 
 def helpers(transcript):
