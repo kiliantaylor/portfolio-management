@@ -23,6 +23,18 @@ put('v/a.py', 'two'); os.remove(R + '/v/new.py'); os.remove(R + '/w/old.py'); os
 assert C.refresh(R, K)[1] == 1 and same('v/a.py') and not os.path.exists(K + '/v/new.py') and not os.path.exists(K + '/w/old.py')
 put('v/a.py', 'written into the copy', K); C.refresh(R, K); assert same('v/a.py')
 
+# only the part a call names: that part is as the folder is now, the rest is left as it was
+P = lambda c: C.parts({'command': c}, R, K)
+put('v/n/m/two.py', '2'); put('p/q/r.py', 'r'); C.refresh(R, K)
+assert P(f'grep x {K}/v/a.py') == {'v': False} and P(f'grep x {K}/v/*.py {K}/top.md') == {'v': False, '': False} and P(f'grep -r x {K}/v') == {'v': True}
+assert P(f'cd {K}/v; grep x a.py') == {'v': True} and P(f'grep -r x {K}/v/*') == {'v': True} and P(f'grep x {K}/v/*/m/*.py {K}/v/a.py') == {'v': True} and P(f"grep x '{K}/p/'") == {'p': True}
+for c in (f'cd {K}; grep x v/a.py', f'C={K}; grep x $C/v/a.py', f'cd {K}/v; grep x ../top.md', f'grep x {K}/v/a.py; ls {K}', f'grep -r x {K}/*', f'grep x {K}/gone/a.py', f'grep x {K}/$d/a.py', f'rm {K}.lock'): assert P(c) is None, c
+put('v/a.py', 'three'); put('v/n/m/two.py', 'new'); put('p/q/r.py', 'new'); put('v/later.py', '1')
+assert C.refresh(R, K, part={'v': False})[1] == 2 and same('v/a.py') and same('v/later.py') and not same('v/n/m/two.py') and not same('p/q/r.py') and os.path.exists(K + '/top.md')
+os.remove(R + '/v/later.py'); assert C.refresh(R, K, part={'v': True})[1] == 1 and same('v/n/m/two.py') and not same('p/q/r.py') and not os.path.exists(K + '/v/later.py')
+assert C.refresh(R, K)[1] == 1 and same('p/q/r.py')
+put('v/a.py', 'four'); os.rename(K + '.quiet.json', K + '.q'); put('p/q/r.py', 'six'); C.refresh(R, K, part={'v': False}); assert same('p/q/r.py'), 'no whole copy known: all of it'
+
 # the check
 S = C.folder_search
 assert S('Grep', {'pattern': 'x', 'path': '/mnt/project-files/valuation'}) and S('Grep', {'pattern': 'x', 'path': '/mnt/attach/project-files/'}) and S('Glob', {'pattern': '/mnt/project-files/routines/*.py'})
@@ -30,11 +42,11 @@ for t, i in (('Grep', {'pattern': 'x', 'path': '/mnt/project-files/valuation/a.p
              ('Glob', {'pattern': '**/*.json', 'path': '/mnt/project-files/usage'}), ('Read', {'file_path': '/mnt/project-files/valuation'}), ('Grep', {'pattern': '/mnt/project-files'})): assert not S(t, i), i
 G, seen = {'pattern': 'x', 'path': '/mnt/project-files/valuation'}, []
 assert C.check('Grep', G, 'log1') == (None, C.NOTE) and C.check('Grep', G, 'log1') == (None, None) and C.check('Grep', G, 'log2')[1], 'once in each log'
-keep, C.refresh = C.refresh, lambda: seen.append(1)
+keep, C.refresh = C.refresh, lambda part: seen.append(1)
 assert C.check('Bash', {'command': f'rg x {C.COPY}/valuation'}, 'l') == (None, None) and seen == [1], 'brought up to date before each use'
-def broken(): raise OSError('mount')
+def broken(part): raise OSError('mount')
 C.refresh = broken; no, note = C.check('Grep', {'pattern': 'x', 'path': C.COPY}, 'l'); assert 'old text' in no and note is None
-C.refresh, C.LIMIT = (lambda: time.sleep(9)), 1; r, w = os.pipe(); pid = os.fork()   # a mount that hangs: refused before run.py's own limit
+C.refresh, C.LIMIT = (lambda part: time.sleep(9)), 1; r, w = os.pipe(); pid = os.fork()   # a mount that hangs: refused before run.py's own limit
 if not pid: os.dup2(w, 1); sys.stdout = open(1, 'w', closefd=False); C.check('Bash', {'command': 'rg x ' + C.COPY}, 'l'); os._exit(1)
 os.close(w); said = os.read(r, 9999).decode(); assert os.waitpid(pid, 0)[1] == 0 and 'not done in 1 s' in said and '"deny"' in said, said
 C.refresh = keep

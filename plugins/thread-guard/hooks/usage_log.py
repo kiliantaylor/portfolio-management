@@ -171,7 +171,10 @@ def secs(t):
     except ValueError: return None
 
 
-def day_of(t): return dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%Y-%m-%d')
+def day_of(t, known={}):
+    n = int(t // 86400)   # days since 1970 (UTC), so that each day's name is made once; a long thread asks 290,000 times
+    if n not in known: known[n] = (dt.date(1970, 1, 1) + dt.timedelta(days=n)).isoformat()
+    return known[n]
 
 
 def first_line(text):

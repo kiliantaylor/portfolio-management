@@ -72,11 +72,12 @@ def _fc():
 
 def post_problems(tool, inp, cwd='', fc=None):
     fc = fc or _fc()
-    P = []
-    for p in candidates(tool, inp, cwd):
+    P, ps = [], candidates(tool, inp, cwd)
+    old = fc.heads(ps) if ps and hasattr(fc, 'heads') else {p: fc.head_bytes(p) for p in ps}   # an older project copy has no heads
+    for p in ps:
         try: new = open(p, 'rb').read()
         except OSError: continue
-        P += fc.problems(os.path.relpath(p, ROOTS[0]), fc.head_bytes(p), new)
+        P += fc.problems(os.path.relpath(p, ROOTS[0]), old[p], new)
     return P
 
 
