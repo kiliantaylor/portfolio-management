@@ -18,7 +18,7 @@ from its own record. Every wrongful item still refused is handed to the coordina
     python3 refusal_review.py open [--since ISO]    # wrongful items still refused and not yet handed on; prints JSON
     python3 refusal_review.py handed KEY ...        # mark items as handed to a fix thread
 Default window: the last 26 hours.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_refusal_review.py
+Tests: python3 plugins/thread-guard/hooks/test_refusal_review.py
 """
 import datetime as dt, glob, json, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

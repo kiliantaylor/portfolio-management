@@ -12,7 +12,7 @@ Taxes are not trading costs (Kilian 2026-12-01 "you're not sizing taxes in this 
 whose code sells, trims, rebalances or realizes gains must model tax on realized gains from the book's own tax inputs, i.e. read
 valuation/data/review_settings.json `tax` (flat_short_term_rate / flat_long_term_rate, as review.py's trim band does) and apply
 a tax term. Refused otherwise (for an Edit, the whole file after the edit is checked).
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_backtest_cost_check.py
+Tests: python3 plugins/thread-guard/hooks/test_backtest_cost_check.py
 """
 import json, re, sys
 

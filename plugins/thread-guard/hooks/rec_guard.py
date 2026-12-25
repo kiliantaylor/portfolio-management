@@ -21,7 +21,7 @@ Refused, no override (text checks in valuation/rec_check.py, the live copy, so a
      its options as the card prints them and that recommendation, whose exact text passed the pre-send audit. When he asks, it
      goes out only with a "Newer evidence since the card:" line, so what is sent was looked at and audited after he asked.
      What makes a case complete is judged by the auditor (valuation/complaints_digest.md), not by a word test here.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rec_guard.py
+Tests: python3 plugins/thread-guard/hooks/test_rec_guard.py
 """
 import json, os, re, sys
 

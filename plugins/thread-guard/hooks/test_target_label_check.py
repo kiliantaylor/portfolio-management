@@ -1,4 +1,4 @@
-"""Tests for target_label_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_target_label_check.py"""
+"""Tests for target_label_check.py: python3 plugins/thread-guard/hooks/test_target_label_check.py"""
 import testenv  # first: a test never touches the live thread-guard record
 import datetime as dt, json, os, sys, tempfile
 V = tempfile.mkdtemp(); os.environ['TARGET_CHECK_VAL'] = V

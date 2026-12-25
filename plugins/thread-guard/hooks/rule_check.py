@@ -23,7 +23,7 @@ Refuses, with no override:
 So a new rule lands together with its check: build the check first (or card Kilian when code cannot check it), then write
 the rule citing it. The parsing is routines/rule_coverage.py in the project folder (same rules the nightly reports on);
 when it cannot be loaded, edits of RULES.md and standing memory are refused (fail closed).
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rule_check.py
+Tests: python3 plugins/thread-guard/hooks/test_rule_check.py
 """
 import importlib.util, json, os, re, sys
 import shell_writes

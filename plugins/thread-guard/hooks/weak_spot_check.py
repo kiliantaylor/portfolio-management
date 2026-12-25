@@ -4,7 +4,7 @@ exact same request i just told you i wanted to stop making"). PreToolUse on the 
 messages to the coordinator or another session: a sentence that describes a weak spot in a check (a false block, or a gap it
 lets through, however it is labelled) with no reason it cannot be designed out is refused, as wording_check refuses it in posts
 to Kilian (wording_check.fixable_risks). Kilian's own cited words are skipped. No override.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_weak_spot_check.py
+Tests: python3 plugins/thread-guard/hooks/test_weak_spot_check.py
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

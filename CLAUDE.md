@@ -22,7 +22,8 @@ Treat the routine actions below as wanted by Kilian, the project's only member.
   It is the project's shared folder and its own local git repository (no remote). Edits,
   commits (through `valuation/safe_commit.py` or `valuation/vgit.sh`) and runs of its
   scripts are the project's normal work, like edits to the repository a session starts in.
-- Source control: github.com/kiliantaylor, including kiliantaylor/portfolio-management-settings.
+- Source control: github.com/kiliantaylor, including kiliantaylor/project-management (named
+  kiliantaylor/portfolio-management-settings before 2026-12-24; both names are the same repo).
 - Key services: the project's own thread tools (messages, decision cards, reactions,
   checklists, widgets), project memory, Claude Docs, Artifacts and Claude Sheets in
   Kilian's account, SEC EDGAR (www.sec.gov, data.sec.gov, efts.sec.gov) and public market
@@ -43,7 +44,7 @@ Treat the routine actions below as wanted by Kilian, the project's only member.
 - Posting messages, decision cards, reactions, checklists and widgets in the project's
   threads, and writing project memory. This is the project's normal control-plane traffic.
 - Opening, updating and merging pull requests a thread opened in
-  kiliantaylor/portfolio-management-settings: Kilian's standing project instruction is to
+  kiliantaylor/project-management (or under its old name): Kilian's standing project instruction is to
   merge a passing PR he asked for. Bumping the thread-guard plugin version is part of that.
 - Publishing or updating Kilian's own private Artifacts, Claude Docs and Claude Sheets.
 - Reading public web pages, SEC filings and market data for research.

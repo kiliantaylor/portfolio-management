@@ -15,7 +15,7 @@ Checked on request_decision, post_message, edit_message, update_progress_checkli
      session carries, unless it is one of the next cards of the round, named together with every number before it
      (a context message for cards 1-3 before they go out). A session with no card yet is only checked for letters.
 Hooks run one tool call at a time, so cards posted in one batch see the earlier ones.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_number_check.py
+Tests: python3 plugins/thread-guard/hooks/test_card_number_check.py
 """
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

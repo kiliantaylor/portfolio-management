@@ -42,7 +42,7 @@ except ImportError: pass  # a copy of this one file alone (tests)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import built_by, shell_writes
+import built_by, settings_repo, shell_writes
 TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision',
          'mcp__hearthbot__post_widget')
 CHECKLIST = 'mcp__hearthbot__update_progress_checklist'   # audited only when a wording rule holds it (12-21)
@@ -904,7 +904,7 @@ def save_brief(p, log=''):
 def _settings_repo():
     """The settings repo clone: this copy's own repo when it runs from one, else the clone a thread starts in (a synced
     plugin copy under ~/.claude is no git repo)."""
-    for c in [os.environ.get('AUDIT_SETTINGS_REPO'), os.path.join(HERE, '..', '..', '..')] + sorted(glob.glob('/home/*/portfolio-management-settings')):
+    for c in [os.environ.get('AUDIT_SETTINGS_REPO'), os.path.join(HERE, '..', '..', '..')] + settings_repo.folders():
         if c and os.path.isdir(os.path.join(c, '.git')): return os.path.realpath(c)
     return ''
 

@@ -21,12 +21,13 @@ assert t.startswith('Token log lessons') and '- one' in t and 'not a bullet' not
 assert h.lessons(f + '.missing') == ''
 print('rules_primer lesson tests passed')
 # a plain git fetch leaves out the branch with the big study files and still brings the others; a second start changes nothing
-T = __import__('tempfile').mkdtemp(); O, C = f'{T}/up/portfolio-management-settings', f'{T}/home/copy'
 def git(d, *a): return subprocess.run(['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', *a], capture_output=True, text=True, check=True).stdout
-os.makedirs(O); git(O, 'init', '-q', '-b', 'main'); git(O, 'commit', '-q', '--allow-empty', '-m', 'x')
-os.makedirs(C); git(C, 'init', '-q'); git(C, 'remote', 'add', 'origin', O); git(C, 'fetch', '-q', 'origin', 'main')
-git(O, 'branch', 'study-archive'); git(O, 'branch', 'other')
-h.leave_archive(f'{T}/home'); once = open(f'{C}/.git/config').read(); h.leave_archive(f'{T}/home'); assert open(f'{C}/.git/config').read() == once
-git(C, 'fetch', '-q'); git(C, 'fetch', '-q', 'origin', 'main'); git(C, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
-b = git(C, 'branch', '-r').split(); assert 'origin/other' in b and 'origin/main' in b and 'origin/study-archive' not in b, b
+for name in ('portfolio-management-settings', 'project-management'):   # the repo's name before and after Kilian's rename
+    T = __import__('tempfile').mkdtemp(); O, C = f'{T}/up/{name}', f'{T}/home/copy'
+    os.makedirs(O); git(O, 'init', '-q', '-b', 'main'); git(O, 'commit', '-q', '--allow-empty', '-m', 'x')
+    os.makedirs(C); git(C, 'init', '-q'); git(C, 'remote', 'add', 'origin', O); git(C, 'fetch', '-q', 'origin', 'main')
+    git(O, 'branch', 'study-archive'); git(O, 'branch', 'other')
+    h.leave_archive(f'{T}/home'); once = open(f'{C}/.git/config').read(); h.leave_archive(f'{T}/home'); assert open(f'{C}/.git/config').read() == once
+    git(C, 'fetch', '-q'); git(C, 'fetch', '-q', 'origin', 'main'); git(C, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
+    b = git(C, 'branch', '-r').split(); assert 'origin/other' in b and 'origin/main' in b and 'origin/study-archive' not in b, b
 print('rules_primer study archive tests passed')

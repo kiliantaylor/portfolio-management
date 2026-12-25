@@ -12,7 +12,7 @@ Refused, no override:
 The way to dry-run sizing: python3 /mnt/project-files/valuation/sizing_dry.py D [--set KEY=VALUE] [--x X] [--allocate]
 [--live] [--diff]: every write goes to an overlay folder, nothing under the project folder changes, ~5 s for review.py.
 Narrow copies (one file, one name's run folder) are not checked.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_sizing_copy_check.py
+Tests: python3 plugins/thread-guard/hooks/test_sizing_copy_check.py
 """
 import json, os, re, shlex, sys
 import shell_writes

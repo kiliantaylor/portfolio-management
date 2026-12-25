@@ -1,4 +1,4 @@
-"""Tests for book_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_book_check.py"""
+"""Tests for book_check.py: python3 plugins/thread-guard/hooks/test_book_check.py"""
 import testenv  # first: a test never touches the live thread-guard record
 import json, os, sys, tempfile
 V = tempfile.mkdtemp(); os.makedirs(os.path.join(V, 'data')); open(os.path.join(V, 'book_sync.py'), 'w').write('')

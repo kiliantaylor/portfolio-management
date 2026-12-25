@@ -72,7 +72,7 @@ correct one went out): a cloud thread runs Claude Code as a tool server (`claude
 no session transcript, so transcript_path names a file that does not exist and every card looked message-less.
 0.2.25 kept a card-only log here; since 0.2.26 session_log.py keeps one stand-in transcript for every check (all calls,
 refusals, and the wake the session logs itself), and run.py points transcript_path at it when the transcript is missing.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_card_check.py
+Tests: python3 plugins/thread-guard/hooks/test_card_check.py
 """
 import datetime as dt, glob, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

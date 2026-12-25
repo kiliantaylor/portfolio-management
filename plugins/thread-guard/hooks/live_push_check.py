@@ -13,10 +13,12 @@ someone pushes (2026-11-04, 2026-11-11: 3:18pm ET publish, page stuck until 4:50
 Prints nothing when the keys already match (e.g. publish_check --stamp ran first) or for other pages.
 """
 import contextlib, io, json, os, subprocess, sys, tempfile
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
+import settings_repo
 
 PAGE = '9w9Hwe7BLfJyJLmC18Yps5'  # Price Targets
 VAL = os.environ.get('PT_VALUATION_DIR', '/mnt/project-files/valuation')
-REPO = 'https://github.com/kiliantaylor/portfolio-management-settings'
+REPO = settings_repo.url()
 
 
 def load_publish_check():

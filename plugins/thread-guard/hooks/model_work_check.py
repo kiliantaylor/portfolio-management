@@ -20,7 +20,7 @@ it in chat").
    parent's), and a citation-gate checker's own output (runs/D/SYM/gate/shard_*.json, named by its brief from
    run_digest.py) needs no line: the parent's line already named the gate (2026-12-02, CRDO checkers were refused their
    shard write). Part 1 (freeze) applies to subagents with no exception.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_model_work_check.py
+Tests: python3 plugins/thread-guard/hooks/test_model_work_check.py
 """
 import ast, json, os, re, sys
 import shell_writes

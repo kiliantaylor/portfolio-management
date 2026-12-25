@@ -1,4 +1,4 @@
-"""Tests for backtest_cost_check.py: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_backtest_cost_check.py"""
+"""Tests for backtest_cost_check.py: python3 plugins/thread-guard/hooks/test_backtest_cost_check.py"""
 import testenv  # first: a test never touches the live thread-guard record
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

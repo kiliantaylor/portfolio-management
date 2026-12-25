@@ -16,9 +16,10 @@ Tests: python3 plugins/thread-guard/hooks/test_merge_check.py
 import base64, json, os, re, subprocess, sys
 import data_delete_check as DD
 import run_tests as RT
+import settings_repo
 import shell_writes as SW
 
-REPO = 'kiliantaylor/portfolio-management-settings'
+REPO = settings_repo.repo()
 OURS = ('plugins/thread-guard/', '.github/workflows/thread-guard.yml')
 CHECK = 'replay'
 REPLY = 'can-reply'   # test_lockout.py: a thread can always answer Kilian (12-23: "block any fixes stopping threads ever replying to me")
@@ -147,7 +148,7 @@ def judge(repo, num, sha, later, before):
     if repo.replace(' ', '').lower() in ('{owner}/{repo}', ':owner/:repo'): repo = REPO   # gh fills these from the checkout: judged as this one
     if not re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
         return HEAD + 'the repository of this merge cannot be read from the command. Write it out: repos/OWNER/NAME/pulls/NUMBER/merge.'
-    if repo.lower() != REPO: return None
+    if repo.lower() not in [f'{settings_repo.OWNER}/{n}' for n in settings_repo.NAMES]: return None
     if not num.isdigit():
         return (HEAD + 'the number of the pull request is not known before the command runs. Open the pull request first, wait for its checks, '
                 'then merge it in a second command with the number written out.')

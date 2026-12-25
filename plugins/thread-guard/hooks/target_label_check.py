@@ -39,10 +39,12 @@ Checks on post_message / edit_message / request_decision / post_widget and messa
      card_check.py too, which also requires the figure on every option).
 The name of a figure comes from a ticker or company name before it in its sentence, else the nearest earlier sentence that
 names one, else every name in the message; with no name at all, the figure must be some covered name's live figure. Fails open (no data, unreadable file, any error).
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_target_label_check.py
+Tests: python3 plugins/thread-guard/hooks/test_target_label_check.py
 Replay: python3 target_label_check.py --replay POSTS.jsonl  (one {"at","text","kind"} per line; live figures as of each post)
 """
 import datetime as dt, glob, json, os, re, subprocess, sys, tempfile, time
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
+import settings_repo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -56,7 +58,7 @@ CARD_TOOLS = ('mcp__hearthbot__request_decision',)
 VAL = os.environ.get('TARGET_CHECK_VAL', '/mnt/project-files/valuation')
 PATCH_CACHE = os.environ.get('TARGET_CHECK_PATCH', '/tmp/thread-guard-live-patch.json')
 PATCH_TTL = 300
-LIVE_REPO = 'https://github.com/kiliantaylor/portfolio-management-settings'
+LIVE_REPO = settings_repo.url()
 I = re.I
 
 NAMES = {'APP': r'AppLovin', 'BKNG': r'Booking(?:\s+Holdings)?', 'AVGO': r'Broadcom', 'NVDA': r'Nvidia|NVIDIA',
