@@ -137,6 +137,27 @@ def self_update(here=HERE):
         return None
 
 
+def update_from_main(here=HERE, url=None):
+    """Bring this copy up to the settings repo's main branch when that is newer (run.py asks when a check refuses; the app itself brings a
+    merged version only when a turn starts). True when it was updated. Any failure leaves the copy as it is."""
+    if os.environ.get('THREAD_GUARD_NO_SELF_UPDATE') or not synced_copies(here): return False
+    import io, settings_repo, shutil, subprocess, tarfile, tempfile
+    mine, d = os.path.dirname(os.path.abspath(here)), tempfile.mkdtemp(prefix='tg_main_')
+    git = lambda *a: subprocess.run(['git', '-C', d, *a], check=True, capture_output=True, timeout=10,   # source: a fetch took 0.7 s on 2026-12-25; a hung one must not hold the call
+                                    env=dict(os.environ, GIT_TERMINAL_PROMPT='0')).stdout
+    try:
+        git('init', '-q')
+        git('fetch', '-q', '--depth', '1', url or settings_repo.url(), 'refs/heads/main')
+        v = _vtuple(json.loads(git('show', 'FETCH_HEAD:plugins/thread-guard/.claude-plugin/plugin.json')).get('version', ''))
+        if v <= code_version(mine): return False
+        with tarfile.open(fileobj=io.BytesIO(git('archive', 'FETCH_HEAD', 'plugins/thread-guard'))) as t: t.extractall(d, filter='data')
+        return sync_copy(os.path.join(d, 'plugins', 'thread-guard'), mine)
+    except Exception as e:
+        sys.stderr.write(f'thread-guard update_from_main: {e}\n')
+        return False
+    finally: shutil.rmtree(d, ignore_errors=True)
+
+
 def sync_all(here=HERE):
     """Bring every older synced copy up to the newest one (`session_log.py sync`, for a session whose loaded copy predates
     self_update). Returns the copies updated."""
