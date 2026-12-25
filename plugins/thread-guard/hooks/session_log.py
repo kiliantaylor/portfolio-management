@@ -528,7 +528,8 @@ KILIAN_MSG = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<ci
 CORRECTION_NOTE = (' Kilian wrote. Did he correct or push back on something you said or did (a claim, your reading of one of his '
                    'messages, a step), in this turn or earlier? If so, undo it in this turn: list every step you took on the old '
                    'reading or claim (a hand-off sent or withdrawn, a plan dropped, a change made or undone, a card), reverse or '
-                   'redo each, then say in one line what you put back. Fixing only the wording is not enough.')
+                   'redo each, then say in one line what you put back. Fixing only the wording is not enough. If he rejected a test or study, '
+                   'record it now, so that no thread cites it to him again: rec_guard.py reject --help (beside this file).')
 UNQUOTED_NOTE = (' A message of his quotes no line, so it may answer any of your recent posts. Work out which post it most likely '
                  'answers and act only on what holds under every reading. A step that cannot be justified under every reading '
                  '(above all, undoing work he asked for) stays as it was, or ask him in one line which post he meant.')

@@ -250,6 +250,16 @@ def unpromised(raw, path):
     except BaseException: return raw
 
 
+def untested(raw, path):
+    """The reply without a recommendation to change a method that nothing supports (rec_guard.py, Kilian 2026-12-25): with its figures blanked
+    it would still tell him to do it. A broken check holds no reply."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            import rec_guard as G
+            return G.cut(raw, path)
+    except BaseException: return raw
+
+
 def log_first(reason):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -266,7 +276,7 @@ def judge(ev, check='', reason='', now=None):
     text = text_of(tool, inp)
     raw = unmark(text) if tool == POST else ''
     if check == 'audit_gate.py' and reason and log_first(reason): return False, ''   # it says to log his message and send this same text
-    kept = unpromised(raw, path) if raw else raw
+    kept = unpromised(untested(raw, path), path) if raw else raw
     choice = is_choice(tool, raw or text, path)
     drafts = rejected(path)
     body, held = squash(raw), drafts + [squash(blank(d)) for d in drafts]
@@ -284,7 +294,7 @@ def judge(ev, check='', reason='', now=None):
     if body and raw == text and left <= 0 and not choice and body not in held and not numbers(raw) and kept == raw:
         ok = given(path)
         if ok is None or body in ok: return True, ''
-    if check == 'promise_check.py' and kept != raw and not choice: return False, ''   # its own refusal holds the text that goes out
+    if (check == 'promise_check.py' or check == 'rec_guard.py' and reason.startswith(('NO TEST BEHIND IT', 'REJECTED TEST'))) and kept != raw and not choice: return False, ''   # its own refusal holds the text that goes out
     more = f'\nEntry {key(text)[:6]}: open until this choice reaches him.' if choice else ''
     bad = list(dict.fromkeys(numbers(raw))) if tool == POST and not choice else []
     how = 'Send the text below now, before any review starts' if left <= 0 else f'If this is still held {left} s from now, send the text below'

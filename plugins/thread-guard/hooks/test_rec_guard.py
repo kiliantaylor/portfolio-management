@@ -227,6 +227,114 @@ def test_unrelated_message_passes():
     assert not refused(run(POSTED, msg('Booked Last full year less fuel and republished the page.')))
 
 
+# ---- 5. support for a change of method, and tests he rejected (Kilian 2026-12-25) ----
+RUNNER = [sys.executable, os.path.join(os.path.dirname(HOOK), 'run.py'), 'rec_guard.py']
+ROOT = tempfile.mkdtemp()
+RALLY, RULE, LONG, RERUN = ('wrds/results/event_jump/README.md', 'valuation/adhoc/sector_rally_1224/RESULTS.md', 'valuation/adhoc/t_target_cell_1223/long_daily_results.txt', 'audit/again_1226/report.md')
+for n, t in {RALLY: '456 rallies with no news lost 34% of their lead (17% to 55%); on price alone 3%, with news let in 11%.', RULE: '30% pull: miss 3% smaller in 2010-16, 4% smaller in 2017-24.',
+             LONG: 'coverage lists 60\nERC 7.14', RERUN: 'The same 60 coverage lists again: half AI +0.40.', 'valuation/adhoc/sector_rally_1224/DESIGN.md': '30% 3% 4%'}.items():
+    os.makedirs(os.path.dirname(os.path.join(ROOT, n)), exist_ok=True); open(os.path.join(ROOT, n), 'w').write(t)
+os.makedirs(os.path.join(ROOT, 'thread-guard/rejected_tests'))
+json.dump({'what': 'The sizing tests on random stock lists', 'files': ['valuation/adhoc/t_target_cell_1223/long_daily*'], 'holds': 'coverage lists', 'words': 'use books that resemble ours', 'message': 'cmsg_x'},
+          open(os.path.join(ROOT, 'thread-guard/rejected_tests/a.json'), 'w'))
+os.environ['RULES53_ROOT'] = ROOT; os.environ.pop('RULES53_REJECTED', None)
+P = '/mnt/project-files/'
+HALF = ("**Your worry holds: equal risk gives the AI stocks too little money for what you expect from them.** At its target sizes, Nvidia, Applied Materials, Credo and Intel get 28% of the money in stocks. They carry 60% of the risk and 58% of the gain we forecast. It is also why the page says to sell 4 Nvidia.\n\n"
+        "I'd switch to a fixed split: half of stock money to AI, half to the rest, with equal risk inside each half. That is the most your 50% AI cap allows. I ran it through a copy of the live sizing code on the Dec 24 close:\n\n"
+        "| Size in shares | Hold now | Equal risk (live) | Half AI |\n|---|---|---|---|\n| Nvidia | 16 | 7 | 14 |\n\n"
+        "**Gemini's points on our book**\n- **AI gets 60% of the money:** breaks your 50% cap.\n- **Size by conviction:** in our 2008 to 2024 sizing test, leaning on expected returns lost 0.3 to 1.7 points a year against equal risk.\n\n"
+        "**Against the split:** a 30% fall in all four AI stocks costs 9.3% of the book. The split has no past test of its own.")
+RALLIES = ("You asked for empirical justification. We measured 456 one-day rallies of a US industry with no company news, 2000 to 2025.\n\n"
+           "I recommend 30%. It also had the smallest average miss of the three on the multiple a year ahead, for companies in our names' industries: 3% smaller than today's rule in 2010-16 and 4% smaller in 2017-24.\n\n"
+           f"[Rally test]({P}{RALLY}), [rule test and targets]({P}{RULE})")
+NARROW = ("**My recommendation:** drop the pull to the two-year middle, and use only the narrow rule for big one-day sector jumps with no company news.\n"
+          "- **Why:** across 456 such rallies (2000 to 2025), 34% was gone after three months, measured against the market and industries that didn't jump.\n"
+          "- **Strongest point against it:** on price alone only 3% was gone, and with company news let in only 11%.")
+
+
+def use(name, inp, uid, out='ok', err=False):
+    return [{'type': 'tool_use', 'id': uid, 'name': name, 'input': inp}, {'type': 'tool_result', 'tool_use_id': uid, 'content': out, 'is_error': err}]
+
+
+def says(t, before=()): return run(list(before), msg(t), hook=RUNNER)
+def ready(out): return json.loads(out)['hookSpecificOutput']['permissionDecisionReason'].split(' ===\n')[1].split('\n=== END')[0]
+
+
+def test_the_half_ai_post_is_refused_and_the_rest_goes():
+    out = says(HALF); assert refused(out) and 'NO TEST BEHIND IT' in out, out
+    left = ready(out); assert 'switch to a fixed split' not in left and '50% AI cap allows' not in left and '58% of the gain' in left, left
+    assert not refused(says(left))
+    # a link to a study of something else lower down is no support for it
+    out = says(HALF.replace('sizing test, leaning', f'sizing test ([results]({P}{RULE})), leaning')); assert refused(out), out
+
+
+def test_recommendations_that_named_their_evidence_pass():
+    assert not refused(says(RALLIES)), 'links under the post hold the figures it argues with'
+    assert not refused(says(NARROW, use('Read', {'file_path': P + RALLY}, 'r1'))), 'figures of a study opened here'
+    assert refused(says(NARROW)), 'nothing linked and nothing opened'
+    assert not refused(says(f"I'd switch the penalty on trades to 1%: [the test]({P}{RULE}) found the smallest miss there."))
+
+
+def test_a_setting_resting_on_reaching_sizes_is_refused():
+    assert refused(says('Replayed on our own nights with the penalty at each level.\n\nI still recommend 1%, because it lets every stock reach its size.'))
+
+
+def test_a_page_counts_only_when_opened():
+    u = 'https://core.ac.uk/download/131683052.pdf'; t = f"I'd lower the trading penalty: [Olivares-Nadal and DeMiguel]({u}) tuned it on past data and beat none on 4 of 5 datasets."
+    assert refused(says(t)) and refused(says(t, use('WebFetch', {'url': u, 'prompt': 'x'}, 'w', 'HTTP 403', True)))
+    assert not refused(says(t, use('WebFetch', {'url': u, 'prompt': 'x'}, 'w', 'text'))) and not refused(says(t, use('Bash', {'command': f'curl -sL "{u}" -o a.pdf'}, 'w', '')))
+
+
+def test_missing_files_and_designs_are_no_support():
+    for f in ('valuation/adhoc/sector_rally_1224/DESIGN.md', 'valuation/adhoc/none_1/RESULTS.md', 'valuation/RULES.md'):
+        assert refused(says(f"I'd switch to equal weights in every stock, see [this]({P}{f}).")), f
+
+
+def test_what_is_no_method_change_passes():
+    for t in ("The evidence doesn't support giving AI more money than equal risk does, so I'd keep equal risk for now.",
+              "I'd leave the 3.5% penalty alone until a proper test is done.", "I'd test a lower trading penalty on hundreds of stocks first.",
+              "I have no evidence yet for giving AI half the stock money. The test on books like ours is running.",
+              "I'd change the call if more of our own nights showed it reversing nearly as often as no penalty.",
+              "I'd split the plugin change into two pull requests and cut the check's limit on message size.",
+              "You're right, I had no evidence for half, so I withdraw it. My recommendation was to give AI half of stock money.".replace('My recommendation was', 'It was'),
+              'You asked about "I\'d switch to a fixed split: half of stock money to AI".', "I recommend buying 4 Nvidia shares at the open."):
+        assert not refused(says(t)), t
+
+
+def test_a_rejected_test_is_refused_whatever_it_is_linked_for():
+    keep = f"I'd keep equal risk for now.\n\n**Our own test** (2008 to 2024, with [stand-in forecasts]({P}{LONG})) found nothing better. The live setting stays."
+    out = says(keep); assert refused(out) and 'REJECTED TEST' in out and 'books that resemble ours' in out, out
+    assert LONG not in ready(out) and 'The live setting stays.' in ready(out)
+    assert refused(says(f"I'd switch to half AI in the book ([test]({P}{LONG})).")) and refused(says(f"I'd switch to half AI in the book ([test]({P}{RERUN}))."))
+    assert not refused(says('That test is out. You were right that its books do not resemble ours.'))
+
+
+def test_cards_need_support_and_hold_no_rejected_test():
+    q = dict(labels=['Half AI', 'Keep equal risk'], q='1. How should stock money be split?')
+    def c(rec, reason): x = card(rec, reason, **q); x['input']['options'][0]['consequence'] = 'Half of stock money to AI. Nvidia 14 shares.'; return x
+    why = 'It gives the AI stocks the share of the gain we forecast, $1 (+1.0%)'
+    out = run([], c(0, why), hook=RUNNER); assert refused(out) and 'NO TEST BEHIND IT' in out, out
+    assert not refused(run([], c(1, why), hook=RUNNER)), 'keeping what is live needs none'
+    has = lambda f: lambda inp, log: (lambda t: (t, audit(t, log)))(case_text(inp, extra=f'[Test]({P}{f})\n'))
+    assert not refused(run([], c(0, why), has(RULE), RUNNER))
+    out = run([], c(0, why), has(LONG), RUNNER); assert refused(out) and 'REJECTED TEST' in out, out
+
+
+def test_the_text_handed_over_by_another_check_leaves_it_out():
+    import way_out as W, rec_guard as G
+    G.rejections.cache_clear(); G.rejected.cache_clear()
+    assert 'switch to' not in W.untested(HALF, '/nonexistent') and W.untested('Plain words.', '/nonexistent') == 'Plain words.'
+
+
+def test_recording_a_rejection_needs_his_own_words():
+    log = os.path.join(ROOT, 'his.jsonl'); open(log, 'w').write(json.dumps({'id': 'cmsg_1', 'at': 'x', 'body': '> Our own test beat it\n\nstop using these'}) + '\n')
+    env = dict(os.environ, KILIAN_LOG=log, RULES53_REJECTED=os.path.join(ROOT, 'rej'))
+    go = lambda m, w, f=RULE: subprocess.run([sys.executable, HOOK, 'reject', '--message', m, '--words', w, '--what', 'x', f], capture_output=True, text=True, env=env).returncode
+    assert go('cmsg_1', 'Our own test beat it') and go('cmsg_2', 'stop using these') and go('cmsg_1', 'stop using these', 'audit/none/report.md') and go('cmsg_1', 'stop using these', '*')
+    assert not os.path.exists(env['RULES53_REJECTED']) and go('cmsg_1', 'stop using these') == 0 and len(os.listdir(env['RULES53_REJECTED'])) == 1
+
+
+
 if __name__ == '__main__':
     fails = 0
     for n, f in sorted(globals().items()):
