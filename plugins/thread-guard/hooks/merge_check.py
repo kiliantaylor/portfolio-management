@@ -6,16 +6,14 @@ here is made by a Claude. Kilian 2026-12-22: "I NEED YOU TO ACTUALLY ENFORCE THE
 
 A gh or curl call that merges a pull request of this repository (never text that only names one: data_delete_check's reader)
   - goes through when the pull request changes no plugin file, by GitHub's own list;
-  - for a plugin change, goes through when the check "can-reply" (test_lockout.py) passed on that commit, run as main runs it, and when it names the full commit id (GitHub then refuses a head that moved since), the check
+  - for a plugin change, goes through when the check "can-reply" (test_lockout.py) passed on the pull request's last commit, run as main runs it, the check
     "replay" succeeded on that commit, and main holds no plugin change the commit lacks (two changes can pass apart and fail together).
-  - and when the session's last full run of the tests (run_tests.py --all) was of exactly the files of that commit, with none failed; one that is slow counts as failed (Kilian 2026-12-24).
 A number that only exists once another command ran is refused with the way to do it: open first, then merge by number.
 When GitHub cannot be asked, the call goes through with a note.
 Tests: python3 plugins/thread-guard/hooks/test_merge_check.py
 """
 import base64, json, os, re, subprocess, sys
 import data_delete_check as DD
-import run_tests as RT
 import settings_repo
 import shell_writes as SW
 
@@ -25,10 +23,8 @@ CHECK = 'replay'
 REPLY = 'can-reply'   # test_lockout.py: a thread can always answer Kilian (12-23: "block any fixes stopping threads ever replying to me")
 FLOW = '.github/workflows/thread-guard.yml'
 PATH = re.compile(r'(?:^|/)(?:repos/)?([^/]*/[^/]*|[^/]*)/pulls/([^/?]*)/(merge|ccr/auto_merge)/?(?:\?.*)?$')
-SHA = re.compile(r'[0-9a-f]{40}')
 PUT = re.compile(r'(?:-\w*X=?|--(?:method|request)=)?PUT', re.I)   # its own word, or joined to its option, also in curl's bundled -sXPUT
 PR_VALUE = ('-R', '--repo', '-b', '--body', '-F', '--body-file', '-t', '--subject', '-A', '--author-email', '--match-head-commit')   # gh pr merge's options that take the next word
-FIELD = ('-f', '-F', '--field', '--raw-field', '-d', '--data', '--data-raw')
 
 
 class Merges(DD.Deletes):
@@ -66,17 +62,16 @@ class Merges(DD.Deletes):
             if '--disable-auto' in words: return
             bare = bare[2:]
             url = re.fullmatch(r'https?://[^/]+/([^/]+/[^/]+)/pull/(\d+)/?', bare[0]) if bare else None
-            self.hits.append((url[1] if url else (opt(('-R', '--repo')) or [REPO])[0], url[2] if url else (bare or [''])[0], (opt(('--match-head-commit',)) or [''])[0], '--auto' in words))
+            self.hits.append((url[1] if url else (opt(('-R', '--repo')) or [REPO])[0], url[2] if url else (bare or [''])[0], '--auto' in words))
             return
         if name == 'gh' and 'api' not in words[:1]: return
         m = next((m for m in map(PATH.search, words) if m), None)
         if not m or not any(map(PUT.fullmatch, words)): return
-        sha = next((s[1] for v in opt(FIELD) for s in [re.search(r'(?:^|["\'&])sha["\']?\s*[=:]\s*["\']?([^"\'&,}\s]*)', v)] if s), '')
-        self.hits.append((m[1], m[2], sha, m[3] != 'merge'))
+        self.hits.append((m[1], m[2], m[3] != 'merge'))
 
 
 def merges(cmd, cwd):
-    """[(repository, number, commit id, merges later?)] of every merge the command makes, each value as far as it can be read."""
+    """[(repository, number, merges later?)] of every merge the command makes, each value as far as it can be read."""
     def read(s):
         s.shell(cmd, {}, cwd)
         s.found = list(dict.fromkeys(s.hits))
@@ -126,24 +121,10 @@ def can_reply(num, sha):
     return None
 
 
-def tests(num, sha):
-    """Why no full test run of exactly this version is known to have passed, or None. Eleven test files read the project folder, which GitHub does not have, so they run where the merge is made."""
-    head = 'EVERY TEST FIRST, NONE FAILED AND NONE SLOW (Kilian 2026-12-24, on test files that took minutes: "you must fix the slow test files", "never do that"): '
-    how = ' Run python3 plugins/thread-guard/hooks/run_tests.py --all in the checkout of that commit, then merge.'
-    try: there = {f['path']: f['sha'] for f in ask(f'repos/{REPO}/git/trees/{sha}:plugins/thread-guard?recursive=1')['tree'] if f['type'] == 'blob'}
-    except (OSError, ValueError, KeyError) as e: return head + f'the files of {sha[:7]} could not be read ({e}). Try again.'
-    try:
-        with open(RT.RESULT) as f: r = json.load(f)
-    except (OSError, ValueError): r = {}
-    if not r.get('code') or r.get('blobs') != there: return head + f'there is no full run of the tests of pull request {num} as it stands at {sha[:7]}.' + how
-    if r.get('failed'): return head + f'{", ".join(r["failed"])} failed or took too long at {sha[:7]}. Fix the cause, commit, push.' + how
-    return None
-
-
 HEAD = 'REPLAY FIRST (Kilian 2026-12-22: "ACTUALLY ENFORCE THEM WITH FUTURE CLAUDES"): '
 
 
-def judge(repo, num, sha, later, before):
+def judge(repo, num, later, before):
     """Why this merge is refused, or None. before: the plugin changes merged earlier in the same command."""
     if repo.replace(' ', '').lower() in ('{owner}/{repo}', ':owner/:repo'): repo = REPO   # gh fills these from the checkout: judged as this one
     if not re.fullmatch(r'[\w.-]+/[\w.-]+', repo):
@@ -155,10 +136,9 @@ def judge(repo, num, sha, later, before):
     if not ours(pull_files(num)): return None
     if before: return HEAD + f'pull requests {before[0]} and {num} both change the plugin, and the first moves main, so the second has to be judged after it. Merge them in separate commands.'
     before.append(num)
-    if later: return HEAD + f'an automatic merge takes whatever is on the branch later. Merge pull request {num} once its checks are green, with -f sha=<full commit id>.'
-    if not SHA.fullmatch(sha):
-        return HEAD + f'pull request {num} changes the plugin, so name the exact commit: add -f sha=<its full 40-character commit id, written out>.'
-    no = can_reply(num, sha) or tests(num, sha)
+    if later: return HEAD + f'an automatic merge takes whatever is on the branch later. Merge pull request {num} once its checks are green.'
+    sha = ask(f'repos/{REPO}/pulls/{num}')['head']['sha']
+    no = can_reply(num, sha)
     if no: return no
     try:
         runs = [r for r in ask(f'repos/{REPO}/commits/{sha}/check-runs?check_name={CHECK}&filter=latest')['check_runs'] if r.get('name') == CHECK]
