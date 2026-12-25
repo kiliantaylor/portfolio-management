@@ -47,7 +47,7 @@ PRIMER = '\n'.join([
     "- Quoting him: attach that message. His flag: ask the cause across all names.",
     "- LIMITS ARE SETTINGS HE CHANGES AS HE LEARNS: a cap, reserve, floor or penalty never rules an option out, whoever set it. Size it "
     "with the limit changed (sizing_dry.py --set) and show both. Call a limit 'yours' only if limits.py show says so.",
-    "- Accuracy study, no trade/weights: once.py analyze_*.py (36).",
+    "- Accuracy study, no trade/weights: once.py analyze_*.py (36). Study and scratch scripts: `python3 /mnt/project-files/valuation/once.py python3 SCRIPT`; what takes a minute to build is saved by itself, @keep.step (keep.py) loads it again.",
     "- Tokens: grep -n, then Read limit <= 500; cap Bash output; "
     "new work, new thread.",
 ])
