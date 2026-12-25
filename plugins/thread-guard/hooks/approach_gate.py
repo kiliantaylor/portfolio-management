@@ -1195,10 +1195,22 @@ def _git_once(f, args, kept={}, more='', **k):
 
 
 def saved_text(f):
-    """The text of f in its repository's last commit; None when it holds none."""
+    """The text of f in its repository's last commit; None when it holds none. A text git gave is kept for the next command, by the commit and the path in it,
+    which never change what they hold (every command that ran a saved script asked git again: 0.07 to 0.8 s, 2026-12-25)."""
+    at = _head(f); kept = at and os.path.join(LOG_DIR, 'saved_text', hashlib.sha256(repr(at).encode()).hexdigest())
+    try:
+        with open(kept or '', 'rb') as h: return h.read()
+    except OSError: pass
     try: o = _git_once(f, ['show', f'HEAD:./{os.path.basename(f)}'])
     except Exception: return None
-    return o.stdout if o.returncode == 0 else None
+    if o.returncode: return None
+    if kept and at == _head(f):
+        try:
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            with open(f'{kept}.{os.getpid()}', 'wb') as h: h.write(o.stdout)
+            os.replace(f'{kept}.{os.getpid()}', kept)   # whole or not at all
+        except OSError: pass
+    return o.stdout
 
 
 def unsaved(f):

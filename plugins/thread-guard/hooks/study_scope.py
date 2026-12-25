@@ -159,10 +159,10 @@ def at(name, where):
     return next((p for p in P if os.path.isfile(p)), P[0])
 
 
-def files(design, where):
-    """The study code a design names."""
+def files(design, where, may=lambda name: True):
+    """The study code a design names. may: of these file names only; the rest are not opened."""
     import approach_gate as g
-    return [f for f in (at(n, where) for n in g.code_names(design)) if is_code(f)]
+    return [f for f in (at(n, where) for n in g.code_names(design) if may(os.path.basename(g._abs(n, '/')))) if is_code(f)]
 
 
 def gaps(design, log, where, small=False):
@@ -295,10 +295,10 @@ def docs(log):
     return [p for p in out if p.endswith('.md')]
 
 
-def planned(log):
-    """File names of the study code in every design this session wrote."""
+def planned(log, may):
+    """File names of the study code in every design this session wrote, of the names that may be one."""
     import approach_gate as g
-    return {os.path.basename(f) for p in docs(log) for f in files((g.disk(p) or b'').decode('utf-8', 'replace'), p)}
+    return {os.path.basename(f) for p in docs(log) for f in files((g.disk(p) or b'').decode('utf-8', 'replace'), p, may)}
 
 
 def copies(tool, inp, log, cwd):
@@ -306,9 +306,9 @@ def copies(tool, inp, log, cwd):
     import approach_gate as g, shell_writes, study_results
     if tool in g.WRITERS:
         p = str(inp.get('file_path') or '')
-        return [g._abs(p, cwd)] if p.endswith('.py') and os.path.basename(p) in planned(log) else []
+        return [g._abs(p, cwd)] if p.endswith('.py') and planned(log, lambda n: n == os.path.basename(p)) else []
     cmd = str(inp.get('command') or '')
-    names = tuple(n for n in planned(log) if n in cmd) if tool == 'Bash' and '.py' in cmd else ()
+    names = tuple(planned(log, lambda n: n in cmd)) if tool == 'Bash' and '.py' in cmd else ()
     if not names: return []
     hit = lambda p: os.path.basename(str(p)) in names
     got = [] if g.trial_call(cmd) else shell_writes.writes_to(cmd, hit, needles=names, cwd=cwd or None, by_name=True)

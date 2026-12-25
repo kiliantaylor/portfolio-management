@@ -968,5 +968,11 @@ if os.path.exists(g.TRIALS) and os.path.isdir('/mnt/attach/project-files') and o
     rc, out = cli('try', 'python3', _q); _left = [r for r in ('/mnt/project-files', '/mnt/attach/project-files') if os.path.exists(f'{r}/valuation/{_n}')]
     ok(rc == 0 and not _left, f'trial: neither name of the project folder is written {out[-200:]} {_left}')
 
+# the saved text of a file, kept from one command to the next, is the last commit's, never an older one's
+_k = tempfile.mkdtemp(); _g = lambda *x: _sp.run(['git', '-C', _k, '-c', 'user.name=t', '-c', 'user.email=t@t', *x], check=True, capture_output=True)
+_g('init', '-q'); _p = _k + '/a.py'
+for _t in (b'one', b'two'):
+    open(_p, 'wb').write(_t); _g('add', '-A'); _g('commit', '-qm', 'x'); open(_p, 'wb').write(b'not saved')
+    ok([g.saved_text(_p), g.saved_text(_p), g.unsaved(_p), g.saved_text(_k + '/b.py')] == [_t, _t, True, None], f'saved text: the last commit {_t}')
 print('FAIL: ' + ', '.join(fails) if fails else 'ok: all approach_gate tests pass')
 sys.exit(1 if fails else 0)

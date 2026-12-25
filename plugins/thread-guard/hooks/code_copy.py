@@ -3,8 +3,8 @@
 
 The project folder is a network mount: one search of valuation/ took reviewers and threads 12 to 22 s (2026-12-24; 70 of one review's 265 s), and
 the same search of a copy on this machine 0.01 s. Kilian 2026-12-24: "nah optimize everything".
-  - PreToolUse: a call that names the copy (COPY) brings it up to date first (1 to 5 s, about 40 s
-    the first time), so a search never reads old text. When that fails, the call is refused: search the folder itself.
+  - PreToolUse: a call that names the copy (COPY) brings it up to date first (all of it up to 5 s, about 40 s the first time;
+    a call that names one file or folder in it only that part, as the mount lists about 93 folders a second), so a search never reads old text. When that fails, the call is refused: search the folder itself.
   - A Grep or Glob of a whole folder of the project gets a note that names the copy, once in each log (a thread's, a helper's).
   - A Bash search of a large folder of the project, or of the whole machine, by grep -r, rg, find, du or ls -R is refused with the command that does the same
     side by side (valuation/psearch.py): one such search held a helper up 123 of its 263 s and another 126 of its 383 s (2026-12-22 and 23).
@@ -26,7 +26,7 @@ LIMIT = 50   # s for a refresh inside a check; source: under the 60 s after whic
 COPY = os.environ.get('THREAD_GUARD_CODE_COPY', '/tmp/thread-guard-code')
 KINDS = ('.py', '.md', '.sh')
 WORKERS = 64   # source: 32, 64 and 128 took the same 0.2 to 0.3 s on 301 folders (2026-12-24)
-NOTE = (f'FASTER: the same search of code and notes (.py, .md, .sh) in {COPY}, the same paths under it as under {ROOT}, takes 1 to 5 s where the project folder takes 12 to 22 s. It is brought up to '
+NOTE = (f'FASTER: the same search of code and notes (.py, .md, .sh) in {COPY}, the same paths under it as under {ROOT}, takes up to 5 s, and under 1 s for one file or folder named with its whole path, where the project folder takes 12 to 22 s. It is brought up to '
         'date each time a call names it. Search the project folder itself only for data (json, csv, xlsx). A folder that was never saved and had no code change for a day is as it was when the session started. Read and edit files at their real paths.')
 
 
@@ -73,19 +73,52 @@ def code_now(root, quiet, have, ex):
     return now, still
 
 
-def refresh(root=ROOT, copy=COPY, whole=False):
-    """Make the copy what the folder is now, the quiet folders too when whole. Returns (files, files read)."""
+def parts(inp, root=ROOT, copy=COPY):
+    """{folder: with all below it?} of what a call names in the copy, or None: all of it, as when the shell may go elsewhere from there."""
+    text, out = '\n'.join(map(str, inp.values())), {}
+    if '..' in text: return None
+    for r in re.findall(re.escape(copy) + r'([^\s\'"\\;|&()<>:,`]*)', text):
+        if not r.startswith('/'): return None
+        m = re.search(r'[*?\[{$]', r)
+        if m: cut = r.rfind('/', 0, m.start()); f, deep = r[:cut], not re.fullmatch(r'[^/{$]*\.(?:py|md|sh)', r[cut + 1:])
+        elif r.endswith(KINDS): f, deep = os.path.dirname(r), False
+        else: f, deep = r, True
+        f = f.strip('/')
+        if deep and not f or not os.path.isdir(os.path.join(root, f)): return None
+        out[f] = out.get(f, False) or deep
+    return out or None
+
+
+def part_now(root, part, quiet, have, ex):
+    """{path: (size, change time)} of every code file in these parts; a quiet folder below one stays as it was found."""
+    now, todo = {}, dict(part)
+    while todo:
+        more = {}
+        for (f, deep), (files, subs, _) in zip(todo.items(), ex.map(lambda f: listing(root, f), todo)):
+            now.update(files)
+            for d in subs if deep else ():
+                if d in quiet: now.update({p: st for p, st in have.items() if p.startswith(d + '/')})
+                else: more[d] = True
+        todo = more
+    return now
+
+
+def refresh(root=ROOT, copy=COPY, whole=False, part=None):
+    """Make the copy, or these parts of it, what the folder is now, the quiet folders too when whole. Returns (files, files read)."""
     os.makedirs(copy, exist_ok=True)
     with open(copy.rstrip('/') + '.lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)   # one refresh at a time: a second caller waits and then finds little to do
         kept = copy.rstrip('/') + '.quiet.json'
         try:
             with open(kept) as f: quiet = set() if whole else set(json.load(f))
-        except (OSError, ValueError): quiet = set()
+        except (OSError, ValueError): quiet, part = set(), None   # no whole copy yet
         with cf.ThreadPoolExecutor(WORKERS) as ex:
             have = {}
             for d, _, _ in os.walk(copy): have.update(listing(copy, os.path.relpath(d, copy) if d != copy else '')[0])
-            now, quiet = code_now(root, quiet, have, ex)
+            if part is None: now, quiet = code_now(root, quiet, have, ex)
+            else:
+                have = {p: st for p, st in have.items() if os.path.dirname(p) in part or any(deep and p.startswith(f + '/') for f, deep in part.items())}
+                now = part_now(root, part, quiet, have, ex)
 
             def fetch(p):
                 to = os.path.join(copy, p); os.makedirs(os.path.dirname(to), exist_ok=True)
@@ -221,7 +254,7 @@ def check(tool, inp, log, cwd=''):
         old = lambda why: f'CODE COPY: it could not be brought up to date ({why}), so it may hold old text. Search {ROOT} itself.'
         def late(*_): deny(old(f'not done in {LIMIT} s')); sys.stdout.flush(); os._exit(0)   # at once: leaving in the usual way would wait for the reads that hang
         signal.signal(signal.SIGALRM, late); signal.alarm(LIMIT)
-        try: refresh()
+        try: refresh(part=parts(inp))
         except Exception as e: return old(f'{type(e).__name__}: {e}'), None
         finally: signal.alarm(0)
     if tool == 'Bash':
