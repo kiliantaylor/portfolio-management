@@ -100,7 +100,7 @@ ok(g.check('Edit', EDIT, r.path) is None, 'no thread: not checked')
 
 r = Rec()
 m = g.check('Edit', EDIT, r.path)
-ok(m and 'APPROACH REVIEW FIRST' in m and 'model_engine.py' in m and 'approach_gate.py fix' in m, 'unreviewed refused')
+ok(m and 'TESTS FIRST' in m and 'model_engine.py' in m and 'approach_gate.py fix' in m, 'unreviewed refused')
 ok(g.check('Edit', {'file_path': PF + 'test_model_engine.py', 'old_string': 'a', 'new_string': 'b'}, r.path) is None,
    'test edit passes unreviewed')
 ok(g.check('Bash', {'command': f'python3 {F}'}, r.path) is None, 'running passes unreviewed')
@@ -335,7 +335,7 @@ ok(_rc == 1 and 'cmsg_y' in _o.getvalue(), 'approved: no brief before his messag
 _read(_r, [_YES], 'read_messages_by_id', message_ids=['cmsg_y']); _k = g.kilian_said(_r.path) + _his(_r)
 ok(g.unread(_r.path) == [] and 'yield leg' not in _k and 'yes as suggested' in _k and 'NOT PROOF' not in _k, 'approved: the server text replaces the copy')
 with contextlib.redirect_stdout(_o): _rc = g.main(['brief', _d, '--log', _r.path])
-ok('one review' in _o.getvalue(), 'approved: then it goes on')
+ok('no review of its own' in _o.getvalue(), 'approved: then it goes on')
 _r = Rec(False); _r.user(_wk('something he took back')); _read(_r, [], 'read_messages_by_id', message_ids=['cmsg_y'])
 ok(g.unread(_r.path) == [] and 'took back' not in g.kilian_said(_r.path) + _his(_r), 'approved: a message he deleted is not asked for again, nor used')
 _r = Rec(False); _r.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_y']}, 'timeout', True); _r.user(_wk('yes')); ok(g.unread(_r.path) == ['cmsg_y'], 'approved: a failed read does not count as read')
@@ -520,6 +520,7 @@ import re, time
 from datetime import datetime, timezone
 def cli(*a):
     o = io.StringIO()
+    a = [x for x in a if x != '--as-is'] if '--as-is' in a else [*a, '--review'] if a[:1] == ('fix',) else a   # the cases below are the review's; --as-is: the command alone
     with contextlib.redirect_stdout(o):
         try: rc = g.main(list(a))
         except SystemExit as e: print(e.code); rc = 1
@@ -624,7 +625,7 @@ ok(w.write('x = 5\n') is not None and cli('change', w.a, '--raised', '1', '--log
 ok(w.write('p = 1\n', 'analyze_extra.py') is not None, 'once: a new file beside it is the same addition')
 w.put('MORE.md', '# More\nAsk: none.\n## Files\nanalyze_more.py\n'); rc, out = cli('brief', w.dir + '/MORE.md', '--log', w.path); ok(rc == 1 and 'NOT BUILT' in out, 'once: nor a new design in its folder')
 ok(w.write('# Flow, more\n', 'DESIGN.md') is not None and cli('brief', w.d, '--log', w.path)[0] == 1, 'once: the passed design is not reopened')
-_o = os.path.join(tempfile.mkdtemp(), 'OTHER.md'); open(_o, 'w').write('# Other\nAsk: none.\n## Files\nother_tool.py\n'); ok('one review' in cli('brief', _o, '--log', w.path)[1], 'once: unrelated work is not held by it')
+_o = os.path.join(tempfile.mkdtemp(), 'OTHER.md'); open(_o, 'w').write('# Other\nAsk: none.\n## Files\nother_tool.py\n'); ok('no review of its own' in cli('brief', _o, '--log', w.path)[1], 'once: unrelated work is not held by it')
 w.git('add', '-A'); w.git('commit', '-qm', 'saved'); ok(w.write('x = 6\n') is None, 'once: saved, it is open again')
 # his words, a crash, and nothing else
 w = Work(); w.built(); _his1 = lambda b, at: json.dumps(dict(messages=[dict(id='cmsg_h', author='user', body=b, created_at=at, thread_id='cmsg_T')]))
@@ -803,7 +804,7 @@ rc, out = cli(*_fix(w, 'x = 9\n'), '--log', w.path); ok(rc == 1 and open(w.a).re
 w.git('add', '-A'); ok(w.ask('Bash', {'command': f'cd {w.dir} && git commit -qm x'}) is None, 'later: the text that went in is saved'); w.git('commit', '-qm', 'x'); no = w.write('x = 10\n'); ok(no and 'new work' in no and 'approach_gate.py fix' in no and w.ask('Bash', {'command': f'python3 {w.a}'}) is None, 'later: by hand it is refused, and what was saved still runs: ' + str(no)[:200])
 rc, out = cli('build', w.a, '--log', w.path); ok(rc != 0 or 'Approach brief' not in out, 'later: nor is its code read without its design')
 # no plan goes to a review of its own
-w = Work(); rc, out = cli('brief', w.d, '--log', w.path); ok(rc == 1 and 'ONE review' in out and 'approach_gate.py fix' in out, 'one: no plan is reviewed by itself'); no = w.write('x = 2\n'); ok(no and 'approach_gate.py fix' in no and 'approach_gate.py brief' not in no, 'one: an edit by hand is told the one way')
+w = Work(); rc, out = cli('brief', w.d, '--log', w.path); ok(rc == 1 and 'no review of its own' in out and 'approach_gate.py fix' in out, 'one: no plan is reviewed by itself'); no = w.write('x = 2\n'); ok(no and 'approach_gate.py fix' in no and 'approach_gate.py brief' not in no, 'one: an edit by hand is told the one way')
 w = Work(); w.reviewed('brief', w.d, verdict='rework'); rc, out = cli('brief', w.d, '--log', w.path); ok('tell him first' in out and w.write('x = 2\n') is not None, 'told: for a plan too'); _say(w, 1); rc, out = cli('brief', w.d, '--log', w.path); ok(rc == 0 and 'NO FURTHER REVIEW' in out and w.write('x = 2\n') is None, 'one: a plan sent back before passes once he is told')
 w.ran(); out = w.reviewed('build', w.a, verdict='rework'); ok(g.FIRST_READING in _txt(out) and g.ACTS in _txt(out) and g.GAPS not in _txt(out), 'one: its code, which nobody has read, has one reading'); assert cli('change', w.a, '--raised', '1', '--log', w.path)[0] == 0 and w.write('x = 3\n') is None; w.ran(); rc, out = cli('build', w.a, '--log', w.path); ok('tell him first' in out, 'told: for code too')
 _say(w, 1); rc, out = cli('build', w.a, '--log', w.path); ok('NO FURTHER REVIEW' in out and w.ask('Bash', _cm | {'command': f'cd {w.dir} && git commit -am x'}) is None, 'one: and then none')
@@ -921,7 +922,7 @@ for _i in range(12): w.call('Bash', {'command': 'python3 analyze_flow.py'}, f're
 w.ran(); b = _brief(w.reviewed('build', w.a)); ok(all(f'result number {_i}.' in b for _i in range(12)), 'once: every result since the design is in the brief')
 # saved work stays saved: its next change, and the design of it, are free
 w = Work(); w.built(); w.git('add', '-A'); w.git('commit', '-qm', 'flow'); time.sleep(1.1); ok(w.write('x = 3\n') is None, 'saved: the file is open')
-w.put('NEXT.md', '# Next\nAsk: rests on no approval.\nMethod: another.\n## Files\nanalyze_flow.py\n'); rc, out = cli('brief', w.dir + '/NEXT.md', '--log', w.path); ok('one review' in out, 'saved: the design of the next work is not held ' + out[:200])
+w.put('NEXT.md', '# Next\nAsk: rests on no approval.\nMethod: another.\n## Files\nanalyze_flow.py\n'); rc, out = cli('brief', w.dir + '/NEXT.md', '--log', w.path); ok('no review of its own' in out, 'saved: the design of the next work is not held ' + out[:200])
 ok(w.write('# Flow 2\n', 'DESIGN.md') is None, 'saved: and so is the old design')
 ok(w.write('z = 1\n', 'new_part.py') is None and g.design_done(w.path, g.last_review(w.path, w.d)), 'saved: a listed file first written after the save does not undo it')
 w = Work(); w.built(); w.put('NEXT.md', '# Next\nAsk: rests on no approval.\n## Files\nanalyze_flow.py\n'); ok('one review' not in cli('brief', w.dir + '/NEXT.md', '--log', w.path)[1], 'saved: not before it is')
@@ -964,6 +965,22 @@ w = Work(); rc, out = _none(w, 'I SAID NO CODE REVIEW'); ok(rc == 0 and open(w.a
 w = Work(); rc, out = _none(w, 'why are you doing one'); ok(rc == 1 and 'NOT PASSED' in out, 'no review: only words that say so')
 w = Work(); rc, out = _none(w, 'I said no code review', body='go on'); ok(rc == 1 and 'NOT PASSED' in out, 'no review: only words he wrote')
 w = Work(); rc, out = cli('build', w.a, '--his-stop', 'no code review', '--log', w.path); ok(rc == 1, 'no review: only with fix')
+# NO REVIEW AND NO QUESTION when the tests pass and the code does what he asked (2026-12-24: "no i want to not even be asked", "if my above criteria are met only")
+def _tested(w, text='x = 2\n', line='Does what he asked: he asked for 2, and the test shows 2.', test='test_copy.py', rc=0, flags=()):
+    a = _fix(w, text, ran=False); open(w.d, 'a').write('\n' + line + '\n')
+    if test: g._put(g.TRIALS, dict(t=time.time() + 1, cmd='python3 ' + test, rc=rc, ran={w.dir + '_c/copy.py': g._sha(text)}, crash={}, out='o1'))
+    return cli(*a, *flags, '--as-is', '--log', w.path)
+_live = lambda w: open(w.a).read(); _saves = lambda w: w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'})
+w = Work(); rc, out = _tested(w); ok(rc == 0 and _live(w) == 'x = 2\n' and 'NO REVIEW NEEDED' in out and 'Approach key' not in out and _saves(w) is None, 'tested: in at once, and it saves: ' + out)
+rc, out = _tested(w, 'x = 3\n'); ok(rc == 0 and _live(w) == 'x = 3\n' and _saves(w) is None, 'tested: a further tested change before the save goes in the same way: ' + out)
+ok(w.write('x = 4\n') is not None or _saves(w) is not None, 'tested: an untested change after it does not get saved')
+for _i, (_n, _k, _m) in enumerate((('no test', dict(test=''), 'no passed test'), ('a run that is no test', dict(test='copy.py'), 'no passed test'), ('a failed test', dict(rc=1), 'no passed test'), ('no word on what he asked', dict(line=''), 'Does what he asked'), ('an empty line', dict(line='Does what he asked:\n## Next'), 'Does what he asked'))):
+    w = Work(); rc, out = _tested(w, f'x = 5{_i}\n', **_k); ok(rc == 1 and _live(w) == 'x = 1\n' and _m in out + 'no passed test' * ('no trial has executed' in out) and 'Approach key' not in out, f'tested: {_n} keeps it out, and asks for no review: ' + out)
+w = Work(); rc, out = _tested(w, 'x = 60\n', test='copy.py', flags=('--review',)); ok(rc == 0 and 'Approach key' in out and _live(w) == 'x = 1\n', 'tested: work that cannot meet it can still be reviewed')
+w = Work(); _j, _c = os.path.join(w.dir, 'set.json'), w.dir + '_c/set.json'; os.makedirs(w.dir + '_c'); open(_c, 'w').write('{"a": 2}\n'); open(w.d, 'a').write('\nDoes what he asked: yes, a is 2.\n')
+rc, out = cli('fix', w.d, f'{_j}={_c}', '--as-is', '--log', w.path)
+os.utime(_c, (time.time() + 99,) * 2); ok(g.unmet([(_j, _c)], 'Does what he asked: yes') != [], 'tested: a test older than a settings file does not count')
+os.utime(_c, (1, 1)); ok(g.unmet([(_j, _c)], 'Does what he asked: yes') == [], 'tested: a test passed since it was written does')
 w = Work(); _his(w, '2020-12-01T00:00:00Z'); w.reviewed(*_fix(w, 'x = 2\n'), verdict='rework'); rc, out = _ends(*_fix(w, 'x = 3\n')); ok(rc == 1 and 'NOT PASSED' in out, 'stop: words older than the review end nothing')
 _his(w, '2099-12-01T00:00:00Z'); rc, out = cli(*_fix(w, 'x = 3\n'), '--his-stop', 'stop it all', '--log', w.path); ok(rc == 1, 'stop: only words he wrote')
 rc, out = _ends(*_fix(w, 'x = 2\n')); ok(rc == 0 and open(w.a).read() == 'x = 2\n' and w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'}) is None, 'stop: his order saves the work as it stands, the text sent back too: ' + out)

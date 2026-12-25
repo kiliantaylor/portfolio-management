@@ -82,7 +82,7 @@ class Rec:
     def ask(self, tool, **inp): return g.check(tool, inp, self.path, T) or ''
     def cli(self, *a):
         o = io.StringIO()
-        with contextlib.redirect_stdout(o): rc = g.main([*a, '--log', self.path])
+        with contextlib.redirect_stdout(o): rc = g.main([*a, *(['--review'] if a[0] == 'fix' else []), '--log', self.path])
         return rc, o.getvalue()
 
 

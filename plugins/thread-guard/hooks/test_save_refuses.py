@@ -34,7 +34,7 @@ r = Rec(); r.he('m1', 'fix it'); put(D, '# x\nAsk: a bug.\n## Files\nx.py\n')
 # --- fix(): nothing the save would refuse goes to the review ---
 new = os.path.join(T, 'score.py'); put(new, 'x = 1\n'); live = '/mnt/project-files/valuation/score.py'
 g.trials, keep = (lambda h: [dict(rc=0, out='', cmd='')]), g.save_refuses
-fixed = lambda: said(g.fix, [D, f'{live}={new}'], r.path)
+fixed = lambda: said(g.fix, ['--review', D, f'{live}={new}'], r.path)
 g.save_refuses = lambda p: ['the save refuses it: MADE-UP NUMBER']
 rc, out = fixed(); ok(rc == 1 and 'MADE-UP' in out and 'Approach key' not in out, 'fix: what the save refuses holds the review: ' + out[:200])
 g.save_refuses = lambda p: []; rc, out = fixed(); ok(rc == 0 and 'Approach key' in out, 'fix: clean work goes to its one review: ' + out[:200])

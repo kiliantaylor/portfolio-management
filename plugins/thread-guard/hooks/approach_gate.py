@@ -20,7 +20,11 @@ Guarded files (a Write, Edit, MultiEdit, NotebookEdit, or a Bash command that wr
   - the method settings under data/ (method_factors.json, review_settings.json).
 Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design they test is.
 
-1. ONE REVIEW FOR EVERY BUILD (Kilian 2026-12-24, on three for studies and models: "no. one review, all cases, reviewer must be thorough and tell me what was flagged and what
+0. NO REVIEW WHEN THE TESTS PASS AND THE CODE DOES WHAT HE ASKED (Kilian 2026-12-24: "if you have already verified tests pass and that the code does what i asked then you're good no
+   code review necessary", "no i want to not even be asked", "if my above criteria are met only"). `fix` puts such work in at once, studies included, and he is not asked: a test_ file
+   that ran each finished copy passed under `approach_gate.py try`, and the design has a line "Does what he asked: HOW THAT WAS CHECKED" (unmet). When one is missing, `fix` says which;
+   only work that cannot meet them gets the review below, with `fix --review`. A study's results still get theirs (4).
+1. ONE REVIEW FOR EVERY OTHER BUILD (Kilian 2026-12-24, on three for studies and models: "no. one review, all cases, reviewer must be thorough and tell me what was flagged and what
    should be fixed, all fixes are to be made in one go"; before it, on a check that went through seven: "this has taken an hour stop taking so long"). The work is finished in a
    scratch copy and run (`approach_gate.py try`), then `approach_gate.py fix DESIGN.md LIVE=COPY...` gives design, code and trial together to one Agent call with subagent_type
    "thread-guard:approach-reviewer" (a fresh agent; never a fork). No file goes in, and no commit or study run counts, without it.
@@ -1525,6 +1529,11 @@ def design_done(log, e):
     return bool(W) and all(saved[f] or not unsaved(f) or last and W[f] > last for f in W)
 
 
+def on_tests(e):
+    """Did this work go in on its tests, with no review ever read?"""
+    return '\nCorrected: yes\n' in e[4][:4000] and not re.search(r'^After: ', e[4][:4000], re.M)
+
+
 def closed(log, p):
     """The review that closed this file, while nothing has opened it and it is not saved."""
     if os.path.basename(p) in NO_METHOD: return None
@@ -1533,6 +1542,7 @@ def closed(log, p):
     k = kind(e[4])
     if k == 'fix':
         F = fix_files(e[4])
+        if on_tests(e): return None   # no review closed it
         if all(was_saved(log, e, f) for f in F): return None
     elif k == 'build':
         if not unsaved(p) or e[3] == 'sound' and was_saved(log, e, p): return None
@@ -1835,14 +1845,29 @@ def same_ask(e, design, where):
     return a == b if a or b else f'\nDesign file: {where}\n' in e[4][:4000]
 
 
+DOES = re.compile(r'^[ \t>*#_-]*Does what (?:he|Kilian) asked[ \t*_]*(?::[ \t*_]*\n?|\n+)[ \t]*(?=\S)(?!#)', re.I | re.M)
+TESTED = re.compile(r'(?:^|[\s/])test_[\w-]+(?:\.py)?\b|\bpytest\b|\bunittest\b')
+
+
+def unmet(pairs, design):
+    """What Kilian's two conditions for no review still lack (2026-12-24, point 0 above): [] when both hold."""
+    out, T = [], [t for t in _lines(TRIALS) if t['rc'] == 0 and (TESTED.search(t['cmd']) or any(os.path.basename(p).startswith('test_') for p in t.get('ran') or {}))]
+    for f, c in pairs:
+        if f.endswith(('.py', '.sh')): h = _sha(disk(c) or b''); good = any(h in (t.get('ran') or {}).values() for t in T)
+        else: good = any(t['t'] >= os.path.getmtime(c) for t in T)   # a settings file is read, not executed: a test passed since it was written
+        if not good: out.append(f'no passed test has run {c} as it stands: python3 {HERE}/approach_gate.py try python3 TEST_FILE, with a test_*.py that loads it')
+    if not DOES.search(design): out.append('the design has no line "Does what he asked: ...", which says how you checked the code against what he asked for (or, where nobody asked, against the fault it fixes)')
+    return out
+
+
 def fix(argv, log):
     import difflib
-    a, extra = [x for x in argv if x != '--new-approach'], ''
+    a, extra, review = [x for x in argv if x not in ('--new-approach', '--review')], '', '--review' in argv
     if '--prior' in a:   # the record knows the earlier review
         i = a.index('--prior'); a = a[:i] + a[i + 3:]
     if '--trial' in a:
         i = a.index('--trial'); extra = (disk(a[i + 1]) or b'').decode('utf-8', 'replace') if i + 1 < len(a) else ''; a = a[:i] + a[i + 2:]
-    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--trial OUTPUT]'); return 2
+    if len(a) < 2 or not all('=' in x for x in a[1:]): print('usage: approach_gate.py fix DESIGN.md LIVE_FILE=FINISHED_COPY... [--review] [--trial OUTPUT]'); return 2
     where = _abs(a[0], os.getcwd()); design = (disk(where) or b'').decode('utf-8', 'replace')
     if not norm(design): print('NOT BUILT: the design is empty.'); return 1
     no = closed_design(log, design, where)
@@ -1850,17 +1875,18 @@ def fix(argv, log):
     if not no and study and not STOPPED[0]: no = study_scope.gaps(design, log, where, small=all(saved_text(f) is not None for f in study))
     if no: print(no); return 1
     pairs = [tuple(_abs(y, os.getcwd()) for y in x.split('=', 1)) for x in a[1:]]; F = {f for f, _ in pairs}
-    past = [e for e in events(log) if e[0] == 'review' and (kind(e[4]) == 'fix' and F & set(fix_files(e[4])) or kind(e[4]) in ('design', 'fix') and f'\nDesign file: {where}\n' in e[4][:4000])]
+    past = [e for e in events(log) if e[0] == 'review' and not on_tests(e) and (kind(e[4]) == 'fix' and F & set(fix_files(e[4])) or kind(e[4]) in ('design', 'fix') and f'\nDesign file: {where}\n' in e[4][:4000])]
     # this work's one review, while the work is not saved: of design and code together, sharing a file, and for the same ask of his. A plan's own review (before 0.3.97) never read the code
     mine = [e for e in past if kind(e[4]) == 'fix' and F & set(fix_files(e[4])) and same_ask(e, design, where)]
     o = mine[-1] if mine and not finished(log, mine[-1]) else None
     was = fix_files(o[4]) if o else {}
+    put = {(f, h[0]) for e in events(log) if e[0] == 'review' and kind(e[4]) == 'fix' and on_tests(e) for f, h in fix_files(e[4]).items()}   # texts this command itself put in
     rows, diffs, outs, dec = [], [], {}, lambda b: b.decode('utf-8', 'replace').split('\n')
     for f, c in pairs:
         live, new, saved = disk(f), disk(c), saved_text(f)
         old = live or b''
         if new is None: print(f'NOT BUILT: no finished copy at {c}.'); return 1
-        if saved is not None and saved != old and _sha(old) != was.get(f, ('',))[0]: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first.'); return 1
+        if saved is not None and saved != old and _sha(old) != was.get(f, ('',))[0] and (f, _sha(old)) not in put: print(f'NOT BUILT: {f} already holds changes that are not saved, and this review would not show them. Save or take those out first.'); return 1
         if new == old: print(f'NOT BUILT: {c} is the same as the live file.'); return 1
         shut = closed(log, f)
         if shut and (shut[3] == 'sound' or o) and not (o and shut[1] == o[1] and '\nCorrected: yes\n' not in o[4][:4000] and any(flags(o[5]))): print(f'NOT BUILT: {f} was reviewed and is not saved yet. ' + how_to_open(f)); return 1   # what the review flagged may go in, once
@@ -1887,8 +1913,14 @@ def fix(argv, log):
             print('NOT PUT IN PLACE: the review did not ask for a change here: ' + '; '.join(own) + ''.join(f'. It named no place for: {x[:200]}' for x in nowhere(o[5], o[4])) + f'. {ORDER}. Take it out of the copy and run this again; it is new work once this is saved. If Kilian asked for it (it then has a review of its own): python3 {HERE}/approach_gate.py '
                   f'change {" ".join(F)} --kilian "his words", then this command again.'); return 1
         return corrected(log, o, k, head, design, where)
-    no = [] if STOPPED[0] else save_refuses(pairs)
-    if no: print('NOT BUILT: the review has not started, because this would fail after it. Fix it in the copy and run this again:\n- ' + '\n- '.join(no)); return 1
+    if not o and not review:
+        lacks = unmet(pairs, design)
+        if lacks:
+            print('NOT PUT IN YET. It needs no review and no question to Kilian once its tests pass and it does what he asked (his words 2026-12-24). Missing:\n- ' + '\n- '.join(lacks)
+                  + '\nAdd that and run this again. Only when it cannot be had: the same command with --review.'); return 1
+    no = save_refuses(pairs)
+    if no: print('NOT BUILT: nothing was put in and no review has started, because saving it would fail. Fix it in the copy and run this again:\n- ' + '\n- '.join(no)); return 1
+    if not o and not review: return corrected(log, None, k, head, design, where)
     p = f'Approach key: {k}\nKind: fix\nDesign file: {where}\n{head}\nLook: 1\n\n{INSTR}\n\n{LIVE}\n\n{GAPS}\n\n{ACTS}\n\n{ONE_REVIEW}\n\nSESSION RECORD (one JSON object per line): {log}\n\n=== WHAT KILIAN WROTE AND CHOSE ===\n{kilian_said(log)}\n\n'
     if past: p += ('=== EARLIER REPORTS ON THIS WORK ===\nTo look things up in. ' + ('The last one ruled its way out: is this another way, and does it solve that?' if barred else 'What they found and the saved code solves is settled.') + '\n'
                    + '\n\n'.join(e[5] for e in past[-3:]) + '\n\n')
@@ -2015,7 +2047,7 @@ def corrected(log, e, k, head, design, where):
     rc = apply_fix([k], log)
     if rc: return rc
     L = flags(e[5])[0] if e else []
-    print('NO FURTHER REVIEW.' + (' What it found, each to be solved in the text that is now in place, or named as left open under "Own choices:" in the commit message:\n' + '\n'.join(L) if L else ''))
+    print(('NO FURTHER REVIEW.' if e else 'NO REVIEW NEEDED.') + (' What it found, each to be solved in the text that is now in place, or named as left open under "Own choices:" in the commit message:\n' + '\n'.join(L) if L else ''))
     print('Run its tests, save it, and go on.')
     return 0
 
@@ -2038,12 +2070,12 @@ def apply_fix(argv, log):
 
 
 # ---- the hook ----
-ONE_WAY = (f'There is ONE review for every build, of plan, code and trial together (Kilian 2026-12-24: "one review, all cases"). Write the design to DESIGN.md, finish the code in a scratch copy, run it with python3 {HERE}/approach_gate.py '
-           f'try COMMAND, then python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY... (every file of the work, new ones too).')
-HEAD = ('APPROACH REVIEW FIRST (RULES 66; Kilian 2026-12-21: "I want the reviewer to critique your approach in building studies '
-        'or forecasting in general", "BE GENERAL"): ')
-HOW = ('Pass the short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:approach-reviewer" '
-       '(run_in_background is fine). It is the only review: afterwards tell him what it flagged and what gets fixed, make every fix in one go, try it, and run the same command again, which puts it in unread. If he wrote in this chat that he wants no review of it: the fix command with --his-stop "HIS WORDS" puts tried work in without one.')
+ONE_WAY = ('It goes in with NO review and no question to Kilian once its tests pass and it does what he asked (Kilian 2026-12-24: "if you have already verified tests pass and that the code does what i asked then you\'re good no code review necessary", '
+           '"no i want to not even be asked"). Write the design to DESIGN.md with a line "Does what he asked: HOW YOU CHECKED IT", finish the code in a scratch copy, '
+           f'run its test_*.py on that copy with python3 {HERE}/approach_gate.py try COMMAND, then python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY... (every file of the work, new ones too).')
+HEAD = 'TESTS FIRST (RULES 66): '
+HOW = ('Only when `fix --review` or `build` printed a review prompt: pass the short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:approach-reviewer" '
+       '(run_in_background is fine). It is the only review: afterwards tell him what it flagged and what gets fixed, make every fix in one go, try it, and run the same command again, which puts it in unread.')
 
 
 COMMIT = re.compile(r'\bgit\b(?:\s+(?:-C\s+(\S+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*\s+commit\b([^|;&\n]*)')
@@ -2190,13 +2222,13 @@ def check(tool, inp, path, cwd='', uid=None):
             return (HEAD + f'the review of a plan naming {name} said rework. Mend the plan, tell him what was flagged and what gets fixed, then run python3 {HERE}/approach_gate.py brief NEW_DESIGN.md --prior OLD_DESIGN.md '
                     'OLD_REPORT.md: it passes with no further review.')
         if why == 'none':
-            return HEAD + f'{name} is a study or sets a forecast, a target or a size, and no independent review in this session has passed it. {ONE_WAY} In the design: {DESIGN_HELP}. ' + HOW
+            return HEAD + f'{name} is a study or sets a forecast, a target or a size, and nothing in this session shows that its tests pass and it does what he asked. {ONE_WAY} In the design: {DESIGN_HELP}. ' + HOW
         if f in A and f not in W and edit <= rline and unread_since(log, rline):
             return (HEAD + f'there was no time to read every command run since the last review of {name}, so whether one of them changed it is not '
                     'known yet. What was read is kept: run the same command again, unchanged, and it goes on from there. No new review is needed for this.')
         if kind(design) == 'fix' and (was_saved(log, last_fix(log, f), f) if f in W else edit > rline):
-            return HEAD + f'{name} was reviewed and saved, and this is new work on it. {ONE_WAY} ' + HOW if was_saved(log, last_fix(log, f), f) else HEAD + (
-                f'{name} changed after its one review. Put the corrected text in a scratch copy and run its review command (python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY...) again: it goes in with no further review.')
+            return HEAD + f'{name} was put in and saved, and this is new work on it. {ONE_WAY} ' + HOW if was_saved(log, last_fix(log, f), f) else HEAD + (
+                f'{name} changed after it was put in. Put the corrected text in a scratch copy and run its review command (python3 {HERE}/approach_gate.py fix DESIGN.md LIVE_FILE=COPY...) again: it goes in with no further review.')
         e = last_review(log, f) if f in A and f not in W and edit <= rline else None
         if e and kind(e[4]) == 'build' and e[1] == rline and looks_of(e) <= LAST and any(flags(e[5])) and not told_him(log, e[1], e[5]): return HEAD + tell_first(e[5])
         if f in A and f not in W and edit > rline:
