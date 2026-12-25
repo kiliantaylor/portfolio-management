@@ -34,7 +34,8 @@ Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design the
      who could open it: "i meant you should be hard blocked from changing a fix after reviews started this is not that"); an addition waits;
    - an option put into a round, or rewritten, after a reading needs a cause; no reading starts on figures whose code is not reviewed;
    - his order ends the review at once ("this is UNACCEPTABLE IF I TELL YOU TO STOP WORK YOU STOP!!!!!!!!"): --his-stop "HIS WORDS", from a message he wrote after the review began,
-     passes the work as it stands;
+     passes the work as it stands. When he wrote that he wants no review at all ("I SAID NO CODE REVIEW WHY ARE YOU DOING ONE", 2026-12-24 11:13 PM ET), the
+     same words put tried work in with `fix` before any review has started (NO_REVIEW);
    - a new check that no message or hand-off asked this session for is sent back as separate work (INSTR 0; 2026-12-24: a thread designed,
      reviewed and built a check of its own while the page update Kilian asked for waited).
 The brief carries what Kilian approved, from server answers only: his words in every chat, his card answers, and a file that
@@ -913,7 +914,8 @@ def unsaved_design(log, design):
     return e if e and not finished(log, e) else None
 
 
-STOPPED = [False]   # this command carries his order to end the reviews
+STOPPED = [False]   # this command carries his order to end the reviews; 'none' = he wants no review, and none had started
+NO_REVIEW = re.compile(r"\bno (?:code |approach )?reviews?\b|\bwithout (?:a |any )?(?:code )?reviews?\b|\b(?:don'?t|do not|stop) (?:code )?review", re.I)
 
 
 def flags(report):
@@ -1864,7 +1866,7 @@ def fix(argv, log):
         if shut and (shut[3] == 'sound' or o) and not (o and shut[1] == o[1] and '\nCorrected: yes\n' not in o[4][:4000] and any(flags(o[5]))): print(f'NOT BUILT: {f} was reviewed and is not saved yet. ' + how_to_open(f)); return 1   # what the review flagged may go in, once
         if f.endswith(('.py', '.sh')):
             T = [t for t in trials(_sha(new)) if t['rc'] == 0]
-            if not T and not STOPPED[0]: print(f'NOT BUILT: no trial has executed {c} as it stands and ended with exit status 0. Run it, or a test that loads it, with python3 {HERE}/approach_gate.py try COMMAND.'); return 1
+            if not T and STOPPED[0] is not True: print(f'NOT BUILT: no trial has executed {c} as it stands and ended with exit status 0. Run it, or a test that loads it, with python3 {HERE}/approach_gate.py try COMMAND.'); return 1
             outs.update({t['out']: t['cmd'] for t in T})
         keep_text(c); rows.append(f'Fix file: {_sha(new)} {_sha(old)} {f}')
         base = old if saved is not None else b''   # a file no commit holds is shown whole
@@ -1872,7 +1874,7 @@ def fix(argv, log):
     head = '\n'.join(rows); k = key(design + head)
     if STOPPED[0]:   # his order ends the review, and the work goes in as that review had it
         m = next((m for m in reversed(marks(log)) if m['kind'] == 'fix' and F & set(m['work'])), None)
-        own = unflagged(o or ('review', m['n'], m['key'], '', (disk(m['brief']) or b'').decode('utf-8', 'replace'), ''), head) if o or m else []
+        own = unflagged(o or ('review', m['n'], m['key'], '', (disk(m['brief']) or b'').decode('utf-8', 'replace'), ''), head) if (o or m) and STOPPED[0] is True else []
         if own: print('NOT PUT IN PLACE: his order to stop passes the work as the review had it, and this differs from that here: ' + '; '.join(own) + '. Take it out of the copy and run this again.'); return 1
         return corrected(log, o, k, head, design, where)
     barred = o and NOT_THIS_WAY.search(o[5])
@@ -2041,7 +2043,7 @@ ONE_WAY = (f'There is ONE review for every build, of plan, code and trial togeth
 HEAD = ('APPROACH REVIEW FIRST (RULES 66; Kilian 2026-12-21: "I want the reviewer to critique your approach in building studies '
         'or forecasting in general", "BE GENERAL"): ')
 HOW = ('Pass the short output unchanged as the prompt of an Agent call with subagent_type "thread-guard:approach-reviewer" '
-       '(run_in_background is fine). It is the only review: afterwards tell him what it flagged and what gets fixed, make every fix in one go, try it, and run the same command again, which puts it in unread.')
+       '(run_in_background is fine). It is the only review: afterwards tell him what it flagged and what gets fixed, make every fix in one go, try it, and run the same command again, which puts it in unread. If he wrote in this chat that he wants no review of it: the fix command with --his-stop "HIS WORDS" puts tried work in without one.')
 
 
 COMMIT = re.compile(r'\bgit\b(?:\s+(?:-C\s+(\S+)|-c\s+\S+|--[\w-]+(?:=\S+)?))*\s+commit\b([^|;&\n]*)')
@@ -2217,9 +2219,13 @@ def main(argv):
         if argv[:1] == ['build']: mine |= {w for f in list(mine) for w in works_in(state(l_, f)[1].split('\n\n')[0])}   # the review of the plan behind this code is a review of this work
         began = max([m['t'] for m in marks(l_) if m['kind'] in ('design', 'build', 'fix') and mine & set(m['work'])] or [0])
         at = datetime.fromtimestamp(began, timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
-        if argv[:1] not in (['brief'], ['build'], ['fix']) or not began or ' ' not in words or not any(words in norm(m['body']).lower() for m in his_ids(l_)[1].values() if str(m.get('created_at') or '')[:19] >= at):
-            print('NOT PASSED: --his-stop goes with brief, build or fix of work whose review has started, and takes words of a message he wrote after that, as the server returned it to this session. Read it first with mcp__hearthbot__read_messages_by_id.'); return 1
-        STOPPED[0] = True
+        his = [m for m in his_ids(l_)[1].values() if ' ' in words and words in norm(m['body']).lower()]
+        after = began and any(str(m.get('created_at') or '')[:19] >= at for m in his)
+        if argv[:1] not in (['brief'], ['build'], ['fix']) or not after and not (argv[:1] == ['fix'] and not began and NO_REVIEW.search(words)):
+            print('NOT PASSED: --his-stop goes with brief, build or fix of work whose review has started, and takes words of a message he wrote after that, as the server returned it to this session. '
+                  'Before a review has started it goes with fix, and only with words of his that say he wants no review. Read his message first with mcp__hearthbot__read_messages_by_id.'); return 1
+        if not his: print('NOT PASSED: no message of his that this session read from the server holds these words.'); return 1
+        STOPPED[0] = True if after else 'none'
     if argv[:1] in (['brief'], ['build'], ['fix'], ['results']) and len(argv) >= 2:
         l_ = argv[argv.index('--log') + 1] if '--log' in argv else newest_log()
         ids = unread(l_)
