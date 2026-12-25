@@ -12,7 +12,7 @@ import glob, json, os, subprocess, sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
 import settings_repo
 
-PRIMER_MAX = 3000
+PRIMER_MAX = 3300  # 3000 until 2026-12-25
 LESSONS_MAX = 700
 LESSONS = '/mnt/project-files/usage/lessons.md'
 V = '/mnt/project-files/valuation/'
@@ -46,6 +46,8 @@ PRIMER = '\n'.join([
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
     "- Quoting him: attach that message. His flag: ask the cause across all names.",
+    "- LIMITS ARE SETTINGS HE CHANGES AS HE LEARNS: a cap, reserve, floor or penalty never rules an option out, whoever set it. Size it "
+    "with the limit changed (sizing_dry.py --set) and show both. Call a limit 'yours' only if limits.py show says so.",
     "- Accuracy study, no trade/weights: once.py analyze_*.py (36).",
     "- Tokens: grep -n, then Read limit <= 500; cap Bash output; "
     "new work, new thread.",
