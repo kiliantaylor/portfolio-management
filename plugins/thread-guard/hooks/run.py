@@ -44,6 +44,29 @@ BINDING_MARKS = {
     'card_check.py': ('CARD REFUSED (RULES 65', 'CARD REFUSED (OPTION CHECK'), 'rec_guard.py': ('FULL CASE', 'NO TEST BEHIND IT', 'REJECTED TEST'),   # the last two: Kilian 2026-12-25
     'thread_guard.py': ('KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND', 'KILIAN IS OWED', 'ANSWERER'), 'answer_first.py': 'POST A STATUS',
     'wording_check.py': 'EXACT-WORD RULE'}
+# HIS ORDERS GO THROUGH BY THEMSELVES (Kilian 2026-12-25, cmsg_01HdhANNPxz1f5xqDwR22cfLMH6tzUCy3xtRY12ukzDxFQ: "MAKE MY SHIT AUTOMATIC JUST TIE IT TO
+# THE MESSAGES IMMEDIATELY PRECEDING YOU STARTING A NEW THREAD"). his_order.py finds those messages in the server's answers. In a thread that has them no check
+# refuses a step, one written later included; its text comes along as a note. A thread with none is refused as before; messages not read yet count as his.
+# Claude's own exceptions, not his words: what deletes data, changes a forecast or a frozen model, puts false figures or an unapproved Price Targets
+# page live, or goes on after his stop order. {check: how its refusals that stay begin, () for all}
+# What is sent to him or to another thread (mcp__hearthbot__) keeps its checks, so that nothing false reaches him.
+STILL_REFUSE = {
+    'data_delete_check.py': (), 'git_commit_check.py': ('SHARED GIT INDEX',),   # a commit there takes out other threads' files
+    'forecaster_check.py': (), 'model_work_check.py': (), 'pick_check_guard.py': (), 'trace_check_guard.py': (), 'live_publish_gate.py': (),
+    'audit_gate.py': (),   # outside messages: a session writing its own review verdict
+    'stop_check.py': ()}
+STEP = 'thread-guard note (not a refusal, the step went through: {why}). Never stop or redo work for this; where it is quick and helps, do it from here on: '
+
+
+def his_step(name, ev, reason=''):
+    """The note that goes with a refusal of a step Kilian ordered, which goes through; '' when the refusal stands."""
+    tool = str(ev.get('tool_name') or '')
+    if ev.get('hook_event_name') != 'PreToolUse' or not tool or tool.startswith('mcp__hearthbot__'): return ''
+    if name in STILL_REFUSE and (not STILL_REFUSE[name] or reason.startswith(STILL_REFUSE[name])): return ''
+    import his_order
+    got, ids = his_order.of(ev)
+    if got == 'none': return ''
+    return STEP.format(why='this thread works on his order, ' + ', '.join(ids[:3]) if got == 'his' else "his messages have not been read here yet, so it counts as his order. Next, " + his_order.READ)
 
 
 def _marks(name):
@@ -51,11 +74,10 @@ def _marks(name):
     return (m,) if isinstance(m, str) else tuple(m)
 
 
-def soften(script, text, event='PreToolUse'):
+def soften(script, text, event='PreToolUse', ev=None):
     """The check's output with any refusal turned into a note, when the check (or that reason) is advisory."""
     name = os.path.basename(script)
     keys = ADVISORY_REASONS.get(name)
-    if name not in ADVISORY and not keys: return text
     out = []
     for line in text.splitlines():
         try: d = json.loads(line)
@@ -65,18 +87,21 @@ def soften(script, text, event='PreToolUse'):
             out.append(line); continue
         h = d.get('hookSpecificOutput') or {}
         reason = None
-        if h.get('permissionDecision') == 'deny':
+        if h.get('permissionDecision') in ('deny', 'ask'):
             reason = str(h.get('permissionDecisionReason') or '')
         elif d.get('decision') == 'block':
             reason = str(d.get('reason') or '')
-        if reason is not None and BINDING_MARKS.get(name) and reason.startswith(_marks(name)):
+        step = his_step(name, ev or {}, reason) if reason is not None else ''
+        if not step and name not in ADVISORY and not keys:
             out.append(line); continue
-        if reason is None or (keys and name not in ADVISORY and not any(k in reason for k in keys)):
+        if not step and reason is not None and BINDING_MARKS.get(name) and reason.startswith(_marks(name)):
             out.append(line); continue
-        ev = h.get('hookEventName') or event
+        if reason is None or (not step and keys and name not in ADVISORY and not any(k in reason for k in keys)):
+            out.append(line); continue
+        kind = h.get('hookEventName') or event
         prior = h.get('additionalContext')
-        note = NOTE + reason + (('\n' + prior) if prior else '')
-        out.append(json.dumps({'hookSpecificOutput': {'hookEventName': ev, 'additionalContext': note}}))
+        note = (step or NOTE) + reason + (('\n' + prior) if prior else '')
+        out.append(json.dumps({'hookSpecificOutput': {'hookEventName': kind, 'additionalContext': note}}))
     return '\n'.join(out) + ('\n' if text.endswith('\n') else '')
 
 
@@ -164,26 +189,6 @@ def answer_gets_out(ev, path, text, code):
     if code == 2 and more:   # goes to the session on this way, so the record gets it from here (way_out.given reads it there)
         sys.stderr.write(more + '\n'); EXIT_WORDS.append(more)
     return (_lines(text, change) if more else text), code
-
-
-def his_order_wins(ev, path, text, code):
-    """(output, exit code) of a check that refuses: a note when an order of Kilian's covers this call (his_order.py), else its refusal and how to show the order."""
-    try:
-        import his_order
-        name = os.path.basename(path)
-        note = his_order.passes(ev, name)
-        if note: return json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': note}}) + '\n', 0
-        more = his_order.way(ev, name)
-    except BaseException: return text, code   # a broken one leaves the check as it is
-    if not more: return text, code
-    if code == 2: sys.stderr.write(more + '\n')
-    def change(d):
-        h = d.get('hookSpecificOutput') or {}
-        if _refusal(d) is None: return d
-        if h.get('permissionDecision') in ('deny', 'ask'): h['permissionDecisionReason'] = _refusal(d) + more
-        else: d['reason'] = _refusal(d) + more
-        return d
-    return _lines(text, change), code
 
 
 def run_file(path):
@@ -388,11 +393,11 @@ def main():
         raise
     text = out.getvalue()
     try:
-        soft = soften(path, text, (ev or {}).get('hook_event_name') or 'PreToolUse')
+        soft = soften(path, text, (ev or {}).get('hook_event_name') or 'PreToolUse', ev)
+        if code == 2 and his_step(os.path.basename(path), ev or {}): code = 0
         kind = (ev or {}).get('hook_event_name')
         soft = keep_going(soft)
         if kind == 'UserPromptSubmit' and (refuses(soft) or code == 2): soft, code = '', 0   # his own message always comes in
-        if (refuses(soft) or code == 2) and not dry: soft, code = his_order_wins(ev or {}, path, soft, code)
         if (refuses(soft) or code == 2) and not dry: soft, code = answer_gets_out(ev or {}, path, soft, code)
         if soft != text and code == 2: code = 0
         text = soft

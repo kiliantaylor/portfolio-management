@@ -13,6 +13,8 @@ import run
 DENY = lambda r: json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                                     'permissionDecisionReason': r}})
 
+BASH = {'hook_event_name': 'PreToolUse', 'tool_name': 'Bash', 'session_id': 'test-unread'}
+
 
 def decision(text):
     for line in text.splitlines():
@@ -58,7 +60,45 @@ def test_data_checks_keep_refusing():
     for name in ('data_delete_check.py', 'stop_check.py', 'figure_check.py', 'forecaster_check.py', 'live_publish_gate.py',
                  'trace_check_guard.py', 'pick_check_guard.py', 'git_commit_check.py', 'model_work_check.py'):
         assert name not in run.ADVISORY, name
-        assert decision(run.soften(name, DENY('x')))[0] == 'deny', name
+        r = 'SHARED GIT INDEX: x' if name == 'git_commit_check.py' else 'x'
+        assert decision(run.soften(name, DENY(r)))[0] == 'deny' and (name == 'figure_check.py' or decision(run.soften(name, DENY(r), 'PreToolUse', BASH))[0] == 'deny'), name
+
+
+def test_no_check_refuses_a_step_he_ordered():
+    # Kilian 2026-12-25 "MAKE MY SHIT AUTOMATIC": every other check, one written later included, only notes; what is sent to him keeps its checks
+    for name in ('approach_gate.py', 'once_check.py', 'merge_check.py', 'code_copy.py', 'his_words_check.py', 'answer_first.py', 'a_check_written_later.py'):
+        assert decision(run.soften(name, DENY('POST A STATUS'), 'PreToolUse', BASH))[0] == 'note', name
+    assert decision(run.soften('git_commit_check.py', DENY('SLOW GIT STATUS: x'), 'PreToolUse', BASH))[0] == 'note'
+    assert decision(run.soften('figure_check.py', DENY('UNSOURCED FIGURE'), 'PreToolUse', dict(BASH, tool_name='mcp__hearthbot__post_message')))[0] == 'deny'
+
+
+def msg(i, at, author, body='x', start=False): return dict(id='cmsg_' + i, created_at=at, author=author, body=body, **({'thread_id': 'cmsg_' + i} if start else {}))
+
+
+def both_runs(show=False):
+    """2026-12-25 1:06 AM ET: one command that writes a script and runs it. Through every check, then, when none refuses, run."""
+    chat = [msg('a', '2026-12-25T01:00', 'user', 'fix it'), msg('b', '2026-12-25T01:01', 'agent', 'Done, it is live.'), msg('own', '2026-12-25T02:00', 'agent', 'Nightly follow-up', True)]
+    after = [msg('a', '2026-12-25T01:00', 'user', 'fix it'), msg('own', '2026-12-25T01:01', 'agent', 'Starting on it', True)]
+    started = lambda who: {'thread_id': 'cmsg_own', 'messages': [msg('own', '2026-12-25T02:00' if who == 'agent' else '2026-12-25T01:01', 'user' if who == 'user' else 'agent')]}
+    out = {}
+    for case, thread, c in (('started on his message', started('user'), None), ('started by Claude right after his message', started('after'), after), ('no message of his', started('agent'), chat), ('messages not read', None, None)):
+        d = tempfile.mkdtemp(prefix='step_', dir='/tmp'); log = os.path.join(d, 'log'); env = dict(os.environ, HOME=d, THREAD_GUARD_LOG_DIR=log)
+        hook = lambda ev: subprocess.run(['bash', '-c', f'python3 {HERE}/run.py every'], input=json.dumps(dict(ev, session_id='s1', cwd='/tmp')), capture_output=True, text=True, env=env).stdout   # through bash: started afresh, as the app does
+        for tool, a in (('read_thread', thread), ('read_project_chat', c)):
+            if a: hook({'hook_event_name': 'PostToolUse', 'tool_name': 'mcp__hearthbot__' + tool, 'tool_input': {}, 'tool_response': json.dumps(a if tool == 'read_thread' else {'messages': a})})
+        cmd = f"cat > {d}/uc.py <<'E'\nimport os, sys\nprint('ran', sys.argv[1:], 'through once.py:', 'ONCE_TRACE' in os.environ)\nE\ncd {d} && python3 uc.py 5"
+        said = hook({'hook_event_name': 'PreToolUse', 'tool_name': 'Bash', 'tool_input': {'command': cmd}})
+        ran = '' if decision(said)[0] == 'deny' else subprocess.run(['bash', '-c', cmd + '; true'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env).stdout
+        out[case] = (decision(said)[0], ran)
+        if show: print(f'=== {case}\n--- the checks answered:\n{said.strip() or "(nothing)"}\n--- the command printed:\n{ran.strip() or "(not run)"}\n')
+    return out
+
+
+def test_tonights_case():
+    if not os.path.exists('/mnt/project-files/valuation/once.py'): return
+    out = both_runs()
+    for case in ('started on his message', 'started by Claude right after his message', 'messages not read'): assert out[case][0] != 'deny' and out[case][1] == "ran ['5'] through once.py: True\n", (case, out)
+    assert out['no message of his'] == ('deny', ''), out
 
 
 def test_post_tool_block_becomes_post_note():

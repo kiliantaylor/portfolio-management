@@ -191,21 +191,21 @@ ev = session(posted=None); rows(ev, T('16:22:14'), POST, {'text': 'Started.'}); 
 for t in ('16:27:20', '16:27:22', '16:27:24'): look(ev, t, OLD); r = h(ev, t); assert r[0] == 'deny' and 'If you have no such tool' in r[1] and 'carry on' in r[1]
 look(ev, '16:27:26', OLD); assert h(ev, '16:27:26') is None and h(ev, '16:27:28') is None
 
-# 7. as the hook runs: through run.py, a refusal stays a refusal; outside a project session nothing happens
+# 7. as the hook runs: through run.py, a refusal is a note in a thread that works on his order (his_order.py); outside a project session nothing happens
 ev = dict(session(), agent_id='z', agent_type='general-purpose', tool_name='Bash', tool_input={'command': 'ls', 'timeout': 10000}, hook_event_name='PreToolUse')
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'asked_look': True})
 def run(project, **k):
     return subprocess.run([sys.executable, os.path.join(H.SL.HERE, 'run.py'), 'thread_guard.py'], input=json.dumps(dict(ev, **k)), text=True,
                           capture_output=True, env=dict(os.environ, CLAUDE_CODE_PROJECTS_SESSION=project)).stdout
 assert run('') == ''
-assert json.loads(run('1'))['hookSpecificOutput']['permissionDecision'] == 'deny'
+r = json.loads(run('1'))['hookSpecificOutput']; assert 'permissionDecision' not in r and 'additionalContext' in r, r
 assert run('1', agent_type='thread-guard:pre-send-auditor') == ''
 r = run('1', agent_id=None, tool_name='Agent', hook_event_name='PostToolUse'); assert r == '' or 'KILIAN' not in r   # nobody waits
 H.found(ev, H.waiting([FIRST], []), T('16:26:20'))
 assert 'ANSWER KILIAN FIRST' in run('1', agent_id=None, tool_name='Agent', hook_event_name='PostToolUse')
 r = run('1', agent_id=None, tool_name='Agent', tool_input={'subagent_type': 'thread-guard:pre-send-auditor'}, hook_event_name='PostToolUse'); assert 'ANSWER KILIAN FIRST' in r, r   # he wrote while it ran
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'told': 'cmsg_1', 'told_at': 1})
-r = json.loads(run('1'))['hookSpecificOutput']; assert r['permissionDecision'] == 'deny' and r['permissionDecisionReason'].startswith('KILIAN IS WAITING')
+r = json.loads(run('1'))['hookSpecificOutput']; assert 'permissionDecision' not in r and 'KILIAN IS WAITING' in r['additionalContext'], r
 assert run('1', tool_name='SubagentHandback') == ''
 # the stand-in reviewer looks and hands back like any helper; the plugin's two reviewers of one item are left alone
 import audit_gate as AG
