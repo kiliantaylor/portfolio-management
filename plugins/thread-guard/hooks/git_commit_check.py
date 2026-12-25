@@ -61,6 +61,7 @@ def by_words(cmd, cwd):
 
 class GitRuns(DD.Deletes):
     """The delete check's reader, asked which git commands run in the project folder instead of what is deleted."""
+    slow = False   # look for a slow `git status` too: asked only once no commit was found, since only the commit is refused
     SETTINGS = ('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR')
 
     def removes(self, p, cwd, rec): return False
@@ -114,15 +115,18 @@ class GitRuns(DD.Deletes):
             if verb in VERBS and not spared(verb, rest[k + 1:]) and not own_index(verb, rest[k + 1:], typed, self.places) and any(self.inside(p, None) for p in places if p):
                 self.found = verb
                 return True
-            if verb == 'status' and whole(rest[k + 1:]) and any(self.inside(p, None) for p in places[:2] if p):
+            if self.slow and verb == 'status' and whole(rest[k + 1:]) and any(self.inside(p, None) for p in places[:2] if p):
                 self.found = verb
                 return True
         return False
 
 
+class SlowToo(GitRuns): slow = True
+
+
 def runs(cmd, cwd):
     """The index-changing git command that running cmd starts in the project folder, or None."""
-    return SW.each_folder(lambda: GitRuns(cmd), lambda s: s.shell(cmd, {}, cwd))
+    return SW.each_folder(lambda: GitRuns(cmd), lambda s: s.shell(cmd, {}, cwd)) or SW.each_folder(lambda: SlowToo(cmd), lambda s: s.shell(cmd, {}, cwd))
 
 
 def check(tool, inp, cwd=''):

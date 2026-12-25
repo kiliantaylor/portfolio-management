@@ -345,6 +345,7 @@ def main():
     if d.get('hook_event_name') == 'PostToolUse':
         if tool in READS:
             record(d.get('tool_response')); record_cards(d.get('tool_response'))
+            import his_order; his_order.keep(d)
         elif tool == POST_TOOL:
             record_post(inp, d.get('tool_response'))
         return
