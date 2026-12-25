@@ -286,10 +286,9 @@ def project_code(p):
 
 def held(p):
     """Does git hold this file in its folder's repository, in its index or its last commit? Not known: yes."""
-    import subprocess
-    g = lambda *a: subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(p), *a], capture_output=True, text=True, timeout=10)
+    g = lambda *a: _git_once(p, a, more=_index(p), text=True)
     try:
-        r = g('ls-files', '--error-unmatch', '--', p)
+        r = g('ls-files', '--error-unmatch', '--', './' + os.path.basename(p))
         if not (r.returncode == 1 and 'did not match any file' in r.stderr): return True
         r = g('ls-tree', 'HEAD', '--', os.path.basename(p))  # a save that could not refresh the index still committed it
         return r.returncode != 0 or bool(r.stdout.strip())
@@ -980,11 +979,8 @@ def pass_plan(design, log, where, prior=None):
 
 def _changes(f):
     """What was written to f: its diff against the last commit, or the whole file when git has none."""
-    import subprocess
-    d = os.path.dirname(f) or '.'
-    try:
-        out = subprocess.run(['git', '-c', 'safe.directory=*', '-C', d, 'diff', 'HEAD', '--', f], capture_output=True, text=True,
-                             timeout=10).stdout
+    now, held_ = disk(f), _index(f)
+    try: out = _git_once(f, ['diff', 'HEAD', '--', './' + os.path.basename(f)], more=held_ is not None and (held_, _sha(now or b''), now is None) or None, text=True).stdout
     except Exception:
         out = ''
     if not out.strip():
@@ -1154,27 +1150,47 @@ def _commits(f):
     except (OSError, IndexError): return None
 
 
+def _last_move(at):
+    """The last line of the log of HEAD: what moved the repository last."""
+    with open(at[0] + '/logs/HEAD', 'rb') as h:
+        h.seek(max(0, at[2] - 4096)); return h.read().rstrip(b'\n').rsplit(b'\n', 1)[-1]
+
+
+def _moved(f):
+    """When f's repository last came to another commit; without end when that is not to be had."""
+    try: return int(_last_move(_commits(f)).split(b'\t')[0].split(b' ')[-2])
+    except (OSError, IndexError, TypeError, ValueError): return float('inf')
+
+
 def _head(f):
     """(the commit f's repository is at, f's path in it), read from git's own log of HEAD; None when that is not to be had."""
     at = _commits(f)
     if not at: return None
     try:
-        with open(at[0] + '/logs/HEAD', 'rb') as h:
-            h.seek(max(0, at[2] - 4096)); sha = h.read().rstrip(b'\n').rsplit(b'\n', 1)[-1].split(b' ')[1].decode()
+        sha = _last_move(at).split(b' ')[1].decode()
         d = os.path.dirname(os.path.abspath(f))
         while not os.path.lexists(d + '/.git'): d = os.path.dirname(d)
         return (sha, os.path.relpath(os.path.abspath(f), d)) if re.fullmatch('[0-9a-f]{40}', sha) else None
     except (OSError, IndexError, ValueError): return None
 
 
-def _git_once(f, args, kept={}, **k):
-    """git's answer about f; the same question is asked again only after another commit (each took 20 to 50 ms, and one command asked it many times).
+def _index(f):
+    """What git's list of files (the index) holds, as the sum git writes at its end; '' when there is none and None when that is not known, so that nothing is kept."""
+    at = _commits(f)
+    try:
+        with open(at[0] + '/index', 'rb') as h: h.seek(-20, 2); return h.read().strip(b'\0') or None
+    except FileNotFoundError: return ''
+    except (OSError, TypeError): return None
+
+
+def _git_once(f, args, kept={}, more='', **k):
+    """git's answer about f (more: what else than the commit it rests on); the same question is asked again only after another commit (each took 20 to 50 ms, and one command asked it many times).
     One commit holds the same files wherever its repository was copied to, so the answer is kept by the commit and the path in it."""
     import subprocess
-    at = _head(f); q = (at, tuple(args))
+    at = more is not None and _head(f); q = (at, tuple(args), more, str(k))
     if at and q in kept: return kept[q]
     o = subprocess.run(['git', '-c', 'safe.directory=*', '-C', os.path.dirname(f), *args], capture_output=True, timeout=10, **k)
-    if at and o.returncode in (0, 128) and at == _head(f): kept[q] = o
+    if at and o.returncode in (0, 1, 128) and at == _head(f): kept[q] = o
     return o
 
 
@@ -1209,6 +1225,7 @@ def committed(f, since, h=''):
         b = disk(os.path.join(TEXTS, h))
         if b is None: return 0
         find = ['--find-object=' + hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest()]
+    if _moved(f) < int(since): return 0   # the repository has not moved since then
     try: o = _git_once(f, ['log', '-1', f'--since=@{int(since)}', '--format=%ct', *find, '--', './' + os.path.basename(f)], text=True)
     except Exception: return 0
     return int(o.stdout.strip() or 0) if o.returncode == 0 else 0

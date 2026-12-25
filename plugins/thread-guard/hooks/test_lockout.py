@@ -27,7 +27,7 @@ bad = []
 def repo():
     """A small repository in place of the project's two."""
     d = tempfile.mkdtemp(prefix='tg_repo_'); g = ['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
-    for a in (['init', '-q'], ['commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(g + a, check=True)
+    for a in (['init', '-q'], ['commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(g + a, check=True, env=dict(os.environ, GIT_COMMITTER_DATE='2026-12-01T00:00:00Z'))   # older than any record: no later work to look up
     return d
 
 

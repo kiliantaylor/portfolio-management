@@ -17,17 +17,26 @@ _lock, _at = threading.Lock(), []
 ALONE = [False]   # set before the first start: the hooks see no project folder
 
 
+RUNS = ('TG_WARM', 'TG_WARM_ALONE')   # the addresses of the two helpers that run_tests.py starts for all its test files
+
+
+def start(alone, *folder):
+    """A helper: (its address, its process). It ends when its pipe closes, with the process that started it. With a folder it compiles that folder's hooks before it answers."""
+    path = tempfile.mkdtemp(prefix='tg_warm_') + '/s'
+    return path, _Popen([sys.executable, os.path.abspath(__file__), path, 'alone' if alone else 'open', *folder], stdin=subprocess.PIPE)
+
+
 def _server():
-    """The helper's address; started once per test process."""
+    """The helper's address: the one of the whole run, else one started once per test process."""
     with _lock:
         if not _at:
-            path = tempfile.mkdtemp(prefix='tg_warm_') + '/s'
-            p = _Popen([sys.executable, os.path.abspath(__file__), path, *(['alone'] if ALONE[0] else [])], stdin=subprocess.PIPE)   # it ends when this pipe closes, with the test
+            path, p = os.environ.get(RUNS[ALONE[0]]), None
+            if not path or not os.path.isdir(os.path.dirname(path)): path, p = start(ALONE[0]); atexit.register(p.kill)
             end = time.time() + 20
             while not os.path.exists(path + '.up'):
-                if time.time() > end or p.poll() is not None: raise RuntimeError('the warm helper did not start')
+                if time.time() > end or p and p.poll() is not None: raise RuntimeError('the warm helper did not start')
                 time.sleep(.005)
-            _at.extend([path, p]); atexit.register(p.kill)
+            _at.extend([path, p])
     return _at[0]
 
 
@@ -189,23 +198,29 @@ def _alone():
     except (OSError, AttributeError, subprocess.SubprocessError): pass
 
 
-def _serve(path, alone=False):
-    import gc, hashlib, io, runpy
+def _serve(path, alone=False, folder=None):
+    import gc, glob, io, marshal, runpy
     from importlib.machinery import SourceFileLoader
     if alone: _alone()
     # library modules the hooks load; none of ours, since those read the environment as they load
-    import argparse, ast, base64, bisect, calendar, collections, concurrent.futures, contextlib, copy, csv, datetime, decimal, difflib, email, fcntl, fnmatch, functools, glob, heapq, html, http.client, inspect, itertools, logging, math, operator, random, shlex, shutil, ssl, statistics, string, textwrap, traceback, types, unicodedata, urllib.parse, urllib.request, uuid, zlib, zoneinfo  # noqa: F401,E401
+    import argparse, ast, base64, bisect, calendar, collections, concurrent.futures.thread, contextlib, copy, csv, datetime, decimal, difflib, email, fcntl, fnmatch, functools, glob, heapq, hmac, html, http.client, inspect, itertools, logging, math, operator, pickle, queue, random, secrets, shlex, shutil, ssl, statistics, string, textwrap, traceback, types, unicodedata, urllib.parse, urllib.request, uuid, zlib, zoneinfo  # noqa: F401,E401
     import re._compiler as rc
-    news, tell = os.pipe(); os.set_blocking(news, False); os.set_blocking(tell, False)
-    real, codes, rx, patterns = compile, {}, rc.compile, {}
-    sha = lambda t: hashlib.sha256(t if isinstance(t, bytes) else t.encode()).digest()
+    news, tell = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)   # each piece of news arrives whole
+    for x in (news, tell): x.setblocking(False); x.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 1 << 20)
+    real, codes, rx, patterns, sre, made = compile, {}, rc.compile, {}, rc._sre, []
+
+    class Sre:
+        """re's own compiler, which also keeps what it was last given: from that the helper makes the same pattern without working it out again."""
+        def __getattr__(self, name): return getattr(sre, name)
+        def compile(self, *a): made[:] = a; return sre.compile(*a)
+    rc._sre, re._MAXCACHE, re._MAXCACHE2 = Sre(), 1 << 20, 1 << 20   # re's own memory holds 512, and then forgets
 
     def ready(t, name):
         """The code of this text. run.py gets the other way to run an event's checks put in before its last lines (in_turn)."""
-        got = codes.get(sha(t))
+        got = codes.get(t)
         if got is None:
             whole = t.replace(MARK, b'\nimport testwarm; testwarm.in_turn(globals())\n' + MARK) if os.path.basename(name) == 'run.py' else t
-            got = codes[sha(t)] = real(whole, name, 'exec', dont_inherit=True)
+            got = codes[t] = real(whole, name, 'exec', dont_inherit=True)
         return got
 
     def build(text, name, *a, **k): return ready(text if isinstance(text, bytes) else text.encode(), name)
@@ -214,42 +229,64 @@ def _serve(path, alone=False):
         """The same text and flags give the same pattern, so one that a hook compiled before is not compiled again."""
         if not isinstance(p, str): return rx(p, flags)
         got = patterns.get((p, int(flags)))
-        if got is None: got = patterns[(p, int(flags))] = rx(p, flags); learn([p, int(flags)])
+        if got is None:
+            got = patterns[(p, int(flags))] = rx(p, flags)
+            learn([int(flags), p + '', int(made[1]), [int(x) for x in made[2]], *made[3:]])
         return got
 
     def learn(x):
         """Tell the helper, so that the next fork has it. Told at once: run.py forks a process for each check, and those leave without a word at the end."""
-        l = json.dumps(x).encode() + b'\n'
-        if len(l) < 4096:   # a pipe takes this much in one piece, beside the others
-            try: os.write(tell, l)
-            except OSError: pass
+        try: tell.send(marshal.dumps(x))
+        except OSError: pass   # it is busy: the next fork that needs this tells it again
 
     def get_code(self, name, own=SourceFileLoader.get_code):
         """A module's code from its text as it is on disk now, compiled once for all forks and for every copy of the folder."""
         try:
             with open(self.path, 'rb') as f: t = f.read()
         except OSError: return own(self, name)
-        if sha(t) not in codes: learn([self.path])
+        if t not in codes: learn([self.path])
         return ready(t, self.path)
     runpy.compile, rc.compile, SourceFileLoader.get_code = build, pattern, get_code
+
+    def hear():
+        """Take in what the forks have told so far."""
+        while True:
+            try: x = marshal.loads(news.recv(1 << 20))
+            except BlockingIOError: return
+            if len(x) > 1:
+                if (x[1], x[0]) not in patterns: patterns[(x[1], x[0])] = re._cache2[str, x[1], x[0]] = sre.compile(*x[1:])
+                continue
+            try:
+                with open(x[0], 'rb') as f: t = f.read()
+                ready(t, x[0])
+            except (OSError, SyntaxError, ValueError): pass   # a check that loads it meets that itself
+
+    if folder:   # what every hook needs as it loads, once and ahead: dozens that start at the same moment each worked all of it out
+        own = [f for f in sorted(glob.glob(glob.escape(folder) + '/*.py')) if not os.path.basename(f).startswith('test')]
+        for f in own:
+            try:
+                with open(f, 'rb') as h: ready(h.read(), f)
+            except (OSError, SyntaxError, ValueError): pass
+        p = os.fork()
+        if not p:
+            d = tempfile.mkdtemp(prefix='tg_ahead_'); signal.alarm(10); sys.path.insert(0, folder); tell.setblocking(True)
+            for k in ('THREAD_GUARD_LOG_DIR', 'THREAD_GUARD_SHARED', 'FIGURE_CHECK_DIR', 'USAGE_ROOT', 'THREAD_GUARD_CODE_COPY', 'KILIAN_LOG'): os.environ[k] = d   # nothing live is read or written
+            sys.stdin, sys.stdout, sys.stderr = io.StringIO(), io.StringIO(), io.StringIO()
+            for f in own:
+                try: __import__(os.path.basename(f)[:-3])
+                except BaseException: pass   # its test says what is wrong with it
+            os._exit(0)
+        while not os.waitpid(p, os.WNOHANG)[0]: hear(); time.sleep(.002)
+        hear()
     signal.signal(signal.SIGCHLD, signal.SIG_IGN); gc.collect(); gc.freeze(); gc.disable()   # a fork then copies less of what is loaded
     s = socket.socket(socket.AF_UNIX); s.bind(path); s.listen(256); open(path + '.up', 'w').close()
-    sel, seen, buf = selectors.DefaultSelector(), set(), b''
+    sel, seen = selectors.DefaultSelector(), set()
     for f in (s, news, 0): sel.register(f, selectors.EVENT_READ)
     while True:
         for k, _ in sel.select():
             if k.fileobj == 0: return
             if k.fileobj == news:
-                *L, buf = (buf + os.read(news, 1 << 20)).split(b'\n')
-                for x in map(json.loads, L):
-                    if len(x) == 2:
-                        if tuple(x) not in patterns: patterns[tuple(x)] = rx(*x)
-                        continue
-                    try:
-                        with open(x[0], 'rb') as f: t = f.read()
-                        ready(t, x[0])
-                    except (OSError, SyntaxError, ValueError): pass   # a check that loads it meets that itself
-                continue
+                hear(); continue
             c, _ = s.accept(); head, fds, _, _ = socket.recv_fds(c, 4, 3); n, b = struct.unpack('I', head)[0], b''
             while len(b) < n: b += c.recv(n - len(b))
             ask = json.loads(b)
@@ -264,7 +301,7 @@ def _serve(path, alone=False):
             if os.fork():
                 for f in fds: os.close(f)
                 c.close(); continue
-            s.close(); sel.close(); os.close(news); _at[:] = [path]; subprocess.run, subprocess.Popen = run, popen
+            s.close(); sel.close(); news.close(); _at[:] = [path]; subprocess.run, subprocess.Popen = run, popen
             for n, f in enumerate(fds): os.dup2(f, n); os.close(f)
             sys.stdin, sys.stdout = (io.TextIOWrapper(io.BufferedReader(io.FileIO(0, closefd=False))), io.TextIOWrapper(io.BufferedWriter(io.FileIO(1, 'w', closefd=False))))
             sys.stderr = io.TextIOWrapper(io.BufferedWriter(io.FileIO(2, 'w', closefd=False)), line_buffering=True, errors='backslashreplace')
@@ -275,4 +312,4 @@ def _serve(path, alone=False):
             os._exit(code)
 
 
-if __name__ == '__main__': _serve(sys.argv[1], sys.argv[2:] == ['alone'])
+if __name__ == '__main__': _serve(sys.argv[1], sys.argv[2:3] == ['alone'], *sys.argv[3:4])
