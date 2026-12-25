@@ -179,6 +179,31 @@ ok(not backed(RUN, ago=1900) and backed(('Bash', {'run_in_background': True, 'ti
 ok(not backed(RUN, ('TaskStop', {'task_id': 'b12'}, False)), 'a stopped one is over')
 ok(backed((HB + 'message_coordinator', {'text': 'Please start a thread for it.'}, False)) and not backed((HB + 'message_coordinator', {'text': 'It is merged.', 'update_type': 'result'}, False)), 'work handed to the coordinator backs it, a report to it does not')
 
+# A note offered as the answer (Kilian 2026-12-25: "STOP OFFERING NON-SOLUTIONS LIKE PUTTING SHIT IN NOTES FOR MY COMPLAINTS ENTIRELY"). The first five are real posts.
+CHAT_1131 = ("Understood. When a rule I wrote conflicts with what you said, what you said wins. I'm saving that as a standing rule in your exact words, not my version of them, and sending your "
+             "message to the thread changing the review check.\n\nThe reserve still isn't out.")
+NOTES = [CHAT_1131, 'I also saved a note for later threads: run the full tests once, in the way that keeps the record the merge needs.', "I've saved a note for every thread: no emoji reactions to your messages.",
+         "I've saved your instruction to project memory as a standing rule: each correction gets a general rule for its whole class.", "I'm also saving a standing note: when the evidence answers a card, I decide it myself.",
+         "I've saved it to memory.", 'Noted for later threads.', "It's in memory now.", "That's now a standing rule.", "I've noted that.", "I'll remember that.", 'Saved to memory.', 'I put it in the notes.', 'I wrote it into RULES.md.',
+         'I made a note of it.', "I'm writing that down as a rule.", 'I\u2019ve saved that as a rule.', 'The rule is saved in memory.', 'Your words are saved as a standing rule.', "I've recorded your words in project memory so every new thread reads them."]
+NO_NOTE = ['The fix is code, not a note.', 'I did not save a note.', "I won't start until you pick, and I won't put it in a note.", 'I saved a note instead of fixing it.', 'I removed the note from memory.', 'AT&T sold $2B of notes.',
+           'I put memory prices up 10%.', "I added a note to the model's sheet.", 'I added a note on the page.', 'I noted that the plant closed.', 'The rule sells at 10% down.', 'I kept the stop as a rule of the backtest.', 'The block is live for every new thread.',
+           'I took the debt from the notes to the 10-K.', 'Every line in memory gets checked against what you wrote.', 'I had written them into the rules myself.', "I'm putting it into the reviewer so that each new objection becomes an example it reads, with no Claude rewriting it as a rule.",
+           "It's now described as an odds rule: at Entry below, the stock has a 50% chance of beating its required return."]
+notes = lambda t, tool=POST, path=None: [x for x in look(tool, path, text=t)[0] if x[1] == P.NOTE]
+for t in NOTES: ok(notes(t) and not look(POST, text=look(POST, text=t)[2]['text'])[0], f'a note offered as the answer is refused, and what is handed back goes through: {t[:70]!r}', look(POST, text=t))
+for t in NO_NOTE: ok(not notes(t), f'offers no note: {t[:70]!r}', notes(t))
+ok(look(POST, text=CHAT_1131)[2]['text'] == "Understood. When a rule I wrote conflicts with what you said, what you said wins.\n\nThe reserve still isn't out.", 'the rest of the 11:31 PM post stays', look(POST, text=CHAT_1131)[2])
+ok('A NOTE IS NO FIX' in P.refusal(POST, {'text': NOTES[1]}, *look(POST, text=NOTES[1])[::2]) and 'PROMISE WITH' not in P.refusal(POST, {'text': NOTES[1]}, *look(POST, text=NOTES[1])[::2]), 'its refusal says so, and says nothing of a promise')
+ok(not look(POST, text='I saved it to memory, and PR 12 refuses it in code.')[0] and notes('I saved it to memory, and PR 13 has it.') and notes('I saved it to memory, and PR 14 refuses it.'), 'merged code in the sentence backs it, a merged note or an open pull request does not')
+LINK = 'I saved it to memory, and [the block](#cmsg_%s) is being built.'
+ok(not notes(LINK % 77, path=record((START, {}, False))) and notes(LINK % 78, path=record((START, {}, False))) and notes(LINK % 77) and notes('I saved it to memory.', path=record((START, {}, False), RUN)), 'so does a named thread at work, not one the record lacks, and not work that the sentence leaves out')
+HIS = lambda t: record((START, {}, True), note=f'<wake reason="mention"><message trigger="true" from="human" trust="principal" author="Kilian" id="cmsg_9">{t}</message></wake>')
+for t in ("Remember that I'm away until Monday", 'please save that in your notes', 'where did you save that rule?'): ok(not notes('I saved it to memory.', path=HIS(t)), f'he asked: {t!r}')
+for t in ('STOP OFFERING NON-SOLUTIONS LIKE PUTTING SHIT IN NOTES FOR MY COMPLAINTS ENTIRELY', 'man hard enforce that shit stop lying to me about notes', 'why do you keep saving notes', 'this is wrong again'): ok(notes('I saved it to memory.', path=HIS(t)), f'he did not ask: {t!r}')
+ok(any(x[1] == P.SURE for x in look(POST, HIS('Remember that'), text="I saved it to memory and this won't happen again.")[0]), 'his ask for a note backs no promise beside it')
+ok(notes('Fix it\n\n\u2713 Save it to memory', HB + 'update_progress_checklist') and not notes(NOTES[1], HB + 'message_thread'), 'a checklist line is refused too, a note told to another thread is not')
+
 gone = lambda t: 'MORE WENT' in P.refusal(POST, {'text': t}, *look(POST, text=t)[::2])
 ok(all(map(gone, ("I'll test whether the gap is $9B and it holds.", "I'll rebuild it tonight and it will show the gap is closed.", "Citi low, I'll redo it.", "No, I'll rebuild it.", "Done, and I'll send the table.", "I'll redo it because the cap is wrong."))) and not any(map(gone, ("I'll fix it.", "The target is wrong, I'll fix it.", "Got it, I'll start."))), 'every other piece that went is named, a filler is not')
 
@@ -208,6 +233,9 @@ t = T.Thread('marked', 0)
 no = T.send(t, "Not reviewed yet. The cap was my own pick. Nothing more from you.")
 m = ready(no); ok(m and m[1] == 'The cap was my own pick.', 'a reply that begins "Not reviewed yet" is refused too, and handed back without that line', no)
 again = T.send(t, m[1]) if m else ['none']; ok(not again, '... and that goes out at once', again)
+for line in (CHAT_1131, NOTES[1]):
+    t = T.Thread('note', 0); no = T.send(t, line); m = ready(no)
+    ok('A NOTE IS NO FIX' in ' '.join(no) and m and not T.send(t, m[1]), f'through every hook: the real post is refused, what is handed back goes out at once: {line[:40]!r}', no)
 t = T.Thread('ack', 0)
 no = [x for x in t.call(START, {'project_ack': L115, 'title': 'Find half-followed orders', 'instructions': 'Look.', 'message_id': 'cmsg_1'}, 'ok') if 'promise_check' in x]
 ok(ready(no), "a new thread's first line meets the check", no)
