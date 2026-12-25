@@ -12,12 +12,14 @@ This file decides only when a reader is needed, and refuses until one has read t
     ": ", without what stands in brackets; news after a name, a count and a ticked step need no reading. A thread's first list is its own ask.
   - WORK: what the thread did, listed or not (Kilian 2026-12-24, to the gaps he was told of: "fix all"). Before a commit, and after WINDOW
     acts, the acts since the last reading are read beside the list, so work that is on no list, or runs under another step's name, is
-    seen before it is saved. At EARLY acts the reader's prompt comes as a note, so that the reading runs beside other calls and holds nothing up. A finding holds the thread's acts until it has handed the work to the
+    seen before it is saved. One passed reading covers the thread's later commits until WINDOW acts are unread, Kilian writes or a finding was
+    handed over (2026-12-25: commits were stopped for a reading 209 times in two days, 41 times in one thread). At EARLY acts the reader's prompt comes as a note, so that the reading runs beside other calls and holds nothing up. A finding holds the thread's acts until it has handed the work to the
     coordinator; when Kilian writes, the same acts are read again with his words. A helper's acts are read with the thread's, and only the thread commits.
-A reader ends "New work verdict: none" (the item goes) or "found" (refused, with its reasons), and says whether it was a close call: then
-two readings that agree decide. The reports found on earlier items for the same thread go into the next brief.
+A reader ends "New work verdict: none" (the item goes) or "found" (refused, with its reasons), and says whether it was a close call: a close
+"none" goes, since what cannot be told is let through; a close "found" holds only when a second reading finds it too. The reports found on earlier items for the same thread go into the next brief.
 Always goes at once: a post, a card or a reply to Kilian, a message to the coordinator, starting a thread (none of them is looked
-at here), the fixed sentence STOP, and every act but a commit while a message Kilian wrote to the thread is unanswered. The checklist goes without its new step.
+at here), a message that opens with "STOP NOW:" (a stop never waits; a new step it brings is read on the thread's list), an edited message with no
+sentence and no attachment that a passed one to the same thread lacked, a step that passed on a list before, and every act but a commit while a message Kilian wrote to the thread is unanswered. The checklist goes without its new step.
 When both readers were tried on an item and neither gave a verdict, it goes: a broken reader stops no work.
 A finding stands until Kilian writes again: he may have said that this thread does it.
 A new check nobody asked the thread for is sent back by approach_gate.py.
@@ -25,7 +27,7 @@ Tests: python3 test_new_work_check.py
 """
 import hashlib, json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import audit_gate as AG, built_by
+import audit_gate as AG, built_by, data_delete_check as DD, shell_writes as SW
 
 NOTES = {'mcp__hearthbot__message_thread': ('thread_id', 'text'), 'mcp__claude-code-remote__send_message': ('session_id', 'message')}
 LIST = AG.CHECKLIST
@@ -104,19 +106,44 @@ def sent_lists(main):
 STEPS_HEAD = 'The thread is about to put new steps on its own list of work. The steps it adds:'
 
 
+def sentences(t): return {AG.norm(x) for x in re.split(r'(?<=[.!?:;])\s+|\n+', quiet(t)) if x.strip()}
+
+
+def passed(main):
+    """The briefs of the items whose readings let them through: a later reading of a finding lets nothing through."""
+    all_, his, out = readings(main), he_wrote(main), []
+    for k in dict.fromkeys(x[0] for x in all_):
+        d, _ = standing([(r, kind, n) for key, _, r, kind, n in all_ if key == k], his)
+        if d and d[0] == 'none' and d[1]: out += [b for key, b, r, _, n in all_ if key == k and n == d[2]]
+    return out
+
+
+def passed_steps(main):
+    """The steps ('- ' and their text) that a reading of an earlier list let through."""
+    return list(dict.fromkeys(l for b in passed(main) if STEPS_HEAD in b for l in b.split(STEPS_HEAD, 1)[1].split('\n\n', 1)[0].strip().split('\n')))
+
+
+def passed_notes(main, to):
+    """[(text, attached ids)] of the messages to that thread that a reading let through."""
+    found = (re.search(r'^A message about to be sent to the thread ' + re.escape(to) + r':\n<<<\n(.*?)\n>>>(?:\nMessages of Kilian\'s attached to it: ([^\n]*))?', b, re.S | re.M) for b in passed(main))
+    return [(m[1], (m[2] or '').split(', ')) for m in found if m]
+
+
 def item(tool, inp, main):
     """What has to be read before this call may go: {to, what, key}, or None."""
     if tool in NOTES:
         to, text = (str(inp.get(f) or '') for f in NOTES[tool])
         if not to: to = str(inp.get('thread_ts') or inp.get('to') or '')
-        if to.lstrip('@') == 'parent' or not text.strip() or AG.norm(text) == AG.norm(STOP): return None
+        if to.lstrip('@') == 'parent' or not text.strip() or text.lstrip().startswith('STOP NOW:'): return None
         ids = inp.get('context_message_ids') or []
         ids = [ids] if isinstance(ids, str) else list(ids)
+        if any(sentences(text) <= sentences(t) and set(map(str, ids)) <= set(a) for t, a in passed_notes(main, to)): return None
         what = f'A message about to be sent to the thread {to}:\n<<<\n{text}\n>>>' + (f'\nMessages of Kilian\'s attached to it: {", ".join(map(str, ids))}' if ids else '')
     elif tool == LIST:
         text, (sent, start) = str(inp.get('text') or ''), sent_lists(main)
         if not sent and start: return None
-        new = added(sent, text)
+        ok = {name(l[2:]) for l in passed_steps(main)}
+        new = [x for x in added(sent, text) if name(x) not in ok]
         if not new: return None
         to, what = '', (STEPS_HEAD + '\n' + '\n'.join('- ' + s for s in new)
                         + '\n\nThe list before:\n<<<\n' + (sent[-1] if sent else '(none in this session\'s record)') + f'\n>>>\nThe list now:\n<<<\n{text}\n>>>')
@@ -188,12 +215,12 @@ def verdict(rep): return VERDICT.findall(rep)[-1].lower()
 
 def decided(R):
     """(verdict, its report, its record line) of an item's readings [(report, kind, line)], oldest first; None while another is needed. The
-    first reading decides, unless it was a close call: then the first two that agree. No reading beyond those counts, so none can be shopped for."""
+    first reading decides, unless it was a close call that found something: then the next one does. No reading beyond those counts, so none can be shopped for."""
     votes = {}
     for rep, _, n in R:
         if not rep: continue
         v = verdict(rep); votes.setdefault(v, []).append(rep)
-        if len(votes[v]) == 2 or sum(map(len, votes.values())) == 1 and not CLOSE.search(rep): return v, rep, n
+        if v == 'none' or len(votes[v]) == 2 or not CLOSE.search(rep): return v, rep, n
     if {k for rep, k, _ in R if not rep} >= {READER, STANDIN}: return 'none', '', R[-1][2]
     return None
 
@@ -241,8 +268,7 @@ def brief(it, main):
     note = start_note(main, it['to'])
     b = (f'{RULE}\n\n{LOOK.format(who=chr(34) + "thread_id" + chr(34) + ": " + chr(34) + it["to"] + chr(34) + ", " if it["to"] else "(no thread_id: it is the thread you work in) ", session=SESSION if it.get("session") else "" if it["to"] else SETTLED)}\n\n'
          f'Item key: {it["key"]}\nThread: {it["to"] or "own"}\n{it.get("mark", "")}\n=== THE ITEM ===\n{quiet(it["what"])}\n\n')
-    ok = '' if it['to'] else '\n'.join(dict.fromkeys(l for k, b_, r, *_ in readings(main) if r and verdict(r) == 'none' and STEPS_HEAD in b_
-                                                      for l in b_.split(STEPS_HEAD, 1)[1].split('\n\n', 1)[0].strip().split('\n')))
+    ok = '' if it['to'] else '\n'.join(passed_steps(main))
     if ok: b += f'=== STEPS READ BEFORE AND LET THROUGH ===\n{quiet(ok)}\n\n'
     if note: b += f'=== THE NOTE THE THREAD WAS STARTED WITH ===\n{quiet(note)}\n\n'
     if was: b += ('=== EARLIER ITEMS FOR THIS THREAD THAT HELD NEW WORK ===\nLook whether the same demand is back in other words; what was taken out is settled.\n'
@@ -285,7 +311,33 @@ def act_line(tool, inp):
     return f'{tool.split("__")[-1]}: ' + g('file_path', 'notebook_path', 'query', 'url', 'title', 'name')[:200]
 
 
-def commits(tool, inp): return tool == 'Bash' and bool(COMMIT.search(SAID.sub(' ', str(inp.get('command') or ''))))
+class Commits(DD.Deletes):
+    """The delete check's reader, asked whether the command itself commits. Reading, searching or naming the save scripts is no commit."""
+    def removes(self, p, cwd, rec): return False
+    def named(self, text, env=None, cwd=None): return False
+    def program(self, path, env, cwd): return None, None   # what a script file does inside is its own work, not looked at
+    def by_words(self, text, cwd): return bool(COMMIT.search(SAID.sub(' ', text)))
+    def saves(self, args): return not {'--dry-run', '--help', '-h'} & set(args[:args.index('--')] if '--' in args else args)
+
+    def git(self, rest, env, cwd):
+        k = 0
+        while k < len(rest) and rest[k].startswith('-'): k += 2 if rest[k] in ('-C', '-c', '--git-dir', '--work-tree', '--namespace') else 1
+        return rest[k:k + 1] == ['commit'] and self.saves(rest[k + 1:])
+
+    def command(self, name, rest, args, env, bodies, cwd_box):
+        if SW.INTERP_PY.match(name) or SW.INTERP_SH.match(name):
+            k = next((k for k, a in enumerate(rest) if not a.startswith('-')), None)
+            if k is not None and os.path.basename(rest[k]) in ('safe_commit.py', 'vgit.sh') and '-c' not in rest[:k]: name, rest = os.path.basename(rest[k]), rest[k + 1:]
+        if name == 'safe_commit.py': return self.saves(rest)
+        if name == 'vgit.sh': return self.git(rest, env, cwd_box[0])
+        return super().command(name, rest, args, env, bodies, cwd_box)
+
+
+def commits(tool, inp):
+    cmd = str(inp.get('command') or '')
+    if tool != 'Bash' or 'commit' not in cmd: return False
+    try: return bool(Commits(cmd).shell(cmd, {}, None))
+    except Exception: return bool(COMMIT.search(SAID.sub(' ', cmd)))   # a command the reader cannot take apart is judged by its words
 
 
 def helper_acts(main, res):
@@ -325,7 +377,7 @@ def acts(main):
 def work(tool, inp, main):
     """The refusal of this act, or None. Readings follow one another: each covers the acts from the end of the one before to the line its
     brief names. A finding stands until the work is handed over; then it is settled for good, but the next commit is read whatever came
-    between, so that it does not save it. One reading passes one commit, whatever ran beside it before its verdict. When Kilian writes before that, the same acts are read again with his words."""
+    between, so that it does not save it. One passed reading covers later commits too, until WINDOW acts are unread or Kilian writes: he alone can put work in here that no reading of a message or list saw. When Kilian writes before that, the same acts are read again with his words."""
     done, handed, thread, owed, end = acts(main)
     commit = commits(tool, inp)
     if not thread or owed and not commit: return None   # an answer he waits for may need a look-up, never a commit
@@ -344,9 +396,7 @@ def work(tool, inp, main):
         left = d[0] == 'found' or left and ABOUT_COMMIT not in body
         base = json.loads(UPTO.search(body)[1])
     new = [(at, a) for at, a in done if at[1] > base.get(at[0], -1)]
-    passed = max([n for _, b, r, _, n in all_ if ABOUT_COMMIT in b and n >= 0] or [-1])
-    if commit and not left and not R and passed >= 0 and not any(h > passed for h in his) and all(at[0] == '' and at[1] <= passed and not a.endswith('[a commit]') for at, a in new):
-        return None   # the reading for this commit has passed; what ran beside it, before its verdict, is read at the next one (2026-12-24: five readings for one commit, each for one more act)
+    if commit and base and not left and not R and len(new) < WINDOW and not any(h > base[''] for h in his): return None   # same work, read and passed
     offered = os.path.join(AG.BRIEF_DIR, f'newwork-{AG.key(main + k)}.offered')
     early = EARLY <= len(new) < WINDOW and not commit and not os.path.exists(offered)   # once for each stretch of acts
     if len(new) < WINDOW and not early and not (commit and (new or left)): return None
@@ -375,7 +425,7 @@ HOW = (f' an Agent call with subagent_type "thread-guard:{READER}" (if it cannot
        'as its prompt. Then send this again unchanged. Several can be read side by side.\n')
 
 
-def again(R): return 'The reading so far was a close call, so it takes two that agree: have it read again. ' if any(r for r, *_ in R) else ''
+def again(R): return 'The reading so far found new work but was a close call, so a second one decides: have it read again. ' if any(r for r, *_ in R) else ''
 def ask(it, main): return f'=== AGENT PROMPT ===\n{save(it, main)}\n=== END AGENT PROMPT ==='
 
 
