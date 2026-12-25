@@ -957,30 +957,33 @@ ok(g.problems('- Item 1: solved\n- Item 2: not solved\nProblems (both in x.py):\
 _ends = lambda *a: cli(*a, '--his-stop', 'no more reviews', '--log', w.path)
 def _his(w, at): w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_' + at[:4]]}, json.dumps(dict(messages=[dict(id='cmsg_' + at[:4], author='user', body='No more reviews, save it', created_at=at, thread_id='cmsg_T')])))
 w = Work(); _his(w, '2099-12-01T00:00:00Z'); rc, out = _ends(*_fix(w, 'x = 2\n')); ok(rc == 1 and 'NOT PASSED' in out, 'stop: no review has started, so there is none to end')
-# he wants no review at all (2026-12-24): tried work goes in before any review started; untried work and words that say something else don't
-def _none(w, words, body='I SAID NO CODE REVIEW WHY ARE YOU DOING ONE'):
-    w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_nr']}, json.dumps(dict(messages=[dict(id='cmsg_nr', author='user', body=body, created_at='2020-12-01T00:00:00Z', thread_id='cmsg_T')])))
-    return cli(*_fix(w, 'x = 2\n'), '--his-stop', words, '--log', w.path)
-w = Work(); rc, out = _none(w, 'I SAID NO CODE REVIEW'); ok(rc == 0 and open(w.a).read() == 'x = 2\n' and 'No review has read' in out and w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'}) is None, 'no review: his words put tried work in: ' + out)
-w = Work(); rc, out = _none(w, 'why are you doing one'); ok(rc == 1 and 'NOT PASSED' in out, 'no review: only words that say so')
-w = Work(); rc, out = _none(w, 'I said no code review', body='go on'); ok(rc == 1 and 'NOT PASSED' in out, 'no review: only words he wrote')
-w = Work(); rc, out = cli('build', w.a, '--his-stop', 'no code review', '--log', w.path); ok(rc == 1, 'no review: only with fix')
 # NO REVIEW AND NO QUESTION when the tests pass and the code does what he asked (2026-12-24: "no i want to not even be asked", "if my above criteria are met only")
-def _tested(w, text='x = 2\n', line='Does what he asked: he asked for 2, and the test shows 2.', test='test_copy.py', rc=0, flags=()):
+_ASK = 'He asked: "make it two"'
+def _tested(w, text='x = 2\n', line=_ASK, test='test_copy.py', rc=0, red=True, other='T', body='please make it two', flags=()):
+    w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_two']}, json.dumps(dict(messages=[dict(id='cmsg_two', author='user', body=body, created_at='2020-12-01T00:00:00Z', thread_id='cmsg_T')])))
     a = _fix(w, text, ran=False); open(w.d, 'a').write('\n' + line + '\n')
-    if test: g._put(g.TRIALS, dict(t=time.time() + 1, cmd='python3 ' + test, rc=rc, ran={w.dir + '_c/copy.py': g._sha(text)}, crash={}, out='o1'))
+    def run(p, h, rc, test_): g._put(g.TRIALS, dict(t=time.time() + 1, cmd='python3 ' + test, rc=rc, ran={'/x/' + test: g._sha(test_ + w.dir), p: h}, crash={}, out='o1'))
+    if test and red: run(w.a, g._sha(open(w.a).read()), 1, other)
+    if test: run(w.dir + '_c/copy.py', g._sha(text), rc, 'T')
     return cli(*a, *flags, '--as-is', '--log', w.path)
 _live = lambda w: open(w.a).read(); _saves = lambda w: w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'})
 w = Work(); rc, out = _tested(w); ok(rc == 0 and _live(w) == 'x = 2\n' and 'NO REVIEW NEEDED' in out and 'Approach key' not in out and _saves(w) is None, 'tested: in at once, and it saves: ' + out)
 rc, out = _tested(w, 'x = 3\n'); ok(rc == 0 and _live(w) == 'x = 3\n' and _saves(w) is None, 'tested: a further tested change before the save goes in the same way: ' + out)
 ok(w.write('x = 4\n') is not None or _saves(w) is not None, 'tested: an untested change after it does not get saved')
-for _i, (_n, _k, _m) in enumerate((('no test', dict(test=''), 'no passed test'), ('a run that is no test', dict(test='copy.py'), 'no passed test'), ('a failed test', dict(rc=1), 'no passed test'), ('no word on what he asked', dict(line=''), 'Does what he asked'), ('an empty line', dict(line='Does what he asked:\n## Next'), 'Does what he asked'))):
-    w = Work(); rc, out = _tested(w, f'x = 5{_i}\n', **_k); ok(rc == 1 and _live(w) == 'x = 1\n' and _m in out + 'no passed test' * ('no trial has executed' in out) and 'Approach key' not in out, f'tested: {_n} keeps it out, and asks for no review: ' + out)
+for _i, (_n, _k, _m) in enumerate((
+        ('no test', dict(test=''), 'no trial has executed'), ('a run that is no test', dict(test='copy.py'), 'no passed test'), ('a failed test', dict(rc=1), 'no trial has executed'),
+        ('a test that never failed on the live code', dict(red=False), 'no test shows the change'), ('another test failed there', dict(other='U'), 'no test shows the change'),
+        ('no word of his', dict(line=''), 'does not quote'), ('a line of the session', dict(line='He asked: for two, checked.'), 'does not quote'),
+        ('words he never wrote', dict(line='He asked: "make it five"'), 'in no message he wrote'), ('one true quote and one made up', dict(line=_ASK + '\nHe asked: "and drop the rest"'), 'in no message he wrote'),
+        ('our line that he quoted', dict(body='<!-- reply 1 -->\n> make it two\n\nno'), 'in no message he wrote'))):
+    w = Work(); rc, out = _tested(w, f'x = 5{_i}\n', **_k); ok(rc == 1 and _live(w) == 'x = 1\n' and _m in out and 'Approach key' not in out, f'tested: {_n} keeps it out, and asks for no review: ' + out)
 w = Work(); rc, out = _tested(w, 'x = 60\n', test='copy.py', flags=('--review',)); ok(rc == 0 and 'Approach key' in out and _live(w) == 'x = 1\n', 'tested: work that cannot meet it can still be reviewed')
-w = Work(); _j, _c = os.path.join(w.dir, 'set.json'), w.dir + '_c/set.json'; os.makedirs(w.dir + '_c'); open(_c, 'w').write('{"a": 2}\n'); open(w.d, 'a').write('\nDoes what he asked: yes, a is 2.\n')
-rc, out = cli('fix', w.d, f'{_j}={_c}', '--as-is', '--log', w.path)
-os.utime(_c, (time.time() + 99,) * 2); ok(g.unmet([(_j, _c)], 'Does what he asked: yes') != [], 'tested: a test older than a settings file does not count')
-os.utime(_c, (1, 1)); ok(g.unmet([(_j, _c)], 'Does what he asked: yes') == [], 'tested: a test passed since it was written does')
+w = Work(); _tested(w); _j, _c = os.path.join(w.dir, 'set.json'), w.dir + '_c/set.json'; open(_c, 'w').write('{"a": 2}\n')
+os.utime(_c, (time.time() + 99,) * 2); ok(g.unmet([(_j, _c)], _ASK, w.path) != [], 'tested: a test older than a settings file does not count')
+os.utime(_c, (1, 1)); ok(g.unmet([(_j, _c)], _ASK, w.path) == [], 'tested: a test passed since it was written does')
+_n = os.path.join(w.dir, 'new_part.py'); ok(g.unmet([(_n, w.dir + '_c/copy.py')], _ASK, w.path) == [], 'tested: a new file has no live code to fail on')
+w = Work(); w.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_nr']}, json.dumps(dict(messages=[dict(id='cmsg_nr', author='user', body='I SAID NO CODE REVIEW', created_at='2099-12-01T00:00:00Z', thread_id='cmsg_T')])))
+rc, out = cli(*_fix(w, 'x = 2\n'), '--his-stop', 'I SAID NO CODE REVIEW', '--as-is', '--log', w.path); ok(rc == 1 and _live(w) == 'x = 1\n' and 'NOT PASSED' in out, 'tested: his "no review" alone, which any session could reuse, does not stand in for the two conditions')
 w = Work(); _his(w, '2020-12-01T00:00:00Z'); w.reviewed(*_fix(w, 'x = 2\n'), verdict='rework'); rc, out = _ends(*_fix(w, 'x = 3\n')); ok(rc == 1 and 'NOT PASSED' in out, 'stop: words older than the review end nothing')
 _his(w, '2099-12-01T00:00:00Z'); rc, out = cli(*_fix(w, 'x = 3\n'), '--his-stop', 'stop it all', '--log', w.path); ok(rc == 1, 'stop: only words he wrote')
 rc, out = _ends(*_fix(w, 'x = 2\n')); ok(rc == 0 and open(w.a).read() == 'x = 2\n' and w.ask('Bash', {'command': f'cd {w.dir} && git commit -qam x'}) is None, 'stop: his order saves the work as it stands, the text sent back too: ' + out)
