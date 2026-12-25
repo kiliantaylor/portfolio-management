@@ -7,6 +7,10 @@ files forecast_log.csv, preprint_log.json, preprint_calendar.json, rule_override
 driver_model_*.xlsx. What counts is the path a delete operation lands on, never the words in the command (2026-12-21 false
 blocks: two scripts that edited check code, whose text held a variable named rm and a runs/ path; a grep for delete words).
 
+SAVED RESULTS too (Kilian 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY", and, about a factor model deleted from a scratch folder and built again
+while this check was live: "THATS ALREADY SUPPOSED TO BE LIVE"): anything in usage/kept or usage/once, and in any other place, scratch folders included, a
+result valuation/keep.py saved from SLOW_S seconds of work or more. Whether a scratch folder holds one is looked up on the disk.
+
 The command is read by shell_writes' shell reader. Delete operations:
   - shell: rm, unlink, shred, truncate, git rm, git clean, find -delete / -exec, xargs of these, rsync --delete /
     --remove-source-files, mv out of the data folders, a redirect or cp of /dev/null that empties a file;
@@ -20,7 +24,7 @@ A project script is its reviewed code (routines/prune.py and routines/runs_archi
 git already holds byte for byte leave the disk).
 Tests: python3 plugins/thread-guard/hooks/test_data_delete_check.py
 """
-import ast, fnmatch, itertools, json, os, re, shlex, subprocess, sys
+import ast, fnmatch, glob, itertools, json, os, re, shlex, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import settings_repo
 import shell_writes as SW
@@ -30,11 +34,11 @@ DEL = re.compile(r'\b(?:rm|unlink|shred|truncate)\b|\bgit\s+(?:-C\s+\S+\s+)?rm\b
 DATA = re.compile(r'\bvaluation/(?:runs|scoring)\b|(?:^|[\s\'"=])(?:runs|scoring)/|\bforecast_log\.csv\b|\bpreprint_(?:log|calendar)\.json\b|\brule_overrides\.jsonl\b|'
                   r'\btrades\.json\b|\bbook\.json\b|\bdriver_model_[\w.-]*\.xlsx\b')
 ROOTS = ('/mnt/project-files', '/mnt/attach/project-files')
-DIRS = ('valuation/runs', 'valuation/scoring')
+DIRS = ('valuation/runs', 'valuation/scoring', 'usage/kept', 'usage/once')
 FILES = ('valuation/forecast_log.csv', 'valuation/data/preprint_log.json', 'valuation/data/preprint_calendar.json',
          'valuation/data/rule_overrides.jsonl', 'valuation/data/trades.json', 'valuation/data/book.json')
 NAMES = re.compile(r'(?:' + '|'.join(re.escape(os.path.basename(f)) for f in FILES) + r'|driver_model_[\w.-]*\.xlsx)\Z')
-NEAR = re.compile(r'runs|scoring|valuation|project-files|' + NAMES.pattern)  # text that may lead to data
+NEAR = re.compile(r'runs|scoring|kept|once|valuation|project-files|' + NAMES.pattern)  # text that may lead to data
 SCRATCH = ('/tmp', '/var/tmp', '/dev/shm')
 OWN_CODE = re.compile(rf'/{settings_repo.ANY}/|/\.claude/plugins/')
 OTHER_CODE = re.compile(r'^(?:perl|ruby|node|php|awk|gawk|mawk|Rscript)[0-9.]*$')
@@ -46,6 +50,28 @@ DELETERS = {'rm', 'unlink', 'shred', 'truncate', 'mv', 'cp', 'rsync', 'find', 'g
 # A value known only when the command runs: YES when what it comes from names data, else NO.
 YES, NO, SAFE = '\ue020', '\ue021', '/tmp/\ue022'
 UNK = re.compile(f'[{YES}{NO}]')
+
+
+SLOW_S = 60  # source: valuation/once.py STEP_S
+SAVED = re.compile(r'_[0-9a-f]{20}_\d+\.(?:json|pkl)$')  # keep.py's name for a result and for its record
+
+KEPT_AS = ('/0_f_' + 'a' * 20 + '_1.pkl', '/0_f_' + 'a' * 20 + '_1.json', '/left/0_f_1.pkl', '/2026-12-25_a.json', '/slow/a.json')  # what files in usage/kept and usage/once are called
+
+
+def slow_result(p):
+    """A result on disk that took SLOW_S or more to build; what keep.py left by name (left/) is only saved from such a step."""
+    if not SAVED.search(p): return bool(re.search(r'/left/\w+_\d+\.pkl$', p)) and os.path.isfile(p)
+    try:
+        with open(os.path.splitext(p)[0] + '.json') as f: return json.load(f).get('seconds', 0) >= SLOW_S
+    except (OSError, ValueError, AttributeError): return False
+
+
+def saved_in(p, rec=True):
+    """The slow results that go when this path (globs allowed) is deleted."""
+    for q in glob.glob(p, recursive=True):
+        if os.path.isdir(q) and not os.path.islink(q):
+            if rec: yield from (os.path.join(d, f) for d, _, fs in os.walk(q) for f in fs if slow_result(os.path.join(d, f)))
+        elif slow_result(q): yield q
 
 
 def comps(p): return [c for c in p.split('/') if c]
@@ -68,13 +94,14 @@ def parent(p):
     return d if UNK.search(d) or not UNK.search(p) or d else UNK.search(p).group(0)
 
 
-def reaches(p, rec):
-    """Does deleting this absolute path (globs allowed) remove data? rec: a folder goes with all it holds."""
+def reaches(p, rec, disk=True):
+    """Does deleting this absolute path (globs allowed) remove data? rec: a folder goes with all it holds. disk: look in a scratch folder for saved results;
+    not for a path known only in part, which would make every delete below /tmp count."""
     through, p = p.endswith('/'), os.path.normpath(p)
     if not globbed(p):  # deleting a link removes only the link, unless a slash after it follows it
         real = os.path.realpath(p) if through else os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
-        if any(under(real, d) for d in SCRATCH): return False
-    elif any(under(p, d) for d in SCRATCH): return False
+        if any(under(real, d) for d in SCRATCH): return disk and any(saved_in(real, rec))
+    elif any(under(p, d) for d in SCRATCH): return disk and any(saved_in(p, rec))
     else: real = p
     if COMPILED.search(p): return False
     for q in {p, real}:
@@ -108,8 +135,8 @@ def judge(p, cwd, rec):
         d = head[:head.rindex('/')] or '/'
         if not d.startswith('/') and cwd: d = os.path.join(cwd, d)
         if d.startswith('/'):
-            if reaches(d, False) or reaches(d + '/x', False): return True
-            if not reaches(d, True): return False
+            if reaches(d, False, False) or reaches(d + '/x', False, False): return True
+            if not reaches(d, True, False): return False
     fixed = UNK.sub('/', p[u.start():])  # every fixed part after the first unknown, wherever it stands
     if re.search(r'/(?:runs|scoring)(?:/|$)', fixed) or '/' in p[u.start():] and NAMES.match(os.path.basename(p)): return True
     if YES in p: return True
@@ -300,13 +327,16 @@ class Deletes(SW._Scan):
                 if (depth is None or depth > 0) and passes(st, True): out.append(st.rstrip('/') + '/x')
                 continue
             full = os.path.normpath(os.path.join(cwd or '', os.path.expanduser(st)))
+            if any(under(os.path.realpath(full), d) for d in SCRATCH):
+                out += [q for q in saved_in(full) if (depth is None or len(comps(q)) - len(comps(full)) <= depth) and passes(q, False)]
+                continue
             for r, l in itertools.product(ROOTS, DIRS + FILES):
                 loc = r + '/' + l
                 if not under(loc, full) and full != '/': continue
                 deep = len(comps(loc)) - len(comps(full))
                 shown = os.path.join(st, '/'.join(comps(loc)[len(comps(full)):]))  # the path as find prints and matches it
                 if (depth is None or deep <= depth) and passes(shown, False): out.append(loc)
-                if l in DIRS and (depth is None or deep < depth) and passes(shown, True): out.append(loc + '/x')
+                if l in DIRS and (depth is None or deep < depth) and (any(passes(shown + n, False) for n in KEPT_AS) if l.startswith('usage/') else passes(shown, True)): out.append(loc + '/x')
         return out or [SAFE]
 
     @staticmethod
@@ -801,7 +831,8 @@ def check(tool, inp, cwd=None):
         hit = by_words(cmd)
     if not hit: return None
     return ('NO DATA DELETES (Kilian 2026-11-30: "don\'t delete data ever unless it\'s in scope ... that data is critical"; '
-            'RULES 34). This command deletes forecast, run, scoring or book data. Nothing under runs/ or scoring/, no '
+            'RULES 34; 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY"). This command deletes forecast, run, scoring or book data, or a result saved from a minute of work or more '
+            '(usage/kept, usage/once, or keep.py\'s files in a scratch folder). A saved result stays: a run whose code or inputs changed builds what changed by itself, and a tool is tested on a small made-up script. Nothing under runs/ or scoring/, no '
             'forecast or pre-print log, no trades.json/book.json and no round Sheet file is deleted by hand; old run '
             'files leave the disk only through routines/runs_archive.py (git keeps them). No override; if a file truly '
             'must go, tell Kilian which and why on a decision card.')

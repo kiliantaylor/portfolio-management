@@ -224,3 +224,18 @@ import json, subprocess, sys
 run = lambda c: subprocess.run([sys.executable, 'run.py', 'data_delete_check.py'], cwd=os.path.dirname(os.path.abspath(__file__)), input=json.dumps({'tool_name': 'Bash', 'tool_input': {'command': c}, 'cwd': '/tmp'}), capture_output=True, text=True).stdout
 assert 'NO DATA DELETES' in run(f'rm -rf {V}/runs/2026-11-20') and 'deny' not in run('ls /tmp')
 print('data_delete_check tests passed')
+
+# saved results (2026-12-25: a factor model that took 390 s was deleted from a scratch folder and built again)
+import json, shutil, tempfile
+T = tempfile.mkdtemp(prefix='test_saved_'); K = f'{T}/rc/kept'; os.makedirs(f'{K}/left'); os.makedirs(f'{T}/small')
+try:
+    for d, secs in ((K, 390), (f'{T}/small', 1)):
+        f = f'{d}/abc_model_' + 'a1' * 10 + '_17981'; json.dump({'seconds': secs}, open(f + '.json', 'w')); open(f + '.pkl', 'w').close()
+    open(f'{K}/left/abc_main_5.pkl', 'w').close(); PR = '/mnt/project-files/usage'
+    for c in (f'cd {T}/rc; rm -rf once kept a1.txt times; cp a b', f'rm {K}/*.pkl', f'rm -r {T}/rc', f'K={K}; rm -rf "$K"', f'find {K} -name "*.pkl" -delete', f'find {T} -type f | xargs rm', f'mv {K} /dev/null', f'rm {K}/left/abc_main_5.pkl',
+              f"python3 - <<'E'\nimport shutil\nshutil.rmtree('{K}')\nE", f"python3 -c \"import glob, os; [os.remove(p) for p in glob.glob('{K}/*')]\"", f'rm -rf {PR}/kept', f'rm {PR}/kept/x.pkl', f'cd {PR} && rm -rf once', f'rm -rf {PR}', f'find {PR}/kept -mtime +7 -delete'):
+        r = L(c); assert r and 'A saved result stays' in r, c
+    for c in (f'rm -rf {T}/small', f'rm {T}/rc/a1.txt', f'ls {K}', f"echo 'rm -rf {K}'", f"cat > /tmp/n.md <<'E'\nrm -rf {K}\nE", f'cp -r {K} /tmp/k2', 'rm -f /tmp/nothing-here', f'find {K} -name "*.tmp" -delete', f'rm {PR}/report.md'):
+        r = L(c); assert r is None, (c, r)
+finally: shutil.rmtree(T)
+print('saved results ok')
