@@ -26,6 +26,7 @@ try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob 
 except ImportError: pass
 import ctypes, fcntl, glob, hashlib, json, os, re, signal, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
+import testwarm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESULT = '/tmp/thread-guard-suite.json'   # the last full run; beside it, one file for each version of the plugin with the result of each test
@@ -144,12 +145,16 @@ def run(names=(), here=HERE):
 
     def one(p):
         t, n = time.time(), os.path.join(count, os.path.basename(p) + '.n')
-        r = subprocess.run([sys.executable, '-B', p], capture_output=True, text=True, cwd=here, preexec_fn=_ends_with_us if sys.platform == 'linux' else None, env=dict(os.environ, TG_STARTS=n, PYTHONPATH=os.pathsep.join([count] + [x for x in [os.environ.get('PYTHONPATH')] if x])))
+        r = subprocess.run([sys.executable, '-B', p], capture_output=True, text=True, cwd=here, preexec_fn=_ends_with_us if sys.platform == 'linux' else None, env=dict(os.environ, **dict(zip(testwarm.RUNS, [a for a, _ in warm])), TG_STARTS=n, PYTHONPATH=os.pathsep.join([count] + [x for x in [os.environ.get('PYTHONPATH')] if x])))
         s, starts = round(time.time() - t, 1), os.path.getsize(n) if os.path.exists(n) else 0
         slow = [x for x in (s > LONGEST_S and f'TOO SLOW: it took {s} s, and no test file may take more than {LONGEST_S}.', starts > STARTS and f'STARTS PYTHON {starts} TIMES, and no test file may do so more than {STARTS} times: start the hooks with testwarm.py.') if x]
         row = dict(file=os.path.basename(p), ok=r.returncode == 0 and not slow, seconds=s, starts=starts, out=''.join(x[:600] + '\n' for x in (r.stdout + r.stderr)[:-3000].split('\n') if x.startswith('FAIL')) + (r.stdout + r.stderr)[-3000:] + ''.join('\n' + x + ' Find what takes the time and fix it now (Kilian 2026-12-24).' for x in slow))
         return dict(row, saved=save(ver, row, here))
-    with ThreadPoolExecutor(os.cpu_count() or 1) as ex: rows = list(ex.map(one, files))
+    warm = [testwarm.start(alone, here) for alone in (False, True)] if len(files) > 1 else []   # one pair for all files: each had its own, which compiled the same hooks and patterns again
+    try:
+        with ThreadPoolExecutor(os.cpu_count() or 1) as ex: rows = list(ex.map(one, sorted(files, key=lambda p: -os.path.getsize(p))))   # the longest files first, so that none is left running alone
+    finally:
+        for _, p in warm: p.kill(); p.wait()
     res = dict(files=len(rows), failed=[r['file'] for r in rows if not r['ok']], seconds=round(time.time() - t0, 1), unsaved=[r['file'] for r in rows if not r['saved']],
                slowest=[[r['file'], r['seconds']] for r in sorted(rows, key=lambda r: -r['seconds'])[:3]])
     return res, rows

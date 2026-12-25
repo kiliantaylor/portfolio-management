@@ -82,7 +82,7 @@ def live_code():
         for n in [n for n in os.listdir(f'{src}/runs/{r}') if '.' not in n]:
             os.makedirs(f'{d}/runs/{r}/{n}')
             if n in names and os.path.exists(f'{src}/runs/{r}/{n}/supervisor.json'): shutil.copy(f'{src}/runs/{r}/{n}/supervisor.json', f'{d}/runs/{r}/{n}')
-    with ThreadPoolExecutor(8) as ex: list(ex.map(one, [r for r in sorted(os.listdir(src + '/runs'))[-20:] if r[:2] == '20' and '.' not in r]))
+    with ThreadPoolExecutor(32) as ex: list(ex.map(one, [r for r in sorted(os.listdir(src + '/runs'))[-20:] if r[:2] == '20' and '.' not in r]))
     return d
 
 

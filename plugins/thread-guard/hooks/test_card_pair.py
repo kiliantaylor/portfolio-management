@@ -174,9 +174,8 @@ def part8():
 
 
 def part9():
-    # 9. he waits and the card is not ready: he hears that a choice is coming, and the pair then settles it
-    t = Thread('waits', 0); t.env.update(SLOW); t.pair, t.review, t.ready = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)), None
-    time.sleep(1.01 - time.time() % 1)   # his first message has a whole second: a card sent within it reads as sent before he wrote, and this part failed 5 of 7 runs
+    # 9. he waits and the card is not ready: he hears that a choice is coming, and the pair then settles it; he wrote 3 seconds ago, since his times are whole seconds and what goes out in the same one reads as sent before it
+    t = Thread('waits', .05); t.env.update(SLOW); t.pair, t.review, t.ready = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)), None
     c = card('1. Start the clean-up thread?'); no = ' '.join(t.call(CARD, c, 'x')); m = re.search(r'=== GOES OUT AS IT STANDS ===\n(.*?)\n=== END ===', no, re.S); k = re.search(r'Entry ([0-9a-f]{6}): open', no)
     ok(m and k and OURS in no, 'he waits: a card with no pair is refused, and the refusal hands over words for now', no)
     no = T.say(t, m[1]) if m else ['']; ok(not no, '... they go out', no)
@@ -185,7 +184,7 @@ def part9():
     t.review(out, f'Owed choice settled: {k[1]}\nAudit verdict: pass'); no = T.say(t, CTX) + T.card(t, c2); ok(not no, 'context and card go out', no)
     ok(not t.hooks('Stop', '', {}), '... and nothing is owed any more', t.hooks('Stop', '', {}))
     # the context of a pair is a choice whatever words it uses, and his next message does not make the thread forget its card
-    t = Thread('short', 0); t.env.update(SLOW); t.pair, t.review = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)); c = card(); out = t.pair(CTX, c)
+    t = Thread('short', .05); t.env.update(SLOW); t.pair, t.review = (lambda *a, **k: T.pair(t, *a, **k)), (lambda *a: T.review(t, *a)); c = card(); out = t.pair(CTX, c)
     due = lambda: any('Start the clean-up' in x for x in t.hooks('Stop', '', {}))
     no = T.say(t, CTX); m = re.search(r'=== GOES OUT AS IT STANDS ===\n(.*?)\n=== END ===', ' '.join(no), re.S); ok(m and 'A choice for you' in m[1], "he waits: a pair's context with neither \"Pick if:\" nor \"Recommended:\" hands over the coming words", no)
     no = T.say(t, m[1]) if m else ['']; ok(not no, '... they go out', no)
