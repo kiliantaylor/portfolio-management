@@ -4,7 +4,7 @@
    the enforcement of that rule?"). Within a turn, once REPLY_SECONDS have passed since the turn began or since the last status (post_message,
    request_decision, post_widget, or an update_progress_checklist whose text changed, by the thread or a helper), the next call is refused until
    one goes out; outside a project session it is one reminder. One changed checklist line is enough, sent beside the next call, so the work never
-   waits. The project chat has no checklist and sends a post. A tool call that runs longer cannot be interrupted by a hook.
+   waits. A call that only saves a file goes through; the next other call is held. The project chat has no checklist and sends a post. A tool call that runs longer cannot be interrupted by a hook.
 2. NO WHOLE-MOUNT SEARCHES. A recursive search (grep -r, rg, find, du, ls -R, Grep/Glob) rooted at the project files
    folder itself (/mnt/project-files or /mnt/attach/project-files) is refused: the network mount times out. Search the
    folder that holds the code (valuation/, routines/, live/, ...).
@@ -122,6 +122,15 @@ def releases(d, tool, inp):
     except Exception: return False
 
 
+def saves_file(tool, inp):
+    """A call that only saves a file is never held for a status (Kilian 2026-12-25: "IT THREW AWAY CODE"); the next other step is."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import kept_call
+        return kept_call.saves_file(tool, inp)
+    except Exception: return tool in ('Write', 'Edit', 'MultiEdit', 'NotebookEdit')
+
+
 def mount_search(tool, inp):
     if tool == 'Bash':
         cmd = str(inp.get('command') or '')
@@ -149,7 +158,7 @@ def main():
     quiet = None if sub else silent_for(d.get('transcript_path') or '', d.get('prompt_id'))
     if quiet is not None:
         quiet, his = helper_status(d, quiet)
-        if quiet > REPLY_SECONDS and tool != 'ToolSearch' and not beside(d) and not releases(d, tool, inp) and (his or first_time(d, quiet)):
+        if quiet > REPLY_SECONDS and tool != 'ToolSearch' and not beside(d) and not saves_file(tool, inp) and not releases(d, tool, inp) and (his or first_time(d, quiet)):
             how = ('Change the checklist (mcp__hearthbot__update_progress_checklist): the step in progress says in plain words what you are doing '
                    'right now. Send it first, in one batch with this call, so the work goes on; a post is only for news. '
                    'If you have no such tool (the project chat): send one plain line with mcp__hearthbot__post_message instead, what is being done and what '

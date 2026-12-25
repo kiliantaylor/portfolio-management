@@ -46,6 +46,7 @@ import datetime as dt, glob, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import session_log as SL
 import thread_guard as TG
+import kept_call
 
 REPLY_S, NUDGE_S = TG.REPLY_S, TG.NUDGE_S
 STATUS_S = int(os.environ.get('ANSWER_FIRST_SECONDS', '300'))   # RULES 57, as in answer_first.py
@@ -426,7 +427,7 @@ def _helper(ev, now, kind, tool, inp, st):
             if r: return out(kind, deny=r)
             st['no_look'], st['asked_look'] = True, False   # it can't look: not asked again
         q, text = quiet(ev, st, now)
-        if q > STATUS_S and st.get('trying') != st['batch']:
+        if q > STATUS_S and st.get('trying') != st['batch'] and not kept_call.saves_file(tool, inp):   # a call that only saves a file is never held for a status
             r = refuse(st, 'status', status_text(q, text))
             if r: return out(kind, deny=r)
             st['status'] = now; st['refused'].pop('status')

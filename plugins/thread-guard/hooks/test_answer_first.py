@@ -85,6 +85,11 @@ begin('q3'); add('q3', 1, LIST, {'text': 'b'}, error=True); assert live('q3') ==
 begin('q4'); add('q4', 1, LIST, {'text': 'b'}, agent='h1'); assert live('q4') is None  # a helper's change counts
 begin('q6'); add('q6', 1, P, {'text': 'Found it.'}, error=True)                         # its post is in review: the review is never held
 assert live('q6', 'Write', {'file_path': '/tmp/d.md', 'content': 'Found it.'}) is None and live('q6') == 'deny'
+# 12-25: two Write calls with finished code were refused for a status, and the code was lost. A call that only saves a file goes through
+begin('w1')
+for t, i in (('Write', {'file_path': '/tmp/a.py', 'content': 'x = 1\n'}), ('Edit', {'file_path': '/tmp/a.py', 'old_string': 'a', 'new_string': 'b'}),
+             ('Bash', {'command': "mkdir -p /tmp/k && cat > /tmp/k/a.py <<'E'\nx = 1\nE"})): assert live('w1', t, i) is None, t
+for c in ('ls', "cat > /tmp/a.py <<'E'\nx = 1\nE\npython3 /tmp/a.py", "python3 - <<'E'\nx = 1\nE", 'cat /tmp/a.py'): assert live('w1', 'Bash', {'command': c}) == 'deny', c
 # a session without a checklist (the project chat, 2026-12-23) is told what to send instead, and that post's review goes through
 import audit_gate as AG
 def said(sid, tool='Bash', inp=None):
