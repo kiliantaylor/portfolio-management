@@ -132,6 +132,7 @@ NOTED = re.compile('|'.join((
     rf"\b(?:it|this|that|which|your (?:\w+ ){{1,3}}?|(?:a|the|this|that|your) (?:\w+ )?(?:note|rule|lesson|order))\s*(?:'s|is|are|has been|have been|gets?|goes|went|was|will be|now)\b{NOT_DONE}(?:\s+[\w']+){{0,3}}?\s+(?:saved|written|recorded|noted|added|stored|kept|logged)\b[^.,!?\n]*?\b(?:{LATER}|{STORE}|{AS_RULE})",
     rf"\b(?:it|this|that|your words?)(?:'s| is| are| goes| went) (?:{STORE} now\b|now (?:{STORE}|{AS_RULE}))",
     rf"^\W*(?:(?:also|and|then|now) )?{PUTS}\b(?:{WHAT}{LATER}|[^.,!?\n]*?\b(?:{STORE}|{AS_RULE}))",
+    rf"(?:\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,3}}?\s+|^\W*)(?:updat|chang|edit|extend|expand|amend)\w*\s+(?:(?:the|my|our|your|a) )?(?:\w+ )?(?:(?:memory|project|standing|written) (?:notes?|rules?|entry|entries|file|instructions?)|memory(?=\s*(?:[^\w\s]|$|(?:so|with|to|and|now)\b))|(?:rulebook|RULES\.md|rule (?:file|list)))\b",
     r"\bso(?: that)? (?:later|future|every|other|all|the next|new|any) (?:\w+ )?(?:threads?|sessions?|chats?) (?:will |can )?(?:knows?|remembers?|reads?)\b")), I)
 ADMITS = re.compile(r"\b(?:instead of|rather than)\b|\b(?:is|was|are|were)(?:n't| not| no) (?:a |an |the )?(?:real )?(?:fix|solution|answer)\b|\b(?:fix(?:es|ed)?|solve[sd]?|stop(?:s|ped)?|change[sd]?) nothing\b|\b(?:doesn't|didn't|does not|did not|won't) (?:fix|solve|stop)\b", I)   # owns up to a note
 CANNED = re.compile(r"^(?:It follows|They follow)\.$|^The card follows, so there is nothing to pick yet\.$")   # way_out.py's own lines, not a session's
