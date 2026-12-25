@@ -851,6 +851,21 @@ _A = lambda c: g.acts(c, '/mnt/project-files')
 ok(_A('V=/mnt/project-files/valuation; R=valuation/runs/2026-11-16/T; sh $V/vgit.sh commit -m "$(cat /tmp/msg.txt)" -- valuation/adhoc/x/DESIGN.md $R/fixes/home_1.py $(sh $V/vgit.sh status --short -- $R | grep M)') == [], 'wrong: the save script inside $( )')
 ok(_A('grep -n "x" valuation/safe_commit.py valuation/vgit.sh | head') == [] == _A('grep -n "commit" valuation/vgit.sh commit valuation/a.py'), 'wrong: a search of the save script')
 for c in ('sh valuation/vgit.sh commit -m x -- $(echo valuation/model_engine.py)', 'F=valuation/model_engine.py; python3 valuation/safe_commit.py -m x -- $F', 'cat m | python3 valuation/safe_commit.py -m x -- valuation/model_engine.py'): ok(_A(c) == [F], 'still a save: ' + c[:60])
+# 2026-12-24: "audit" in the first line of a longer message made every file of audit/ part of the commit
+_sv = lambda msg, tail=' -- routines/storage_size.py', head='cd /mnt/project-files && sh valuation/vgit.sh commit -m ': g.saves(head + msg + tail, '/')
+_one = ['/mnt/project-files/routines/storage_size.py']
+_isdir, _walk = os.path.isdir, os.walk
+os.path.isdir = lambda p: str(p) == '/mnt/project-files/audit' or _isdir(p)
+os.walk = lambda p, *a, **k: iter([('/mnt/project-files/audit', [], ['build.py'])]) if str(p) == '/mnt/project-files/audit' else _walk(p, *a, **k)
+try:
+    for m in ('"Morning audit counts storage\n\nOwn choices: none"', "'Morning audit\n\nvaluation/model_engine.py is untouched'", '"audit; then audit & audit | audit -- audit"',
+              '"$(cat <<\'EOF\'\nMorning audit: the "big" files, it\'s audit\n\nOwn choices: none\nEOF\n)"', '"say \\"audit\\"\nmore audit"', '"audit" -m "audit\naudit"'):
+        ok(_sv(m) == _one, 'wrong: words of a commit message read as paths: ' + m + repr(_sv(m)))
+    ok(_sv('"one\ntwo"', ' -- audit') == ['/mnt/project-files/audit/build.py'], 'a study folder named after -- still counts')
+    ok(_sv('"one; two\nthree"', ' \\\n  -- valuation/model_engine.py') == [F], 'a method file after a long message and a continued line still counts')
+    ok(F in _sv('"$(python3 valuation/safe_commit.py -m x -- valuation/model_engine.py)"'), 'a commit run inside a message still counts')
+    ok(F in g.saves('cd /mnt/project-files && sh valuation/vgit.sh commit -m "a\nb" -- routines/storage_size.py\nsh valuation/vgit.sh commit -m "c\nd" -- valuation/model_engine.py', '/'), 'the second of two commits still counts')
+finally: os.path.isdir, os.walk = _isdir, _walk
 for c in ('D=valuation; n=model_engine; echo x > $D/$n.py', 'n=$(echo model_engine); echo x > valuation/$n.py; cat valuation/model_engine.py', 'n=model; echo x > valuation/${n}_engine.py', 'echo x > $D/model_engine.py; ls valuation/model_engine.py',
           "cd valuation && python3 - <<'E'\ni='model_engine'\nfor j in range(3): open(f'{i}.py','w').write('x')\nE", "cd valuation && python3 - <<'E'\nimport sys\nfor i in sys.argv: open(f'{i}.py','w').write('model_engine.py')\nE"):
     ok(_W(c) == [F], 'still a write: ' + c[:70])

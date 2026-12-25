@@ -2063,10 +2063,25 @@ def _staged(d, all_):
     return out
 
 
+# a commit's message: the quoted text after -m, -am or --message, one written as "$(cat <<'EOF' ... EOF)" included
+MESSAGE = re.compile(r"""((?:safe_commit\.py|\bcommit)\b(?:[^|;&\n"']|"(?:\\.|[^"\\])*"|'[^']*')*?\s(?:-[a-zA-Z]*m|--message)(?:=|\s*))"""
+                     r"""("\$\(\s*cat\s*<<-?\s*(['"]?)(\w+)\3[ \t]*\n.*?\n[ \t]*\4[ \t]*\n?\s*\)\s*"|"(?:\\.|[^"\\])*"|\$?'[^']*')""", re.S)
+
+
+def unworded(cmd):
+    """The command with each commit message taken out and continued lines joined, so no word of a message is read as a path
+    (2026-12-24: the first line of a message said "audit", and every file of audit/ counted as committed). A message that itself runs a commit stays."""
+    cmd, was = re.sub(r'\\\n', ' ', cmd), None
+    while cmd != was:
+        was, cmd = cmd, MESSAGE.sub(lambda m: m[0] if re.search(r'\$\(|`', m[2]) and not m[4] and (SAFE.search(m[2]) or COMMIT.search(m[2])) else m[1] + 'MSG', cmd)
+    return cmd
+
+
 def saves(cmd, cwd=''):
     """Every file a command commits, guarded or not."""
     out = []
     if trial_call(cmd): return out
+    cmd = unworded(cmd)
     for n, v in re.findall(r'(?:^|[;&\n]\s*)(\w+)=([^\s;&|"\'$`]+)(?=\s*(?:[;&\n]|$))', cmd): cmd = re.sub(r'\$(?:\{' + n + r'\}|' + n + r'\b)', lambda m: v, cmd)
     # inside $( ) the script being run is no file of the commit (2026-12-23: `-- $(sh vgit.sh status ...)` counted vgit.sh)
     text = re.sub(r'(\$\(\s*)(?:sh|bash|python[\d.]*)\s+(?:-\S+\s+)*[^\s)]+', r'\1', cmd)
