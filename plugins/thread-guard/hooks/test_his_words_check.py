@@ -117,20 +117,6 @@ class HisWords(unittest.TestCase):
     def test_other_tools_not_checked(self):
         self.assertEqual(H.check('mcp__hearthbot__post_message', {'text': 'You said "why did that happen stop it"'}, msgs=MSGS), (None, None))
 
-    def test_message_known_only_from_the_wake(self):
-        wake = '<message trigger="true" from="human" trust="principal" author="Kilian" id="cmsg_peer">' + MSGS['cmsg_peer'] + '</message>'
-        entry = [e['hooks'][0]['command'] for e in self.entries()][0]
-        with tempfile.TemporaryDirectory() as d:
-            log = os.path.join(d, 's.jsonl')
-            with open(log, 'w') as f: f.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': wake}}) + '\n')
-            env = dict(os.environ, THREAD_GUARD_LOG_DIR=d, HIS_WORDS_COPY=os.path.join(d, 'none.json'), KILIAN_LOG=os.path.join(d, 'k.jsonl'),
-                       CLAUDE_PLUGIN_ROOT=os.path.dirname(HERE))
-            ev = dict(hook_event_name='PreToolUse', session_id='s', tool_name=T, tool_input={'text': INCIDENT}, transcript_path=log)
-            p = subprocess.run(entry, shell=True, input=json.dumps(ev), capture_output=True, text=True, env=env)  # as registered: the refusal stays one
-        self.assertEqual(p.stderr, '')
-        o = json.loads(p.stdout)['hookSpecificOutput']
-        self.assertEqual(o['permissionDecision'], 'deny'); self.assertIn('not any price target', o['permissionDecisionReason'])
-
     def test_a_threads_title_is_no_quote_of_him(self):
         """2026-12-22: "On Kilian's question here ...: "Speed up slow work" now has this run" was refused as a quote in no message of his."""
         d = tempfile.mkdtemp(); p = os.path.join(d, 's.jsonl')

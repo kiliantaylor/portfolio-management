@@ -4,13 +4,13 @@
 Kilian 2026-12-10 (NFLX): the checklist said lettered cards while the posted cards were numbered 1-3: "be consistent in
 always numbering cards since you number them below so why is there a discrepancy?" ... "do this always".
 
-Checked on request_decision, post_message, edit_message, update_progress_checklist and post_widget. Refused when:
+Checked on request_decision (a message, checklist or widget is not read: Kilian 2026-12-25 "but i told you to get rid of message checks"). Noted when:
   1. letter: the text names a card by a letter ("card B", "Cards A, B and C", "Card-A:"). Option labels are not cards
      and are not checked.
   2. unnumbered: a request_decision question does not open with its number ("1. Keep ..." or "Card 1: Keep ...").
   3. wrong number: the question's number is not the next one in its round. A round starts with the first card posted
      while no card is open (numbered 1) and runs until every card in it is answered; each further card takes the next
-     number. A card is answered when close_decision ran on it or a later wake carries its id (as open_cards_stop.py).
+     number. A card is answered when close_decision ran on it; his tap is not seen, so a card numbered 1 always passes.
   4. unknown number: once this session has posted a card, a "card N" reference names a number that no card of this
      session carries, unless it is one of the next cards of the round, named together with every number before it
      (a context message for cards 1-3 before they go out). A session with no card yet is only checked for letters.
@@ -24,8 +24,7 @@ except ImportError: pass  # a copy of this one file alone (tests)
 
 CARD = 'mcp__hearthbot__request_decision'
 CLOSE = 'mcp__hearthbot__close_decision'
-TOOLS = {CARD} | {'mcp__hearthbot__' + n for n in ('post_message', 'edit_message', 'update_progress_checklist',
-                                                   'post_widget')}
+TOOLS = {CARD}
 CMSG = re.compile(r'cmsg_[A-Za-z0-9]{10,}')
 SEP = r'(?:\s*(?:,|/|&|\+)\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+)'
 # a card named by a capital letter ("I" left out: "the card I posted")
@@ -127,7 +126,7 @@ def problems(tool, inp, st):
         n = lead_number(inp.get('question'))
         if n is None:
             P.append(f'the question does not open with its card number: start it "{nxt}. <question>"')
-        elif n != nxt:
+        elif n not in (nxt, 1):   # no record shows that he answered the round before, so 1 may open a new one
             have = ', '.join(str(x) for x in st['round'] if x) or 'none'
             P.append(f'this card is numbered {n}, but it is card {nxt} of its round (open round numbers: {have}); '
                      f'start the question "{nxt}. "')

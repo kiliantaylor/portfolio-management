@@ -635,7 +635,7 @@ def _card_key(inp):
 def is_repost(path, inp):
     """True when this card repeats (same question and labels) a card that already went out and whose old copy was
     withdrawn with close_decision (no `chose`). Kilian 11-19 (rule 5): never close and reopen cards, so such a re-post
-    is refused (it was allowed 11-18 for the old open_cards_stop.py re-post instruction)."""
+    is refused."""
     uses, results = [], {}
     for e in _entries(path):
         for b in _blocks(e):
@@ -756,23 +756,9 @@ def record_draft(text):
     json.dump(d, open(DRAFTS, 'w'))
 
 
-def context_problem(text):
-    """Refusal text when `text` is a card context message that has not passed `draft` as is, else None."""
-    labels = CTX_SECTION.findall(text or '')
-    if len(labels) < 2 or _draft_key(text) in _drafts(): return None
-    return ('CARD CONTEXT NOT CHECKED (Kilian 2026-12-14: "why did you repost the information 3 times before you got cards"). '
-            'This message is a card\'s context (option sections ' + ', '.join(f'"{l.strip()}"' for l in labels) + '). Check it '
-            'BEFORE posting, so it goes out once: write the exact text to a file, run python3 ' + os.path.abspath(__file__) +
-            ' draft MSG.md ' + ' '.join(f'"{l.strip()}"' for l in labels) + ', fix what it reports, then post that exact text.')
-
-
 def hook():
     try: ev = json.load(sys.stdin)
     except ValueError: return
-    if ev.get('tool_name') in POST_TOOLS:
-        why = context_problem(str((ev.get('tool_input') or {}).get('text') or ''))
-        if why: deny(why)
-        return
     if ev.get('tool_name') != CARD_TOOL: return
     inp = ev.get('tool_input') or {}
     path = transcript(ev)

@@ -124,7 +124,7 @@ def part3():
     t = Out('wrong').use(answers({'card_check': says(CARDCHECK + wrong)})); no, out = t.run(CTX, c, gaps={'target:Wait': 'No build.'})
     ok('NOT BUILT' in out and '$90.00' in out and 'take it out' in out and ids(out) == [], 'a wrong figure holds the pair with the gap told', out)
     KINDS = (('figure_check.py', 'UNSOURCED FIGURE (RULES 45): 7', P.FIGURE), (FROM['book_check'], 'The fills could not be read (RULES 32). x', P.FIGURE), ('wording_check.py', 'EXACT-WORD RULE (x)', P.WORD),
-             (FROM['stop_check'], 'STOP (RULES 41; x', P.STEP), ('thread_guard.py', 'REPLY FIRST (x', P.STEP), ('figure_check.py', 'no', P.GAP), (FROM['stop_check'], '', P.GAP), ('later_check.py', 'x', P.GAP))
+             (FROM['stop_check'], 'STOP (RULES 41; x', P.STEP), ('thread_guard.py', 'KILIAN IS WAITING (x', P.STEP), ('figure_check.py', 'no', P.GAP), (FROM['stop_check'], '', P.GAP), ('later_check.py', 'x', P.GAP))
     ok(all(P.sort(f, r)[0]['kind'] == k for f, r, k in KINDS), 'the kind is read from what a check says; an unlisted one is a gap')
     t = Out('unsourced').use(L.REAL); no, out = t.run(CTX + ' It adds 41.73% to it.', c); ok('NOT BUILT' in out and 'UNSOURCED FIGURE' in out, 'the real figure check still holds an unsourced figure', out)
     t.use(answers({'card_check': says(CARDCHECK + SET)})); no, out = t.run(CTX, c, gaps={'target:Wait': 'It adds 41.73%.', 'no-model-set': 'x'}); ok('NOT BUILT' in out and '41.73%' in out, '... in the thread\'s own words on a gap too', out)
@@ -134,7 +134,7 @@ def part3():
 def part4():
     # 4. what a check found is quoted; when our checks refuse its words, it is left out and that is said
     c = card()
-    for name, found, quoted in (('plain words', 'the level falls at the turn of the year', True), ('a figure', 'it falls 41.73% there', False), ('a refused word', 'the bull case fails', False), ('a figure in quotes', 'the reader said "it falls 41.73%"', False)):
+    for name, found, quoted in (('plain words', 'the level falls at the turn of the year', True), ('a figure', 'it falls 41.73% there', False), ('a wording rule of the cards', 'the bull case fails', True), ('a figure in quotes', 'the reader said "it falls 41.73%"', False)):
         t = Out('finding_' + name.replace(' ', '')).use(answers({'card_check': says(OPTIONS + f'[refused:Wait] X: Wait: {found}\n    Drop it.')})); ctx, out = build(t, CTX, c)
         ok(prompt(out) and 'Our model checks refuse "Wait" as it stands.' in ctx and (found in ctx) == quoted and ("can't be quoted" in ctx) != quoted and '41.73' not in ctx, f'a finding with {name}: ' + ('quoted' if quoted else 'told without its words'), ctx + out)
     said = 'Revenue falls in one quarter with no source for it.'

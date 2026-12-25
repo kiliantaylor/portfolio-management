@@ -31,7 +31,7 @@ except ImportError: pass
 from run import NUMBER_WORDS
 
 REVIEW_S = 150   # the longest review measured 12-23 took 148 s: a running one has ended by then
-START_S = 60     # REPLY FIRST's minute: long enough to call the review the refusal hands over
+START_S = 60     # a minute: long enough to call the review the refusal hands over
 ANSWER_S = 300   # RULES 57: he hears something within 5 minutes
 HELD = '[figure not checked yet]'
 SORRY = 'Part of what I wrote for you may be wrong, so I am holding it back.'
@@ -95,7 +95,6 @@ def read(path, body):
             if not x.get('is_error'): first, own = None, None if mine else own; continue
             first = first or at
             if mine: own = own or first
-        elif x.get('type') == 'tool_result' and asked and x.get('tool_use_id') == asked and x.get('is_error') and 'REPLY FIRST (' in flat(x.get('content')): asked = called = None   # held until he had something: it can start now, so it has not failed
         elif x.get('type') == 'tool_result' and asked and x.get('tool_use_id') == asked: ended = not re.search('async_launched|Async agent launched', json.dumps(x)[:600])
     return own or first, called, ended, keys
 
@@ -117,7 +116,7 @@ def owed(path):
             _, events, refused = T._events(path)
         oldest = last = None
         for e in events:
-            if e[0] == 'h':   # answered already when the reply went out after he wrote and only the wake was logged late (T.state)
+            if e[0] == 'h':   # answered already when the reply went out after he wrote (T.state)
                 if not (e[3] and last and last > max(e[1], e[4] or e[1])): oldest = oldest or e[2]
             elif e[0] == 'line' and e[3] and e[1] not in refused: oldest, last = None, e[2]
         return oldest.timestamp() if oldest else None
@@ -260,14 +259,6 @@ def untested(raw, path):
     except BaseException: return raw
 
 
-def log_first(reason):
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            import audit_gate as A
-            return reason.strip() == A.LOG_FIRST.strip()
-    except BaseException: return False
-
-
 def judge(ev, check='', reason='', now=None):
     """(does this message go out although this check refuses it, what its refusal adds)."""
     tool, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') if isinstance(ev.get('tool_input'), dict) else {}
@@ -275,7 +266,6 @@ def judge(ev, check='', reason='', now=None):
     path, now = ev.get('transcript_path'), now or time.time()
     text = text_of(tool, inp)
     raw = unmark(text) if tool == POST else ''
-    if check == 'audit_gate.py' and reason and log_first(reason): return False, ''   # it says to log his message and send this same text
     kept = unpromised(untested(raw, path), path) if raw else raw
     choice = is_choice(tool, raw or text, path)
     drafts = rejected(path)

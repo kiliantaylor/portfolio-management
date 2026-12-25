@@ -28,7 +28,9 @@ class Rec:
         self.path = os.path.join(os.environ['THREAD_GUARD_LOG_DIR'], f'rec-{len(os.listdir(os.environ["THREAD_GUARD_LOG_DIR"]))}.jsonl')
         self.n = 0
         open(self.path, 'w').close()
-        if wake: self.user(WAKE)
+        if wake: self.user(WAKE); self.read_own()
+
+    def read_own(self): self.call('mcp__hearthbot__read_thread', {}, json.dumps(dict(messages=[dict(id='cmsg_m1', author='user', body='fix the year reading', created_at='2026-11-17T04:00:00Z')], has_more=False)))   # as a review asks for once in the turn it is built
 
     def _w(self, d):
         with open(self.path, 'a') as f: f.write(json.dumps(d) + '\n')
@@ -314,34 +316,22 @@ _r = Rec(); _read(_r, [_YES, _NOTE], nxt='c1'); g.save_answered(_r.path); ok(_at
 _r = Rec(False); _r.user('<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="cmsg_w1">only a copy</message></wake>'); g.save_answered(_r.path)
 ok(not os.path.exists(os.path.join(g.ANSWERS, 'cmsg_w1.txt')), "saved answers: the session's own copy of a message is not saved")
 _long = 'word ' * 900 + 'the end'
-_r = Rec(); [_r.user(WAKE.replace('fix the year reading', f'ask number {i}')) for i in range(12)]; _r.user(WAKE.replace('fix the year reading', _long + ' it&#39;s'))
+def _own(r, ms, err=False): r.call('mcp__hearthbot__read_thread', {}, 'timeout' if err else json.dumps(dict(messages=ms, has_more=False)), err)
+_r = Rec(); _own(_r, [_m('l', 'user', _long + " it's", 50)] + [_m(f'n{i}', 'user', f'ask number {i}', 30 + i) for i in range(12)])
 _k = g.kilian_said(_r.path); ok('ask number 0' in _k and "the end it's" in _k, 'approved: all his messages in this thread, whole')
-_r = Rec(); _r.call('mcp__hearthbot__post_message', {'text': 'Shall I use the 0.4 leg?'}, 'posted cmsg_P'); _r.user(WAKE.replace('fix the year reading', 'yes do'))
-ok('0.4 leg' in _his(_r).split('yes do')[1], 'approved: this thread\'s own post before his answer')
-_r = Rec(); _r.call('mcp__hearthbot__post_message', {'text': 'Refused draft'}, 'PreToolUse: refused', True); _r.user(WAKE.replace('fix the year reading', 'yes do')); ok('Refused draft' not in _his(_r), 'approved: a refused post never reached him')
-_r = Rec(); [_r.call('mcp__hearthbot__post_message', {'text': f'Other post {i}'}, f'posted cmsg_O{i}') for i in range(4)]
-_r.user('<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="cmsg_y">yes as suggested</message></wake>'); _read(_r, [_YES, _SUG, _OLD])
-_t = _his(_r); ok('0.4 EV/FCF leg' in _t and 'Other post 3' in _t, 'approved: more posts in the wake never push out the chat read')
-_r = Rec(); _r.user('<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="cmsg_y">yes as suggested</message></wake>'); _read(_r, [_YES, _SUG, _OLD])
-ok(_his(_r).count('yes as suggested') == 1, 'approved: a wake that adds nothing is not shown twice')
-# a wake is the session's own copy: his words count as the server returns them
-_wk = lambda t, i='cmsg_y': f'<wake reason="mention"><message from="human" trust="principal" author="Kilian" id="{i}">{t}</message></wake>'
-_r = Rec(False); _r.user(_wk('yes use the yield leg')); _k = g.kilian_said(_r.path)
-ok(g.unread(_r.path) == ['cmsg_y'] and 'own copy, not proof) yes use the yield leg' in _k and 'NOT PROOF' in _his(_r), 'approved: a copied message is marked and asked for')
+# a review needs this turn's reading of its own thread: what he wrote is only on the server
 import contextlib, io
-_d = os.path.join(T, 'd.md'); open(_d, 'w').write(DESIGN); _o = io.StringIO()
+_d = os.path.join(T, 'd.md'); open(_d, 'w').write(DESIGN)
+_r = Rec(False); _r.user(WAKE); _o = io.StringIO()
 with contextlib.redirect_stdout(_o): _rc = g.main(['brief', _d, '--log', _r.path])
-ok(_rc == 1 and 'cmsg_y' in _o.getvalue(), 'approved: no brief before his messages are read')
-_read(_r, [_YES], 'read_messages_by_id', message_ids=['cmsg_y']); _k = g.kilian_said(_r.path) + _his(_r)
-ok(g.unread(_r.path) == [] and 'yield leg' not in _k and 'yes as suggested' in _k and 'NOT PROOF' not in _k, 'approved: the server text replaces the copy')
-with contextlib.redirect_stdout(_o): _rc = g.main(['brief', _d, '--log', _r.path])
-ok('no review of its own' in _o.getvalue(), 'approved: then it goes on')
-_r = Rec(False); _r.user(_wk('something he took back')); _read(_r, [], 'read_messages_by_id', message_ids=['cmsg_y'])
-ok(g.unread(_r.path) == [] and 'took back' not in g.kilian_said(_r.path) + _his(_r), 'approved: a message he deleted is not asked for again, nor used')
-_r = Rec(False); _r.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_y']}, 'timeout', True); _r.user(_wk('yes')); ok(g.unread(_r.path) == ['cmsg_y'], 'approved: a failed read does not count as read')
+ok(_rc == 1 and 'read_thread' in _o.getvalue(), 'approved: a review waits for the thread to be read')
+_own(_r, [], True); ok(g.unread(_r.path), 'approved: a failed read does not count as read')
+_read(_r, [_YES]); ok(g.unread(_r.path), 'approved: nor another thread')
+_own(_r, [_YES]); ok(not g.unread(_r.path) and 'yes as suggested' in g.kilian_said(_r.path) + _his(_r), 'approved: read once, it goes on')
+_r.user(WAKE); ok(g.unread(_r.path), 'approved: the next turn reads it again')
 _r = Rec(); _read(_r, [_q, _m('p2', 'agent', 'Again: Use a 0.4 EV/FCF leg next to P/E, see notes. Newer.', 49), _YES, _SUG, _OLD])
 ok('Newer.' in _his(_r).split('holds the line he quoted:')[1].split('Posts there')[0], 'approved: of two posts with the quoted line, the latest')
-_r = Rec(False); _r.user(_wk('yes')); _r.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_y']}, 'Output too large, saved to /tmp/x.txt'); ok(g.unread(_r.path) == ['cmsg_y'], 'approved: an answer that is not in the record does not count as read')
+_r = Rec(False); _r.user(WAKE); _r.call('mcp__hearthbot__read_thread', {}, 'Output too large, saved to /tmp/x.txt'); ok(g.unread(_r.path), 'approved: an answer that is not in the record does not count as read')
 _r = Rec(); _read(_r, [dict(_YES, body='yes as suggested, and the whole long rest'), _SUG]); _read(_r, [dict(_YES, body='yes as sug...')]); ok('whole long rest' in _his(_r) and 'as sug...' not in _his(_r), 'approved: a shortened read never replaces the whole message')
 _r = Rec(); _read(_r, [_tap(chosen_by='user_1'), _card]); _r.call('mcp__hearthbot__request_decision', dict(question='Cut it?', options=[dict(label='Keep as is', consequence='no change'), dict(label='Cut', consequence='lower')], recommended=0, reason='r'), 'posted cmsg_c')
 ok('HE CHOSE "Keep as is"' in g.kilian_said(_r.path), 'approved: a tap on this session\'s own card names the option')
@@ -599,14 +589,14 @@ ok(w.ask('Bash', {'command': 'cat analyze_flow.py; grep -n x analyze_flow.py > /
 w.done(u, 'Approach verdict: sound'); ok('REVIEWED AND NOT SAVED' in (w.write('x = 3\n') or ''), 'once: after a sound review it is closed')
 # a background reviewer: the notice at its start ends nothing
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
-w.done(u, 'Async agent launched successfully. agentId: bg1 (running in the background)'); w.agent('bg1', _tu('Read', file_path='x')); w.user(WAKE)
+w.done(u, 'Async agent launched successfully. agentId: bg1 (running in the background)'); w.agent('bg1', _tu('Read', file_path='x')); w.user(WAKE); w.read_own()
 ok('UNDER REVIEW' in (w.write('x = 3\n') or ''), 'once: a background review still running holds the file, also over a new message')
 w.agent('bg1', _tu('SubagentHandback', message='- a fault\nApproach verdict: rework')); ok('REVIEWED AND NOT SAVED' in (w.write('x = 3\n') or ''), 'once: its hand-back ends it')
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
 w.done(u, 'Async agent launched. agentId: bg2'); w.agent('bg2', _tu('Read', file_path='x')); w.call('TaskStop', {'task_id': 'bg2'}, 'stopped'); ok(w.write('x = 3\n') is None, 'once: a stopped one ends, and read nothing')
 # killed at its start, handed back with no verdict, or refused by another check
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
-w.agent('k1', _tu('Read', file_path=g.BRIEF_LINE.search(out)[1])); ok(w.write('x = 3\n') is not None, 'once: a running one with no result yet holds the file'); w.user(WAKE); ok(w.write('x = 3\n') is None, 'once: a killed agent does not hold it for good')
+w.agent('k1', _tu('Read', file_path=g.BRIEF_LINE.search(out)[1])); ok(w.write('x = 3\n') is not None, 'once: a running one with no result yet holds the file'); w.user(WAKE); w.read_own(); ok(w.write('x = 3\n') is None, 'once: a killed agent does not hold it for good')
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
 w.done(u, 'Handed back early: he is waiting for an answer.'); ok(w.write('x = 3\n') is None, 'once: a hand-back with no verdict is no review')
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out)
@@ -682,7 +672,7 @@ w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], _good('rev / a1', n
 w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1']); w.items['rev'] += [('a2', 'b', 2)]; w.save(); ok(w.read(['rev / a1', 'rev / a2']) is None, 'round: a reading that recorded no answer closes nothing')
 w = Round({'rev': [('a1', 'one', 1)]}); w.read(['rev / a1'], False); _p = {'file_path': w.f + '/supervisor.json', 'content': '{}'}
 ok('UNDER REVIEW' in (w.ask('Write', _p) or '') and w.ask('Write', dict(_p, file_path=w.f + '/gate/option_read.json')) is None and 'UNDER REVIEW' in (w.ask('Bash', {'command': f'echo x > {w.f}/supervisor.json'}) or ''), 'round: held while it is read, but for the answer')
-w.user(WAKE); ok(w.ask('Write', _p) is None, 'round: a card or a pick is written after the reading')
+w.user(WAKE); w.read_own(); ok(w.ask('Write', _p) is None, 'round: a card or a pick is written after the reading')
 w = Round({}); ok(w.read(['row'], which='brief_pick_check.md') is None and w.read(['row'], which='brief_pick_check_dates.md') is None and w.read(['row'], which='brief_pick_check.md') is None, 'round: source checks, and the same rows again, start')
 w = Round({}); w.reviewed('brief', w.d); w.write("N = 'ZZZ'\n"); no = w.read(['row'], which='brief_pick_check.md'); ok(no and 'NOT YET' in no and 'analyze_flow.py' in no, 'round: no reading on figures whose code is not reviewed')
 w.ran(); rc, out = cli('build', w.a, '--log', w.path); u, no = w.begin(out); ok('being reviewed right now' in (w.read(['row'], which='brief_pick_check.md') or ''), 'round: nor beside its review'); w.inp = dict(subagent_type='thread-guard:approach-reviewer', prompt=out.strip()); w.done(u, 'Approach verdict: sound'); ok(w.read(['row'], which='brief_pick_check.md') is None, 'round: then it starts')

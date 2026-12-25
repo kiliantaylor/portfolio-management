@@ -74,14 +74,10 @@ assert 'ANSWER KILIAN FIRST' in r and 'why did it take you 30 minutes' in r
 at = lambda s: dt.datetime.fromtimestamp(T(s), dt.timezone.utc)
 log = SL.main_log(ev)
 NEXT = {'subagent_type': 'general-purpose', 'prompt': 'go on'}
-assert 'REPLY FIRST' in (TG.check('Agent', NEXT, log, at('16:26:20')) or '')                           # at once, not after 60 s
-assert TG.check('Read', {}, log, at('16:26:50')) is None
-assert 'REPLY FIRST' in TG.check('Read', {}, log, at('16:29:40'))
 rows(ev, T('16:30:05'), POST, {'text': 'held'}, error=True)
 assert H.open_mark(ev)                                                                                 # a held post reached nobody
 rows(ev, T('16:30:30'), POST, {'text': 'Fixing what the checkers found.'})
 assert H.open_mark(ev) is None and H.after_agent(dict(ev, hook_event_name='PostToolUse')) is None
-assert TG.check('Agent', NEXT, log, at('16:30:40')) is None
 # the next helper works on, his old message is answered, and a new one is found
 assert h(ev, '16:30:45', agent='a2') is None
 assert h(ev, '16:31:00', kind='PostToolUse', agent='a2')[0] == 'note'

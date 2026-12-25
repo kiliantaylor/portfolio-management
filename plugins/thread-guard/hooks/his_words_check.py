@@ -8,7 +8,7 @@ Checked: hand-offs between sessions, scheduled prompts, and project memory write
 A double-quoted string is a quote of his when the sentence names him and either
   - it is presented as his, found or not: he is named right before it ('He also said "', 'Kilian 12-21 "', 'his words: "',
     'which Kilian rejected ("'); or
-  - his own words (not the "> " lines he quotes back) hold it, in a message this session was sent or read or in the project's
+  - his own words (not the "> " lines he quotes back) hold it, in a message this session read or in the project's
     hourly server copy (message_search/messages.json): in one message, or as a whole clause of any of several. A thread title,
     or a common word that several of his messages merely contain, is not a quote of him.
 A quote of his passes when a message of his that holds it is attached (context_message_ids: the receiver gets the server's
@@ -44,7 +44,6 @@ LEAD = re.compile(r"\b(?:(?:Kilian|he)" + ADV + r"\s+(?:said|says|wrote|writes|a
                   r"|\b(?:Kilian|he)\b[^\".!?]*\band (?:said|wrote|answered|replied|added|asked)[\s:,]*"
                   r"|\bper Kilian[\s:,]*|Kilian[\s\d:()/,-]*(?:[AP]M|ET|Z)?[\s:)]*|(?:Kilian|he|his)\b[^\".!?]*(?:\(|:[*_]*)\s*)$", re.I)
 WAS_TOLD = re.compile(r'\b(?:was|were|been|is) told\b[^"]*$', re.I)
-WAKE = re.compile(r'<(message|cited)\b([^>]*)>(.*?)</\1>', re.S)
 ANSWERING = re.compile(r'\bhe was (?:answering|replying to)\s*:\s*\S', re.I)
 
 
@@ -62,28 +61,10 @@ def own_words(body): return norm(' '.join(l for l in _lines(body) if not l.start
 def replied_to(body): return re.sub(r'\s+', ' ', ' '.join(l[1:].strip() for l in _lines(body) if l.startswith('>'))).strip()
 
 
-def from_wakes(path):
-    """Kilian's messages delivered to this session, from the wake lines in its record (user lines with text, not tool results)."""
-    out = {}
-    try: f = open(path, encoding='utf-8')
-    except (OSError, TypeError): return out
-    with f:
-        for l in f:
-            if 'cmsg_' not in l or '"tool_result"' in l or '"tool_use"' in l: continue
-            try: c = (json.loads(l).get('message') or {}).get('content')
-            except (ValueError, AttributeError): continue
-            t = c if isinstance(c, str) else '\n'.join(b.get('text') or '' for b in c or [] if isinstance(b, dict))
-            for _, attrs, body in WAKE.findall(t):
-                i = re.search(r'\bid="(cmsg_\w+)"', attrs)
-                if i and re.search(r'author="user"|from="human"', attrs): out[i.group(1)] = body
-    return out
-
-
 def his_messages(path=None):
     out = {}
     try: out.update({m['id']: m.get('body') or '' for m in json.load(open(COPY, encoding='utf-8')) if m.get('id')})
     except (OSError, ValueError, TypeError): pass
-    out.update(from_wakes(path))
     out.update({i: m.get('body') or '' for i, m in kilian_log.load().items()})
     return out
 

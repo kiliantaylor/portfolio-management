@@ -198,7 +198,11 @@ ok('A NOTE IS NO FIX' in P.refusal(POST, {'text': NOTES[1]}, *look(POST, text=NO
 ok(not look(POST, text='I saved it to memory, and PR 12 refuses it in code.')[0] and notes('I saved it to memory, and PR 13 has it.') and notes('I saved it to memory, and PR 14 refuses it.'), 'merged code in the sentence backs it, a merged note or an open pull request does not')
 LINK = 'I saved it to memory, and [the block](#cmsg_%s) is being built.'
 ok(not notes(LINK % 77, path=record((START, {}, False))) and notes(LINK % 78, path=record((START, {}, False))) and notes(LINK % 77) and notes('I saved it to memory.', path=record((START, {}, False), RUN)), 'so does a named thread at work, not one the record lacks, and not work that the sentence leaves out')
-HIS = lambda t: record((START, {}, True), note=f'<wake reason="mention"><message trigger="true" from="human" trust="principal" author="Kilian" id="cmsg_9">{t}</message></wake>')
+def HIS(t):
+    """His newest message, as the server returned it."""
+    import kilian_log
+    kilian_log.load = lambda path=None: {'cmsg_8': {'id': 'cmsg_8', 'at': '2026-12-24T01:00:00Z', 'body': 'why'}, 'cmsg_9': {'id': 'cmsg_9', 'at': '2026-12-24T02:00:00Z', 'body': t}}
+    return record((START, {}, True))
 for t in ("Remember that I'm away until Monday", 'please save that in your notes', 'where did you save that rule?'): ok(not notes('I saved it to memory.', path=HIS(t)), f'he asked: {t!r}')
 for t in ('STOP OFFERING NON-SOLUTIONS LIKE PUTTING SHIT IN NOTES FOR MY COMPLAINTS ENTIRELY', 'man hard enforce that shit stop lying to me about notes', 'why do you keep saving notes', 'this is wrong again'): ok(notes('I saved it to memory.', path=HIS(t)), f'he did not ask: {t!r}')
 ok(any(x[1] == P.SURE for x in look(POST, HIS('Remember that'), text="I saved it to memory and this won't happen again.")[0]), 'his ask for a note backs no promise beside it')

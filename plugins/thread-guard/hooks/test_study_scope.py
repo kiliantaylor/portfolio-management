@@ -72,6 +72,7 @@ class Rec:
         self.n, self.path = 0, os.path.join(os.environ['THREAD_GUARD_LOG_DIR'], f'scope-{len(os.listdir(os.environ["THREAD_GUARD_LOG_DIR"]))}.jsonl')
         open(self.path, 'w').close()
         if wake: self.w({'type': 'user', 'message': {'role': 'user', 'content': '<wake reason="mention"><message from="human" author="Kilian" id="cmsg_1">x</message></wake>'}})
+        self.call('mcp__hearthbot__read_thread', {}, json.dumps(dict(messages=[dict(id='cmsg_0', author='agent', body='Started.', created_at='2026-12-24T15:27:00Z')])))
         self.call('mcp__hearthbot__read_messages_by_id', {'message_ids': ['cmsg_1']}, json.dumps(dict(messages=[dict(id='cmsg_1', author='user', body=HIS, created_at='2026-12-24T15:28:00Z', thread_id='cmsg_T')])))
     def w(self, d):
         with open(self.path, 'a') as f: f.write(json.dumps(d) + '\n')

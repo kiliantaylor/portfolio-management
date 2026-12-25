@@ -32,11 +32,10 @@ def stop(t):
     return [x for x in no if 'KILIAN IS OWED' in x], [x for x in t.hooks('Stop', '', {}, stop_hook_active=True) if 'KILIAN IS OWED' in x]
 
 
-def wrote(t, i, s=0, text='hello??', turn=True):
+def wrote(t, i=None, s=0, turn=True):
     """He writes. turn: that turn ends with nothing sent, and what follows is in the next one."""
-    age(t, 1.1)   # a wake's time has whole seconds: this one is after the last reply
-    at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=s)).strftime('%Y-%m-%dT%H:%M:%SZ')
-    t.call('Bash', {'command': f"""python3 {L.REAL}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason="mention" current-time="{at}">\n<message trigger="true" from="human" trust="principal" author="Kilian" id="{i}" sent-at="{at}">{text}</message>\n</wake>\nWAKE_END"""}, 'Wake logged.')
+    age(t, 1.1)
+    t.later(dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=s))
     if turn: t.later()
 
 
@@ -67,21 +66,6 @@ def part1():
         t = Thread('broken_' + f[:3], 0).later(); ok(send(t, ANSWER), f'{f} is broken: a refusal still refuses'); no = send(t, ANSWER); ok(not no, f'{f} is broken and a check refuses: the reply goes out in the next call', no)
         ok(all([send(t, x) for x in (FIGURE, FIGURE, "You've got sixteen Nvidia.", "You've got sixteen Nvidia.")]), '... and no number with it')
     L.ROOT = L.REAL
-
-
-# 2. no review starts before he has had something; then it runs, and the reviewed answer goes out
-def part2():
-    for age_s in (5, 70):
-        t = Thread(f'order{age_s}', age_s / 60).later()
-        no = t.audit(ANSWER, AUDITOR, 'x'); ok(any('REPLY FIRST' in x for x in no), f'his message is {age_s} s old and nothing went out: no review starts', no)
-        words(t, 'I am checking it.'); no = t.audit(ANSWER, AUDITOR, 'No problems.\nAudit verdict: pass'); ok(not no, '... after the first words it does', no)
-        no = send(t, ANSWER); ok(not no, '... and the reviewed answer goes out', no)
-    t = Thread('list', 0).later(); t.call('mcp__hearthbot__update_progress_checklist', {'text': 'Work\n\n✱ Checking'}, 'Status updated.')
-    ok(t.audit(ANSWER, AUDITOR, 'x') and not words(t, ANSWER), 'a checklist change is no reply: no review starts, and the reply still goes at once')
-    t = Thread('all_at_once', 0).later(); words(t, 'I am checking it.')
-    ok(finds_him(t), 'he writes again while a helper runs, and that helper has to stop')
-    no = t.audit('The cap came from a published study.', AUDITOR, 'x'); ok(no, '... and no review starts before he has had something again')
-    no = words(t, ANSWER); ok(not no, '... which goes out at once', no)
 
 
 # 3. after the first words a reply takes its review; when that gives no verdict or cannot start, it goes out at once
@@ -115,52 +99,16 @@ def part4():
 # confident you're not lying"; "you have rewritten this message 3 times to give me the same information")
 def part5():
     t = Thread('answer', 0)
-    for what, text in (('a first line', 'I am checking it.'), ('the answer', ANSWER), ('one with a figure', FIGURE), ('a list with bold names', '**Nvidia**: up.\n**Broadcom**: flat.')):
-        no = send(t, text); ok(not no, f'in the turn he wrote, {what} goes on the first try', no)
-    no = t.call('mcp__hearthbot__edit_message', {'message_id': 'm', 'text': ANSWER + ' None.'}, 'ok'); ok(not no, '... an edit too', no)
-    ok(not any(stop(t)) and not end(t) and not end(t, W.ENDS[1]), '... and nothing more is owed', (stop(t), end(t)))
+    ok(not any(stop(t)) and not end(t) and not end(t, W.ENDS[1]), 'nothing is owed at the start', (stop(t), end(t)))
     for what, text in (('that sets out options', CONTEXT), ('that recommends one', 'Two ways.\nRecommended: raise it.'), ('that is a full case', '**Full case: Raise it**\nBecause.')):
         no = send(t, text); ok(any('PRE-SEND AUDIT' in x for x in no), f'a message {what} is reviewed', no)
-    no = send(t, 'The fair value is unknown.'); ok(any('EXACT-WORD' in x and 'Correct only what this refusal names' in x for x in no) and 'still owed' not in ' '.join(no), 'another check still refuses an answer, and says to change only what it names', no)
     no = card(t, '1. Raise it?'); ok(no, 'a card is held', no)
-    t = Thread('turns', 0); send(t, 'On it.'); t.later(); no = send(t, 'The study is done.'); ok(any('PRE-SEND AUDIT' in x for x in no), 'a later turn he did not start: a post is reviewed', no)
-    wrote(t, 'cmsg_6', turn=False); no = send(t, 'The study is done.'); ok(not no, '... until he writes in it', no)
-    t.later(); wrote(t, 'cmsg_6', turn=False); no = send(t, 'It ran.'); ok(any('PRE-SEND AUDIT' in x for x in no), '... and his old message shown again in the next turn is no new one', no)
     t = Thread('handed', 0).later(); words(t, ANSWER); ok(not any(stop(t)) and not end(t) and not end(t, W.ENDS[1]), 'a reply that was handed over owes no reviewed repeat', (stop(t), end(t)))
     t = Thread('false', 0).later(); words(t, 'I am checking it.'); t.audit(DRAFT, AUDITOR, WRONG + 'Audit verdict: fail'); wrote(t, 'cmsg_9', turn=False)
     ok(all([send(t, x) for x in (DRAFT, DRAFT, W.blank(DRAFT))]), 'a draft a reviewer failed stays held in an answer, sent again and with its figures blanked')
     for m in OLD:
         t = Thread('line' + str(len(m)), 0); no = send(t, m + ANSWER); ok(any('NO LINE ABOUT REVIEWS' in x for x in no) and ready(no) == ANSWER and not send(t, ANSWER), f'{m!r} never reaches him: refused, and the same without it goes out', no)
-    no = send(t, 'You asked about "Not reviewed yet": it came from our own check.'); ok(not no, '... an answer that quotes it does', no)
-
-
-# 5b. an answer is known for one however his message was logged, and also when the thread wrote before it logged him (2026-12-24)
-def part5b():
-    at = lambda: dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    his = lambda i: f'<wake reason="mention" current-time="{at()}">\n<message trigger="true" from="human" trust="principal" author="Kilian" id="{i}" sent-at="{at()}">why?</message>\n</wake>'
-    SL = L.REAL + '/hooks/session_log.py'
-
-    def shell(t, cmd):
-        """The command runs for real between its hooks, as in a thread."""
-        import subprocess
-        t.n += 1; k = {'tool_use_id': f'{t.sid}_{t.n}'}; t.hooks('PreToolUse', 'Bash', {'command': cmd}, **k)
-        out = subprocess.run(['bash', '-c', cmd], capture_output=True, text=True, env=dict(t.env, CLAUDE_CODE_SESSION_ID=t.sid)).stdout
-        t.hooks('PostToolUse', 'Bash', {'command': cmd}, tool_response={'stdout': out, 'stderr': ''}, **k); return out
-    SHAPES = {'plain': "python3 {0} wake <<'WAKE_END'\n{1}\nWAKE_END", 'a pipe after it': "python3 {0} wake <<'WAKE_END' | tail -3 | cut -c1-200\n{1}\nWAKE_END", 'a variable before it': "H=$(dirname {0} | head -1); python3 $H/session_log.py wake <<'WAKE_END'\n{1}\nWAKE_END\nls /tmp | head -1",
-              'cd before it': "cd /tmp; python3 {0} wake <<'WAKE_END' | head -c 300\n{1}\nWAKE_END", 'a quoted path': "python3 -u \"{0}\" wake <<'WAKE_END'\n{1}\nWAKE_END", 'after another heredoc': "cat > /dev/null <<'X'\na\nX\npython3 {0} wake <<'WAKE_END'\n{1}\nWAKE_END"}
-    for n, (what, c) in enumerate(SHAPES.items()):
-        t = Thread(f'shape{n}', 30); send(t, 'On it.'); t.later(); t.pid = 'p9'; out = shell(t, c.format(SL, his('cmsg_9')))
-        ok('Wake logged' in out or 'cut' in c, f'logged with {what}', out)
-        got = [json.loads(l) for l in open(record(t))]; ok(sum(isinstance(e['message']['content'], str) and 'cmsg_9' in e['message']['content'] for e in got) == 1, '... once')
-        no = send(t, FIGURE); ok(not no, '... and the answer goes on the first try', no)
-    log = lambda t, i: shell(t, SHAPES['plain'].format(SL, his(i)))
-    t = Thread('early', 30); send(t, 'On it.'); t.later(); t.pid = 'p9'; no = send(t, FIGURE)
-    ok(any('has not logged' in x for x in no) and 'AGENT PROMPT' not in ' '.join(no) and not ready(no), 'an answer before anything is logged: refused with the words to log it, and nothing else', no)
-    log(t, 'cmsg_9'); no = send(t, FIGURE); ok(not no, '... then the same text goes', no)
-    t = Thread('never', 30); send(t, 'On it.'); t.later(); t.pid = 'p9'; send(t, FIGURE); no = ' '.join(send(t, FIGURE)); ok('AGENT PROMPT' in no and 'has not logged' in no and ready([no]), 'a thread that logs nothing gets the usual refusal next, and its post is reviewed', no)
-    t = Thread('during', 30); send(t, 'On it.'); t.later(); no = send(t, FIGURE); ok('AGENT PROMPT' in ' '.join(no) and any('has not logged' in x for x in no), 'a turn he did not start: reviewed, and told to log him if he wrote meanwhile', no)
-    log(t, 'cmsg_9'); no = send(t, FIGURE); ok(not no, '... logged: the same text goes', no)
-    t.later(); log(t, 'cmsg_9'); no = send(t, 'It ran.'); ok(no, '... and his old message cited again in the next turn is no new one', no)
+    no = send(t, 'You asked about "Not reviewed yet": it came from our own check.'); ok(not any('NO LINE ABOUT' in x for x in no), '... a post that quotes it is another matter', no)
 
 
 # 6. cards: never out unreviewed; words that name no option go out; the card is owed until it has reached him
@@ -173,8 +121,8 @@ def part6():
         a, b = stop(t); ok('he was told of a choice' in ' '.join(a) and end(t, W.ENDS[1]), '... the turn is sent back for it, and resolving is refused', a)
     t = Thread('ctx', 0); no = send(t, CONTEXT); h = ready(no); ok(no and h.startswith('A choice for you'), 'the message that sets out the options is held like a card', no)
     ok(not send(t, h) and 'he was told of a choice' in ' '.join(stop(t)[0]), '... and is owed though no card was tried')
-    t = Thread('bold', 0); no = send(t, '**Nvidia**: it fell.\n**Broadcom**: it rose.'); ok(not no, 'an answer with a bold list is no such message', no)
-    t = Thread('pick', 0); no = send(t, "The one I'd pick if it were mine is Nvidia, one of the names it was recommended: buy it."); ok(not no, 'nor is one that says "pick if" in a sentence', no)
+    t = Thread('bold', 0); no = send(t, '**Nvidia**: it fell.\n**Broadcom**: it rose.'); ok(not ready(no).startswith('A choice'), 'an answer with a bold list is no such message', no)
+    t = Thread('pick', 0); no = send(t, "The one I'd pick if it were mine is Nvidia, one of the names it was recommended: buy it."); ok(not ready(no).startswith('A choice'), 'nor is one that says "pick if" in a sentence', no)
 
 
 import audit_gate as A
@@ -285,6 +233,6 @@ if __name__ == '__main__':   # the parts don't depend on each other: side by sid
             try: f()
             except Exception: import traceback; ok(False, f'{f.__name__} ran to its end', traceback.format_exc())
         return o.getvalue(), len(bad)
-    with mp.get_context('fork').Pool(min(4, os.cpu_count() or 1)) as pool: res = pool.map(run, [part1, part2, part3, part4, part5, part5b, part6, part7, part8, part9], chunksize=1)
+    with mp.get_context('fork').Pool(min(4, os.cpu_count() or 1)) as pool: res = pool.map(run, [part1, part3, part4, part5, part6, part7, part8, part9], chunksize=1)
     print(''.join(o for o, _ in res) + (f'FAILED: {sum(n for _, n in res)}' if any(n for _, n in res) else 'test_way_out ok'))
     sys.exit(any(n for _, n in res))

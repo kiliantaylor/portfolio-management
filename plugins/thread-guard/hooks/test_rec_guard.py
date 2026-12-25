@@ -94,42 +94,11 @@ def test_prior_pick_in_context_message_refused():
     assert refused(out) and 'context message' in out
 
 
-def test_message_flip_on_question_refused():
-    # the DY case: the card recommended one option, Kilian asked why, the reply switched with no new evidence
-    out = run(POSTED[:2] + [card(0, reason='10-K base holds; $228.10 (+2.1%)', uid='c0'), res('c0')],
-              msg('Mostly because you picked it on 11-25, and I deferred to that pick. On the evidence, I\'d recommend Last full year less fuel (12.88%, $235.87, +5.35%).'))
-    assert refused(out) and 'question is not new evidence' in out
-
-
-def test_message_keeps_recommendation_passes():
-    out = run(POSTED, msg('I still recommend Last full year less fuel: the FY2026 10-K split less fuel fits 3 years best.'))
-    assert not refused(out), out
-
-
-def test_message_flip_with_new_evidence_passes():
-    t = ('I now recommend Keep 11-25 basis. New evidence: the Q3 10-Q (https://www.sec.gov/dy-10q) moves fuel into the base, '
-         'sized $229.40 (+2.7%).')
-    assert not refused(run(POSTED, msg(t)))
-
-
-def test_new_evidence_must_be_new():
-    t = 'I now recommend Keep 11-25 basis. New evidence: https://www.sec.gov/dy-10k shows $228.10.'
-    out = run(POSTED, msg(t))
-    assert refused(out), 'a link and figure the old recommendation already held are not new'
-
-
 def test_card_flip_refused_and_allowed_with_new_evidence():
     out = run(POSTED, card(0, reason='10-K base holds; $228.10 (+2.1%)', uid='c1'))
     assert refused(out) and 'same card recommended' in out
     ok = card(0, reason='New evidence: Q3 10-Q https://www.sec.gov/dy-10q; $229.40 (+2.7%)', uid='c1')
     assert not refused(run(POSTED, ok))
-
-
-def test_flip_after_allowed_flip_compares_to_latest():
-    t = 'I now recommend Keep 11-25 basis. New evidence: the Q3 10-Q https://www.sec.gov/dy-10q, sized $229.40 (+2.7%).'
-    hist = POSTED + [msg(t, 'm2'), res('m2')]
-    assert not refused(run(hist, msg('I still recommend Keep 11-25 basis on that 10-Q.'))), 'keeping the new call passes'
-    assert refused(run(hist, msg('I recommend Last full year less fuel after all.'))), 'switching back needs new evidence'
 
 
 def test_refused_earlier_card_is_no_anchor():
@@ -208,12 +177,6 @@ def test_step_and_process_cards_need_no_case():
     step = card(0, reason='tests pass', labels=['Commit now', 'Hold the commit'], q='1. Commit the NVDA build?')
     for o in step['input']['options']: o['consequence'] = str(o.get('consequence') or '') + ' No model or trade change.'
     assert 'FULL CASE' not in run([msg('Auto mode blocked the git commit of the NVDA build.\n\n**Commit now**: as approved.\n**Hold the commit**: waits.', 'm0'), res('m0')], step, case=None)
-
-
-def test_stored_case_never_goes_out_as_it_stands():
-    t = case_text(card()['input'])
-    out = run(POSTED, msg('Here is the case.\n\n' + t)); assert refused(out) and 'Newer evidence since the card' in out, out
-    assert not refused(run(POSTED, msg(t + '\nNewer evidence since the card: news and 8-Ks to 9:40 PM ET, nothing that bears on it.')))
 
 
 def test_missing_case_stops_the_card_through_the_runner():

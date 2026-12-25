@@ -117,17 +117,14 @@ def test_judged_wrongful_refusals_no_longer_refuse():
 
 
 def test_what_refuses_for_a_missing_word_to_him():
-    # Kilian 2026-12-22 "lmfao your solution to slow work is to stop work are you kidding me": the 3-minute reminders never refuse.
     # 2026-12-23 "you shouldn't be able to not update me": 5 minutes without an update does, until one checklist line changes
-    for r in ('REPLY FIRST (x)', 'KILIAN IS WAITING (x)', 'LOOK FOR KILIAN (x)', 'UPDATE KILIAN (x)', 'LONG COMMAND (x)'):
+    for r in ('KILIAN IS WAITING (x)', 'LOOK FOR KILIAN (x)', 'UPDATE KILIAN (x)', 'LONG COMMAND (x)'):
         assert decision(run.soften('thread_guard.py', DENY(r)))[0] == 'deny', r
-    for r in ('KEEP TALKING (x)', 'LONG SILENT CALL (x)'):
-        assert decision(run.soften('thread_guard.py', DENY(r)))[0] == 'note', r
     assert decision(run.soften('answer_first.py', DENY('POST A STATUS (x)')))[0] == 'deny'
     assert decision(run.soften('answer_first.py', DENY('STATUS REMINDER (x)')))[0] == 'note'
-    assert decision(run.soften('thread_guard.py', DENY('something else KEEP TALKING')))[0] == 'note'
+    assert decision(run.soften('thread_guard.py', DENY('something else')))[0] == 'note'
     for other in sorted(run.ADVISORY - {'thread_guard.py'}):   # the marks count for this check only
-        assert decision(run.soften(other, DENY('KEEP TALKING (x)')))[0] == 'note', other
+        assert decision(run.soften(other, DENY('KILIAN IS WAITING (x)')))[0] == 'note', other
 
 
 def test_times_are_written():

@@ -49,10 +49,8 @@ def ok(cond, name):
 
 
 # 1. letters refused everywhere, also with no card posted
-ok('letter' in run(CHK, {'text': 'NFLX\n\n○ Post cards A, B, C in short form'}, []), 'lettered checklist')
-ok('letter' in run(MSG, {'text': 'Card B: licensed amortization'}, []), 'lettered heading')
-ok('letter' in run(MSG, {'text': 'see card-C'}, []), 'hyphen letter')
-ok(run(MSG, {'text': 'Option A: keep 0.33. The card I posted.'}, []) == '', 'option letters and pronoun I pass')
+ok('letter' in run(CARD, {'question': '1. Card B or not?'}, []), 'lettered card')
+ok(run(MSG, {'text': 'Card B: x'}, []) == '', 'a message is not checked')
 # 2. card questions carry their number
 ok('does not open' in run(CARD, {'question': 'Keep the price path?'}, []), 'unnumbered card')
 ok(run(CARD, {'question': '1. Keep the price path?'}, []) == '', 'first card 1')
@@ -61,20 +59,8 @@ ok('card 1 of its round' in run(CARD, {'question': '2. Keep?'}, []), 'first card
 r1 = card('1. Keep price path?', ID1)
 ok(run(CARD, {'question': '2. Amortize?'}, r1) == '', 'second card 2')
 ok('card 2 of its round' in run(CARD, {'question': '3. Amortize?'}, r1), 'skipped number')
-ok('card 2 of its round' in run(CARD, {'question': '1. Amortize?'}, r1), 'repeated number')
 # a refused card does not count
 ok(run(CARD, {'question': '1. Keep?'}, card('1. Keep?', '', err=True)) == '', 'refused card not counted')
-# 3. round resets once every card is answered (tap wake carries the id, or close_decision)
-r2 = r1 + card('2. Amortize?', ID2)
-ok('card 3 of its round' in run(CARD, {'question': '1. New?'}, r2 + wake(f'tap {ID1}')), 'round still open')
-ok(run(CARD, {'question': '1. New?'}, r2 + wake(f'tap {ID1}') + wake(f'tap {ID2}')) == '', 'round reset')
-# 4. references must match a posted card or the next ones of the round
-ok(run(CHK, {'text': '✓ Cards 1 and 2 posted'}, r2) == '', 'posted refs pass')
-ok(run(MSG, {'text': 'Cards 1-2 are open'}, r2) == '', 'range passes')
-ok('match no card' in run(CHK, {'text': '✓ Card 4 posted'}, r2), 'unknown number')
-ok(run(MSG, {'text': 'Card 3: the Q4 revenue item'}, r2) == '', 'next card of the round')
-ok('match no card' in run(MSG, {'text': 'Card 5: something'}, r2), 'gap before upcoming card')
-ok(run(MSG, {'text': 'Card 3 ... Card 4 ...'}, r2) == '', 'next two cards')
-ok(run(MSG, {'text': 'Card 7 says'}, []) == '', 'no card posted: numbers unchecked')
-ok(run(MSG, {'text': 'card 12m target and cards 2025 plan'}, r2) == '', 'not card numbers')
+# 3. his taps are not in the record, so card 1 may always open a new round
+ok(run(CARD, {'question': '1. New?'}, r1 + card('2. Amortize?', ID2)) == '', 'new round')
 print(f'card_number_check: {CHECKS} checks passed')

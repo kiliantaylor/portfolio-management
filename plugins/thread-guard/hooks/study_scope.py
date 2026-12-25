@@ -168,7 +168,7 @@ def files(design, where, may=lambda name: True):
 def gaps(design, log, where, small=False):
     """'' when the design pins everything down, else the refusal."""
     import approach_gate as g
-    L = missing(design, small) or unproven(design, [m['body'] for m in g.his_ids(log)[1].values()], printed(log), where)
+    L = missing(design, small) or unproven(design, [m['body'] for m in g.his_ids(log)[0].values()], printed(log), where)
     return refusal(L) if L else ''
 
 

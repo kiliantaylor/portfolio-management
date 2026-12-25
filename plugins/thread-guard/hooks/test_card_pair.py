@@ -30,7 +30,7 @@ class T(Thread):
         with open(f, 'a') as h:
             h.write(json.dumps({'type': 'assistant', 'timestamp': at, 'message': {'content': [{'type': 'tool_use', 'id': 'first', 'name': POST, 'input': {'text': 'I am on it.'}}]}}) + '\n')
             h.write(json.dumps({'type': 'user', 'timestamp': at, 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'first', 'content': 'm'}]}}) + '\n')
-        self.later()   # in the turn he wrote, a post that is no pair's context needs no review
+        self.later(dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=5))
 
     def pair(self, ctx, *cards, more=()):
         """The pair command as the thread runs it: its printout."""
@@ -50,11 +50,8 @@ class T(Thread):
     def card(self, c, tool=CARD): return self.call(tool, c, '{"message_id":"c"}')
     def bash(self): return self.call('Bash', {'command': 'ls /tmp'}, 'x')
     def writes(self):
-        import datetime as dt
-        at = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'); self.n += 1
-        no = self.call('Bash', {'command': f"python3 {L.ROOT}/hooks/session_log.py wake <<'WAKE_END'\n<wake reason=\"mention\" current-time=\"{at}\">\n<message trigger=\"true\" from=\"human\" trust=\"principal\" author=\"Kilian\" id=\"cmsg_x{self.n}\" sent-at=\"{at}\">wait what</message>\n</wake>\nWAKE_END"}, 'Wake logged.')
-        time.sleep(1.01 - time.time() % 1)   # his times have whole seconds: what follows is in a later one
-        return no
+        self.later()
+        time.sleep(1.01 - time.time() % 1)   # the pair's times have whole seconds: what follows is in a later one
 
     def ready(self, ctx, *cards, more=()):
         """A pair that passed its audit."""
