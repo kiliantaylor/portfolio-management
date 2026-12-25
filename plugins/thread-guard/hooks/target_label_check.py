@@ -42,7 +42,7 @@ names one, else every name in the message; with no name at all, the figure must 
 Tests: python3 plugins/thread-guard/hooks/test_target_label_check.py
 Replay: python3 target_label_check.py --replay POSTS.jsonl  (one {"at","text","kind"} per line; live figures as of each post)
 """
-import datetime as dt, glob, json, os, re, subprocess, sys, tempfile, time
+import concurrent.futures as cf, datetime as dt, glob, json, os, re, subprocess, sys, tempfile, time
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
 import settings_repo
 
@@ -140,10 +140,9 @@ def results(D):
     at = os.path.join(VAL, 'runs', D)
     try: names = sorted(os.listdir(at))
     except OSError: return
-    for n in names:
-        if n.startswith('.'): continue
-        r = _json(os.path.join(at, n, 'result.json'))
-        if isinstance(r, dict): yield os.path.join(at, n, 'result.json'), r
+    P = [os.path.join(at, n, 'result.json') for n in names if not n.startswith('.')]
+    with cf.ThreadPoolExecutor(16) as ex: R = list(ex.map(_json, P))   # side by side: one at a time took 1.8 s of a card's check (2026-12-25)
+    yield from ((p, r) for p, r in zip(P, R) if isinstance(r, dict))
 
 
 def _patch():
