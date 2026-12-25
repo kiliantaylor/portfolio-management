@@ -162,6 +162,20 @@ class HisWords(unittest.TestCase):
                   f'He was replying to the sizing post and wrote "{line}"', 'He was answering my line and said "no. be more efficient".', 'He was answering my line: "The stop check misread every bare word".'):
             self.assertTrue(r(t), t)
 
+    def test_an_order_in_claudes_words_is_not_saved(self):
+        """2026-12-24: a session saved and followed its own narrower version of his order on reviews."""
+        ms = dict(MSGS, cmsg_rev='if you have already verified tests pass and that the code does what i asked then you\'re good no code review necessary')
+        self.assertIn("IN CLAUDE'S WORDS", ref(M, 'Kilian said he wants no code review when he says so.', ms)[0])
+        full = f'Kilian said "{ms["cmsg_rev"]}" (cmsg_rev). He was answering: the block on the Intel fix.'
+        self.assertIsNone(ref(M, full, ms)[0])
+        self.assertTrue(ref(M, full + '\nHe wants no more tests either.', ms)[0])
+        for t in ('Start nothing until Kilian says so.', 'Kilian picked option 2 on the card.', 'The review takes 20 minutes.'): self.assertIsNone(ref(M, t, ms)[0], t)
+        self.assertIsNone(ref(T, 'Kilian wants the fix today.', ms)[0])
+        rules = {'file_path': '/mnt/project-files/valuation/RULES.md', 'old_string': '66. x'}
+        self.assertTrue(H.check('Edit', dict(rules, new_string='66. Kilian wants a review of every build.'))[0])
+        self.assertIsNone(H.check('Edit', dict(rules, new_string='66. Kilian said "no code review necessary".'))[0])
+        self.assertIsNone(H.check('Edit', dict(rules, file_path='/tmp/x.py', new_string='# Kilian wants a review'))[0])
+
     def entries(self):
         with open(os.path.join(HERE, 'checks.json')) as f: h = json.load(f)['hooks']['PreToolUse']
         return [e for e in h if 'his_words_check' in e['hooks'][0]['command']]

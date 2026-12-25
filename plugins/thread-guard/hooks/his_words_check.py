@@ -16,7 +16,8 @@ copy, his "> " line included), or the text carries that message's id and what he
 "> " line (a part could leave out the words that matter); for any other message, a line 'He was answering: ...'.
 Otherwise REFUSED, with his whole message and both ways through printed. Whether the subject is the same is for the readers:
 the sender, who is shown the line, and the receiver, who now has it. Code does not judge it.
-A sentence that says he said or chose something with no quote only gets a NOTE: on real hand-offs that wording is mostly a
+In a memory write a sentence that says what he said, asked, ordered or wants with no quote of his is refused too (Kilian 2026-12-24).
+The same goes for an Edit or Write of the project's rule texts. Elsewhere, one that says he said or chose something with no quote only gets a NOTE: on real hand-offs that wording is mostly a
 passing mention, so refusing on it would be wrong.
 In a memory write only what is new counts: a quote already in the document passes.
 Tests: python3 plugins/thread-guard/hooks/test_his_words_check.py
@@ -35,7 +36,9 @@ HIM = re.compile(r'\b(?:kilian|he|his|him)\b', re.I)
 QUOTE = re.compile(r'"([^"\n]+)"')
 ADV = r"(?:\s+(?:has|had|also|already|just|since|then|now|once|explicitly|plainly))*"
 SAID = re.compile(r"\b(?:Kilian|he)" + ADV + r"\s+(?:said|says|wrote|writes|answered|replied|told (?:us|me|you)|agreed|approved|chose|picked|"
-                  r"decided|confirmed|rejected|asked|wants|wanted)\b", re.I)
+                  r"decided|confirmed|rejected|asked|ordered|wants|wanted)\b", re.I)
+# What he told a Claude to do. A choice he tapped on a card (approved, chose, picked) has no words of his to carry.
+ORDER = re.compile(r"(?<!until )(?<!unless )(?<!once )(?<!if )(?<!when )(?<!whenever )\b(?:Kilian|he)" + ADV + r"\s+(?:said|says|told (?:us|me|you)|ordered|asked|wants|wanted)\b", re.I)
 # He is named, and nothing but a verb of saying, a date, or a phrase ending ":" or "(" stands between him and the quote.
 LEAD = re.compile(r"\b(?:(?:Kilian|he)" + ADV + r"\s+(?:said|says|wrote|writes|answered|replied|added|asked|asks)(?:\s+that)?[\s:,]*"
                   r"|\b(?:Kilian|he)\b[^\".!?]*\band (?:said|wrote|answered|replied|added|asked)[\s:,]*"
@@ -83,6 +86,31 @@ def his_messages(path=None):
     out.update(from_wakes(path))
     out.update({i: m.get('body') or '' for i, m in kilian_log.load().items()})
     return out
+
+
+FILES = ('Edit', 'Write', 'MultiEdit')
+RULE_TEXT = re.compile(r'/valuation/(?:RULES\.md|already_answered\.md|rules_detail/[^/]+\.md)$')
+
+
+def in_rules(tool, inp):
+    """For an edit of the project's rule texts: the sentence that says what he ordered without his words, or None. Only what is new counts."""
+    if tool not in FILES or not RULE_TEXT.search(str(inp.get('file_path') or '')): return None
+    if tool == 'Write':
+        try:
+            with open(inp['file_path'], encoding='utf-8') as f: old = f.read()
+        except OSError: old = ''
+        pairs = [(old, str(inp.get('content') or ''))]
+    else: pairs = [(str(e.get('old_string') or ''), str(e.get('new_string') or '')) for e in inp.get('edits') or [inp]]
+    for old, new in pairs:
+        for s, spans in sentences(flat(new)):
+            if ORDER.search(s) and not spans and norm(s) not in norm(flat(old)): return s.strip()
+    return None
+
+
+def paraphrase(s):
+    return ('HIS ORDER IN CLAUDE\'S WORDS (Kilian 2026-12-24 "YOU CANNOT BE TRUSTED TO FAITHFULLY REPRESENT MY WORDS"): "' + s[:200] + '" says what he '
+            'ordered and carries none of his words. Quote them exactly, with every condition he set, the message id and what he was answering, and write '
+            'what Claude adds to them as Claude\'s.')
 
 
 def old_text(tool, inp):
@@ -189,8 +217,10 @@ def find(tool, inp, msgs, known=()):
     att = set(([att] if isinstance(att, str) else list(att)) + [str(inp.get('message_id') or '')])
     own = {i: own_words(b) for i, b in msgs.items()}
     bare, credit, any_quote = [], [], False
+    each = tool in MEMORY   # a note keeps for good: a quote in one sentence does not carry the next one's claim
     for s, spans in sentences(without_answered(text, msgs)):
         if not HIM.search(s): continue
+        quoted = False
         for a, b in spans:
             q = norm(s[a + 1:b - 1]).strip(' .!?;,:')
             if not q or (old and q in old): continue
@@ -199,12 +229,12 @@ def find(tool, inp, msgs, known=()):
             hit = {i: msgs[i] for i, o in own.items() if holds(q, o)}
             if not said and len(hit) != 1 and not any(whole_clauses(q, b) for b in hit.values()): continue
             if not hit and names_thread(q, before, s[b:], known): continue
-            any_quote = True
+            any_quote = quoted = True
             if att & set(hit) or any(a and a not in msgs for a in att): continue  # attached; or attached and not known here: the server shows it
             if any(i in text and (norm(replied_to(b)) in whole if replied_to(b) else ANSWERING.search(text)) for i, b in hit.items()): continue
             if q not in [x for x, _ in bare]: bare.append((q, hit))
-        if SAID.search(s) and not (old and norm(s) in old): credit.append(s.strip())
-    return bare, ([] if any_quote or att - {''} else credit)
+        if SAID.search(s) and not (each and quoted) and not (old and norm(s) in old): credit.append(s.strip())
+    return bare, (credit if each else [] if any_quote or att - {''} else credit)
 
 
 def refusal(tool, bare, known=()):
@@ -227,6 +257,9 @@ def refusal(tool, bare, known=()):
 
 def check(tool, inp, path=None, msgs=None):
     """(refusal or None, note or None)"""
+    if tool in FILES:
+        s = in_rules(tool, inp)
+        return (paraphrase(s) if s else None), None
     if tool not in MEMORY and not HANDOFF.match(tool): return None, None
     text = text_of(tool, inp) or ''
     if not HIM.search(text): return None, None
@@ -234,6 +267,8 @@ def check(tool, inp, path=None, msgs=None):
     known = titles(path) if path else ()
     bare, credit = find(tool, inp, msgs, known)
     if bare: return refusal(tool, bare, known), None
+    told = [c for c in credit if ORDER.search(c)] if tool in MEMORY else []
+    if told: return paraphrase(told[0]), None
     if credit:
         return None, ('thread-guard note: this says Kilian said, chose or wants something and carries none of his words: "' + credit[0][:200] +
                       '". If the reader will act on it, quote him and attach the message, so they see what he was answering.')

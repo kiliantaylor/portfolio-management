@@ -169,6 +169,26 @@ def answer_gets_out(ev, path, text, code):
     return (_lines(text, change) if more else text), code
 
 
+def his_order_wins(ev, path, text, code):
+    """(output, exit code) of a check that refuses: a note when an order of Kilian's covers this call (his_order.py), else its refusal and how to show the order."""
+    try:
+        import his_order
+        name = os.path.basename(path)
+        note = his_order.passes(ev, name)
+        if note: return json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': note}}) + '\n', 0
+        more = his_order.way(ev, name)
+    except BaseException: return text, code   # a broken one leaves the check as it is
+    if not more: return text, code
+    if code == 2: sys.stderr.write(more + '\n')
+    def change(d):
+        h = d.get('hookSpecificOutput') or {}
+        if _refusal(d) is None: return d
+        if h.get('permissionDecision') in ('deny', 'ask'): h['permissionDecisionReason'] = _refusal(d) + more
+        else: d['reason'] = _refusal(d) + more
+        return d
+    return _lines(text, change), code
+
+
 def run_file(path):
     """The check as a program of its own. Its compiled code is kept in __pycache__ (runpy compiled the whole file at every call)."""
     from importlib.machinery import SourceFileLoader
@@ -261,9 +281,32 @@ def side_by_side(todo, raw, bare=False, env=None, here=None):
     return [(r['name'], r['code'], read(r['out']), read(r['err'])) for r in runs]
 
 
+# A REMOVED CHECK STOPS NOBODY (Kilian 2026-12-24, on a thread still refused by the check he had removed: "WHAT FUCKING OLDER CHECK WHY IS
+# IT NOT GONE AFTER I EXPLICITLY SAID TO REMOVE IT"). A thread keeps the copy it had when its turn began, so before a refusal counts
+# the copy is brought up to the main branch, and when that was newer its answer is the one given.
+FRESH = 'THREAD_GUARD_FRESH'
+
+
+def asked_newest(raw):
+    """The answer of the newest merged checks, as every() gives it, when this copy was older; else None."""
+    import subprocess
+    try:
+        import session_log
+        if not session_log.update_from_main(HERE): return None
+        r = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), 'every'], input=raw, capture_output=True, text=True, env=dict(os.environ, **{FRESH: '1'}))
+        return (r.stdout.rstrip('\n'), r.stderr.rstrip('\n')) if r.returncode == 0 else None
+    except Exception as e:
+        sys.stderr.write(f'thread-guard newest checks: {e}\n'); return None
+
+
 def every(raw):
     ev = json.loads(raw)
-    return merge(str(ev.get('hook_event_name') or ''), side_by_side(checks_for(ev), raw))
+    kind = str(ev.get('hook_event_name') or '')
+    said, wrong = merge(kind, side_by_side(checks_for(ev), raw))
+    if kind == 'PreToolUse' and refuses(said) and not os.environ.get(FRESH):
+        newest = asked_newest(raw)
+        if newest: return newest
+    return said, wrong
 
 
 def merge(kind, results):
@@ -340,6 +383,7 @@ def main():
         kind = (ev or {}).get('hook_event_name')
         soft = keep_going(soft)
         if kind == 'UserPromptSubmit' and (refuses(soft) or code == 2): soft, code = '', 0   # his own message always comes in
+        if (refuses(soft) or code == 2) and not dry: soft, code = his_order_wins(ev or {}, path, soft, code)
         if (refuses(soft) or code == 2) and not dry: soft, code = answer_gets_out(ev or {}, path, soft, code)
         if soft != text and code == 2: code = 0
         text = soft
