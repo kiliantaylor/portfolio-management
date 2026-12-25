@@ -4,7 +4,7 @@ import os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import settings_repo as S
 
-OLD, NEW = 'portfolio-management-settings', 'project-management'
+OLD, NEW = 'portfolio-management-settings', 'portfolio-management'
 
 
 def copy(home, folder, url):
@@ -18,7 +18,8 @@ with tempfile.TemporaryDirectory() as T:
     for n, (folder, url, want) in enumerate([(OLD, f'https://github.com/kiliantaylor/{OLD}', OLD), (NEW, f'https://github.com/kiliantaylor/{NEW}', NEW),
                                              (NEW, f'https://x:y@github.com/kiliantaylor/{NEW}.git', NEW), (OLD, f'git@github.com:kiliantaylor/{NEW}.git', NEW),
                                              (NEW, f'https://github.com/kiliantaylor/{OLD}', OLD),   # the project still lists the old name
-                                             (NEW, 'https://github.com/someone/project-management', OLD)]):   # not his
+                                             ('project-management', 'https://github.com/kiliantaylor/project-management', 'project-management'),
+                                             (NEW, 'https://github.com/someone/portfolio-management', OLD)]):   # not his
         h = f'{T}/h{n}'; d = copy(h, folder, url)
         assert S.folders(h) == [d] and S.name(h) == want, (folder, url, S.name(h))
         assert S.url(h) == f'https://github.com/kiliantaylor/{want}'

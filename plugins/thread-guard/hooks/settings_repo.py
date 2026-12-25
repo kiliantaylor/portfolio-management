@@ -1,6 +1,6 @@
 """The settings repo's name and its folder on this machine, in one place.
 
-Kilian renamed the repo to project-management (2026-12-24). A thread that started before the rename keeps the old name: its folder is called that and its
+Kilian renamed the repo to portfolio-management (2026-12-24; he had asked for project-management first, so that name is known too). A thread that started before the rename keeps the old name: its folder is called that and its
 GitHub access is granted under it, while a later thread has the new one. So the name is read from the thread's own copy, never written into a check.
 The plugin (hooks/settings_repo.py) and the project (valuation/settings_repo.py) hold the same file; the test fails when the two differ.
 Tests: python3 plugins/thread-guard/hooks/test_settings_repo.py
@@ -8,7 +8,7 @@ Tests: python3 plugins/thread-guard/hooks/test_settings_repo.py
 import glob, os, re
 
 OWNER = 'kiliantaylor'
-NAMES = ('project-management', 'portfolio-management-settings')
+NAMES = ('portfolio-management', 'portfolio-management-settings', 'project-management')
 ANY = '(?:' + '|'.join(map(re.escape, NAMES)) + ')'   # either name, for a pattern
 URL = re.compile(rf'github\.com[/:]{OWNER}/({ANY})(?:\.git)?/?\s*$', re.M | re.I)
 
