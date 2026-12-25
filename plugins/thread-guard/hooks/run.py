@@ -303,7 +303,21 @@ def every(raw):
     if kind == 'PreToolUse' and refuses(said) and not os.environ.get(FRESH):
         newest = asked_newest(raw)
         if newest: return newest
+    if kind == 'PreToolUse' and refuses(said): said = kept(ev, said)
     return said, wrong
+
+
+def kept(ev, said):
+    """The refusal, with where the file text of the refused call now lies (kept_call.py)."""
+    try:
+        import kept_call
+        more, d = kept_call.keep(ev), json.loads(said)
+        h = d['hookSpecificOutput']
+        if more and h.get('permissionDecision') == 'deny':
+            h['permissionDecisionReason'] += more
+            return json.dumps(d)
+    except Exception as e: sys.stderr.write(f'thread-guard kept_call: {e}\n')
+    return said
 
 
 def merge(kind, results):

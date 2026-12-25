@@ -167,7 +167,8 @@ ev = session(); h(ev, '16:24:00')
 r = step(ev, '16:26:20', kind='PostToolUse'); assert r[0] == 'note' and 'UPDATE KILIAN' in r[1] and '✱ Fix what the checkers found' in r[1]
 assert step(ev, '16:27:10') is None
 look(ev, '16:27:20', OLD); r = h(ev, '16:27:20'); assert r[0] == 'deny' and 'UPDATE KILIAN' in r[1]                               # 5 minutes since his last line
-assert h(ev, '16:27:30', CK, {'text': 'b'}) is None and h(ev, '16:27:30') is None                      # beside the change
+assert h(ev, '16:27:20', 'Write', {'file_path': '/tmp/a.py', 'content': 'x'}) is None and h(ev, '16:27:20')[0] == 'deny'   # a call that only saves a file goes through
+assert h(ev, '16:27:30', CK, {'text': 'b'}) is None and h(ev, '16:27:30') is None                     # beside the change
 look(ev, '16:27:40', OLD); assert h(ev, '16:27:40')[0] == 'deny'                                                                  # held by a wording rule: not done
 assert h(ev, '16:27:45', CK, {'text': 'c'}) is None and h(ev, '16:27:45', CK, {'text': 'c'}, 'PostToolUse') is None
 rows(ev, T('16:27:45'), CK, {'text': 'c'}, agent='a1')
