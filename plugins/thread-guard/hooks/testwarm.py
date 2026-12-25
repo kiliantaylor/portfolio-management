@@ -150,8 +150,8 @@ def in_turn(run):
         if hasattr(sys.modules.get('shell_writes'), 'apart'): sys.modules['shell_writes'].apart = near
         stay, out, there = mine(list(sys.modules)), [], set(sys.modules)
         held = [(d, dict(d), {k: v.copy() for k, v in d.items() if type(v) in kept and not k.startswith('__')}) for d in [run] + [sys.modules[n].__dict__ for n in stay]]
-        for name, _ in todo:
-            out.append(one(name, raw, bare, env, here))
+        for name, _, *own in todo:
+            out.append(one(name, own[0] if own else raw, bare, own[1] if own else env, here))
             for n in mine(sys.modules.keys() - there): del sys.modules[n]   # the next check loads them anew, as in a process of its own
             for d, top, inner in held:   # and finds the shared ones as they were loaded
                 for k in d.keys() - top.keys(): del d[k]

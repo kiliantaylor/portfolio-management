@@ -248,17 +248,17 @@ def ask(jobs, path, files=None):
             elif d.get('decision') == 'block': got += sort(name, d.get('reason'))
             elif h.get('additionalContext') and name in A.PRE_NOTE: notes.append(f'{name}: {h["additionalContext"]}')
         return got or (sort(name, '') if code == 2 else []), notes
-    out, notes = [[] for _ in jobs], []
+    out, notes, runs = [[] for _ in jobs], [], []
     for n, (tool, inp, context) in enumerate(jobs):
         ev = json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp, 'session_id': sid(main), 'transcript_path': main, 'tool_use_id': 'precheck', 'cwd': os.getcwd()})
-        env, todo = dict({} if context is None else {'CARD_CONTEXT': context}, THREAD_GUARD_DRY='1'), []
+        env = dict({} if context is None else {'CARD_CONTEXT': context}, THREAD_GUARD_DRY='1')
         for m in hooks:
             if m.get('matcher') and m['matcher'] != '*' and not re.fullmatch(m['matcher'], tool): continue
             for h in m['hooks']:
                 name = os.path.basename(h['command'].split()[-1].strip('"'))
-                if 'run.py' in h['command'] and (files is None or name in files): todo.append((name, h.get('timeout') or 60))
-        for name, code, said, _ in run.side_by_side(todo, ev, env=env):   # all from this process: never a Python for each check (Kilian 2026-12-24: "ok so never do that")
-            got, more = heard(name, code, said); out[n] += got; notes += more
+                if 'run.py' in h['command'] and (files is None or name in files): runs.append((n, (name, h.get('timeout') or 60, ev, env)))
+    for (n, _), (name, code, said, _) in zip(runs, run.side_by_side([c for _, c in runs], '')):   # message and cards at once, all from this process: never a Python for each check (Kilian 2026-12-24: "ok so never do that")
+        got, more = heard(name, code, said); out[n] += got; notes += more
     return out, notes
 
 

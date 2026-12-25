@@ -228,7 +228,8 @@ def _child(path, raw, out, err, bare=False, env=None):
 
 def side_by_side(todo, raw, bare=False, env=None, here=None):
     """[(name, exit code or None when killed, output, error output)] of the checks in todo, [(file, seconds)], run at once and all waited for. One
-    past its time is killed and says nothing, as the app would have it. bare: the check alone, without the steps of main() (audit_gate.prechecks)."""
+    past its time is killed and says nothing, as the app would have it. bare: the check alone, without the steps of main() (audit_gate.prechecks).
+    A check in todo may bring its own event and settings: (file, seconds, raw, env)."""
     import signal
     if HERE not in sys.path: sys.path.insert(0, HERE)
     if len(todo) > 1:
@@ -237,11 +238,11 @@ def side_by_side(todo, raw, bare=False, env=None, here=None):
                 with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()): __import__(m)   # what it prints as it loads is no check's answer
             except BaseException: sys.modules.pop(m, None)   # a broken one fails in the checks that use it, and only there
     runs = []
-    for name, limit in todo:
+    for name, limit, *own in todo:
         out, err = os.memfd_create('out'), os.memfd_create('err')   # files, not pipes: a check's own background work must not hold up the answer
         pid = os.fork()
         if not pid:
-            os.setpgid(0, 0); _child(os.path.join(here or HERE, name), raw, out, err, bare, env)
+            os.setpgid(0, 0); _child(os.path.join(here or HERE, name), *(own[:1] or [raw]), out, err, bare, own[1] if own else env)
         runs.append(dict(name=name, pid=pid, out=out, err=err, end=time.time() + limit, code=None))
     left = {r['pid']: r for r in runs}
     while left:
