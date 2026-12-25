@@ -116,25 +116,44 @@ GRANTED = re.compile(r"\s*(?:me|us|it|them)\b\s*(?P<head>.*?)(?:\s+(?P<of>that|w
 HIS = re.compile(r"'s\b|\b(?:go-ahead|OK|okay|yes|no|nod|word|green light|call|pick|choice|answer|name|ticker|link|file|number|figure|password|access|key|permission|approval|list|date|price|target|example|screenshot|rights|note)s?$", I)
 ADV = r"(?: (?:still|just|also|now|only|first|then|do|\w+ly))*"
 PLAN = re.compile(rf"\b(?:let's|let (?:me|us)(?! know)|(?:I|we)(?:'ll|(?:'ve|'m|'re)?{ADV}(?: (?:am|are|have))?{ADV} (?:will|must|(?:have|need|want|plan|got|going|about) to)))\b", I)   # Claude's own plan before the order: then it is no order to him
-# A note offered as the answer. LATER, STORE and AS_RULE say where it goes; a rule of a model or a backtest is none of these.
-LATER = r"for (?:(?:the )?(?:later|future|next|new) (?:\w+ )?(?:threads?|sessions?|chats?|Claudes?)|(?:every|any) (?:\w+ )?(?:thread|session|chat)|(?:other|all)(?: the)? (?:\w+ )?(?:threads|sessions|chats|Claudes))\b"
-STORE = (r"(?:to|in|into|inside) (?:(?:the|my|our|your|this) )?(?:(?:project(?:'s)?|long-term|permanent|shared|saved|standing|written) )*"
-         r"(?:memory(?=\s*(?:[^\w\s]|$|(?:so|as|for|that|and|now|too|with|where|which|to|entry|file|notes?)\b))|(?:rules|RULES(?:\.md)?|rulebook|rule (?:file|list)|notes)\b(?!\s+(?:column|tab|row|section|cell|of|on|to)\b))")
-AS_RULE = r"(?:as (?:a|an|your|one) (?:\w+ )?(?:rule|note|instruction|standing order)|(?:a|one|your) (?:\w+ )?(?:standing|written|permanent|house) (?:rule|instruction|order|note)|a (?:\w+ )?(?:memory|project) (?:note|entry|rule))s?\b(?! (?:of|in|for) (?:the|a|this|that|each) (?:\w+ )?(?:backtest|model|study|strategy|sizing|test)\b)"
-A_NOTE = r"(?:a|the|another|one) (?:\w+ )?note\b(?!\s+(?:to|on|in|under|beside|at) (?:the|your|its|each|that) (?:\w+ )?(?:cell|row|page|sheet|model|card|tab|table|chart|column|line|source|figure|doc|file)s?\b)"
-WHAT = r"(?:\s+(?:it|this|that|your \w+|(?:a|the) (?:\w+ )?(?:note|rule|lesson|line)))?(?: down)?\s+"   # what is kept for later threads: a script or a table is no note
-PUTS = r"(?:sav(?:e|ed|ing)|writ(?:e|ing|ten)|wrote|put(?:ting)?|add(?:ed|ing)?|record(?:ed|ing)?|not(?:e|ed|ing)|logg?(?:ed|ing)?|stor(?:e|ed|ing)|keep(?:ing)?|kept|mak(?:e|ing)|made|turn(?:ed|ing)?|left|leav(?:e|ing)|jott?(?:ed|ing)?|tak(?:e|en|ing)|took|pinn?(?:ed|ing)?)"
+# A note offered as the answer. The words alone show nothing: a note is also a debt or a footnote, memory a chip, a rule a trade's, a session
+# a trading day (Kilian 2026-12-25, of convertible notes: "I JUST GAVE CONVERTIBLE NOTES AS AN EXAMPLE"). So a sentence is refused only when
+# it shows what is kept (KEPT: something said in this chat) and where or for whom (Claude's own memory, rules or later threads). NOTED needs
+# nothing more. NOTED_BARE could still be about a business, and passes when its sentence or the one before names one, a sum or a date.
+LATER = r"for (?:(?:the )?(?:later|future|next|new) (?:\w+ )?(?:threads?|chats?|Claudes?|sessions)|(?:every|any) (?:\w+ )?(?:thread|session|chat)|(?:other|all)(?: the)? (?:\w+ )?(?:threads|sessions|chats|Claudes))\b"
+SAYING = r"(?:notes?|rules?|lessons?|instructions?|corrections?|complaints?|preferences?|feedback|mistakes?|words?|sentences?|reminders?|objections?)"
+KEPT = rf"(?:it|this|that|these|those|them|(?:all|both|each) of (?:it|them|this|that)|your (?:\w+ ){{0,2}}?\w+|(?:a|the|this|that|each|every|my|another|one) (?:\w+ )?{SAYING})(?: (?:down|too|also|now|all|both))*"
+OURS_ADJ = r"(?:project(?:'s)?|long-term|permanent|shared|standing)"
+MEMORY_END = r"(?=\s*(?:[^\w\s$]|$|(?:so|as|for|that|now|too|where|which)\b))"
+CLAIMED = (rf"(?:to|in|into|inside) (?:(?:the|my|our|your|this) )?(?:{OURS_ADJ} (?:\w+ )?(?:memory|notes|rules|instructions)\b|(?:project )?memory (?:file|notes?|entry|index)\b|RULES(?:\.md\b| \d)|rulebook\b|rules? (?:file|list)\b)"
+           r"|(?:to|in|into) (?:my|our) (?:own )?(?:memory|notes|rules)\b")
+SHARED = rf"(?:to|in|into|inside) (?:(?:the|your) )?(?:memory{MEMORY_END}|(?:rules|notes){MEMORY_END})"   # said of chips, filings and trading too
+AS_RULE = (r"(?:as )?(?:a|an|one|your) (?:\w+ )?(?:(?:standing|permanent|house) (?:rule|instruction|order|note)|(?:memory|project) (?:note|rule)|memory entry|written rule)s?\b"
+           r"(?! (?:from|by|at|on|of|with)\b(?! (?:it|this|that|these|those|your|what you|how you)\b)| in (?!your\b|my\b|memory\b|the project\b)| (?:in|for) (?:the|a|this|that|each) (?:\w+ )?(?:backtest|model|study|strategy|sizing|test)\b)")
+WRITES = r"(?:sav(?:e|ed|ing)|writ(?:e|ing|ten)|wrote|record(?:ed|ing)?|not(?:e|ed|ing)|logg?(?:ed|ing)?|stor(?:e|ed|ing)|jott?(?:ed|ing)?|pinn?(?:ed|ing)?)"
+PUTS = rf"(?:{WRITES}|put(?:ting)?|add(?:ed|ing)?|keep(?:ing)?|kept|mak(?:e|ing)|made|turn(?:ed|ing)?|left|leav(?:e|ing)|tak(?:e|en|ing)|took)"
 NOT_DONE = r"(?!(?:\s+[\w']+){0,3}?(?:\s+(?:not|never|no longer|cannot|had)|\s+\w+n't|n't)\b)"
+WE = rf"\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,4}}?\s+"
+DOES = rf"(?:{WE}|^\W*(?:(?:also|and|then|now) )?)"   # said by Claude, or a line that opens with the verb ("Saved to memory.")
+NOTE_OF = r"(?:myself )?(?:a|another|one) (?:(?:short|quick|new|clear|brief|small) )?note"
+CONDUCT = r"(?:you|your|yours|I|me|my|myself|Claude|threads?|sessions|chats?|repl(?:y|ies)|always|never|next time|again)"
 NOTED = re.compile('|'.join((
-    rf"\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,4}}?\s+{PUTS}\b(?:{WHAT}{LATER}|[^.,!?\n]*?\b(?:{STORE}|{AS_RULE}))",
-    rf"\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,3}}?\s+(?:sav|wr|add|mak|made|left|leav|tak|took|put)\w*\s+{A_NOTE}",
-    r"\b(?:I|we)(?:'ve|'m|'ll| have| will| am)?(?: also| now| just)* (?:noted|noting|note|remember) (?:(?:that|this|it)(?=\s*(?:[^\w\s]|$|(?:down|now|for|from|next)\b))|your (?:words?|point|complaint|order|correction)\b)",
-    rf"\b(?:it|this|that|which|your (?:\w+ ){{1,3}}?|(?:a|the|this|that|your) (?:\w+ )?(?:note|rule|lesson|order))\s*(?:'s|is|are|has been|have been|gets?|goes|went|was|will be|now)\b{NOT_DONE}(?:\s+[\w']+){{0,3}}?\s+(?:saved|written|recorded|noted|added|stored|kept|logged)\b[^.,!?\n]*?\b(?:{LATER}|{STORE}|{AS_RULE})",
-    rf"\b(?:it|this|that|your words?)(?:'s| is| are| goes| went) (?:{STORE} now\b|now (?:{STORE}|{AS_RULE}))",
-    rf"^\W*(?:(?:also|and|then|now) )?{PUTS}\b(?:{WHAT}{LATER}|[^.,!?\n]*?\b(?:{STORE}|{AS_RULE}))",
-    rf"(?:\b(?:I|we)\b{NOT_DONE}(?:'\w+)?(?:\s+[\w']+){{0,3}}?\s+|^\W*)(?:updat|chang|edit|extend|expand|amend)\w*\s+(?:(?:the|my|our|your|a) )?(?:\w+ )?(?:(?:memory|project|standing|written) (?:notes?|rules?|entry|entries|file|instructions?)|memory(?=\s*(?:[^\w\s]|$|(?:so|with|to|and|now)\b))|(?:rulebook|RULES\.md|rule (?:file|list)))\b",
+    rf"{DOES}{PUTS} (?:(?:a|the|another|one|your) (?:\w+ )?(?:note|rule|lesson|reminder|instruction)s? (?:down )?{LATER}|[^.!?\n]*?\b{AS_RULE})",
+    rf"{DOES}{WRITES} (?:{KEPT} )?{LATER}",
+    rf"{DOES}{PUTS} [^.,!?\n]*?\b(?:{CLAIMED})",
+    rf"{DOES}{WRITES} (?:{KEPT} )?(?:to|in|into) memory{MEMORY_END}",
+    rf"{DOES}{PUTS} {KEPT} as (?:a|your|one) (?:\w+ )?rule{MEMORY_END}",
+    rf"{DOES}{PUTS} {NOTE_OF} (?:(?:of|about|on) (?:it|this|that|these|those|your|what you|how you)\b|to (?:self|myself)\b|(?:that|saying|to|so|about)\b[^.!?\n]*\b{CONDUCT}\b)",
+    r"\b(?:I|we)(?:'ve|'m|'ll| have| will| am)?(?: also| now| just)* (?:noted|noting|note|remember) (?:(?:that|this|it)(?=\s*(?:[^\w\s]|$|(?:down|now)\b|for (?:next time|the future|later)\b))|your (?:words?|point|complaint|order|correction)\b)",
+    rf"\b{KEPT}\s*(?:'s|is|are|has been|have been|gets?|goes|will be|now)\b{NOT_DONE}(?:\s+[\w']+){{0,3}}?\s+(?:saved|written|recorded|noted|added|stored|kept|logged)\b[^.,!?\n]*?\b(?:{LATER}|{CLAIMED}|{AS_RULE}|(?:to|in|into) memory{MEMORY_END})",
+    rf"\b{KEPT}(?:'s| is| are| goes) (?:now )?(?:{CLAIMED})(?: now\b|(?=\W*$))|\b(?:it|this|that)(?:'s| is) now {AS_RULE}",
+    rf"{DOES}(?:updat|chang|edit|extend|expand|amend)\w* (?:(?:the|my|our|your|a) )?(?:{OURS_ADJ} )?(?:(?:project|standing)(?:'s)? (?:notes?|rules?|instructions?|memory)|memory (?:notes?|file|index)|rulebook|RULES\.md|rule (?:file|list)|memory (?:so|with) (?:that\b|this\b|it\b|your\b|later\b|every\b|the (?:rule|lesson|correction)\b))",
     r"\bso(?: that)? (?:later|future|every|other|all|the next|new|any) (?:\w+ )?(?:threads?|sessions?|chats?) (?:will |can )?(?:knows?|remembers?|reads?)\b")), I)
-ADMITS = re.compile(r"\b(?:instead of|rather than)\b|\b(?:is|was|are|were)(?:n't| not| no) (?:a |an |the )?(?:real )?(?:fix|solution|answer)\b|\b(?:fix(?:es|ed)?|solve[sd]?|stop(?:s|ped)?|change[sd]?) nothing\b|\b(?:doesn't|didn't|does not|did not|won't) (?:fix|solve|stop)\b", I)   # owns up to a note
+NOTED_BARE = re.compile('|'.join((
+    rf"{DOES}{PUTS} (?:{KEPT} )?{SHARED}", rf"\b(?:it|this|that|your words?)(?:'s| is| are| goes) (?:{SHARED} now\b|now {SHARED})",
+    rf"{DOES}(?:updat|chang|edit)\w* (?:(?:the|my) )?memory(?=\s*(?:[^\w\s$]|$|now\b))",
+    rf"{DOES}(?:sav|wr|add|mak|made|left|leav|tak|took|put)\w* {NOTE_OF}(?=\s*(?:[^\w\s$]|$|(?:too|now|as well)\b))")), I)
+ADMITS = re.compile(r"\b(?:instead of|rather than)\b|\b(?:is|was|are|were)(?:n't| not| no) (?:a |an |the )?(?:real )?(?:fix|solution|answer)\b|\b(?:fix(?:es|ed)?|solve[sd]?|stop(?:s|ped)?|change[sd]?) nothing\b|\b(?:doesn't|didn't|does not|did not|won't) (?:fix|solve|stop)\b|\bnothing\b[^.!?\n]*\b(?:enforce[sd]?|checks?|checked|refused|read it)\b|\bnever (?:read|opened|checked|followed|used)\b|\bonly (?:saved|written|wrote|noted|recorded|a note|in (?:a|the|my) (?:notes?|memory|rules?))\b", I)   # owns up to a note
 CANNED = re.compile(r"^(?:It follows|They follow)\.$|^The card follows, so there is nothing to pick yet\.$")   # way_out.py's own lines, not a session's
 CITES = re.compile(r"\bPR\s*#?\s*(\d+)\b|\bpull request\s*#?\s*(\d+)\b|/pull/(\d+)\b|(?:/|\b)commit[/ ]([0-9a-f]{7,40})\b|(?<![\w/-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])([0-9a-f]{7,40})(?![\w-])", I)
 CODE = re.compile(r'\.(?:py|sh|js|ts|yml|yaml)$|(?:^|/)hooks\.json$')
@@ -204,6 +223,16 @@ def about_us(m, s, before):
     return not noun or bool(OURS_TOO.search(m[0])) and not re.search(r'\b(?:sent|posted)\b', m[0], I)
 
 
+def noted(s, before):
+    """Where the sentence tells of a note kept for Claude: in clear words, or in words a business shares and with no business in sight."""
+    m = NOTED.search(s)
+    if m: return m
+    m = NOTED_BARE.search(s)
+    s = re.sub(r"\b(It|That|This|There|Here)'s\b", 'it is', s)   # no name
+    last = [x for x in re.split(r"[.!?]+[\s*_)]+", before.strip()) if re.search(r'\w', x)][-1:]
+    return None if m and any(rx.search(x) for x in (s, *last) for rx in (OTHERS, FAR, NAME)) else m
+
+
 def waits(s):
     """Does the sentence wait on an act or a choice of his."""
     if WAITS.search(s): return True
@@ -214,7 +243,7 @@ def waits(s):
 
 def kind(s, which, before='', notes=True):
     """The promise in this sentence: (note, assurance or work, where it starts), None when there is none. before: its line up to there."""
-    m = NOTED.search(s) if notes and which != SURE_ONLY and not ADMITS.search(s) else None
+    m = noted(s, before) if notes and which != SURE_ONLY and not ADMITS.search(s) else None
     if m: return NOTE, m.start()
     def it(rx): return next((m for m in rx.finditer(s) if about_us(m, s, before)), None)
     m = SURELY.search(s) or it(SURELY_IT)

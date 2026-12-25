@@ -191,6 +191,136 @@ NO_NOTE = ['The fix is code, not a note.', 'I did not save a note.', "I won't st
            'I took the debt from the notes to the 10-K.', 'Every line in memory gets checked against what you wrote.', 'I had written them into the rules myself.', "I'm putting it into the reviewer so that each new objection becomes an example it reads, with no Claude rewriting it as a rule.",
            "It's now described as an odds rule: at Entry below, the stock has a 50% chance of beating its required return."]
 notes = lambda t, tool=POST, path=None: [x for x in look(tool, path, text=t)[0] if x[1] == P.NOTE]
+# The same words said of debt, filings, chips, trading and rules of a model (Kilian 2026-12-25: "I JUST GAVE CONVERTIBLE NOTES AS AN EXAMPLE"); the first four are real posts.
+NO_NOTE += '''\
+Your order was only written down as a rule, and nothing in the nightly list enforced it.
+You said yes on October 22 and again on November 4, it was written in the project's notes, and I asked without looking there.
+The model charged 5.18% on the $13.0B of notes; the filing says 0.75%.
+The notes add no shares below $524.96.
+I've added a convertible note to the debt table.
+I added the convertible note to Snowflake's share count.
+I'm adding the 2030 notes to net debt.
+I've added the notes to the model.
+I made a note conversion schedule for Coherent.
+I've saved the convertible notes in the debt file.
+I took the convertible note out of net debt.
+I left the convertible note in debt.
+I left the note out of the share count.
+I left a convertible note out of net debt.
+I've added a note maturing in 2029.
+I've added a senior note of $500M.
+I've added a $1.15B convertible note.
+I'm treating the convertible note as shares.
+I've updated the convertible note.
+I've updated the note.
+I've updated the notes for the new conversion price.
+I updated the note's conversion price to $157.50.
+I've corrected the convertible note count.
+I recorded the 2027 notes at face value.
+I wrote the note down to face value.
+I wrote off the note.
+The note is saved in the debt table.
+The convertible note is now in the model.
+The company issued a convertible note.
+The notes convert at $157.50 a share.
+I've put the notes in as shares above the conversion price.
+I've put a note into the diluted count.
+I'm adding a zero-coupon note to the debt schedule.
+I've added one convertible note and removed the other.
+We added a note to the debt list.
+I've noted the conversion price from the 10-Q.
+I've added the rule for when the notes convert.
+I've saved the rule that notes count as shares above the strike.
+I've written a rule that converts notes to shares once the price passes the strike.
+I've added footnote 9 of the 10-K as the source.
+Memory prices rise next year, so I've raised Micron's memory revenue.
+I've updated the memory revenue line.
+I took a note payable out of debt.
+I added a note payable to the balance sheet.
+I made the note senior to the bonds.
+I put another note into the 2031 maturities.
+I wrote a rule for the tax credit into the model.
+The lease is recorded in the notes.
+The $4.5B is recorded in the notes to the 10-K.
+I put $2B of the total in notes and the rest in bank debt.
+I recorded the interest in the notes payable line.
+I added a footnote on the share count.
+I left a note on the page that the figure is from Q3.
+I took a note from Goldman as the source for the 40% share.
+I've added a research note from Citi as a source.
+I added the export rule to Nvidia's China revenue.
+I've added a permanent rule from the Commerce Department to the China case.
+I've put the stop in as a rule of the strategy.
+I kept 40x as a rule of thumb.
+I moved 30% of the spending into memory.
+I put the extra $3B of capex in memory.
+I raised memory. It adds $4 to the target.
+I updated memory and storage revenue.
+I changed memory to 40% growth.
+I've updated Micron's memory.
+I left the order open for the next session.
+I noted the stop for the next session.
+I've saved the limit order for the next session.
+I added a standing order from Microsoft to the backlog.
+I recorded a written order for 40 units.
+I left that fix for the thread on Amazon.
+I've written the loan down as a loss.
+I wrote it off.
+I noted it in the table.
+I've saved the chart in the project folder.
+I've saved the results to the project folder.
+I changed the project file that holds the trades.
+I made a rule-based version of the sizing.
+I've added the lesson costs to Duolingo's expenses.
+Your order is in the book now.
+I've recorded your trade in the book.
+I put your Nvidia pick in the model.
+I've saved your picks for Nvidia.
+I added a note under the chart.
+I added a note that Q4 includes a one-time gain.
+The convertible is 0.75% through 2031. I've added a note.
+I added a mortgage note and a term loan.
+I've taken the 2028 notes out, because they were repaid.
+The memory shortage is in the forecast now.
+I only wrote it down as a rule, and nothing checks it.
+I saved a note about that in November and never read it.
+The rule I wrote is saved in memory, and nothing enforced it.
+I've recorded this quarter's sales.
+I've noted that the notes convert above $157.50.
+Sales will be updated in the 10-K.
+The company won't issue notes again.'''.split('\n')
+NOTES += '''\
+I've written this down for future threads.
+I've added a reminder for every new thread.
+I've saved your correction to memory.
+I put a note in project memory about this.
+I've made it a standing rule.
+I added this to the project rules.
+This is now in the project's rules.
+I've logged your feedback in memory.
+I left a note for the next thread.
+I've made a note to check both sides next time.
+I've added a note so I don't repeat it.
+I wrote myself a note.
+I've saved a note about your preference.
+I've saved a note.
+I've noted your complaint.
+Your correction is saved for every thread.
+I've recorded the lesson in memory.
+I updated the project notes.
+I've added a line to the rules file.
+I'm keeping that in memory for later.
+I've turned it into a permanent rule.
+I've stored your words in my notes.
+It's saved as a standing instruction.
+Added to the rulebook.
+I've updated RULES.md so it covers this.
+I've made a note of what you said.
+I've added it to my notes.
+I wrote a memory entry about it.
+I put a reminder in memory.
+I'm adding a permanent note on this.
+I saved this lesson so later threads know.'''.split('\n')
 for t in NOTES: ok(notes(t) and not look(POST, text=look(POST, text=t)[2]['text'])[0], f'a note offered as the answer is refused, and what is handed back goes through: {t[:70]!r}', look(POST, text=t))
 for t in NO_NOTE: ok(not notes(t), f'offers no note: {t[:70]!r}', notes(t))
 ok(look(POST, text=CHAT_1131)[2]['text'] == "Understood. When a rule I wrote conflicts with what you said, what you said wins.\n\nThe reserve still isn't out.", 'the rest of the 11:31 PM post stays', look(POST, text=CHAT_1131)[2])
