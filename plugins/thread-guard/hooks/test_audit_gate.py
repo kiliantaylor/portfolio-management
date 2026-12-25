@@ -86,7 +86,10 @@ for t_, passes in (('Nvidia sales were $5B.', True), ('Here it is.\n**Full case:
 # when the auditor cannot run, the text goes out as it is; nothing a session can cause counts as an outage
 def err(b_, msg, **inp):
     r_ = agent(b_, msg, **inp); r_[1]['message']['content'][0]['is_error'] = True; return r_
-def down(rows, t=T): return A.check(POST, {'text': t}, log(rows)) is None
+def down(rows, t=T):
+    os.environ['THREAD_GUARD_DRY'] = '1'   # no brief is built ahead beside this: it took away the marker the case had just written
+    try: return A.check(POST, {'text': t}, log(rows)) is None
+    finally: del os.environ['THREAD_GUARD_DRY']
 SVC = 'API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}'
 check(down(err(b, SVC)), 'the agent service failed: goes out')
 for m_ in ('Not reviewed yet. ', 'Not reviewed yet, and a reviewer rejected an earlier draft here. ', 'Not reviewed, the reviewer is down: ', 'Not reviewed, the reviewer is down, and an earlier post here was rejected and is still open: ', '**Not reviewed yet.** '):

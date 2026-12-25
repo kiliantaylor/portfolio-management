@@ -453,6 +453,27 @@ def rings(uses):
     return out
 
 
+def parts(n):
+    """The nodes right under this one, looked up once: a long script's nodes are asked for theirs many times over."""
+    try: return n.parts_
+    except AttributeError: pass
+    out = []
+    for f in n._fields:
+        if f in ('ctx', 'op', 'ops'): continue   # Load, Add, Eq: nothing here looks for those
+        v = getattr(n, f, None)
+        if isinstance(v, ast.AST): out.append(v)
+        elif isinstance(v, list): out += [x for x in v if isinstance(x, ast.AST)]
+    n.parts_ = out
+    return out
+
+
+def walk(n):
+    """ast.walk over parts()."""
+    out = [n]
+    for x in out: out += parts(x)
+    return out
+
+
 class PyDeletes:
     """What Python code deletes: each delete call's path is worked out from the constants, names and joins it is built from."""
     ACTS = {'remove', 'unlink', 'truncate', 'rmtree', 'rename', 'renames', 'replace', 'move', 'system', 'popen', 'chdir'}
@@ -462,8 +483,8 @@ class PyDeletes:
 
     def __init__(self, scan, tree, env, cwd):
         self.scan, self.tree, self.env, self.cwd = scan, tree, env, cwd
-        self.vals, self.alias, self.known = {}, {}, {}
-        self.all = list(ast.walk(tree))   # walked once, not again for each attribute the program uses (half the time of reading a long script, 2026-12-24)
+        self.vals, self.alias, self.known, self.sets = {}, {}, {}, None
+        self.all = walk(tree)   # walked once, not again for each attribute the program uses (half the time of reading a long script, 2026-12-24)
         self.defs = {n.name: n for n in self.all if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         prose = [n.value for n in self.all if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.value and not re.search(r'\s', n.value)]
         self.unk = YES if scan.named(scan.argv, env, cwd) or any(scan.data_word(v) for v in prose) else NO
@@ -505,14 +526,14 @@ class PyDeletes:
                 x = todo.pop()
                 if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store): own.add(x.id)
                 elif isinstance(x, (ast.Global, ast.Nonlocal)): shared |= set(x.names)
-                if not isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)): todo += ast.iter_child_nodes(x)
+                if not isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)): todo += parts(x)
             params = a.posonlyargs + a.args + a.kwonlyargs + [x for x in (a.vararg, a.kwarg) if x]
             own = {x: f'{x}@{node.lineno}.{node.col_offset}' for x in (own | {p.arg for p in params}) - shared - set(self.defs) - set(self.alias)}
             for p in params: p.called, p.arg = p.arg, own.get(p.arg, p.arg)
             for x in body: self.scope(x, outer + [own])
             return
         if isinstance(node, ast.Name): node.id = next((o[node.id] for o in reversed(outer) if node.id in o), node.id)
-        for x in ast.iter_child_nodes(node): self.scope(x, outer)
+        for x in parts(node): self.scope(x, outer)
 
     def bind(self, t, v, loop):
         if isinstance(t, ast.Name): self.vals.setdefault(t.id, []).append((v, 'each' if loop else None))
@@ -522,7 +543,7 @@ class PyDeletes:
                 if isinstance(v, (ast.Tuple, ast.List)) and not loop and len(v.elts) == len(t.elts): self.bind(x, v.elts[k], False)
                 elif isinstance(x, ast.Name): self.vals.setdefault(x.id, []).append((v, k if loop else 'part'))
                 elif isinstance(x, (ast.Tuple, ast.List)):
-                    for y in ast.walk(x):
+                    for y in walk(x):
                         if isinstance(y, ast.Name): self.vals.setdefault(y.id, []).append((v, 'part'))
 
     def full(self, f):
@@ -549,14 +570,14 @@ class PyDeletes:
         self.given = [g for n in self.all for g in self.settings(n)]
         need, todo = set(), [x for n in calls for x in [n.func] + list(n.args) + [k.value for k in n.keywords]] + [v for _, v in self.given]
         while todo:  # only the names a delete's path is built from
-            for x in ast.walk(todo.pop()):
+            for x in walk(todo.pop()):
                 if isinstance(x, ast.Name) and x.id not in need:
                     need.add(x.id)
-                    todo += [v for v, _ in self.vals.get(x.id, [])] + ([r for r in ast.walk(self.defs[x.id]) if isinstance(r, ast.Return)] if x.id in self.defs else [])
+                    todo += [v for v, _ in self.vals.get(x.id, [])] + ([r for r in walk(self.defs[x.id]) if isinstance(r, ast.Return)] if x.id in self.defs else [])
         self.table, self.returns = {k: set() for k in self.vals if k in need}, {k: set() for k in self.defs if k in need}
-        rets = {k: [r.value for r in ast.walk(d) if isinstance(r, ast.Return) and r.value is not None] for k, d in self.defs.items() if k in need}
+        rets = {k: [r.value for r in walk(d) if isinstance(r, ast.Return) and r.value is not None] for k, d in self.defs.items() if k in need}
         jobs = {('v', k): self.vals[k] for k in self.table} | {('r', k): [(r, None) for r in rs] for k, rs in rets.items()}
-        uses = {j: {u for v, _ in got if v is not None for x in ast.walk(v) if isinstance(x, ast.Name) for u in (('v', x.id), ('r', x.id)) if u in jobs} for j, got in jobs.items()}
+        uses = {j: {u for v, _ in got if v is not None for x in walk(v) if isinstance(x, ast.Name) for u in (('v', x.id), ('r', x.id)) if u in jobs} for j, got in jobs.items()}
         put = lambda j, new: (self.table if j[0] == 'v' else self.returns).__setitem__(j[1], new)
         value = lambda j: {x for v, h in jobs[j] for x in self.ev(v, h)}
         for ring in rings(uses):
@@ -575,8 +596,8 @@ class PyDeletes:
     def builds(self, n, ring):
         """Does this expression join a ring's own name to something, so that going round makes a longer value each time?"""
         names = {k for _, k in ring}
-        return any(isinstance(x, ast.Name) and x.id in names for b in (ast.walk(n) if n is not None else ())
-                   if isinstance(b, (ast.BinOp, ast.JoinedStr)) or isinstance(b, ast.Call) and self.full(b.func).split('.')[-1] in self.JOINS for x in ast.walk(b))
+        return any(isinstance(x, ast.Name) and x.id in names for b in (walk(n) if n is not None else ())
+                   if isinstance(b, (ast.BinOp, ast.JoinedStr)) or isinstance(b, ast.Call) and self.full(b.func).split('.')[-1] in self.JOINS for x in walk(b))
 
     def settings(self, n):
         """The environment settings the scanner asks about (a git repository's), wherever the program gives one a value."""
@@ -634,12 +655,18 @@ class PyDeletes:
 
     def set_fresh(self, attr):
         """Is this attribute (self.r) only ever set to a new temp folder in this program, and set nowhere out of its sight?"""
-        sets = [(t, n.value) for n in self.all if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Attribute) and t.attr == attr]
+        if self.sets is None:
+            self.sets = {}
+            for n in self.all:
+                for t in n.targets if isinstance(n, ast.Assign) else ():
+                    if isinstance(t, ast.Attribute): self.sets.setdefault(t.attr, []).append(n.value)
+        sets = self.sets.get(attr)   # most attributes are never set, and the whole program need not be read for them
+        if not sets or not all(isinstance(v, ast.Call) and self.full(v.func) == 'tempfile.mkdtemp' and not v.args
+                               and all(k.arg in ('prefix', 'suffix') and isinstance(k.value, ast.Constant) and '/' not in str(k.value.value) for k in v.keywords) for v in sets): return False
         stores = sum(isinstance(x, ast.Attribute) and x.attr == attr and not isinstance(x.ctx, ast.Load) for x in self.all)
         named = any(isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ('setattr', 'exec', 'eval') for n in self.all) \
-            or any(isinstance(n, ast.ClassDef) and attr in {x.id for b in n.body for x in ast.walk(b) if isinstance(b, (ast.Assign, ast.AnnAssign)) and isinstance(x, ast.Name)} for n in self.all)
-        return bool(sets) and len(sets) == stores and not named and all(isinstance(v, ast.Call) and self.full(v.func) == 'tempfile.mkdtemp' and not v.args
-                                                                            and all(k.arg in ('prefix', 'suffix') and isinstance(k.value, ast.Constant) and '/' not in str(k.value.value) for k in v.keywords) for _, v in sets)
+            or any(isinstance(n, ast.ClassDef) and attr in {x.id for b in n.body for x in walk(b) if isinstance(b, (ast.Assign, ast.AnnAssign)) and isinstance(x, ast.Name)} for n in self.all)
+        return len(sets) == stores and not named
 
     def is_open(self, name): return any(isinstance(v, ast.Call) and self.full(v.func).endswith('open') for v, _ in self.vals.get(name.id, []))
 
@@ -657,7 +684,7 @@ class PyDeletes:
         if name.split('.')[-1] in ('Path', 'PosixPath', 'cwd', 'home') or name in ('.iterdir', '.rglob', '.with_name', '.with_suffix', '.joinpath'): return True
         if name in ('.glob', '.resolve', '.absolute', '.expanduser'): return self.is_path(n.func.value, seen)
         if isinstance(n.func, ast.Name) and n.func.id in self.defs:
-            return any(self.is_path(r.value, seen) for r in ast.walk(self.defs[n.func.id]) if isinstance(r, ast.Return) and r.value is not None)
+            return any(self.is_path(r.value, seen) for r in walk(self.defs[n.func.id]) if isinstance(r, ast.Return) and r.value is not None)
         return name in self.ITER and bool(n.args) and self.is_path(n.args[0], seen)
 
     def fill(self, s, pat, args):
@@ -727,7 +754,7 @@ class PyDeletes:
         if not calls: return False
         self.settle(calls)
         calls.sort(key=lambda n: (n.lineno, n.col_offset))
-        maybe = {id(x) for b in self.all if isinstance(b, (ast.If, ast.IfExp, ast.Try, ast.BoolOp)) for x in ast.walk(b)}  # may not run
+        maybe = {id(x) for b in self.all if isinstance(b, (ast.If, ast.IfExp, ast.Try, ast.BoolOp)) for x in walk(b)} if any(self.full(n.func) == 'os.chdir' for n in calls) else ()  # may not run
         for n in calls:
             f, a = n.func, n.args
             name = self.full(f)

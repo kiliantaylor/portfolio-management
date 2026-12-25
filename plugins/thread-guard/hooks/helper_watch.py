@@ -205,7 +205,7 @@ COPY_PROMPT = ('A helper of this thread works beside you; your only job is to an
                "Do none of the thread's work, and change no file.")
 
 
-def copy_first(ev, now, tries=30, pause=.1):
+def copy_first(ev, now, tries=30, pause=SL.BATCH_WAIT_S / 2):
     """The thread starts an agent: noted, and refused when it is a helper with no answerer started beside it."""
     inp, i = ev.get('tool_input') or {}, str(ev.get('tool_use_id') or time.time_ns())
     copy = is_copy_call(inp)

@@ -55,6 +55,9 @@ def _text(x):
     return ''
 
 
+PAUSE_S = 0 if os.environ.get('THREAD_GUARD_BATCH_WAIT_S') == '0' else 0.25   # in a test nothing else writes
+
+
 def _wait_stable(path, limit=2.0):
     """The CLI appends transcript lines asynchronously; wait briefly until the file stops growing. Our own record (session_log.py) is written
     whole by the time a hook reads it: no wait."""
@@ -64,7 +67,7 @@ def _wait_stable(path, limit=2.0):
         try: size = os.path.getsize(path)
         except OSError: return
         if size == last: return
-        last = size; time.sleep(0.25)
+        last = size; time.sleep(PAUSE_S)
 
 
 def scan(path):

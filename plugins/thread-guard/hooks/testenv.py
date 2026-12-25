@@ -27,5 +27,5 @@ testwarm.ALONE[0] = True   # what the checks started here find in the slow share
 def small_repo():
     """A repository with one commit and no server, in place of the settings repo: reading that one asks GitHub for news each time."""
     d = tempfile.mkdtemp(prefix='tg_repo_'); g = ['git', '-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
-    for a in (['init', '-q'], ['commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(g + a, check=True)
+    for a in (['init', '-q'], ['commit', '-q', '--allow-empty', '-m', 'first']): subprocess.run(g + a, check=True, env=dict(os.environ, GIT_COMMITTER_DATE='2026-12-01T00:00:00Z'))   # older than any record: no later work to look up
     return d
