@@ -46,7 +46,7 @@ PRIMER = '\n'.join([
     "work he asked for, as 'X instead of Y'; never a sourced fact (cite it) or a mechanical step; or 'none'. "
     "Next message: 'On my own:' (61).",
     "- Quoting him: attach that message. His flag: ask the cause across all names.",
-    "- Accuracy study, no trades or weights: analyze_*.py (36).",
+    "- Accuracy study, no trade/weights: once.py analyze_*.py (36).",
     "- Tokens: grep -n, then Read limit <= 500; cap Bash output; "
     "new work, new thread.",
 ])

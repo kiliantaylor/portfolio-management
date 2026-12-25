@@ -16,6 +16,7 @@ from model_work_check import RUN, _entries, POST
 
 TAIL = r'(?:[^\s|;&<>\'"]*/)?'
 STUDY = re.compile((RUN[:-len(TAIL)] if RUN.endswith(TAIL) else RUN) + r'((?:[^\s|;&<>\'"]*/)?([\w.-]+)\.py)(?![\w.])')
+ONCE = re.compile(r'\bpython[\d.]*\s+\S*\bonce\.py\s+(?=python)')  # valuation/once.py runs the script named after it (once_check.py)
 DIR = re.compile(r'(?:^|/)(?:audit|adhoc|risk|wrds|[\w-]*backtest[\w-]*)/')
 
 
@@ -23,7 +24,7 @@ def scripts(cmd, cwd=None):
     """Study scripts a Bash command runs: [(path, stem)]."""
     out = []
     for seg in shell_writes.executed(cmd, cwd)[0]:
-        m = STUDY.match(seg)
+        m = STUDY.match(ONCE.sub('', seg))
         if not m: continue
         path, stem = m.group(1), m.group(2)
         if stem.startswith('test_') or not (DIR.search(path) or stem.startswith('analyze_')): continue
