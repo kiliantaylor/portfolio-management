@@ -518,7 +518,6 @@ ex2 = A.excerpts('The "Stop mislabelled research targets" thread is building the
 check('[line 1, wake]' in ex2 and 'Stop mislabelled research targets' in ex2, f'a logged relay note reaches the excerpts: {ex2[:200]}')
 check('Never write the opposite of a claim the record' in A.INSTR, 'an unbacked claim is cut or marked unchecked, never negated')
 import rules_primer
-check('log its <note> text' in rules_primer.WAKE, 'the startup note says to log every relay note verbatim')
 
 # 12-21 ("what day was this project started"): near-copies of one record line must not crowd out the line that backs the draft
 probe = ' '.join(f"'Case {i}: Sept 26, 16:26 UTC (12:26 PM ET) ... 2026 at 12:26 PM'" for i in range(12))

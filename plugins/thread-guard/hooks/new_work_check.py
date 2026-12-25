@@ -41,8 +41,7 @@ REFUSED = 4   # so many readers refused by other checks and the thread's acts go
 WINDOW = 30   # acts a thread may do unread; a commit is read whatever their number. Bounds cost and delay, decides no verdict
 EARLY = 20   # unread acts at which the reader is offered as a note, so that it runs beside the thread's next calls; source: leaves 10 of WINDOW's 30, more than one turn's calls
 STEP = re.compile(r'^\s*([✓✱○])\s*(.+)$', re.M)
-SPAWN = re.compile(r'<wake\b[^>]*\breason="spawn"|<message\b[^>]*\brole="initiator"')
-HIS = re.compile(r'<message\b[^>]*\bfrom="human"|<cited\b[^>]*\bauthor="user"')
+HIS = re.compile(r'<message\b[^>]*\bfrom="human"')   # as helper_watch.py puts one on record
 CITE = 'Kilian 2026-12-24: "A DIRECTIVE TODAY FROM ME ON NEW THREADS FOR NEW WORK AND YOU ARE IGNORING IT"'
 
 RULE = '''You are an independent judge of one question: does the item below put NEW WORK into a thread that already has a job? You know nothing of the work except what is here and what you read yourself.
@@ -90,17 +89,15 @@ def added(sent, text):
 
 
 def sent_lists(main):
-    """(every checklist this session has sent, whether its record holds the thread's start)."""
-    calls, out, start = {}, [], False
+    """Every checklist this session has sent."""
+    calls, out = {}, []
     for d in AG._lines(main):
         c = (d.get('message') or {}).get('content')
-        if isinstance(c, str): start = start or bool(SPAWN.search(c)); continue
-        for b in c or []:
+        for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
-            if b.get('type') == 'text': start = start or d.get('type') == 'user' and bool(SPAWN.search(str(b.get('text') or '')))
-            elif b.get('type') == 'tool_use' and b.get('name') == LIST: calls[b.get('id')] = str((b.get('input') or {}).get('text') or '')
+            if b.get('type') == 'tool_use' and b.get('name') == LIST: calls[b.get('id')] = str((b.get('input') or {}).get('text') or '')
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls and not b.get('is_error'): out.append(calls[b['tool_use_id']])
-    return out, start
+    return out
 
 
 STEPS_HEAD = 'The thread is about to put new steps on its own list of work. The steps it adds:'
@@ -140,8 +137,8 @@ def item(tool, inp, main):
         if any(sentences(text) <= sentences(t) and set(map(str, ids)) <= set(a) for t, a in passed_notes(main, to)): return None
         what = f'A message about to be sent to the thread {to}:\n<<<\n{text}\n>>>' + (f'\nMessages of Kilian\'s attached to it: {", ".join(map(str, ids))}' if ids else '')
     elif tool == LIST:
-        text, (sent, start) = str(inp.get('text') or ''), sent_lists(main)
-        if not sent and start: return None
+        text, sent = str(inp.get('text') or ''), sent_lists(main)
+        if not sent: return None   # a session's first list is the thread's own ask
         ok = {name(l[2:]) for l in passed_steps(main)}
         new = [x for x in added(sent, text) if name(x) not in ok]
         if not new: return None
@@ -201,13 +198,14 @@ def report(raw, main):
 
 
 def he_wrote(main):
-    """The record lines of Kilian's messages to this session, handed-on ones included, oldest first."""
-    out = []
-    for n, d in enumerate(AG._lines(main)):
-        c = (d.get('message') or {}).get('content')
-        t = c if isinstance(c, str) else '\n'.join(str(b.get('text') or '') for b in c or [] if isinstance(b, dict) and b.get('type') == 'text')
-        if d.get('type') == 'user' and HIS.search(t): out.append(n)
-    return out
+    """The record lines at which Kilian's messages that this session read from the server were written, oldest first: the first line after each. One
+    from before the record began has none."""
+    import kilian_log
+    at, out = [str(d.get('timestamp') or '')[:19] for d in AG._lines(main)], set()
+    for m in kilian_log.load().values():
+        w = str(m.get('at') or '')[:19]
+        if at and w and w >= at[0]: out.add(next((n for n, t in enumerate(at) if t > w), len(at)))
+    return sorted(out)
 
 
 def verdict(rep): return VERDICT.findall(rep)[-1].lower()
@@ -237,14 +235,11 @@ def standing(R, his, settled=lambda line: False):
 
 
 def start_note(main, to):
-    """The note a thread was started with, which reading the thread does not show: the project chat's own start call, or for a thread its first wake."""
+    """The note another thread was started with, which reading that thread does not show: the project chat's own start call. A thread's record holds no note it was sent itself."""
+    if not to: return ''
     calls = {}
     for d in AG._lines(main):
         c = (d.get('message') or {}).get('content')
-        if not to:
-            t = c if isinstance(c, str) else '\n'.join(str(b.get('text') or '') for b in c or [] if isinstance(b, dict) and b.get('type') == 'text')
-            if d.get('type') == 'user' and SPAWN.search(t): return t
-            continue
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
             if b.get('type') == 'tool_use' and re.search(r'__(?:start|create|new|spawn)_thread$', str(b.get('name') or '')): calls[b.get('id')] = b.get('input') or {}
@@ -287,7 +282,7 @@ def save(it, main):
 # --- WORK: what a thread did ---
 ACTS = ('Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Agent', 'Task', 'WebFetch', 'WebSearch', 'Artifact', 'ArtifactData')
 QUIET = re.compile(r'mcp__(?:hearthbot|memory|claude-code-remote)__')
-OWN_TOOL = re.compile(r'\s*python3 \S*/hooks/\w+\.py\b[^\n;&|]*(?:<<.*)?', re.S)   # the checks' own commands: wake log, briefs, stored answers
+OWN_TOOL = re.compile(r'\s*python3 \S*/hooks/\w+\.py\b[^\n;&|]*(?:<<.*)?', re.S)   # the checks' own commands: briefs, stored answers
 SAID = re.compile(r"<<-?\s*(['\"]?)(\w+)\1.*?^\s*\2\s*$|'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S | re.M)   # what a command only carries: documents and quoted words
 COMMIT = re.compile(r'\bgit\b[^\n;&|]*\scommit\b|\bvgit\.sh\s+commit\b|\bsafe_commit\.py\b')
 FILES = re.compile(r'(?<![\w./-])(?:/mnt/project-files/)?((?:[\w.-]+/)*[\w-]+\.(?:py|md|jsonl?|html|csv|ya?ml|sh))\b')
@@ -360,14 +355,13 @@ def acts(main):
             if not isinstance(b, dict): continue
             if b.get('type') == 'text' and d.get('type') == 'user':
                 t = str(b.get('text') or '')
-                thread = thread or bool(SPAWN.search(t) or re.search(r'<relay\b[^>]*\bfrom="coordinator"', t))
-                owed = owed or bool(re.search(r'<message\b[^>]*\bfrom="human"', t))
+                owed = owed or bool(HIS.search(t))
             elif b.get('type') == 'tool_use': calls[b.get('id')] = (str(b.get('name') or ''), b.get('input') or {})
             elif b.get('type') == 'tool_result' and b.get('tool_use_id') in calls and not b.get('is_error'):
                 tool, inp = calls[b['tool_use_id']]
                 if tool == LIST: thread = True
                 elif tool.endswith(('__post_message', '__edit_message', '__request_decision', '__ask_decision', '__react')): owed = False
-                elif tool.endswith('__message_coordinator'): handed.append(n)
+                elif tool.endswith('__message_coordinator'): handed.append(n); thread = True
                 elif is_act(tool, inp):
                     out.append((('', n), act_line(tool, inp)))
                     if tool in ('Agent', 'Task'): out += helper_acts(main, b.get('content'))
@@ -401,7 +395,7 @@ def work(tool, inp, main):
     early = EARLY <= len(new) < WINDOW and not commit and not os.path.exists(offered)   # once for each stretch of acts
     if len(new) < WINDOW and not early and not (commit and (new or left)): return None
     upto = {'': end, **{at[0]: at[1] for at, _ in done if at[0]}}
-    sent, _ = sent_lists(main)
+    sent = sent_lists(main)
     now = act_line(tool, inp) + (': ' + re.sub(r'\s+', ' ', str(inp.get('command') or ''))[:600] if commit else '')
     it = {'to': '', 'key': k, 'mark': f'Read up to: {json.dumps(upto, sort_keys=True)}\n', 'what': 'A RECORD OF WHAT THE THREAD DID since it was last looked at, oldest first, as its own calls describe it:\n'
           + '\n'.join('- ' + a for _, a in new) + '\n' + (ABOUT_COMMIT if commit else 'About to do: ') + now + '\n' + ('Work found before (below) was handed over since. Doing it is settled; saving it here or going on with it is not.\n' if left else '')

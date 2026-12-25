@@ -96,11 +96,6 @@ assert agent(ev, 'help', 'SubagentHandback', {'message': 'verdict'}) is None
 ended(ev, 'uh', HELP, 'help'); assert C.wait(ev, seconds=5).startswith('HELPERS DONE')
 assert main(ev, 'Agent', HELP, 'uh', 'PostToolUse') is None                                            # the thread is not told to answer again
 
-# in a turn he did not start, the answerer's post is an answer all the same: no review holds it (a post was held in such a turn, 12-24)
-ev = dict(pair(), prompt_id='timer'); log = SL.main_log(ev); agent(ev, 'help')
-SL._append(log, [{'type': 'user', 'timestamp': SL._iso(SL._now()), 'promptId': 'timer', 'message': {'role': 'user', 'content': '<wake reason="timer">'}}])
-assert not TG.his_turn(log, 'timer'); look(ev, 'help', msg('cmsg_t', 'hey')); assert TG.his_turn(log, 'timer')
-
 # 3. his order to stop ends the helper, answered or not; a helper started later is none of it
 def stop(ev, why):
     real, H.SL._sid = H.SL._sid, lambda e: ev['session_id']
@@ -124,9 +119,6 @@ old = dict(msg('cmsg_old', 'long ago'), created_at='2026-12-01T00:00:00Z')
 reads(ev, b2, b1, old); assert '"waste"' in C.wait(ev, seconds=5) and H.ids(ev) >= {'cmsg_b1', 'cmsg_b2'} and 'cmsg_old' not in H.ids(ev)
 assert H.load(H.newest_path(ev))['body'] == 'WHY'
 agent(ev, 'copy', POST, {'text': 'Both.'}, 'PostToolUse', 'ok'); assert H.open_mark(ev) is None
-SL._append(SL.main_log(ev), [{'type': 'user', 'timestamp': SL._iso(SL._now()), 'promptId': 'p2', 'message': {'role': 'user', 'content':
-    ''.join(f'<wake reason="mention"><message trigger="true" from="human" trust="principal" id="{i}">x</message></wake>' for i in ('cmsg_b1', 'cmsg_b2'))}}])
-assert TG.state(SL.main_log(ev))[2] and TG.check('Read', {}, SL.main_log(ev)) is None                    # delivered to the thread later: no second answer owed
 b3 = msg('cmsg_b3', 'STOP IT'); reads(ev, b3, msg('cmsg_a', 'Both.', 'agent')); assert 'STOP IT' in C.wait(ev, seconds=5)   # written while it answered
 assert stop(ev, 'he said stop') == 0 and 'STOP IT' in agent(ev, 'help')[1]
 # a stop handed on while an earlier message waits: the helper stops, whoever finds it
@@ -135,10 +127,10 @@ ev = pair(); first = msg('cmsg_1', 'hm'); assert 'KILIAN IS WAITING' in look(ev,
 ev = pair(); first = msg('cmsg_1', 'hm'); look(ev, 'help', first); assert agent(ev, 'help') is None; reads(ev, sm(), first); assert agent(ev, 'help')[0] == 'deny'
 
 # 4. he is never left without an answer: no copy, a copy that ended, or one that does not answer: the helper hands back, as before
-ev = session(); agent(ev, 'help'); assert 'KILIAN IS WAITING' in look(ev, 'help', M)[1] and agent(ev, 'help')[0] == 'deny'
-ev = pair(); agent(ev, 'copy', 'SubagentHandback', {}); look(ev, 'help', M); assert agent(ev, 'help')[0] == 'deny'
-ev = pair(); ended(ev, 'uc', COPY, 'copy'); look(ev, 'help', M); assert agent(ev, 'help')[0] == 'deny'
-ev = pair(); look(ev, 'help', M); assert agent(ev, 'help') is None
+ev = session(); agent(ev, 'help'); assert 'KILIAN IS WAITING' in look(ev, 'help', dict(M, created_at=SL._iso(SL._now())))[1] and agent(ev, 'help')[0] == 'deny'
+ev = pair(); agent(ev, 'copy', 'SubagentHandback', {}); look(ev, 'help', dict(M, created_at=SL._iso(SL._now()))); assert agent(ev, 'help')[0] == 'deny'
+ev = pair(); ended(ev, 'uc', COPY, 'copy'); look(ev, 'help', dict(M, created_at=SL._iso(SL._now()))); assert agent(ev, 'help')[0] == 'deny'
+ev = pair(); look(ev, 'help', dict(M, created_at=SL._iso(SL._now()))); assert agent(ev, 'help') is None
 real, H.STATUS_S = H.STATUS_S, H.NUDGE_S - 1; assert 'KILIAN IS WAITING' in agent(ev, 'help')[1]; H.STATUS_S = real   # the wait allowed is over
 
 # 5. the copy only answers, and is asked for no look, no update and no short command

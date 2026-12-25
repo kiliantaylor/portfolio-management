@@ -30,6 +30,10 @@ def binding(text, tool=POST): return W.split(W.problems(text, tool))[0]
 def held(text, tool=POST): return W.split(W.problems(text, tool))[1]
 
 
+CARD = 'mcp__hearthbot__request_decision'
+def card(t): return {'question': t, 'options': [{'label': 'Yes', 'consequence': 'It runs.'}, {'label': 'No', 'consequence': 'Nothing changes.'}], 'reason': 'It passed.'}
+
+
 def through_run(tool, inp, log_rows=''):
     """The decision the live hook chain makes: run.py wording_check.py, as hooks.json calls it."""
     sid = 'bindtest%d' % N[0]
@@ -63,7 +67,7 @@ for rule, texts in USES.items():
     for t in texts:
         b = binding(t)
         ok(b and W.tag(b[0]) == rule, (rule, t, W.problems(t, POST)))
-        d, why = through_run(POST, {'text': t})
+        d, why = through_run(CARD, card(t))
         ok(d == 'deny' and why.startswith(W.BINDING_MARK), (rule, t, d, why[:200]))
         ok(rule in why and 'double quotes' in why, why[:300])
 
@@ -79,7 +83,7 @@ NAMED = [
 ]
 for t in NAMED:
     ok(not binding(t), (t, binding(t)))
-    d, _ = through_run(POST, {'text': t})
+    d, _ = through_run(CARD, card(t))
     ok(d != 'deny', (t, d))
 for t in NAMED[2:5] + NAMED[6:]:                        # a named word the older mention filter does not drop: the auditor judges it
     ok(any(W.tag(x).endswith('-named') for x in held(t)), (t, held(t)))
@@ -90,10 +94,14 @@ for t in ('Keep that in mind and bear in mind the print date.', 'It will bear ou
 # 3. Fuzzy rules: the hook only notes, the audit gate holds the post until an auditor passes that text
 FUZZY = 'I put the fix in multiple_remark.json and step 2h3.'          # plain-english
 ok(held(FUZZY) and not binding(FUZZY), W.problems(FUZZY, POST))
-d, _ = through_run(POST, {'text': FUZZY})
+d, _ = through_run(CARD, card(FUZZY))
 ok(d == 'note', d)
 ok(A.check(POST, {'text': FUZZY}, None) and 'PRE-SEND AUDIT' in A.check(POST, {'text': FUZZY}, None), 'fuzzy post held')
-ok(A.check('mcp__hearthbot__update_progress_checklist', {'text': 'Status\n\n✓ ' + FUZZY}, None), 'fuzzy checklist held')
+# a chat message, a checklist and a title are not checked for wording (Kilian 2026-12-25: "but i told you to get rid of message checks")
+for tool in (POST, 'mcp__hearthbot__edit_message'):
+    for t in (FUZZY, USES['upside-downside'][0], USES['times-et'][0]): ok(through_run(tool, {'text': t}) == ('none', ''), (tool, t))
+ok(A.check('mcp__hearthbot__update_progress_checklist', {'text': 'Status\n\n✓ ' + FUZZY}, None) is None, 'nor is a checklist')
+ok(A.check('mcp__hearthbot__rename_thread', {'title': 'Want me to fix the guide?'}, None) is None, 'nor a title')
 CLEAN = 'Starting on the fix now. I will post the result here.'
 ok(A.check(POST, {'text': CLEAN}, None), 'a clean status line is audited too (Kilian 2026-12-22)')
 ok(not binding('Option B: market-only sizing.') and A.needs_audit(POST, 'Option B: market-only sizing.'), 'agent-views is audited')
@@ -101,8 +109,8 @@ ok(A.check('mcp__hearthbot__update_progress_checklist', {'text': 'Fix\n\n✓ Ste
    'a checklist with digits and no wording match needs no audit')
 ASK = 'I can rerun the model on the new guide. Want me to start that?'                # obvious-question (any tool)
 DOC = {'container': {'kind': 'project', 'id': 'd1'}, 'batch': [{'op': 'replace', 'markdown': ASK}]}
-for tool, inp in (('mcp__Claude_Docs__batch', DOC), ('mcp__hearthbot__rename_thread', {'title': 'Want me to fix the guide?'})):
-    ok(A.check(tool, inp, None), ('doc edits and renames are held too', tool))
+for tool, inp in (('mcp__Claude_Docs__batch', DOC),):
+    ok(A.check(tool, inp, None), 'doc edits are held too')
     draft = json.dumps({'tool': tool, 'input': inp})
     ok(A.tool_and_input(draft) == (tool, inp), tool)
     ok(A.key(A.text_of(tool, inp)) in A.brief(draft, log=os.path.join(LOGS, 'none.jsonl')), 'brief keyed on the held text')
@@ -115,12 +123,11 @@ ok('WORDING RULE MATCHES' in b and 'plain-english' in b, 'the brief hands the ma
 for rule, rx, fix in W.RULES:                           # repeating a refusal back never trips an exact-word rule
     if rule in W.BINDING: ok(not binding(fix), (rule, fix, binding(fix)))
 for rule, texts in USES.items():
-    _, why = through_run(POST, {'text': texts[0]})
+    _, why = through_run(CARD, card(texts[0]))
     why = re.sub(r'=== GOES OUT AS IT STANDS ===.*?=== END ===', '', why, flags=re.S)   # the post's own words, to be sent marked (way_out.py)
     ok(not binding(why), (rule, binding(why)))
 ok(not binding(A.HOW) and not binding(A.WORDING_HEAD), 'audit instructions')
 for tool, inp in (('Bash', {'command': 'echo "fair value 13:00 UTC bull lint"'}),
-                  ('Bash', {'command': "python3 /x/session_log.py wake <<'WAKE_END'\nthe bull case at 13:00 UTC\nWAKE_END"}),
                   ('Read', {'file_path': '/tmp/fair_value_bull.md'}),
                   ('Agent', {'prompt': 'Audit this: the bull case at 13:00 UTC', 'description': 'audit'}),
                   ('mcp__hearthbot__message_coordinator', {'text': 'The bull case broke at 13:00 UTC.'}),
@@ -131,7 +138,7 @@ rows = ''.join(json.dumps({'message': {'content': [b]}}) + '\n' for b in (
     {'type': 'tool_use', 'id': 'c0', 'name': 'Bash',
      'input': {'command': 'python3 /x/wording_check.py allow-next --why "quoting Kilian verbatim: the bull case"'}},
     {'type': 'tool_result', 'tool_use_id': 'c0', 'content': 'Logged.', 'is_error': False}))
-ok(through_run(POST, {'text': 'Kilian wrote: the bull case is fine.'}, rows)[0] != 'deny', 'quote override still works')
+ok(through_run(CARD, card('Kilian wrote: the bull case is fine.'), rows)[0] != 'deny', 'quote override still works')
 _p = W.problems
 W.problems = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('broken'))
 ok(A.wording_notes(POST, FUZZY) == [], 'a broken wording check notes nothing')

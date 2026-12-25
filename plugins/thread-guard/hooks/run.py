@@ -4,15 +4,13 @@ names for the event and tool, each in a fork of this one process, and gives one 
 `python3 run.py CHECK.py` runs one check, as sessions that loaded an older hooks.json still ask for.
 
 Cloud threads have no transcript on disk (2026-12-08, see session_log.py). For each hook call this wrapper:
-  1. lets the wake-log command (`session_log.py wake <<'WAKE_END' ...`, nothing else in the command) through without
-     running the check, so pasted wake text can never trip a content check;
-  2. when transcript_path is missing or empty, points it at session_log's stand-in transcript for this session (or the
+  1. when transcript_path is missing or empty, points it at session_log's stand-in transcript for this session (or the
      subagent's own log), so the check reads the same line format it always did;
-  3. runs the check in this process (same stdin, argv, exit code) and copies its output;
-  4. logs a PreToolUse deny into the session log as an is_error result, as the transcript would hold it, so checks that
-     count refusals (open_cards_stop, wording allowances) and the token log (usage_log) still see them.
-  5. writes when the check started and ended (session_log.clock), so a slow check shows in the nightly list of slow steps.
-A failure in steps 1, 2, 4 or 5 never changes what the check decides.
+  2. runs the check in this process (same stdin, argv, exit code) and copies its output;
+  3. logs a PreToolUse deny into the session log as an is_error result, as the transcript would hold it, so checks that
+     count refusals (wording allowances) and the token log (usage_log) still see them.
+  4. writes when the check started and ended (session_log.clock), so a slow check shows in the nightly list of slow steps.
+A failure in these steps never changes what the check decides.
 Tests: python3 plugins/thread-guard/hooks/test_session_log.py
 """
 import contextlib, hashlib, io, json, os, re, sys, time, types
@@ -28,24 +26,23 @@ ADVISORY = {
     'answer_first.py', 'artifact_watch.py', 'backtest_cost_check.py', 'card_check.py', 'card_number_check.py', 'class_check.py',
     'comment_resolve_check.py', 'comment_wake_check.py', 'fetch_fail_nudge.py',
     'filing_route_check.py', 'format_guard.py', 'found_work_check.py', 'kilian_log.py', 'memory_size_check.py',
-    'open_cards_stop.py', 'own_choices_check.py', 'plugin_desc_check.py', 'rec_guard.py', 'relay_choices_check.py',
+    'own_choices_check.py', 'plugin_desc_check.py', 'rec_guard.py', 'relay_choices_check.py',
     'rule_check.py', 'sizing_copy_check.py', 'study_design_check.py', 'thread_guard.py', 'token_check.py',
     'update_speed_check.py', 'weak_spot_check.py', 'wording_check.py',
 }
 # Parts of a kept check that judged a post by what it names rather than by its figures.
-ADVISORY_REASONS = {'book_check.py': ('BOOK-STALE',), 'model_work_check.py': ('SAY IT FIRST',)}
+ADVISORY_REASONS = {'book_check.py': ('BOOK-STALE',)}
 NOTE = 'thread-guard note (not a refusal; Kilian card 2026-12-20 check rebuild): '
 # Refusals an advisory check still makes: exact-word wording rules (Kilian 2026-12-21 "why are you allowed to ignore the
 # notes, that defeats the exercise!!!"). A deny whose reason carries the mark stays a deny.
 BINDING_MARKS = {
-    # An unanswered message of Kilian's refuses, and so do 5 minutes without an update (2026-12-23: "you shouldn't be able to not
-    # update me, what happened to the enforcement of that rule?"): one changed checklist line, sent beside the next call, clears it.
-    # KEEP TALKING and LONG SILENT CALL stay reminders (2026-12-22: "lmfao your solution to slow work is to stop work").
+    # 5 minutes without an update refuse (Kilian 2026-12-23: "you shouldn't be able to not update me, what happened to the enforcement of that
+    # rule?"): one changed checklist line, sent beside the next call, clears it.
     # Kilian 2026-12-21 "i need the blended research target impact quoted for each option always"; "if you do not have one ready
     # this is a process failure": an option without its research target, and a recommendation without its full case, stop the card.
     # An option the project refuses once he picks it (Broadcom optics card 2026-12-22) stops the card too.
     'card_check.py': ('CARD REFUSED (RULES 65', 'CARD REFUSED (OPTION CHECK'), 'rec_guard.py': ('FULL CASE', 'NO TEST BEHIND IT', 'REJECTED TEST'),   # the last two: Kilian 2026-12-25
-    'thread_guard.py': ('REPLY FIRST', 'KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND', 'KILIAN IS OWED', 'ANSWERER'), 'answer_first.py': 'POST A STATUS',
+    'thread_guard.py': ('KILIAN IS WAITING', 'LOOK FOR KILIAN', 'UPDATE KILIAN', 'LONG COMMAND', 'KILIAN IS OWED', 'ANSWERER'), 'answer_first.py': 'POST A STATUS',
     'wording_check.py': 'EXACT-WORD RULE'}
 
 
@@ -354,8 +351,6 @@ def main():
         ev = json.loads(raw)
         sys.path.insert(0, HERE)
         import session_log as sl
-        if sl.wake_body(str(ev.get('tool_name') or ''), ev.get('tool_input') or {}) is not None:
-            return 0
         if sl.same_tool(ev) is not ev:   # the project chat's card tool: every check reads it as the thread's
             ev = sl.same_tool(ev)
             raw = json.dumps(ev)

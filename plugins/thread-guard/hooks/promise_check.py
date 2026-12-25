@@ -306,8 +306,8 @@ ASKS_NOTE = re.compile('|'.join((
 def note_asked(path):
     """Did one of his last messages here ask for a note or a written rule, or where or what one is."""
     if not path: return False
-    import his_words_check as W
-    for body in list(W.from_wakes(path).values())[-LAST:]:
+    import kilian_log   # the server's copy of what this session read
+    for body in [m.get('body') or '' for m in sorted(kilian_log.load().values(), key=lambda m: str(m.get('at') or ''))][-LAST:]:
         said = '\n'.join(l for l in body.replace('\u2019', "'").split('\n') if not l.lstrip().startswith('>'))
         if any(ASKS_NOTE.search(x) and not STOPS.search(x) for x in re.split(r'(?<=[.!?;,])\s+|\n', said)): return True
     return False
@@ -327,7 +327,7 @@ def backing(s, k, path, tool):
         if note_asked(path): return 'his own ask for a note', ''
         named = set(re.findall(r'\bcmsg_\w+', s))
         on = running(path, tool, named=named) if named else ''
-        return ('running work: ' + on, '') if on else ('', no or 'a note fixes nothing, and the sentence names no merged code change and no thread at work on one')
+        return ('running work: ' + on, '') if on else ('', no or 'a note fixes nothing, and the sentence names no merged code change and no thread at work on one (if he asked for the note: read his message with read_messages_by_id, then send this again)')
     on = running(path, tool) if k == 'work' else ''
     if on: return 'running work: ' + on, ''
     return '', no or ('no code is named that keeps it' if k == SURE else 'nothing that runs now does it, and no code is named that does')

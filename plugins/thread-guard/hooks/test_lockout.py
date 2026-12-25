@@ -33,25 +33,24 @@ def repo():
 
 class Thread:
     warm = True
-    every = True   # also when a message of his is only logged; the files that import this one set it to False and run just the hook that writes the record then
+    every = True   # each check in a process of its own, as the plugin does; the files that import this one set it to False
 
     def __init__(self, name, minutes=20):
         d = tempfile.mkdtemp(prefix='tg_lockout_')
-        self.recording, self.sid, self.n, self.log, self.pid = False, name, 0, d + '/logs', 'p1'
+        self.sid, self.n, self.log, self.pid = name, 0, d + '/logs', 'p1'
         self.env = dict(os.environ, CLAUDE_PLUGIN_ROOT=ROOT, CLAUDE_CODE_PROJECTS_SESSION='1', THREAD_GUARD_NO_SELF_UPDATE='1', THREAD_GUARD_BATCH_WAIT_S='0', THREAD_GUARD_LOG_DIR=self.log,
                         THREAD_GUARD_SHARED=d + '/shared', FIGURE_CHECK_DIR=d + '/figs', USAGE_ROOT=d + '/usage', CARD_CHECK_LOG=d + '/o.jsonl', KILIAN_LOG=d + '/logs/k.jsonl')
-        if not self.every: self.env[testwarm.IN_TURN] = '1'   # this file runs each check in a process of its own, as the plugin does; the files that import it need not
+        if not self.every: self.env[testwarm.IN_TURN] = '1'
         self.env.update(AUDIT_SETTINGS_REPO=repo(), AUDIT_PROJECT_REPO=repo(), AUDIT_GIT_CACHE=tempfile.gettempdir() + '/tg_gitcache')   # no history read off the slow shared folder or from GitHub
         for x in ('logs', 'shared', 'figs'): os.makedirs(f'{d}/{x}')
-        at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M:%SZ')
-        wake = (f'<wake reason="mention" current-time="{at}">\n<message trigger="true" from="human" trust="principal" author="Kilian" id="cmsg_1" sent-at="{at}">'
-                'how did you decide 1%</message>\n</wake>')
-        self.wake(wake)
+        self.began((dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)))
 
-    def wake(self, text):
-        self.recording = not self.every
-        self.call('Bash', {'command': f"python3 {ROOT}/hooks/session_log.py wake <<'WAKE_END'\n{text}\nWAKE_END"}, 'Wake logged.')
-        self.recording = False
+    def began(self, at=None):
+        """This turn began at `at`: the line session_log.mark_turn writes at its first call."""
+        now = dt.datetime.now(dt.timezone.utc); z = lambda x: x.isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+        os.makedirs(f'{self.log}/{self.sid}/turns', exist_ok=True); open(f'{self.log}/{self.sid}/turns/{self.pid}', 'w').close()
+        with open(f'{self.log}/{self.sid}.jsonl', 'a') as f:
+            f.write(json.dumps({'type': 'user', 'timestamp': z(at or now), 'promptId': self.pid, 'message': {'role': 'user', 'content': f'<wake source="thread-guard-log" current-time="{z(at or now)}"></wake>'}}) + '\n')
 
     def start(self, cmd):
         """One hook, started: from the warm helper (testwarm.py), or as the app does it."""
@@ -62,7 +61,7 @@ class Thread:
         """Every hook the harness would start for this event: the refusals, each with the check that made it."""
         ev = json.dumps(dict({'session_id': self.sid, 'prompt_id': self.pid, 'hook_event_name': kind, 'tool_name': tool, 'tool_input': inp, 'cwd': '/tmp'}, **k))
         run = [(h['command'], self.start(h['command']))
-               for m in (TABLE if self.recording else HOOKS).get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks'] if not self.recording or 'session_log.py' in h['command']]
+               for m in HOOKS.get(kind, []) if not m.get('matcher') or m['matcher'] == '*' or re.fullmatch(m['matcher'], tool) for h in m['hooks']]
         out = []
         for c, p in run:
             o, e = p.communicate(ev, timeout=120)
@@ -76,10 +75,10 @@ class Thread:
                     out.append(f"{name}: {h.get('permissionDecisionReason') or d.get('reason') or d.get('stopReason')}")
         return out
 
-    def later(self):
-        """The next turn, which no message of his started: a post in it is no answer to him, so it takes its review (audit_gate.is_answer)."""
+    def later(self, at=None):
+        """The next turn."""
         self.pid = f'p{int(self.pid[1:]) + 1}'
-        self.wake(f'<wake reason="external-event" current-time="{dt.datetime.now(dt.timezone.utc):%Y-%m-%dT%H:%M:%SZ}">\nA check ended.\n</wake>')
+        self.began(at)
         return self
 
     def call(self, tool, inp, result, error=False, agent=None):

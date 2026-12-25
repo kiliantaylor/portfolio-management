@@ -187,7 +187,8 @@ GOOD = [# 12-21 relay: a count of tries ('times out of' a total) is not a page t
 _LOGS = tempfile.mkdtemp()   # never the running session's own record
 
 
-def run(ev):
+def run(ev, chat=False):
+    if ev['tool_name'].endswith('post_message') and not chat: ev = dict(ev, tool_name='mcp__hearthbot__post_widget')   # a chat message is not checked for wording, a widget is
     r = subprocess.run([sys.executable, HOOK], input=json.dumps(ev), capture_output=True, text=True,
                        env=dict(os.environ, THREAD_GUARD_LOG_DIR=_LOGS, THREAD_GUARD_SHARED=_LOGS))
     return json.loads(r.stdout) if r.stdout.strip() else None
@@ -353,7 +354,8 @@ def main():
     for x in GOOD:
         assert not W.problems(x), (x, W.problems(x)); n += 1
     d = tempfile.mkdtemp(); tp = os.path.join(d, 't.jsonl'); open(tp, 'w').close()
-    ev = {'tool_name': 'mcp__hearthbot__post_message', 'tool_input': {'text': 'fair value 120'}, 'transcript_path': tp}
+    assert run({'tool_name': 'mcp__hearthbot__post_message', 'tool_input': {'text': 'fair value 120'}, 'transcript_path': tp}, chat=True) is None; n += 1   # a chat message is not checked for wording
+    ev = {'tool_name': 'mcp__hearthbot__request_decision', 'tool_input': {'question': 'fair value 120'}, 'transcript_path': tp}
     out = run(ev); assert out and out['hookSpecificOutput']['permissionDecision'] == 'deny'; n += 1
     assert run(dict(ev, tool_input={'text': 'research target (12m) 120'})) is None; n += 1
     assert run(dict(ev, tool_name='Bash', tool_input={'command': 'echo fair value'})) is None; n += 1
@@ -556,7 +558,7 @@ if __name__ == '__main__':
 import subprocess, tempfile, json as _j
 _d = tempfile.mkdtemp()
 _env = dict(os.environ, THREAD_GUARD_LOG_DIR=_d, THREAD_GUARD_SHARED=_d, CARD_CHECK_LOG=os.path.join(_d, 'ov.jsonl'))
-_ev = {'hook_event_name': 'PreToolUse', 'tool_name': 'mcp__hearthbot__post_message', 'session_id': 's1', 'transcript_path': '',
+_ev = {'hook_event_name': 'PreToolUse', 'tool_name': 'mcp__hearthbot__post_widget', 'session_id': 's1', 'transcript_path': '',
        'tool_input': {'text': 'The gap is close enough.'}}
 _r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py')],
                     input=_j.dumps(_ev), capture_output=True, text=True, env=_env)
@@ -589,7 +591,7 @@ def _rows(*calls):
     return '\n'.join(out) + '\n'
 _ov = ('Bash', {'command': 'python3 /x/wording_check.py allow-next --why "quoting Kilian verbatim: close enough"'}, False)
 _ck = ('mcp__hearthbot__update_progress_checklist', {'text': 'Status\n\n✱ Resend the relay'}, False)
-_bad = ('mcp__hearthbot__post_message', {'text': 'The gap is close enough.'}, False)
+_bad = ('mcp__hearthbot__post_widget', {'text': 'The gap is close enough.'}, False)
 for _calls, _want in (((_ov, _ck), False), ((_ov, _bad), True), ((_ov,), False)):
     open(os.path.join(_d, 's1.jsonl'), 'w').write(_rows(*_calls))
     _r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'wording_check.py')],

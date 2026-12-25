@@ -183,7 +183,7 @@ HOLDS = [   # (check, how its own refusal starts, kind, the act that clears it)
     ('promise_check.py', 'PROMISE WITH NOTHING BEHIND IT|A NOTE IS NO FIX', WORD, 'take the promise or the note out, as its refusal shows'),
     ('rec_guard.py', 'REJECTED TEST', STEP, 'take the test he rejected out of the card, its context and its case'),
     ('rec_guard.py', 'NO TEST BEHIND IT', STEP, 'link the study result or opened source that tested it, or recommend what is live now'),
-    ('thread_guard.py', 'REPLY FIRST|KILIAN IS WAITING|LOOK FOR KILIAN|UPDATE KILIAN|KILIAN IS OWED|LONG COMMAND', STEP, 'do what it names first'),
+    ('thread_guard.py', 'KILIAN IS WAITING|LOOK FOR KILIAN|UPDATE KILIAN|KILIAN IS OWED|LONG COMMAND', STEP, 'do what it names first'),
     ('answer_first.py', 'POST A STATUS', STEP, 'post the status first'),
     ('stop_check.py', r'STOP \(RULES 41|RUN IT ALONE \(RULES 41', STEP, 'he ordered this work to stop, and only he ends that'),
     ('audit_gate.py', r'PRE-SEND AUDIT \(|CARD AND CONTEXT TOGETHER \(', STEP, 'do the step it names'),

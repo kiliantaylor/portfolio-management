@@ -1,7 +1,7 @@
 import testenv  # first: a test never touches the live thread-guard record
-import json, os, sys, tempfile
+import datetime as dt, json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import audit_gate as AG, built_by, new_work_check as N, run
+import audit_gate as AG, built_by, kilian_log, new_work_check as N, run
 
 D = os.environ['THREAD_GUARD_LOG_DIR']
 AG.REPLY_FILES = (os.path.join(D, 'saved.json'),)
@@ -11,21 +11,36 @@ MT, SM, LIST = 'mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_
 n = [0]
 
 
+CUR = ['']
+
+
+def stamp(k): return (dt.datetime(2026, 12, 24) + dt.timedelta(seconds=k)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+
+
+def served():
+    """What the server returned of his: each message of the record at hand, written a second before its row."""
+    rows = [(json.loads(l), l) for l in open(CUR[0])]
+    return {f'm{i}': {'id': f'm{i}', 'at': stamp(d['n'] - 1), 'body': 'x'} for i, (d, l) in enumerate(rows) if 'from=\\"human' in l}
+
+
+kilian_log.load = served
+
+
 def record(*rows):
     """A session record with these rows: ('wake', text), ('call', tool, input, result, is_error)."""
-    n[0] += 1; p = os.path.join(D, f's{n[0]}.jsonl'); open(p, 'w').close()
+    n[0] += 1; p = CUR[0] = os.path.join(D, f's{n[0]}.jsonl'); open(p, 'w').close()
     for r in rows: add(p, *r)
     return p
 
 
 def add(p, kind, *a):
-    n[0] += 1
+    n[0] += 2; CUR[0] = p
     if kind == 'wake': rows = [{'type': 'user', 'message': {'content': a[0]}}]
     else:
         tool, inp, res, err = (*a, False)[:4]
         rows = [{'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': f'u{n[0]}', 'name': tool, 'input': inp}]}},
                 {'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': f'u{n[0]}', 'content': res, 'is_error': err}]}}]
-    with open(p, 'a') as f: f.write(''.join(json.dumps(r) + '\n' for r in rows))
+    with open(p, 'a') as f: f.write(''.join(json.dumps(dict(r, timestamp=stamp(n[0]), n=n[0])) + '\n' for r in rows))
 
 
 def prompt(r): return r.split('=== AGENT PROMPT ===\n')[1].split('\n=== END AGENT PROMPT ===')[0]
@@ -33,7 +48,7 @@ def read(p, r, verdict, kind='thread-guard:new-work-reader', close='no', **k): a
 def brief_of(r): return open(prompt(r).split('New work brief: ')[1].split('\n')[0]).read()
 
 
-SPAWN = ('wake', '<wake reason="spawn">\n<message role="initiator">start</message><note>Your one job: replies.</note>')
+SPAWN = ('call', N.LIST, {'text': 'Replies'}, 'Status updated.')   # a thread: it keeps a list
 note = {'thread_id': 'cmsg_T', 'text': 'Do for cards what you did for replies.', 'context_message_ids': ['cmsg_9']}
 
 # a note to a thread waits for a reader, then follows its verdict
@@ -85,16 +100,15 @@ B, G = {'command': 'ls', 'description': 'List files'}, {'command': "cd x && git 
 L1 = 'Replies\n\n✓ Find the cause\n✱ Fix replies. Building it now\n○ Merge it: needs the tests'
 L2 = L1.replace('Building it now', 'Its tests pass').replace('needs the tests', 'tests are running').replace('✓ Find the cause', '✓ Found the cause and one more')
 L3 = L2 + '\n○ Never leave a card stuck either: write the plan'
-p = record(SPAWN); assert N.check(LIST, {'text': L1}, p) is None, 'the first list is the thread\'s own ask'
+p = record(); assert N.check(LIST, {'text': L1}, p) is None, 'the first list is the thread\'s own ask'
 add(p, 'call', LIST, {'text': L1}, 'Status updated.'); assert N.check(LIST, {'text': L2}, p) is None, 'news after a name, and a ticked step'
 r = N.check(LIST, {'text': L3}, p); assert r and 'Never leave a card stuck' in r and 'Fix replies' not in r.split('AGENT PROMPT')[0]
-b = brief_of(r); assert 'Your one job: replies.' in b and 'no thread_id' in b and L2.split('\n')[3] in b
+b = brief_of(r); assert 'no thread_id' in b and L2.split('\n')[3] in b
 read(p, r, 'found'); r = N.check(LIST, {'text': L3}, p); assert 'Take these steps off' in r and 'message_coordinator' in r
 assert N.check(LIST, {'text': L2}, p) is None, 'without the step it goes at once'
 add(p, 'call', LIST, {'text': L3}, 'refused by new_work_check.py', True); assert N.check(LIST, {'text': L3}, p), 'a refused list was not sent'
 r = N.check(LIST, {'text': L2 + '\n○ Write the test for replies'}, p); read(p, r, 'none'); assert N.check(LIST, {'text': L2 + '\n○ Write the test for replies'}, p) is None
 do(p, N.WINDOW); b = brief_of(N.check('Bash', B, p)); assert 'LET THROUGH ===\n- Write the test for replies' in b and 'are settled' not in b and 'belongs here. ' in b and '- Never leave a card' not in b.split('LET THROUGH')[1].split('===')[1]
-assert N.check(LIST, {'text': L1}, record()), 'a first list in a record without the thread\'s start is read'
 assert N.check(LIST, {'text': 'Replies\n\n✓ Done'}, record()) is None
 
 # what counts as an added step
@@ -131,7 +145,7 @@ do(q, 1); r = N.check('Bash', B, q); assert isinstance(r, N.Early); do(q, N.WIND
 q = record(SPAWN); do(q, N.EARLY); r = N.check('Bash', B, q); read(q, r, 'found'); assert 'its work is held' in N.check('Bash', B, q), 'an early finding holds as any other'
 q = record(SPAWN); do(q, N.EARLY); assert not isinstance(N.check('Bash', G, q), N.Early), 'a commit is refused until it is read'
 assert N.check('Bash', G, p), 'a commit is read whatever the number'
-do(p, 1, 'Fix the search page'); r = N.check('Bash', B, p); b = brief_of(r); assert 'Fix the search page 0' in b and L1 in b and 'Your one job' in b and 'List files' in b
+do(p, 1, 'Fix the search page'); r = N.check('Bash', B, p); b = brief_of(r); assert 'Fix the search page 0' in b and L1 in b and 'List files' in b
 assert N.check('Write', {'file_path': '/x'}, p) and N.check('mcp__Claude_Docs__update', {}, p)
 for t in ('Read', 'mcp__hearthbot__post_message', 'mcp__hearthbot__message_coordinator', 'mcp__memory__memory_write', 'mcp__claude-code-remote__send_later'): assert N.check(t, {'text': 'x'}, p) is None, t
 assert N.check('Agent', {'prompt': prompt(r)}, p) is None and N.check('Agent', {'prompt': 'Audit key: 1'}, p) is None and N.check('Agent', {'prompt': 'dig'}, p)
@@ -162,7 +176,7 @@ def dig(a, z):
     with open(p[:-6] + '/subagents/agent-cd34.jsonl', 'a') as f: f.write(''.join(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': 'Bash', 'input': {'command': 'x', 'description': f'Dig {i}'}}]}}) + '\n' for i in range(a, z)))
 dig(0, 40); add(p, 'call', 'Agent', {'prompt': 'dig', 'description': 'Dig'}, 'Async agent launched\nagentId: cd34'); r = N.check('Bash', B, p); assert 'its helper ran: Dig 39' in brief_of(r); read(p, r, 'none'); assert N.check('Bash', G, p) is None
 dig(40, 42); assert N.check('Bash', B, p) is None and N.check('Bash', G, p) is None; dig(42, 40 + N.WINDOW); b = brief_of(N.check('Bash', G, p)); assert 'Dig 41' in b and 'Dig 39' not in b, 'what it does after a reading is in the next one'
-p = record(); do(p, 40); assert N.check('Bash', G, p) is None, 'the project chat has no thread\'s job'
+p = record(); do(p, 40); assert N.check('Bash', G, p) is None, 'the project chat has no thread\'s job: it keeps no list'
 assert N.act_line('Bash', {'command': 'sed -i s/a/b/ /mnt/project-files/valuation/x.py y.json'}).endswith('[files: valuation/x.py, y.json]')
 for c, y in (('git -C /x commit -m a', 1), ('/p/vgit.sh commit -m a', 1), ('python3 /p/safe_commit.py a', 1), ('git log | grep commit', 0), ("echo 'git commit'", 0), ("cat > x <<'E'\ngit commit\nE\nls", 0)):
     assert N.commits('Bash', {'command': c}) == bool(y), c

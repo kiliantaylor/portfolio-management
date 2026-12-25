@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""PreToolUse hook: Kilian's wording rules on everything he reads (replies, edits, cards, widgets, checklists, Claude Docs).
+"""PreToolUse hook: Kilian's wording rules on cards, widgets and Claude Docs. A chat message, checklist or title is not checked for wording
+(Kilian 2026-12-24 "stop reviewing chat messages to me ... but any numbers ... must still be checked for accuracy", 2026-12-25 "but i told you to
+get rid of message checks"): in a message only a share count of a trade is compared with the page (trade-quote).
 
 Moved from project memory into code (Kilian 2026-11-16: "put this and anything else in memory in code if you can to save
 space"). Each rule below was a standing memory rule; the hook refuses the call and says what to write instead.
@@ -112,6 +114,7 @@ except ImportError: pass  # a copy of this one file alone (tests)
 
 TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_decision|post_widget|update_progress_checklist|'
                    r'rename_thread)$|^mcp__Claude_Docs__(batch|update)$')
+CHAT = re.compile(r'^mcp__hearthbot__(?:post_message|edit_message)$')   # a checklist and a title are not checked at all (checks.json)
 SKIP_KEYS = {'id', 'opId', 'ref', 'url', 'container', 'kind', 'message_id', 'thread_id', 'engine', 'version', 'object',
              'answering', 'attached_outputs', 'emoji', 'user', 'type',
              # routing fields Kilian never reads (12-17 replay: ids in these were refused as if they were in the text)
@@ -1370,7 +1373,12 @@ def hook():
     if not TOOLS.match(ev.get('tool_name') or ''): return
     import session_log
     tp = session_log.transcript(ev)   # 12-18: cloud sessions keep no transcript on disk, so allow-next was never seen
-    P = problems('\n'.join(strings(ev.get('tool_input') or {})), ev.get('tool_name') or '', path=tp)
+    text = '\n'.join(strings(ev.get('tool_input') or {}))
+    if CHAT.match(ev['tool_name']):   # his words on chat messages: "any numbers ... must still be checked for accuracy", nothing else
+        P = trade_problems(clean(text))
+        if P: print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': '\n'.join(P)}}))
+        return
+    P = problems(text, ev['tool_name'], path=tp)
     if not P or allowed(tp): return
     B, F = split(P)
     if B:

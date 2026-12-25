@@ -1,54 +1,16 @@
 #!/usr/bin/env python3
-"""PreToolUse hook (account plugin): never leave Kilian waiting in silence (Kilian 2026-12-01: "this is still taking too long
-and you're not telling me what you're doing", "you were supposed to enforce it in code", "find a workaround").
+"""Hook on every call: keeps a thread that waits on a helper able to answer Kilian (helper_watch.py), and holds the end of a turn while he is owed
+a card he was told about (way_out.py). The rest reads the session's record for other checks: what went out to him, and since when.
 
-Repo hooks in .claude/settings.json do not run in project threads, so this ships as an account plugin, which does load.
-It only acts in thread sessions (a <wake> in the transcript) and never blocks the thread tools (mcp__hearthbot__*).
-
-1. REPLY FIRST. Once Kilian's newest message is REPLY_S (60 s) old with no reply (post_message, request_decision,
-   post_widget) since it, every other tool is refused until one goes out. A reaction or checklist update does not count.
-   An Agent call is refused at once: it blocks the thread for minutes (2026-12-23). A message he sends while a helper runs is
-   found by the helper (helper_watch.py), which also writes it into the record read here.
-REMINDERS ONLY (Kilian 2026-12-22, asked what should count as the status this check waited for: "lmfao your solution to slow
-work is to stop work are you kidding me"): parts 2 and 3 never refuse a call. run.py turns them into notes, and each kind
-comes once per BEAT_S of quiet (first_time), not on every call.
-2. KEEP TALKING. While Kilian is around (his newest message is under ACTIVE_S, 30 min, old), a chat line should go out at
-   least every BEAT_S (3 min). A reminder comes once the last line (or his message, if later) is older than that.
-3. NO LONG SILENT CALLS (look ahead, 12-21). While Kilian is around, a call brings a reminder when the quiet so far plus
-   the call's longest run (Bash: its timeout, default 120 s) goes past BEAT_S. An Agent/Task blocks for an unknown time and
-   the hook cannot see run_in_background on it here (12-21), so it brings one unless it starts right after a line that
-   reached him, with only reads or its brief in between.
-A chat line counts only when it reached him: a post a hook refused (held for the pre-send audit, say) is no line (12-21).
-LOCKOUT GUARD (2026-12-22, every post is audited now): once a post is held, the steps that review that post (its draft file,
-its brief, the auditor called on its own key) pass all three parts whatever the post holds, so the send check and REPLY FIRST
-can never wait on each other and no filler line is needed before a review. Only the post that then reaches him counts.
-BINDING: run.py keeps REPLY FIRST a refusal (BINDING_MARKS).
-Whose messages count: Kilian's own (from="human", trust="principal", trigger="true") and his messages the COORDINATOR
-forwards (<cited author="user"> inside <relay from="coordinator">), since he is waiting on this thread for those. A cited
-message inside a relay from another thread does not count: that thread already answered him (2026-12-01: a relayed
-thread message restarted the reply clock and kept KEEP TALKING on for 30 min). For "around", a forwarded message is aged
-from when he wrote it (its at="..."), not from when it arrived; so is his own message (its sent-at="...", 2026-12-14: a
-thread spawned on a 3 h old message was made to post status every 3 min).
-SUBAGENTS: helper_watch.py is their part (it finds his messages while they run, and an answerer replies). None of the three parts applies to a subagent's
-own tool calls (hook input carries agent_id). A subagent cannot
-post in the thread, so only the parent's lines count, and the parent may have ended its turn while background agents run;
-2026-12-02 the CRDO citation-gate checkers were refused every read, fetch and their shard write after 3 min. The parent
-thread stays bound: its own calls are still checked against its own lines.
-OPEN CARDS: while open_cards_stop.py would refuse a chat line (cards went out earlier in this turn, or this turn is a tap
-on one card while others of the set are still open; RULES 5), none of the three parts applies, so the two hooks never
-demand and refuse the same line.
-EARLY NUDGE (Kilian 2026-12-07, token log: every refused call is a full round trip at the session's context size): the same
-script runs as a PostToolUse hook and, once a reply is owed or the quiet time is within NUDGE_S (60 s) of BEAT_S, adds a
-one-line reminder to the tool result so the status line goes out in the next batch. Once per quiet
-spell (a marker file in the temp folder keyed by session and the last line's time).
+The reply timers that stood here (an answer within 60 s, a line every 3 minutes, a line before every long call) and their reminders are gone:
+Kilian 2026-12-25, "but i told you to get rid of message checks". What he asked for himself, no silence without an update (2026-12-23:
+"you shouldn't be able to not update me, what happened to the enforcement of that rule?"), is answer_first.py's one 5-minute rule.
 Fails open on any error (a broken check must not stop all work).
 Tests: python3 plugins/thread-guard/hooks/test_thread_guard.py
 """
 import json, os, re, sys, datetime as dt
 
 REPLY_S = int(os.environ.get('THREAD_GUARD_REPLY_S', '60'))
-BEAT_S = int(os.environ.get('THREAD_GUARD_BEAT_S', '180'))
-ACTIVE_S = int(os.environ.get('THREAD_GUARD_ACTIVE_S', '1800'))
 NUDGE_S = int(os.environ.get('THREAD_GUARD_NUDGE_S', '60'))
 REPLY_TOOLS = {'mcp__hearthbot__post_message', 'mcp__hearthbot__request_decision', 'mcp__hearthbot__post_widget'}
 LINE_TOOLS = REPLY_TOOLS | {'mcp__hearthbot__edit_message'}
@@ -75,7 +37,7 @@ RELAY = re.compile(r'<relay\b([^>]*)>(.*?)(?:</relay>|$)', re.S)
 
 
 def _when(tag):
-    a = re.search(r'\b(?:sent-)?at="([^"]+)"', tag)
+    a = re.search(r'\b(?:sent-at|current-time|at)="([^"]+)"', tag)
     if not a: return None
     try: return dt.datetime.fromisoformat(a.group(1).replace('Z', '+00:00'))
     except ValueError: return None
@@ -103,16 +65,14 @@ def human_msgs(text):
 def human_ids(text): return [i for i, _ in human_msgs(text)]
 
 
-OPENED = re.compile(r'<wake\b[^>]*\bcurrent-time="')   # a wake logged with its opening line: its time is when the turn began
+MARK = re.compile(r'<wake source="thread-guard-log" current-time="[^"]*"')   # session_log.mark_turn
+OPENED = re.compile(r'<wake\b[^>]*\bcurrent-time="')   # such a line's time is when the turn began
 
 
 def _events(path):
-    """(is thread, events in order, refused ids): ('h', arrival, when he wrote it, arrival is the wake's own time, his
-    message's own time) per new message of Kilian's, ('line', id,
-    time, is a reply) per chat line. 12-21: a status line refused by the pre-send audit still counted as a line, so KEEP
-    TALKING stayed quiet while Kilian saw nothing ("what happened to posting status updates"); a line counts only when no
-    is_error tool_result carries its id (run.py logs every refusal so in sessions with no transcript; a transcript on disk
-    holds the same pair)."""
+    """(is thread, events in order, refused ids): ('h', arrival, when it was written, arrival is the turn's own start, the same time) for each
+    turn's start and each message of his a helper found, ('line', id, time, is a reply, its text) per chat line. A line counts only when no
+    is_error tool_result carries its id (run.py logs every refusal so in sessions with no transcript; a transcript holds the same pair)."""
     wake, seen, ev, refused = False, set(), [], set()
     try: f = open(path, encoding='utf-8')
     except OSError: return wake, ev, refused
@@ -130,6 +90,8 @@ def _events(path):
                         refused.add(x.get('tool_use_id'))
                 t = text_of(c)
                 if '<wake' in t: wake = True
+                m_ = MARK.search(t)   # his words are not in the record, so any turn may be one he waits on
+                if m_ and ts(e): ev.append(('h', ts(e), _when(m_[0]) or ts(e), True, _when(m_[0])))
                 for i, at in human_msgs(t):
                     if i in seen: continue
                     seen.add(i)
@@ -144,29 +106,6 @@ def _events(path):
                     else:
                         ev.append(('call', x.get('name') or '', x.get('input') if isinstance(x.get('input'), dict) else {}, ts(e)))
     return wake, ev, refused
-
-
-def his_turn(path, turn=None):
-    """Did a new message of Kilian's start this turn, or arrive in it? A turn is the lines with one promptId, wherever they stand; with
-    no id given it is the newest one. A message already seen in an earlier turn is not new."""
-    return turn_of(path, turn)[0]
-
-
-def turn_of(path, want=None):
-    """(his: see his_turn(), does the record hold a wake of this turn)."""
-    seen, turn, his, woke = set(), None, {}, set()
-    with open(path, encoding='utf-8') as f:
-        for l in f:
-            try: e = json.loads(l)
-            except ValueError: continue
-            if e.get('isSidechain'): continue
-            if e.get('promptId'): turn = e['promptId']
-            if e.get('type') != 'user': continue
-            new = set(human_ids(text_of((e.get('message') or {}).get('content')))) - seen
-            seen |= new; his[turn] = his.get(turn) or bool(new)
-            if '<wake' in text_of((e.get('message') or {}).get('content')): woke.add(turn)
-    t = want or turn
-    return bool(his.get(t)), t in woke
 
 
 def held_text(tool, inp):
@@ -200,47 +139,7 @@ def state(path, held=False):
     return r + (hold, since) if held else r
 
 
-def cards_hold_lines(path):
-    """True while open_cards_stop.py refuses chat lines (RULES 5): then this hook must not demand one."""
-    try:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import open_cards_stop as ocs
-        return ocs.verdict(ocs.scan(path)) is not None
-    except Exception:
-        return False
-
-
-# agents called in one batch run at the same time, an agent followed by another tool does not (session records, 12-22)
-ALONGSIDE = ('An answer goes out at once; a post that waits for a review: call its reviewer in the same batch as another agent the work needs, or after '
-             'starting a command in the background.')
-AGENT = -1   # an agent blocks for an unknown time and nothing can post while it runs
-
-
-def longest_run(tool, inp):
-    """How long the call can keep Kilian waiting: Bash its timeout (default 120 s); an Agent/Task AGENT unless a visible
-    run_in_background is true. 12-21: in these sessions the hook never sees run_in_background on Agent calls and every
-    agent blocks until done (results with duration_ms), so an agent's silence cannot be bounded, only announced."""
-    if tool == 'Bash':
-        if inp.get('run_in_background'): return 0
-        try: return min(float(inp.get('timeout') or 120000), 600000) / 1000
-        except (TypeError, ValueError): return 120
-    if tool in ('Agent', 'Task') and inp.get('run_in_background') is not True: return AGENT
-    return 0
-
-
-BRIEF = re.compile(r'(?:audit|approach)_gate\.py["\']?\s+brief\b')
 AUDIT_BRIEF = re.compile(r'audit_gate\.py["\']?\s+brief\b')
-READS = {'Read', 'Grep', 'Glob'}
-
-
-def announced(since):
-    """True when every call since the last line that reached Kilian only prepares the agent's prompt: a read, or the gate
-    script that builds an audit or approach brief. Then the agent's run is the only silence, and it was announced."""
-    for name, inp in since:
-        if name.startswith('mcp__hearthbot__') or name in READS: continue
-        if name == 'Bash' and BRIEF.search(str(inp.get('command') or '')): continue
-        return False
-    return True
 
 
 def releases_line(tool, inp, hold):
@@ -264,63 +163,6 @@ def is_subagent(d):
     return bool(d.get('agent_id')) or '/subagents/' in str(d.get('transcript_path') or '')
 
 
-def check(tool, inp, path, now=None, sub=False):
-    if not tool or tool.startswith('mcp__hearthbot__') or sub: return None
-    wake, last_h, replied, last_line, wrote, hold, since_calls = state(path, held=True)
-    if not wake or last_h is None: return None
-    if cards_hold_lines(path): return None
-    # a review of the held post runs, but never while he has had nothing: the text a refusal hands over can always go first (way_out.py)
-    if hold is not None and releases_line(tool, inp, hold) and (replied or tool not in ('Agent', 'Task')): return None
-    now = now or dt.datetime.now(dt.timezone.utc)
-    h_age = (now - last_h).total_seconds()
-    # an agent blocks for minutes, so with an answer owed none starts, not even in the first minute (12-23, Broadcom)
-    if not replied and (h_age > REPLY_S or tool in ('Agent', 'Task')):
-        return (f'REPLY FIRST (Kilian 2026-12-01: "you\'re not telling me what you\'re doing"). His newest message is '
-                f'{int(h_age)} s old and has no reply that reached him. Post one now with mcp__hearthbot__post_message: what you '
-                'already know, and what you are doing next. An answer in the turn his message came in goes out as you write it, with no review; say only '
-                'what you saw a source for. If it is refused, its refusal says what goes out at once. No review starts before he has had something. Every other tool is refused until then.')
-    if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
-    since = max(x for x in (last_line, last_h) if x is not None)
-    quiet = (now - since).total_seconds()
-    if quiet > BEAT_S:
-        return (f'KEEP TALKING (Kilian 2026-12-01: "this is still taking too long and you\'re not telling me what you\'re '
-                f'doing"; 12-21: "THIS WAS A GLOBAL (!!) RULE"). Kilian wrote {int((now - (wrote or last_h)).total_seconds() // 60)} '
-                f'min ago and your last chat line that reached him was {int(quiet)} s ago. Reminder, nothing is held: when '
-                'there is something to tell him, post one line (what is running, what it found, what is next). ' + ALONGSIDE)
-    run = longest_run(tool, inp)
-    if run == AGENT:
-        if hold is None and announced(since_calls) and last_line is not None and last_line >= last_h: return None
-        return ('LONG SILENT CALL (Kilian 2026-12-01; 12-21: "what happened to posting status updates"). An agent call blocks '
-                'until it is done and nothing can post while it runs. Reminder, nothing is held: a line saying what it does, '
-                'sent before it starts, keeps him posted. ' + ALONGSIDE)
-    if run and quiet + run > BEAT_S:
-        return (f'LONG SILENT CALL (Kilian 2026-12-01; 12-21: "what happened to posting status updates"). This foreground '
-                f'{tool} call may run {int(run)} s, and your last chat line that reached Kilian was {int(quiet)} s ago, so he '
-                f'could wait over {BEAT_S // 60} min with no word. Reminder, nothing is held: run long commands with '
-                'run_in_background: true, so the work and a status line both go on.')
-    return None
-
-
-def nudge(path, now=None, sub=False):
-    """(marker key, reminder) when a refusal is close: a reply is owed, or the quiet time is within NUDGE_S of BEAT_S."""
-    if sub: return None
-    wake, last_h, replied, last_line, wrote = state(path)
-    if not wake or last_h is None or cards_hold_lines(path): return None
-    now = now or dt.datetime.now(dt.timezone.utc)
-    if not replied:
-        return (f'reply-{last_h.isoformat()}', 'thread-guard: Kilian\'s message has no reply yet. Put a post_message (what you know, '
-                'what is next) in your NEXT call batch; REPLY FIRST refuses every other tool once it is over '
-                f'{REPLY_S} s old.')
-    if (now - (wrote or last_h)).total_seconds() > ACTIVE_S: return None
-    since = max(x for x in (last_line, last_h) if x is not None)
-    quiet = (now - since).total_seconds()
-    if quiet >= BEAT_S - NUDGE_S:
-        return (f'beat-{since.isoformat()}', f'thread-guard: your last chat line was {int(quiet)} s ago. Reminder, nothing is '
-                'held: before a long command or an agent, post a line saying what it does, or run the command with '
-                'run_in_background: true. ' + ALONGSIDE)
-    return None
-
-
 def first_time(d, key):
     """True once per session and key (a marker file in the temp folder)."""
     import tempfile, hashlib
@@ -331,20 +173,6 @@ def first_time(d, key):
     return True
 
 
-def reminder_key(kind, path, now=None):
-    """One reminder of a kind per BEAT_S of quiet: the last line (or his message, if later) and how many BEAT_S since."""
-    _, last_h, _, last_line, _ = state(path)
-    since = max(x for x in (last_line, last_h) if x is not None)
-    quiet = ((now or dt.datetime.now(dt.timezone.utc)) - since).total_seconds()
-    return f'{kind}-{since.isoformat()}-{int(quiet // BEAT_S)}'
-
-
-def post_main(d):
-    r = nudge(d.get('transcript_path') or '', sub=is_subagent(d))
-    if not r or not first_time(d, r[0]): return
-    print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': r[1]}}))
-
-
 def main():
     try:
         d = json.load(sys.stdin)
@@ -352,20 +180,13 @@ def main():
             import helper_watch
             h = helper_watch.answer(d)
             if h: return print(json.dumps(h))
-        if d.get('hook_event_name') == 'PostToolUse': return post_main(d)
+        if d.get('hook_event_name') == 'PostToolUse': return
         import way_out
         w = way_out.hold(d)
         if w and d.get('hook_event_name') == 'Stop': return print(json.dumps({'decision': 'block', 'reason': w}))
         if w: return print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny', 'permissionDecisionReason': w}}))
-        if d.get('hook_event_name') == 'Stop': return
-        r = check(d.get('tool_name') or '', d.get('tool_input') or {}, d.get('transcript_path') or '', sub=is_subagent(d))
-        kind = next((k for k in ('KEEP TALKING', 'LONG SILENT CALL') if r and r.startswith(k)), None)
-        if kind and not first_time(d, reminder_key(kind, d.get('transcript_path') or '')): r = None
     except Exception as e:  # fail open
-        sys.stderr.write(f'thread_guard error: {e}\n'); return
-    if r:
-        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
-                                                 'permissionDecisionReason': r}}))
+        sys.stderr.write(f'thread_guard error: {e}\n')
 
 
 if __name__ == '__main__':

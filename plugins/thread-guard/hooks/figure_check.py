@@ -9,7 +9,7 @@ explained the gap to our 3.425 instead of rebuilding it.
 Two checks on post_message / edit_message / request_decision / post_widget and messages to other sessions:
 1. UNSOURCED FIGURE. Every figure in the message (a $ amount, a %, bps, a multiple like 21.5x, an amount in B/M/K/T, or
    any number with a decimal point) must match, at the rounding shown, a number that a tool printed in this session or
-   that came in a wake (Kilian's own messages, relays). Scale is allowed for the unit (66.2% matches 0.662; $2.76B matches
+   that the server returned in a message of Kilian's. Scale is allowed for the unit (66.2% matches 0.662; $2.76B matches
    2,759.68 in millions). A figure worked out in your head has no match and is refused: compute it with code that reads
    its source fields and quote the printed result. Numbers typed into a command count only if each typed decimal
    (3+ significant digits) was itself printed earlier, so `python3 -c "print(3.33)"` proves nothing. Refusals (is_error
@@ -17,11 +17,11 @@ Two checks on post_message / edit_message / request_decision / post_widget and m
    code spans and links. Approximate figures (~, about, roughly) get 3% leeway.
    Earlier messages (read_thread, read_messages_by_id, read_project_chat): Kilian's count; Claude's only when sent after
    this check began vetting them (ROLLOUT_MSG), relays between sessions after ROLLOUT_RELAY, and unparseable reads not at
-   all, so a wrong figure can't be re-quoted from an old message. Wakes: Kilian's messages and GitHub events count;
-   coordinator/thread notes only after ROLLOUT_RELAY. message_thread / message_coordinator / send_message are checked too.
+   all, so a wrong figure can't be re-quoted from an old message. What another session handed over was checked when it was sent
+   (vetted_numbers). message_thread / message_coordinator / send_message are checked too.
 2. UNRECONCILED GAP. A sentence that explains why ours differs from another figure (ours/our EPS/we sit/the model ...
    above/below/gap/vs ... because/due to/driven by/the reason/accounts for) needs a RECONCILED run of
-   valuation/reconcile.py in this session (since Kilian's last message, or one whose output holds a figure the sentence
+   valuation/reconcile.py in this session (in this turn, or one whose output holds a figure the sentence
    quotes). It rebuilds both figures from the same lines, each to its stated value, and bridges the gap line by line.
    Sentences comparing a target with the price are not gaps of this kind and pass.
 Fails open. Long outputs: the PostToolUse half indexes numbers from results over the session log's 30,000-character cap.
@@ -173,38 +173,7 @@ def _text(c):
     return '' if c is None else json.dumps(c)
 
 
-KILIAN = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
-RELAY = re.compile(r'<relay\b([^>]*)>')
-RELAY_TIME = re.compile(r'\bcurrent-time="([^"]+)"')
-WAKE_TIME = re.compile(r'<wake\b[^>]*\bcurrent-time="([^"]+)"')
-AGENT_MSG = re.compile(r'<message\b(?![^>]*\bfrom="human")[^>]*>(.*?)</message>', re.S)
-NOTE = re.compile(r'<note>(.*?)</note>', re.S)
-EVENT = re.compile(r'<event\b[^>]*>(.*?)</event>', re.S)
-
-
-def wake_numbers(text, logged_at=''):
-    """Numbers a wake can source: Kilian's own messages, external events (GitHub), and relays from other sessions (whose
-    figures this check vetted when those sessions sent them) once those were checked too. A relay's time is its
-    current-time, or, when the session logged the wake without it, the time the wake was logged (a relay is never logged
-    before it arrived); its text is its note, or the relay's own text when the log kept no note element (12-17 replay: a
-    thread's figures relayed to the coordinator were refused as unsourced). A plain prompt with no wake markup is the
-    person's own text."""
-    if not re.search(r'<(?:wake|message|relay|cited|event)\b', text): return numbers(text)
-    out = set()
-    for m in KILIAN.finditer(text): out |= numbers(m.group(1) or m.group(2))
-    for m in EVENT.finditer(text): out |= numbers(m.group(1))
-    w = WAKE_TIME.search(text)
-    if (w.group(1) if w else logged_at or '') >= ROLLOUT_MSG:   # another session's posts in the wake: vetted when sent
-        for m in AGENT_MSG.finditer(text): out |= numbers(m.group(1))
-    R = list(RELAY.finditer(text))
-    for i, m in enumerate(R):
-        t = RELAY_TIME.search(m.group(1))
-        if (t.group(1) if t else logged_at or '') < ROLLOUT_RELAY: continue
-        seg = text[m.end():R[i + 1].start() if i + 1 < len(R) else len(text)]
-        seg = seg.split('</relay>')[0]
-        notes = NOTE.findall(seg)
-        for n in notes or [re.sub(r'<[^>]+>', ' ', seg)]: out |= numbers(n)
-    return out
+HIS = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>', re.S)   # a message of his that a helper read from the server (helper_watch.py)
 
 
 def _json_in(out):
@@ -248,7 +217,7 @@ def trial(cmd, out):
 
 
 def session(path, sid=None):
-    """(Sources, reconciled runs [(after_last_wake, output)])."""
+    """(Sources, reconciled runs [(run in this turn, output)])."""
     S, uses, runs, wake_i, k = Sources(), {}, [], -1, 0
     for e in _entries(path):
         msg = e.get('message') or {}
@@ -260,13 +229,11 @@ def session(path, sid=None):
             continue
         if e.get('type') != 'user': continue
         if isinstance(c, str):
-            S.add(wake_numbers(c, str(e.get('timestamp') or '')))
-            if 'from="human"' in c or 'author="user"' in c or '<wake' in c: wake_i = k
+            for m in HIS.finditer(c): S.add(numbers(m.group(1)))
+            if '<wake' in c: wake_i = k   # a turn began
             k += 1; continue
         for b in c if isinstance(c, list) else []:
             if not isinstance(b, dict): continue
-            if b.get('type') == 'text':
-                S.add(wake_numbers(str(b.get('text') or ''), str(e.get('timestamp') or ''))); wake_i = k; k += 1; continue
             if b.get('type') != 'tool_result' or b.get('is_error'): continue
             out = _text(b.get('content'))
             name, inp = uses.get(b.get('tool_use_id'), ('', {}))
@@ -317,11 +284,12 @@ def reconciled(sentence, runs):
 
 # ---------- figures vetted in hand-offs, shared across sessions ----------
 # A figure a session sent to another session (a hand-off or relay) passed this check when it was sent, so it is sourced for the
-# receiving session too, whether or not the receiver logged that wake verbatim (12-17: the coordinator was refused for posting
-# Nvidia's move figures that the daily routines thread had computed with its tools and relayed to it; the coordinator's wake log
-# did not hold the relay). Kept per UTC day under the project's shared thread-guard folder.
+# receiving session too (12-17: the coordinator was refused for posting
+# Nvidia's move figures that the daily routines thread had computed with its tools and relayed to it). The same goes for
+# what a thread posts, which the project chat passes on. Kept per UTC day under the project's shared thread-guard folder.
 HANDOFF_TOOLS = ('mcp__hearthbot__message_coordinator', 'mcp__hearthbot__message_thread', 'mcp__claude-code-remote__send_message',
                  'mcp__hearthbot__start_thread')
+POSTS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__hearthbot__request_decision')
 
 
 def _shared():
@@ -329,8 +297,8 @@ def _shared():
                                                      if 'THREAD_GUARD_LOG_DIR' in os.environ else '/mnt/project-files/thread-guard')
 
 
-def record_vetted(text, now=None):
-    vals = sorted({repr(v) for _, v, d, u, a in figures(text)})
+def record_vetted(text, now=None, rough=True):
+    vals = sorted({repr(v) for _, v, d, u, a in figures(text) if rough or not a})
     if not vals: return
     import datetime as dt
     t = now or dt.datetime.now(dt.timezone.utc)
@@ -368,8 +336,8 @@ def check(tool, inp, path, sid=None):
         if not S.has(v, d, u, a) and shown not in bad: bad.append(shown)
     gaps = [g for g in gaps if not reconciled(g, runs)]
     if not bad and not gaps:
-        if tool in HANDOFF_TOOLS and figs:
-            try: record_vetted(text)
+        if tool in HANDOFF_TOOLS + POSTS and figs:
+            try: record_vetted(text, rough=tool in HANDOFF_TOOLS)   # a rough figure of a post is no source for the next post
             except OSError: pass
         return None
     parts = []
@@ -377,7 +345,7 @@ def check(tool, inp, path, sid=None):
         parts.append(f'UNSOURCED FIGURE (RULES 45): {", ".join(bad[:8])}{" ..." if len(bad) > 8 else ""} '
                      'matches no number a tool printed in this session or Kilian wrote. Compute each from its source fields '
                      'with code that reads them (the JSON field, secfacts.py, preprint_figures.py, book.load()); numbers typed '
-                     'into the command must themselves have been printed by a tool. Then quote the printed result at its '
+                     'into the command must themselves have been printed by a tool. A figure of Kilian\'s: read his message with read_messages_by_id first. Then quote the printed result at its '
                      'rounding.')
     if gaps:
         parts.append('UNRECONCILED GAP (RULES 45): "' + gaps[0][:160] + '" explains why ours differs from another figure, '

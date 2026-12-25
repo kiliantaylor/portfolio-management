@@ -48,7 +48,7 @@ TOOLS = ('mcp__hearthbot__post_message', 'mcp__hearthbot__edit_message', 'mcp__h
 CHECKLIST = 'mcp__hearthbot__update_progress_checklist'   # audited only when a wording rule holds it (12-21)
 # Also audited only when a wording rule holds them (12-21): doc edits and thread renames. Their draft for the brief is
 # {"tool": NAME, "input": {...the call's input...}}.
-WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__batch', 'mcp__Claude_Docs__update')
+WORDING_ONLY = (CHECKLIST, 'mcp__hearthbot__rename_thread', 'mcp__Claude_Docs__batch', 'mcp__Claude_Docs__update')   # not in TOOLS; only the docs are read for wording
 # Project tools that show Kilian nothing a session wrote. Any other mcp__hearthbot__ tool whose input holds prose is reviewed, so a
 # posting tool nobody has listed yet is held too (12-22: the project chat's card tool was in no list and met no check).
 # start_thread's acknowledgement must reach him at once; the helpline card is never held.
@@ -341,6 +341,7 @@ def wording_notes(tool, text, path=None):
 
 
 def needs_audit(tool, text, path=None):
+    if tool in WORDING_ONLY[:2]: return False   # a checklist or a title is a chat message (Kilian 2026-12-25)
     if tool in WORDING_ONLY: return bool(wording_notes(tool, text, path))
     return tool in TOOLS
 
@@ -1083,7 +1084,7 @@ def record_ok(log):
     rewrite every true claim into "I could not check"; the brief is not built, so no audit is spent on hedging."""
     if not log or not os.path.exists(log) or not evidence_rows(log)[0]:
         raise RecordMissing(f'the session record ({log or "none found"}) has no tool results, so an auditor could only hedge true '
-                            'claims. Log this turn\'s wake with session_log.py wake, check THREAD_GUARD_LOG_DIR, or pass --log PATH.')
+                            'claims. Check THREAD_GUARD_LOG_DIR, or pass --log PATH.')
 
 
 def case_section(inp, log):
@@ -1224,45 +1225,6 @@ def is_chat(tool, text, path):
     except Exception: return True   # a broken card_pair.py never holds a message
 
 
-def is_answer(tool, text, path, turn=None):
-    """A message in the turn Kilian's own message started or arrived in that is no card's context and no full case: it goes out with no
-    review. The checks on live figures, the book and target labels are hooks of their own and still refuse a wrong one."""
-    if not tool.endswith(('post_message', 'edit_message')) or CHOICE.search(text) or full_case(text) is not None: return False
-    try:
-        import thread_guard
-        if not thread_guard.his_turn(main_log(path), turn): return False
-    except Exception: return False
-    try:   # a draft its auditor failed stays held under any mark, with its figures blanked too
-        import way_out
-        body = norm(way_out.unmark(text))
-        if any(body in (norm(d), norm(way_out.blank(d))) for d in way_out.rejected(path)): return False
-    except Exception: pass
-    try:
-        import card_pair
-        return all(norm(undown(text)) != norm(p.get('context')) for p in card_pair.saved(path))
-    except Exception: return True   # a broken card_pair.py never holds an answer
-
-
-LOG_FIRST = ('If this answers a message of Kilian\'s that this turn has not logged (he may have written while you worked), log it first with the wake '
-             'command of the startup note, then send this same text: an answer needs no review. ')
-
-
-def not_logged(tool, text, path, turn):
-    """(what a refusal of this post begins with, is that all it says). A post in a turn whose record holds no message of his may still be
-    an answer: the thread wrote before it logged him (2026-12-24, two of his messages). With no wake logged at all, the first refusal
-    in the turn says only this."""
-    if not turn or not tool.endswith(('post_message', 'edit_message')) or CHOICE.search(text) or full_case(text) is not None: return '', False
-    try:
-        import thread_guard
-        main = main_log(path)
-        his, woke = thread_guard.turn_of(main, turn)
-        if his: return '', False
-        told = any(e.get('promptId') == turn and b.get('is_error') and LOG_FIRST[:60] in _flat(b.get('content')) for e in _lines(main)
-                   for b in (e.get('message') or {}).get('content') or [] if isinstance(b, dict) and b.get('type') == 'tool_result')
-        return LOG_FIRST, not woke and not told
-    except Exception: return '', False
-
-
 # The four lines of the versions up to 0.3.88, refused at the start of what he reads and taken off the texts of older records.
 LINE = re.compile(r'[\s*_>]*Not reviewed(?: yet)?(?:, and a reviewer rejected an earlier draft here|, the reviewer is down(?:, and an earlier post here was rejected and is still open)?)?[.:][*_]*\s+')
 # Service failures as the harness words them. Anything else (a hook's refusal, a bad argument, an unknown agent, an
@@ -1364,11 +1326,8 @@ def check(tool, inp, path, cwd=None, turn=None):
     except Exception: together = None   # a broken card_pair.py holds nothing: each text then needs its own audit, as before
     if together: return together
     v, why = verdicts(path, text, sending=True)
-    if v == 'pass' or v != 'fail' and is_answer(tool, text, path, turn): return None
+    if v == 'pass': return None
     if outage(text, path): return None
-    first, alone = not_logged(tool, text, path, turn) if v != 'fail' else ('', False)
-    if alone: return first
-    head = first + head
     if full_case(text) is not None: head += FULL_CASE_HOW
     k, how = key(text), HOW.format(here=HERE)
     if v == 'fail': return head + f'the auditor failed this exact text (key {k}). Send its corrected text word for word, or fix what it reported. Any new wording is reviewed beside this rejection. If the rejection was mistaken, have this text reviewed again: ' + how
@@ -1418,7 +1377,7 @@ def ready_build(draft, log, k, n=0):
         with open(tmp, 'w', encoding='utf-8') as f: f.write(b)
         built_by.record(__file__, b, BRIEF_DIR, log)
         os.replace(tmp, brief_p)
-    except BaseException as e:   # a record with nothing in it is the session's to fix (log the wake), so it is no outage
+    except BaseException as e:   # a record with nothing in it is the session's to fix, so it is no outage
         with open(failed, 'w', encoding='utf-8') as f: f.write('nothing in the session record\n' if isinstance(e, RecordMissing) else CRASHED)
 
 

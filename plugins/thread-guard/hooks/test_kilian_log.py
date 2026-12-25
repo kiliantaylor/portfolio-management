@@ -40,12 +40,6 @@ for cmd in ('python3 test_kilian_log.py', 'python3 session_log.py wake', 'ls /mn
 assert k.guard('Edit', {'file_path': '/root/.claude/plugins/synced/m/thread-guard/hooks/kilian_log.py'})
 assert k.guard('Edit', {'file_path': '/home/user/portfolio-management-settings/plugins/thread-guard/hooks/kilian_log.py'}) is None
 assert k.guard('Bash', {'command': "python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/session_log.py wake <<'WAKE_END'\nx\nWAKE_END"}) is None
-# the wake log command lists his messages the server has not confirmed yet, so the session reads them before acting on them
-import session_log as sl
-w = ('<message trigger="true" from="human" trust="principal" author="Kilian" id="cmsg_K">x</message>'
-     '<relay from="coordinator"><cited id="cmsg_NEW" author="user">y</cited></relay>')
-note = sl.unconfirmed_note(w); assert 'cmsg_NEW' in note and 'cmsg_K' not in note and 'read_messages_by_id' in note
-assert sl.unconfirmed_note('<message from="agent" id="cmsg_Q">z</message>') == ''
 # mentioning the record while doing something else is not a write (replayed real commands, 2026-12-17)
 for cmd in ('mkdir -p /mnt/project-files/thread-guard/replay && cp /tmp/thread-guard-log/e80e.jsonl /mnt/project-files/thread-guard/replay/',
             "cd hooks && sed -i \"s#'sub', 'k.jsonl'#'sub', 'kilian_messages.jsonl'#\" test_kilian_log.py && python3 test_kilian_log.py",

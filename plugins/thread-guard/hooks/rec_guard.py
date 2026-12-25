@@ -117,22 +117,6 @@ def card_problems(inp, path):
     return list(dict.fromkeys(P))
 
 
-def message_problems(text, path):
-    R = _R()
-    anchors, _ = history(path)
-    P = []
-    for s in R.rec_sentences(text):
-        P += [f'"{p}": a recommendation rests on the evidence and the sizing, never on an earlier pick or on deferring to one'
-              for p in R.prior_pick(s)]
-        for a in anchors:
-            lab = R.recommended_label(s, a['labels'])
-            if lab and lab != a['rec'] and not R.new_evidence(text, a['old']):
-                P.append(f'this message recommends "{lab}" where the card recommended "{a["rec"]}": a question is not new evidence. '
-                         f'Answer it and keep the recommendation, or add "New evidence: <the new source link, file or sized figure>" '
-                         f'naming what changed')
-    return list(dict.fromkeys(P))
-
-
 def cases_dir():
     return os.environ.get('RULES53_CASES') or os.path.join(os.environ.get('ESTIMATE_CHECK_DIR', '/mnt/project-files/valuation'), 'cases')
 
@@ -185,14 +169,6 @@ def case_for(inp, path):
             bad = 'the audit failed this text' if v == 'fail' else 'its exact text has not passed the pre-send audit in this session' + (f' ({reason})' if reason else '')
         why = f'{n}: {bad}'
     return True, why or 'no case is written for this question', ''
-
-
-def ask_problem(text):
-    """A full case sent to him says what was looked at since the card, so the stored text never goes out as it stands."""
-    import audit_gate as A
-    if A.full_case(text) is None or re.search(r'^\W*Newer evidence since the card:\W*\w', text, re.I | re.M): return ''
-    return ('it has no line "Newer evidence since the card: <what was looked at, when (ET), what was found>". Look for news and filings after '
-            'the card, re-size the options if the live research target has moved, add the line and have the new text audited with --prior')
 
 
 def deny_case(why, rest):
@@ -407,17 +383,17 @@ def hook():
             if gone: deny_rejected([x[4] for x in gone], cut(text, path)); return
             bad = unsupported(text, path)
             if bad: deny_support([' '.join(text[a:b].split()) for a, b, _, _ in bad], cut(text, path)); return
-        P = card_problems(inp, path) if tool == CARD_TOOL else message_problems(str(inp.get('text', '')), path)
-        try: why = case_problem(inp, path) if tool == CARD_TOOL else ask_problem(str(inp.get('text', '')))
+            return
+        P = card_problems(inp, path)
+        try: why = case_problem(inp, path)
         except ImportError: raise
         except Exception as e: why = f'the case could not be checked ({e!r})'  # a failed read is not a pass
-        if why: deny_case(why, P if tool == CARD_TOOL else None); return
-        if tool == CARD_TOOL:
-            case = case_for(inp, path)[2]
-            gone = rejected_links('\n'.join([_card_text(inp), case]))
-            if gone: deny_rejected([x[4] for x in gone]); return
-            rec = card_unsupported(inp, path, case)
-            if rec: deny_support([rec]); return
+        if why: deny_case(why, P); return
+        case = case_for(inp, path)[2]
+        gone = rejected_links('\n'.join([_card_text(inp), case]))
+        if gone: deny_rejected([x[4] for x in gone]); return
+        rec = card_unsupported(inp, path, case)
+        if rec: deny_support([rec]); return
     except ImportError:
         return
     if P: deny(P)

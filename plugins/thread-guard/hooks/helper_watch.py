@@ -14,11 +14,10 @@ are those on the helper's own calls, and only the helper itself can read the thr
    against that call (live test 12-23, when it did: 7 of 7 refused).
    A look is done only when its page shows a message of his or the thread's own answer, or reaches back to a row already seen: a
    hand-off row can cover his message. Until then a page LONGER times as long is owed, and a shorter one is refused.
-2. WAITING. His messages with no answer after them, and not in the thread's own wake record (one the
-   thread has seen is REPLY FIRST's job), or handed on by the coordinator as an order to stop (STOP NOW:) when the
+2. WAITING. His messages with no answer after them, and sent after the thread's last step before the helper (an earlier one the
+   thread has seen itself), or handed on by the coordinator as an order to stop (STOP NOW:) when the
    row names his message (relay_message_ids: so for one from the project chat; a row for one from another thread names none). The OLDEST is saved as this session's marker until the
-   thread answers, so writing again never makes him wait longer, and is written into the record as the server gave it, so
-   REPLY FIRST counts it.
+   thread answers, so writing again never makes him wait longer, and is written into the record as the server gave it.
 3. AN ANSWERER REPLIES, THE HELPER WORKS ON (Kilian 2026-12-24, after a review of 144,000 tokens was cut off with no verdict because he wrote: "WHAT????? WHY",
    "THATS DUCKING STUPID FIGURE IT OUT!!!!"). Agent calls of one batch run side by side, so the thread starts each helper together with an answerer
    (agents/answerer.md), which sleeps in answer_copy.py. The marker wakes it; it reads the thread and its record, answers him and sleeps on; its post goes into
@@ -38,7 +37,7 @@ tool): that ask is dropped (the look for good, the change for its period) after 
 one batch count once: the helper has read no refusal between them).
 6. SIDE BY SIDE (2026-12-24: a helper read about 107 threads one after another, 104 minutes). When a thread, or a session's events, is
    the third in a row read on its own, a note says to put all that are left into one batch. For the thread itself too.
-Only in a project session in which Kilian has written. thread_guard.py calls it, so chats already running get it with the next
+Only in a project session. thread_guard.py calls it, so chats already running get it with the next
 script update (they don't reload hooks.json). Fails open on any error.
 Tests: python3 plugins/thread-guard/hooks/test_helper_watch.py
 """
@@ -93,8 +92,8 @@ def exempt(ev):
 
 
 def wrote(ev):
-    """True when Kilian has written in this session: nightly jobs with nobody waiting are left alone."""
-    return any(e[0] == 'h' for e in TG._events(SL.main_log(ev))[1])
+    """Is this a session in which Kilian can write? Its record then marks where each turn began (session_log.mark_turn)."""
+    return TG._events(SL.main_log(ev))[0]
 
 
 # ---- who is waiting ----
@@ -121,13 +120,14 @@ def his(m):
     return None
 
 
-def waiting(msgs, seen):
-    """His oldest message nobody has answered or seen, from the server's rows: {id, at, body}; None when there is none."""
+def waiting(msgs, seen, since=0):
+    """His oldest message nobody has answered, from the server's rows: {id, at, body}; None when there is none. One of `seen`, or from before the
+    thread's last step ahead of its helpers (since), has reached the thread itself."""
     w = None
     for m in sorted(msgs, key=lambda m: when(m.get('created_at')) or 0, reverse=True):
         h = his(m)
         if h:
-            if h[0] in seen: break
+            if h[0] in seen or (when(m.get('created_at')) or since) < since: break
             w = dict({'stop': True} if m.get('author') != 'user' or w and w.get('stop') else {}, id=h[0], at=m.get('created_at') or '', body=h[1])   # stop: handed on, here or later
         elif is_answer(m): break
     return w
@@ -396,7 +396,7 @@ def _helper(ev, now, kind, tool, inp, st):
         import kilian_log
         msgs = kilian_log.parse(ev.get('tool_response')) if kind == 'PostToolUse' else []
         if msgs:
-            m = None if w else waiting(msgs, ids(ev))
+            m = None if w else waiting(msgs, ids(ev), before_agent(ev) or 0)
             if m: w = found(ev, m, now)
             times = [when(x.get('created_at')) or 0 for x in msgs]
             if min(times) <= st['seen_to'] or any(his(x) or is_mine(x) for x in msgs):
@@ -449,7 +449,7 @@ def is_mine(m): return m.get('author') != 'user' and is_answer(m)
 
 
 def ids(ev):
-    """The ids of the messages in the thread's own wake record: those have reached it."""
+    """The ids of his messages that a helper found and put on record: those are known."""
     out = set()
     try: f = open(SL.main_log(ev), encoding='utf-8')
     except OSError: return out

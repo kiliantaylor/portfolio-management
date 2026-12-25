@@ -3,27 +3,16 @@
 
 Cloud threads now run Claude Code as a tool server (`claude mcp serve --session-tunnel`): the model loop runs elsewhere, no
 session .jsonl is written, and every hook gets an empty transcript_path. Hooks still fire on every tool call (PreToolUse,
-PostToolUse) with session_id and prompt_id (one per turn), but never see the wake (Kilian's message) that started the turn.
-Every check that read the transcript (thread_guard, answer_first, open_cards_stop, model_work_check,
-wording_check allowances, forecaster_check, card_check, usage_log) therefore saw an empty session.
+PostToolUse) with session_id and prompt_id (one per turn), but never see the message that started the turn.
+Every check that read the transcript (thread_guard, answer_first, wording_check allowances, forecaster_check, card_check, usage_log) therefore saw an empty session.
 
 This module writes a stand-in transcript, in the transcript's own line format so every check reads it unchanged:
     LOG_DIR/<session>.jsonl                          main thread
     LOG_DIR/<session>/subagents/agent-<id>.jsonl     each subagent (hook input carries agent_id)
   - PostToolUse / PostToolUseFailure: the call (assistant tool_use) and its result (user tool_result, `chars` = full size).
   - refusals: run.py logs a check's deny as an is_error result ("PreToolUse:<tool> hook error: <reason>").
-  - the wake: hooks cannot see it, so the session logs it itself as its first call of each turn:
-        python3 <hooks>/session_log.py wake <<'WAKE_END'
-        <the wake's opening <wake> line and its <message>, <relay>, <cited> lines, verbatim>
-        WAKE_END
-    It becomes a user line (the text the checks parse for Kilian's messages, taps and stops) stamped with the wake's
-    current-time. The command saves what it read (save_wake) and the PostToolUse hook of that call writes the line (take_wake), so
-    it counts however the command was written (2026-12-24: a pipe after it or a variable before it was not recognised, nothing was
-    recorded, and his messages were answered as if nobody had asked). PreToolUse already writes it for a command it recognises.
-    run.py lets that exact command through every other check. WAKE LOG: in a project session with no
-    transcript, the first other call of a turn (new prompt_id) is refused once with the command to run; the second goes
-    through, so a session that cannot run it is never stuck; after GIVE_UP asked turns with no wake ever logged (a session
-    with no Bash) it stops asking.
+  - the start of each turn: a line with its time and nothing else (mark_turn). What Kilian wrote is not kept here (12-24: "what are you
+    still logging my messages for"); a check that needs his words reads the server's copy (kilian_log.py).
 run.py points each check's transcript_path at this log when the real transcript is missing or empty; a transcript on disk
 is always read first. The log lives in /tmp: a new container starts a fresh log (the checks then see a fresh session).
 SELF-UPDATE (12-18): a session keeps the plugin copy it loaded at start, so on every PreToolUse this module copies the
@@ -42,15 +31,9 @@ except ImportError: pass  # a copy of this one file alone (tests)
 
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 CAP = 30000                     # characters kept per string field (sizes are kept in `chars`)
-GIVE_UP = 2                     # turns asked with no wake ever logged -> stop asking this session
 USAGE_EVERY_S = int(os.environ.get('THREAD_GUARD_USAGE_EVERY_S', '120'))
-BATCH_WAIT_S = float(os.environ.get('THREAD_GUARD_BATCH_WAIT_S', '0.2'))   # wake_needed waits up to 8 times this for a call beside it; the tests have none
+BATCH_WAIT_S = float(os.environ.get('THREAD_GUARD_BATCH_WAIT_S', '0.2'))   # how long a check waits for a call beside it; the tests have none
 HERE = os.path.dirname(os.path.abspath(__file__))
-WAKE_CMD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*)\n[ \t]*\2\s*\Z", re.S)
-# the wake log as the start of a longer command (the turn's other first calls chained after it, as the startup note invites);
-# 12-17: 8 such wake logs were refused as "no wake logged" though they were the wake log
-WAKE_LEAD = re.compile(r"\A\s*python3\s+\S*session_log\.py\s+wake\s*<<-?\s*(['\"]?)(\w+)\1[ \t]*\n(.*?)\n[ \t]*\2[ \t]*(?:\n|\Z)(.*)\Z", re.S)
-CUR = re.compile(r'current-time="([^"]+)"')
 SYNC_MARK = '.synced_version'   # the plugin version this copy's hooks were last brought up to by self_update
 
 
@@ -203,11 +186,6 @@ def stable_path():
     return re.sub(r'/plugins/synced/[^/]+/thread-guard[^/]*/', '/plugins/synced/*/thread-guard*/', p)
 
 
-WAKE_HELP = ("python3 " + stable_path() + " wake <<'WAKE_END'\n"
-             "<paste this turn's wake: its <message ...>...</message>, <relay ...>, <cited ...>...</cited> lines verbatim>\n"
-             "WAKE_END")
-
-
 def _clean(x): return re.sub(r'[^\w.-]', '_', str(x))
 
 
@@ -232,24 +210,6 @@ def has_transcript(ev):
 def transcript(ev):
     """The session transcript when it is on disk and not empty, else this log."""
     return str(ev['transcript_path']) if has_transcript(ev) else log_path(ev)
-
-
-def wake_body(tool, inp):
-    """The pasted wake text when this call is exactly the wake-log command, else None."""
-    if tool != 'Bash' or not isinstance(inp, dict): return None
-    m = WAKE_CMD.match(str(inp.get('command') or ''))
-    return m.group(3) if m else None
-
-
-def wake_lead(tool, inp):
-    """(pasted wake text, rest of the command) when the command starts with the wake-log heredoc, else None. The rest is
-    what the other checks judge; an empty rest is the bare wake-log command."""
-    if tool != 'Bash' or not isinstance(inp, dict): return None
-    c = str(inp.get('command') or '')
-    m = WAKE_CMD.match(c)
-    if m: return m.group(3), ''
-    m = WAKE_LEAD.match(c)
-    return (m.group(3), m.group(4).strip()) if m else None
 
 
 def _now(): return dt.datetime.now(dt.timezone.utc)
@@ -358,116 +318,14 @@ def record_refusal(ev, check, reason):
     except OSError: pass
 
 
-def pending_wake(sid): return os.path.join(LOG_DIR, sid + '.wake')
-
-
-def save_wake(body):
-    """What `session_log.py wake` read, kept for the PostToolUse hook of its call; False when it could not be kept."""
-    sid = os.environ.get('CLAUDE_CODE_SESSION_ID')
-    if not sid or not body.strip(): return False
-    try:
-        os.makedirs(LOG_DIR, exist_ok=True)
-        with open(pending_wake(_clean(sid)), 'w', encoding='utf-8') as f: f.write(body)
-        return True
-    except OSError: return False
-
-
-RUNS_WAKE = re.compile(r'session_log.*?\bwake\b', re.S)
-
-
-def own_wake(ev):
-    """Is this a call of the session itself whose command may run `session_log.py wake`? Helpers share its session id: none of their
-    calls may touch what it saved, and no other command of its own may write it down under a later turn."""
-    return ev.get('tool_name') == 'Bash' and not ev.get('agent_id') and bool(RUNS_WAKE.search(str((ev.get('tool_input') or {}).get('command') or '')))
-
-
-def drop_wake(ev):
-    """Before such a call: what an earlier command left behind is not this call's."""
-    try: os.remove(pending_wake(_sid(ev)))
-    except OSError: pass
-
-
-def take_wake(ev):
-    """After it: write down the wake the command has read, unless PreToolUse did."""
-    p = pending_wake(_sid(ev))
-    try:
-        with open(p, encoding='utf-8') as f: body = f.read()
-        os.remove(p)
-    except OSError: return
-    if not _recorded(ev, body): record_wake(ev, body)
-
-
-def _recorded(ev, body):
-    want = _wake_text(body)
-    try:
-        with open(main_log(ev), encoding='utf-8') as f:
-            for l in f:
-                if '"type": "user"' not in l[:40]: continue
-                try: e = json.loads(l)
-                except ValueError: continue
-                if str(e.get('promptId') or '') == str(ev.get('prompt_id') or '') and isinstance(e['message']['content'], str) and e['message']['content'].split() == want.split(): return True
-    except (OSError, KeyError, TypeError): pass
-    return False
-
-
-def _wake_text(body): return body if '<wake' in body else '<wake source="thread-guard-log">\n' + body + '\n</wake>'
-
-
-def record_wake(ev, body):
+def mark_turn(ev):
+    """The first call of a turn writes where and when the turn began: a time, no words. Only the thread's own calls, only in a project session."""
+    if has_transcript(ev) or ev.get('agent_id') or not ev.get('prompt_id') or os.environ.get('CLAUDE_CODE_PROJECTS_SESSION') != '1': return
+    d = os.path.join(LOG_DIR, _sid(ev), 'turns'); os.makedirs(d, exist_ok=True)
+    try: os.close(os.open(os.path.join(d, _clean(ev['prompt_id'])), os.O_CREAT | os.O_EXCL))   # calls of one batch start together: one of them writes it
+    except FileExistsError: return
     t = _now()
-    m = CUR.search(body)
-    if m:
-        try:
-            w = dt.datetime.fromisoformat(m.group(1).replace('Z', '+00:00'))
-            if abs((t - w).total_seconds()) < 1800: t = w
-        except ValueError:
-            pass
-    _append(main_log(ev), [dict(_base(ev, 'user', t), message={'role': 'user', 'content': _wake_text(body)})])
-    _turns(ev, logged=True)
-
-
-def _turns(ev, logged=False, asked=False):
-    """Per-turn state {prompt_id: {"wake": bool, "asked": bool}}; returns the entry for this prompt_id (after the update)."""
-    p = os.path.join(LOG_DIR, _sid(ev) + '.turns.json')
-    pid = str(ev.get('prompt_id') or '')
-    try: st = json.load(open(p))
-    except (OSError, ValueError): st = {}
-    e = st.get(pid) or {'wake': False, 'asked': False}
-    if logged or asked:
-        e = {'wake': e['wake'] or logged, 'asked': e['asked'] or asked}
-        st[pid] = e
-        st = dict(list(st.items())[-60:])
-        os.makedirs(LOG_DIR, exist_ok=True)
-        tmp = p + '.' + uuid.uuid4().hex[:6]
-        with open(tmp, 'w') as f: json.dump(st, f)
-        os.replace(tmp, p)
-    return e
-
-
-def _gave_up(ev):
-    """True once GIVE_UP turns were asked and no wake was ever logged: the session cannot run the command (e.g. no Bash)."""
-    try: st = json.load(open(os.path.join(LOG_DIR, _sid(ev) + '.turns.json')))
-    except (OSError, ValueError): return False
-    return not any(v.get('wake') for v in st.values()) and sum(bool(v.get('asked')) for v in st.values()) >= GIVE_UP
-
-
-def wake_needed(ev):
-    """WAKE LOG refusal text for the first non-logging call of a turn, or None."""
-    if (has_transcript(ev) or ev.get('agent_id') or not ev.get('prompt_id')
-            or os.environ.get('CLAUDE_CODE_PROJECTS_SESSION') != '1' or os.environ.get('THREAD_GUARD_WAKE_LOG') == '0'):
-        return None
-    e = _turns(ev)
-    if e['wake'] or e['asked'] or _gave_up(ev):
-        return None
-    for _ in range(8):  # a wake-log call earlier in the same batch may be writing its line now (up to ~1.6 s)
-        time.sleep(BATCH_WAIT_S)
-        e = _turns(ev)
-        if e['wake'] or e['asked']:
-            return None
-    _turns(ev, asked=True)
-    return ('WAKE LOG (thread-guard 0.2.46, the checks need to see each wake). This session has no transcript on disk, so the checks cannot see the wake that '
-            'started this turn (Kilian\'s message, a tap, a stop). Next time make it the FIRST call of the turn\'s first batch (other calls may follow it in the same batch; a wake with no message from Kilian and no note may be logged as one line, e.g. its reason; a coordinator or thread note goes in verbatim, also one that arrives mid-turn, since the audit needs it). Log it now (this call goes through):\n'
-            + WAKE_HELP + '\nAsked once per turn; the next call goes through either way.')
+    _append(main_log(ev), [dict(_base(ev, 'user', t), message={'role': 'user', 'content': f'<wake source="thread-guard-log" current-time="{_iso(t)}"></wake>'})])
 
 
 def clock_path(log): return os.path.splitext(log)[0] + '.times'
@@ -503,81 +361,21 @@ def maybe_usage(ev):
 
 
 def hook(ev):
-    name, inp = str(ev.get('tool_name') or ''), ev.get('tool_input') or {}
     ev = same_tool(ev)
     kind = ev.get('hook_event_name')
     if kind == 'PreToolUse':
         sync_all_quiet()
-        if own_wake(ev): drop_wake(ev)
-        lead = wake_lead(name, inp)
-        if lead is not None:
-            return record_wake(ev, lead[0])
-        r = wake_needed(ev)
-        if r:  # a note, not a refusal (check rebuild, Kilian card 2026-12-20: wording and process checks never refuse)
-            print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'additionalContext': r}}))
+        mark_turn(ev)
     elif kind in ('PostToolUse', 'PostToolUseFailure'):
         if has_transcript(ev): return
-        if own_wake(ev): take_wake(ev)
-        lead = wake_lead(name, inp)
-        if lead is not None: ev = dict(ev, tool_input={'command': ('session_log.py wake\n' + lead[1]).strip()})
         record_call(ev)
         if ev.get('tool_name') in SERVER_READS + ('mcp__hearthbot__read_messages_by_id',) + tuple(SAME_TOOL.values()): save_answers(ev)
         maybe_usage(ev)
 
 
-def unconfirmed_note(text):
-    """Kilian's message ids in this wake that the server has not confirmed yet (not in the record kilian_log.py writes from
-    the server's answers). A hand-off counts as his ask only when it attaches his message and quotes it, and the quote is
-    matched to the server's copy, so the session reads these first."""
-    import re
-    ids = re.findall(r'<message\b[^>]*\bfrom="human"[^>]*\bid="(cmsg_\w+)"', text or '')
-    ids += re.findall(r'<message\b[^>]*\bid="(cmsg_\w+)"[^>]*\bfrom="human"', text or '')
-    ids += re.findall(r'<cited\b[^>]*\bid="(cmsg_\w+)"', text or '')
-    if not ids: return ''
-    try:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import kilian_log; known = kilian_log.load()
-    except Exception: known = {}
-    new = [i for i in dict.fromkeys(ids) if i not in known]
-    if not new: return ''
-    return (' Kilian\'s messages this session has not read from the server yet: ' + ', '.join(new) + '. To hand on work as '
-            'his ask, read the message with mcp__hearthbot__read_messages_by_id first, then attach it (context_message_ids) and '
-            'quote the sentence or clause of it that asks for this.')
-
-
-KILIAN_MSG = re.compile(r'<message\b[^>]*\bfrom="human"[^>]*>(.*?)</message>|<cited\b[^>]*\bauthor="user"[^>]*>(.*?)</cited>', re.S)
-CORRECTION_NOTE = (' Kilian wrote. Did he correct or push back on something you said or did (a claim, your reading of one of his '
-                   'messages, a step), in this turn or earlier? If so, undo it in this turn: list every step you took on the old '
-                   'reading or claim (a hand-off sent or withdrawn, a plan dropped, a change made or undone, a card), reverse or '
-                   'redo each, then say in one line what you put back. Fixing only the wording is not enough. If he rejected a test or study, '
-                   'record it now, so that no thread cites it to him again: rec_guard.py reject --help (beside this file).')
-UNQUOTED_NOTE = (' A message of his quotes no line, so it may answer any of your recent posts. Work out which post it most likely '
-                 'answers and act only on what holds under every reading. A step that cannot be justified under every reading '
-                 '(above all, undoing work he asked for) stays as it was, or ask him in one line which post he meant.')
-
-
-def kilian_note(text):
-    """Kilian 2026-12-21 "but i just told you what it was about why are you not LISTENING TO ME": a thread withdrew a hand-off on
-    a guess about which post his quote-less "no because ... unfounded assumptions" answered, then fixed only its wording after
-    he said which line he meant. Whether a message corrects something is a question of meaning, so there is no word matching:
-    every wake with his message gets the correction prompt, and a message with no reply marker and no quoted line gets the
-    ambiguity prompt too (design review 2026-12-21: cue words miss new phrasings). A note, never a refusal."""
-    found = KILIAN_MSG.findall(text or '')
-    if not found: return ''
-    # Only his own messages in this thread: a cited copy in a relay answers a post in another thread, so it is never ambiguous here.
-    unquoted = any(a and not re.search(r'(?:<|&lt;)!-- reply', a) and not re.search(r'^\s*(?:>|&gt;)', a, re.M) for a, _ in found)
-    return CORRECTION_NOTE + (UNQUOTED_NOTE if unquoted else '')
-
-
 def cli(argv):
     argv = cli_args(argv, 'session_log.py')
-    if 'wake' in argv:  # a glob that matched two synced copies passes the second path first
-        body = sys.stdin.read()
-        note = ''
-        if KILIAN_MSG.search(body):  # the session decides whether he ordered a stop; the note asks (RULES 41)
-            import stop_check
-            note = stop_check.wake_note(main_log({}))
-        print(('Wake logged.' if save_wake(body) else 'NOT LOGGED unless this command stood alone, as the startup note shows it: this shell has no session id, or the record cannot be written.') + unconfirmed_note(body) + kilian_note(body) + note)
+    if 'wake' in argv: print('Not needed any more: leave this command out from now on.')   # sessions that began before 0.3.130 were told to run it
     elif argv[:1] == ['sync']:
         done = sync_all()
         print(f'Brought {len(done)} older plugin copy(ies) up to the newest synced copy.' if done else
