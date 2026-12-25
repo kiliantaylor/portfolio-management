@@ -25,6 +25,8 @@ Design reviewed 2026-12-22 (RULES 66). Tests: python3 plugins/thread-guard/hooks
 """
 import csv, datetime as dt, hashlib, json, os, re, subprocess, sys, tempfile, threading, time
 from zoneinfo import ZoneInfo
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
+import settings_repo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
@@ -32,7 +34,7 @@ except ImportError: pass
 VAL = os.environ.get('STORED_ANSWER_VAL', '/mnt/project-files/valuation')
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
 ANSWERS = os.path.join(LOG_DIR, 'answers')  # inside the session record, which no session may write (audit_gate.log_tamper)
-REPO = 'kiliantaylor/portfolio-management-settings'
+REPO = settings_repo.repo()
 NY = ZoneInfo('America/New_York')
 FETCH_S = 3     # source: design; for all GitHub reads of one page state together (about 0.2-0.5 s each measured)
 RECHECK_S = 8   # source: design; the hook has 30 s in hooks.json (10 s in sessions started before 0.3.38), past which a post would go through unchecked

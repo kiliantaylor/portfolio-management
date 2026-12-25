@@ -33,7 +33,7 @@ Every other hand-off is refused unless:
      round dated before the name's live round (newest runs/<date>/SYM/result.json research_as_of) is superseded; the live round
      and rounds after it (in progress) are not. Names come from valuation/data/cik_map.json (ticker, or the company name's
      first word); only the named rounds' files are read. Skipped when the project folder cannot be read.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_found_work_check.py
+Tests: python3 plugins/thread-guard/hooks/test_found_work_check.py
 """
 import glob, json, os, re, sys
 

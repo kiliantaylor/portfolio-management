@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for rec_guard.py, RULES 53 (run: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_rec_guard.py).
+"""Tests for rec_guard.py, RULES 53 (run: python3 plugins/thread-guard/hooks/test_rec_guard.py).
 Builds fake transcripts and runs the hook; the text checks come from valuation/rec_check.py (ESTIMATE_CHECK_DIR)."""
 import testenv  # first: a test never touches the live thread-guard record
 import testwarm; testwarm.ALONE[0] = False   # the cases Kilian approved lie in the project folder

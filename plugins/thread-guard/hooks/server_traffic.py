@@ -14,7 +14,7 @@ from the session's record (session_log keeps them whole), main thread and subage
 The window starts when the base version of the changed checks went live: for each changed check its latest base commit,
 the earliest of those (a brand-new check: the latest base commit touching the hooks folder), so the replay is traffic the
 old checks passed live. coverage() names every thread or page still unread; items() turns the messages in the window into replay items.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_server_traffic.py
+Tests: python3 plugins/thread-guard/hooks/test_server_traffic.py
 """
 import json, os, re
 import datetime as _dt

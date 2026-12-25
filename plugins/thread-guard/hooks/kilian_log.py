@@ -16,7 +16,7 @@ PreToolUse on Bash / Write / Edit / MultiEdit / NotebookEdit: a call that writes
 kilian_cards, card_posts) is refused, so no session writes entries by hand: redirects, tee, cp/mv/ln/rm/unlink/shred, sed -i,
 Python opening it for writing, a script file the command runs that does any of these, and a file written with such code
 (content_writes; test files excepted, they encode cases). Commands that only mention it pass. No override.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_kilian_log.py
+Tests: python3 plugins/thread-guard/hooks/test_kilian_log.py
 """
 import json, os, re, sys
 

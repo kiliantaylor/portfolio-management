@@ -14,7 +14,7 @@ Each (check, attempt, check code version) triple has a key, so a changed check i
     report does not reach the session record, so it is not read.
 The gate refuses the merge while any refusal has no verdict (it writes the batch and names it) or is judged wrongful and
 still refused (the check must be fixed so the attempt passes).
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_replay_verdicts.py
+Tests: python3 plugins/thread-guard/hooks/test_replay_verdicts.py
 """
 import hashlib, json, os, re
 

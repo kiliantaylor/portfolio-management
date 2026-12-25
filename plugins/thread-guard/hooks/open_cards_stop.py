@@ -20,8 +20,8 @@ The Stop entry point is kept as a no-op so an old settings.json that still regis
 
 A card is closed when close_decision ran on its id, or a later wake/user message carries its id (a tap on it).
 
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_open_cards_stop.py
-Status: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/open_cards_stop.py status TRANSCRIPT.jsonl
+Tests: python3 plugins/thread-guard/hooks/test_open_cards_stop.py
+Status: python3 plugins/thread-guard/hooks/open_cards_stop.py status TRANSCRIPT.jsonl
 """
 import json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

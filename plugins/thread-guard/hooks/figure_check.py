@@ -25,7 +25,7 @@ Two checks on post_message / edit_message / request_decision / post_widget and m
    quotes). It rebuilds both figures from the same lines, each to its stated value, and bridges the gap line by line.
    Sentences comparing a target with the price are not gaps of this kind and pass.
 Fails open. Long outputs: the PostToolUse half indexes numbers from results over the session log's 30,000-character cap.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_figure_check.py
+Tests: python3 plugins/thread-guard/hooks/test_figure_check.py
 """
 import bisect, glob, json, os, re, sys
 

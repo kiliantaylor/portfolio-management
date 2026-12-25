@@ -18,7 +18,7 @@ A "can't" is judged on its own clause, and is no such claim when
   - it is a condition, not a statement ("refuses when it cannot confirm the book").
 Kilian's cited words, quoted text and code are skipped; so are sentences that describe this rule. Used by wording_check
 (posts, cards, checklists, docs) and weak_spot_check (hand-offs, relays, PR descriptions). No override.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_cant_check.py
+Tests: python3 plugins/thread-guard/hooks/test_cant_check.py
 """
 import json, os, re
 import os, sys

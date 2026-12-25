@@ -20,9 +20,11 @@ the Price Targets page (fills/ on main) into data/trades.json (reused for 60 sec
    trim was worked out from a share count typed off a sizing print, which was not what he held). live_section() below puts the whole live
    book into every pre-send brief for the same reason.
 Sessions without the project folder are not checked.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_book_check.py
+Tests: python3 plugins/thread-guard/hooks/test_book_check.py
 """
 import hashlib, json, os, re, subprocess, sys, tempfile, time
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
+import settings_repo
 
 VAL = os.environ.get('BOOK_CHECK_VAL_DIR', '/mnt/project-files/valuation')
 STATE_DIR = os.environ.get('BOOK_CHECK_STATE_DIR', tempfile.gettempdir())
@@ -47,7 +49,7 @@ def attach_hint():
     except (OSError, ValueError, KeyError, TypeError): tid = None
     ask = (f'Now: mcp__hearthbot__message_thread thread_id {tid} text "refresh book stamp", wait for its reply (about a minute), '
            'then send again. ' if tid else '')
-    return (ask + 'If this session has the add_repo tool, attaching kiliantaylor/portfolio-management-settings lets book_sync '
+    return (ask + 'If this session has the add_repo tool, attaching ' + settings_repo.repo() + ' lets book_sync '
             'read the fills itself. Meanwhile post without book content, or ')
 BOOK_WORDS = re.compile(r'\b(book|held|holding|holdings|shares?|buy|buys|sell|sells|trim|trims|add|adds|position|positions|fills?)\b', re.I)
 

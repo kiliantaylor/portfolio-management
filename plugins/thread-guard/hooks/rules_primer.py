@@ -9,6 +9,8 @@ bullet lines, up to LESSONS_MAX characters, are added below the primer.
 Tests: python3 plugins/thread-guard/hooks/test_rules_primer.py
 """
 import glob, json, os, subprocess, sys
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
+import settings_repo
 
 PRIMER_MAX = 3000
 LESSONS_MAX = 700
@@ -86,7 +88,7 @@ def leave_archive(root='/home/user'):
     copy is set to fetch every branch, so a plain `git fetch` would load them all: that one branch is left out. routines/study_archive.py takes files from it by itself."""
     for c in glob.glob(f'{root}/*/.git/config'):
         with open(c) as f: t = f.read()
-        if 'portfolio-management-settings' in t and 'refs/heads/study-archive' not in t:
+        if any(n in t for n in settings_repo.NAMES) and 'refs/heads/study-archive' not in t:
             subprocess.run(['git', 'config', '--file', c, '--add', 'remote.origin.fetch', '^refs/heads/study-archive'], capture_output=True, timeout=5)
 
 

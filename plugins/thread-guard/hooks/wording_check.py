@@ -101,9 +101,11 @@ Not checked (plain-english aside, which checks inline code): URLs, Markdown link
 aliases, forecast_lint.py). Quoting Kilian's own words or an outside title verbatim is the only reason for an override:
     python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py allow-next --why "<what is quoted and why it must stay verbatim>"
 logs to valuation/data/rule_overrides.jsonl (rule wording) and lets exactly the next checked call through.
-Check a draft: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py draft FILE      Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_wording_check.py
+Check a draft: python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/wording_check.py draft FILE      Tests: python3 plugins/thread-guard/hooks/test_wording_check.py
 """
 import datetime as dt, json, os, re, sys
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))   # also when a project script loads this file by its path
+import settings_repo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass  # a copy of this one file alone (tests)
@@ -234,7 +236,7 @@ MSG_TOOLS = re.compile(r'^mcp__hearthbot__(post_message|edit_message|request_dec
 UPSIDE = re.compile(r'[+\-\u2212]?\d+(?:\.\d+)?\s?%\s+(?:of\s+)?(?:up|down)side\b|\b(?:up|down)side\s+(?:of\s+)?[+\-\u2212]?\d+(?:\.\d+)?\s?%', I)
 ANCHOR = re.compile(r'\b(?:last|current|live|latest)\s+(?:price|close|quote|trade)\b|\bspot\b|\blast close\b', I)
 TRADE = re.compile(r'\b(?i:buy|sell|trim|add)\s+(\d+)\s+(?:(?i:sh(?:ares?)?)\.?\s+(?:(?i:of)\s+)?)?([A-Z]{1,5})\b')
-LIVE_OUT = 'https://raw.githubusercontent.com/kiliantaylor/portfolio-management-settings/live-out/'
+LIVE_OUT = f'https://raw.githubusercontent.com/{settings_repo.repo()}/live-out/'
 VAL = os.environ.get('WORDING_VAL_DIR', '/mnt/project-files/valuation')
 
 

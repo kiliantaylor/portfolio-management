@@ -34,7 +34,16 @@ every push, research and tape step; anyone can run it to answer "is the page liv
 import datetime as dt, json, os, re, subprocess, sys, tempfile, time
 from zoneinfo import ZoneInfo
 
-REPO = os.environ.get('REPO', 'https://github.com/kiliantaylor/portfolio-management-settings')
+
+
+def own_repo():
+    """The address this copy came from. Kilian renamed the repo to project-management (2026-12-24): a thread reaches it only under the name it started with."""
+    r = subprocess.run(['git', '-C', os.path.dirname(os.path.abspath(__file__)), 'remote', 'get-url', 'origin'], capture_output=True, text=True)
+    m = re.search(r'github\.com[/:]kiliantaylor/(project-management|portfolio-management-settings)(?:\.git)?/?$', r.stdout.strip())
+    return 'https://github.com/kiliantaylor/' + (m[1] if m else 'portfolio-management-settings')   # not known: GitHub sends the old name on to the new
+
+
+REPO = os.environ.get('REPO') or own_repo()
 ARGS = sys.argv[1:]
 
 

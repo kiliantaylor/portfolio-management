@@ -12,7 +12,7 @@ multiple previous instances of me finding out something you did that i didn't as
 3. PreToolUse message_thread / start_thread / create_thread (the coordinator's brief to a thread): when the brief attaches
    Kilian's messages and is about something he flagged (a mistake, a miss, a made-up number, a false alarm), it must ask for
    the general cause across all names / the whole class, not a one-name patch (Kilian 2026-12-15 "fix the whole class").
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_own_choices_check.py
+Tests: python3 plugins/thread-guard/hooks/test_own_choices_check.py
 """
 import json, os, re, subprocess, sys
 

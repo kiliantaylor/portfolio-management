@@ -13,7 +13,7 @@ cd into it, or run with the shell already inside it). The settings repo and othe
 Also refused: `git status` of the whole folder. It asks the network for every file one at a time, 7,400 s in 433 runs of one week; `vgit.sh
 status` gives the same list in seconds (2026-12-24).
 Judged by what the command runs (data_delete_check's reader), never by words in quoted or written text (2026-12-21).
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_git_commit_check.py
+Tests: python3 plugins/thread-guard/hooks/test_git_commit_check.py
 """
 import json, os, re, sys
 import data_delete_check as DD

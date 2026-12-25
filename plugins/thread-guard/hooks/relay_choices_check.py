@@ -11,7 +11,7 @@ earlier post or relay of this session already carried it; a refused call carries
 so no matching by shared words is needed (Kilian 2026-12-17 "no" to wording matches). They already passed the same plain-English
 check when the thread posted them to Kilian, so the copy passes it too; the coordinator's "rewrite in plain English, never
 verbatim" practice for event flags and audit reports does not apply to these items, which are already written for him.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_relay_choices_check.py
+Tests: python3 plugins/thread-guard/hooks/test_relay_choices_check.py
 """
 import json, re, sys
 

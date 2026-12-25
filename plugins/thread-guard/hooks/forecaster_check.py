@@ -14,7 +14,7 @@ folder; if it cannot load, every forecaster write is refused). This hook refuses
      SYM and a forecaster rerun, and a later message in the thread carries that card id with the recorded option
      (Kilian's tap). Bash writes to that file are refused: use Edit or Write so this check runs.
 All of 1-3 pass for a round already approved in that file. No override.
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_forecaster_check.py
+Tests: python3 plugins/thread-guard/hooks/test_forecaster_check.py
 """
 import json, os, re, sys
 import shell_writes

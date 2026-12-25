@@ -18,10 +18,11 @@ Paths follow the folder the session is in, any cd, variables, loops, globs and l
 data. A target known only when the command runs is judged by where its value comes from: it counts when that source names data.
 A project script is its reviewed code (routines/prune.py and routines/runs_archive.py apply their own KEEP rules: only files
 git already holds byte for byte leave the disk).
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_data_delete_check.py
+Tests: python3 plugins/thread-guard/hooks/test_data_delete_check.py
 """
 import ast, fnmatch, itertools, json, os, re, shlex, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import settings_repo
 import shell_writes as SW
 
 DEL = re.compile(r'\b(?:rm|unlink|shred|truncate)\b|\bgit\s+(?:-C\s+\S+\s+)?rm\b|\bfind\b[^|;&]*-delete\b|os\.(?:remove|unlink|rmdir)\(|'
@@ -35,7 +36,7 @@ FILES = ('valuation/forecast_log.csv', 'valuation/data/preprint_log.json', 'valu
 NAMES = re.compile(r'(?:' + '|'.join(re.escape(os.path.basename(f)) for f in FILES) + r'|driver_model_[\w.-]*\.xlsx)\Z')
 NEAR = re.compile(r'runs|scoring|valuation|project-files|' + NAMES.pattern)  # text that may lead to data
 SCRATCH = ('/tmp', '/var/tmp', '/dev/shm')
-OWN_CODE = re.compile(r'/portfolio-management-settings/|/\.claude/plugins/')
+OWN_CODE = re.compile(rf'/{settings_repo.ANY}/|/\.claude/plugins/')
 OTHER_CODE = re.compile(r'^(?:perl|ruby|node|php|awk|gawk|mawk|Rscript)[0-9.]*$')
 SEARCH = {'grep', 'egrep', 'fgrep', 'rg', 'ag', 'sed', 'awk'}
 COMPILED = re.compile(r'(?:^|/)__pycache__(?:/|$)|\.py[co]$')  # Python's compiled copies: the only thing in the data folders that is not data

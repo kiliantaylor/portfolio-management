@@ -11,7 +11,7 @@ NEWLY REFUSED: each one is either a wrongful refusal to fix, or a real problem t
 
     python3 replay.py [LOG_OR_JSON ...]          # default: every /tmp/thread-guard-log/*.jsonl
     python3 replay.py --json out.json ...        # also write the items and verdicts
-Tests: python3 /home/user/portfolio-management-settings/plugins/thread-guard/hooks/test_replay.py
+Tests: python3 plugins/thread-guard/hooks/test_replay.py
 """
 import glob, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
