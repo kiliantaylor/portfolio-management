@@ -212,6 +212,16 @@
         ]
       },
       {
+        "matcher": "Write|mcp__.*__device_bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" data_delete_check.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

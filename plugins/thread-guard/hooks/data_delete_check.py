@@ -27,7 +27,7 @@ Tests: python3 plugins/thread-guard/hooks/test_data_delete_check.py
 """
 import ast, fnmatch, glob, itertools, json, os, re, shlex, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import settings_repo
+import project_cfg, settings_repo
 import shell_writes as SW
 
 DEL = re.compile(r'\b(?:rm|unlink|shred|truncate)\b|\bgit\s+(?:-C\s+\S+\s+)?rm\b|\bfind\b[^|;&]*-delete\b|os\.(?:remove|unlink|rmdir)\(|'
@@ -74,6 +74,36 @@ def saved_in(p, rec=True):
 def comps(p): return [c for c in p.split('/') if c]
 
 
+# A project's own data (project_cfg.py; Kilian 2026-12-28, in his betting project, after a price download kept only the last price of each market:
+# "i also need you to be blocked from deleting any data we download for studies"). Each entry of data_paths is the end of a folder's or a file's path,
+# "jayhawk-ff/archive" or "book-odds/*.json": wherever that run of names stands in a path, on this machine or on his computer, it and all below it is data.
+# In thread-guard/project.json: "data_paths": ["jayhawk-ff/archive", "book-odds/*.json"] and "data_roots": ["jayhawk-ff"], the names of folders that hold such
+# data, so that removing one whole counts. A project without them, Portfolio Management included, has only the data named above.
+def _names(key, ok):
+    d = project_cfg.load().get(key)
+    return [x.strip('/') for x in d if isinstance(x, str) and re.fullmatch(ok, x) and x.strip('/')] if isinstance(d, list) else []
+
+
+def data_paths(): return [x for x in _names('data_paths', r'[\w.*?/-]+') if not re.fullmatch(r'[*?/.]+', x)]   # never an entry that is all wildcards
+
+
+def data_roots(): return _names('data_roots', r'[\w.-]+')
+
+
+OWN = [comps(f) for f in data_paths()]
+OWN_ROOTS = set(data_roots())
+
+
+def own_data(q, rec):
+    """Is this path (globs allowed) the project's own data, or inside it; with rec also a folder that holds it?"""
+    c = [x for x in comps(q) if x != '.']
+    same = lambda a, b: fnmatch.fnmatchcase(a, b) or fnmatch.fnmatchcase(b, a) or a == '**'
+    for f in OWN:
+        if any(all(same(c[i + j], f[j]) for j in range(len(f))) for i in range(len(c) - len(f) + 1)): return True
+        if rec and c and any(all(same(c[i + j], f[j]) for j in range(len(c) - i)) for i in range(max(0, len(c) - len(f) + 1), len(c))): return True   # ends inside an entry: jayhawk-ff/backend holds backend/data
+    return bool(rec and c and OWN and (c[-1] in OWN_ROOTS or c[-1] in ('*', '**') and len(c) > 1 and c[-2] in OWN_ROOTS))
+
+
 def globbed(p): return any(ch in p for ch in '*?[')
 
 
@@ -102,6 +132,7 @@ def reaches(p, rec, disk=True):
     else: real = p
     if COMPILED.search(p): return False
     for q in {p, real}:
+        if OWN and own_data(q, rec): return True
         c = comps(q)
         if re.search(r'(?:^|/)valuation/(?:runs|scoring)(?:/|$)', q) or NAMES.match(c[-1] if c else ''): return True
         for root, loc in itertools.product(ROOTS, DIRS + FILES):
@@ -121,6 +152,7 @@ def judge(p, cwd, rec):
         if p.startswith(SAFE) and '..' in comps(p): p = os.path.normpath(p)
         if '\ue022' in p: return False
     u = UNK.search(p)
+    if OWN and (u or not p.startswith('/') and not cwd) and own_data(UNK.sub('/', p), rec): return True   # a named part of the path says so, whatever stands in front of it ($HOME on his computer)
     if not u:
         if p.startswith('/'): return reaches(p, rec)
         if cwd and not UNK.search(cwd): return reaches(os.path.join(cwd, p), rec)
@@ -152,6 +184,7 @@ class Deletes(SW._Scan):
     def __init__(self, whole):
         super().__init__(None, (), (), whole)
         self.argv, self.naming = '', False
+        self.remote = False   # the command runs on his computer: this machine's disk says nothing about its files
 
     # ---------- what counts as data (git_commit_check asks the same reader about another folder) ----------
     def removes(self, p, cwd, rec):
@@ -374,6 +407,14 @@ class Deletes(SW._Scan):
 
     def redirect(self, word, op, before, bodies, env, cwd):
         quiet = not before or before[0] in (':', 'true') or before[:2] == ['cat', '/dev/null'] or before[0] in ('echo', 'printf') and not ''.join(before[1:]).replace('-n', '')
+        if op in ('>', '>|') and OWN and not quiet:   # a project's own data is not written over either; a new file there is no loss
+            for p in self.expand(word, env):
+                if not own_data(UNK.sub('/', os.path.expanduser(p)), False): continue
+                full = os.path.join(cwd or '', os.path.expanduser(p))
+                known = full.startswith('/') and not UNK.search(full) and not self.remote
+                if op == '>|' or (os.path.isfile(full) if known else not re.search(r'\bset\s+-(?:o\s+noclobber|C)\b', str(self.whole or ''))):
+                    self.found = full; return True
+            return False
         return op in ('>', '>|') and quiet and not bodies and self.gone(word, env, cwd, False)
 
     def program(self, path, env, cwd):
@@ -809,9 +850,11 @@ class PyDeletes:
         return False
 
 
-def deletes_data(cmd, cwd=None):
+def deletes_data(cmd, cwd=None, remote=False):
     """What running cmd removes of the forecast, run, scoring or book data: the path, or True when it cannot be named; False when nothing."""
-    return SW.each_folder(lambda: Deletes(cmd), lambda s: s.shell(cmd, {}, cwd)) or False
+    def make():
+        s = Deletes(cmd); s.remote = remote; return s
+    return SW.each_folder(make, lambda s: s.shell(cmd, {}, cwd)) or False
 
 
 def by_words(cmd):
@@ -820,10 +863,21 @@ def by_words(cmd):
     return any(DEL.search(p) and DATA.search(p) for p in parts)
 
 
+def writes_over(inp, cwd):
+    """A Write that replaces a file of the project's own data that is already there (the path, or '')."""
+    p = os.path.join(cwd or '', os.path.expanduser(str(inp.get('file_path') or '')))
+    return p if OWN and own_data(p, False) and os.path.isfile(p) else ''
+
+
 def check(tool, inp, cwd=None):
-    if tool != 'Bash': return None
+    if tool == 'Write':
+        p = writes_over(inp, cwd)
+        return (f'NO DATA DELETES (thread-guard/project.json; Kilian 2026-12-28: "i also need you to be blocked from deleting any data we download for studies"). {p} is downloaded study '
+                'data and this would write over it. Write the new file beside it under a new name.') if p else None
+    if tool != 'Bash' and not (OWN and tool.endswith('__device_bash')): return None   # his computer too, where the project names its own data
     cmd = str(inp.get('command') or '')
-    try: hit = deletes_data(cmd, cwd)
+    remote = tool != 'Bash'
+    try: hit = deletes_data(cmd, None if remote else cwd, remote)
     except Exception as e:  # a bug here must never open the check
         sys.stderr.write(f'data_delete_check reader: {type(e).__name__}: {e}\n')
         hit = by_words(cmd)
@@ -835,7 +889,9 @@ def check(tool, inp, cwd=None):
             '(usage/kept, usage/once, or keep.py\'s files in a scratch folder). ' + what + 'A saved result stays: a run whose code or inputs changed builds what changed by itself, and a tool is tested on a small made-up script. Nothing under runs/ or scoring/, no '
             'forecast or pre-print log, no trades.json/book.json and no round Sheet file is deleted by hand; old run '
             'files leave the disk only through routines/runs_archive.py (git keeps them). No override; if a file truly '
-            'must go, tell Kilian which and why on a decision card.')
+            'must go, tell Kilian which and why on a decision card.'
+            + (' IN THIS PROJECT (thread-guard/project.json; Kilian 2026-12-28: "i also need you to be blocked from deleting any data we download for studies"): downloaded '
+               'study data, here and on his computer, is never removed, emptied, moved away or written over. A new download goes beside the old one under a new name. A > into a data folder on his computer passes only after `set -o noclobber` in the same command, which makes the shell refuse to write over a file.' if OWN else ''))
 
 
 def main():
