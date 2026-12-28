@@ -35,10 +35,10 @@ PRIMER = '\n'.join([
     "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
     "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step before it runs (31). Stop halts (41).",
-    "- Any ask for Kilian to act (merge, approve, click, tell me when) is a card, never text (30). Cards: "
+    "- Any ask for Kilian to act (merge) is a card, never text (30). It goes alone, unless it picks a model input or trade: "
     "card_pair.py pair CONTEXT.md CARD.json (context: brief, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
-    "$X (+Y%)' (his 'blended') or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
+    "$X (+Y%)' or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
     "naming its evidence (4, 48, 53). NO CARD STAYS STUCK: tell the gap: --gap ID 'why'; "
     "refused by the app: --gap app '<call> | <what's lacking>'.",
     "- Commits: 'Own choices:' lists every method choice Kilian, a source or a rule didn't settle, even inside "

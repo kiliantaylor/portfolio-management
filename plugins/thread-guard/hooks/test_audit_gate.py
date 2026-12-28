@@ -48,7 +48,9 @@ check(A.check(POST, {'text': T}, empty) is not None, 'a message with figures nee
 check(A.check(POST, {'text': 'See [the PR](https://github.com/x/y/pull/1).'}, empty) is not None, 'a link needs an audit')
 check(A.check(POST, {'text': 'Pick one.\n**Keep it**: holds the build.'}, empty) is not None, 'option lines need an audit')
 card = {'question': 'Merge it?', 'options': [{'label': 'Yes', 'consequence': 'merged'}, {'label': 'No', 'consequence': 'held'}]}
-check(A.check(CARD, card, empty) is not None, 'every card needs an audit')
+check(A.check(CARD, card, empty) is None, 'a card that chooses no model input and no trade needs no audit (Kilian 2026-12-28)')
+model = {'question': 'How fast should Intel data-center sales grow?', 'options': [{'label': 'As Street has it', 'consequence': 'sales follow consensus'}, {'label': 'As booked', 'consequence': 'nothing moves'}]}
+check(A.check(CARD, model, empty) is not None, 'a card that chooses a model input needs an audit')
 check(A.check('mcp__hearthbot__post_widget', {'widget': 'x'}, empty) is not None, 'a widget card needs an audit')
 
 b = A.brief(T, 'see the merge call', log=MAIN, digest=os.devnull)
@@ -166,7 +168,9 @@ w1 = brief_at(failed, REWORD)
 check(says(failed + agent(w1, 'Audit verdict: pass', 'w1'), REWORD) is None, 'a reworded post reviewed beside the rejection goes out')
 check(says(failed + agent(w1.replace('the record shows 120', 'nothing found'), 'Audit verdict: pass', 'w2'), REWORD), 'an edited rejection does not count')
 c0 = {'question': REWORD, 'options': []}
+os.environ['THREAD_GUARD_ALL_CARDS'] = '1'   # as for a card that chooses a model input
 check(says(failed + agent(w0, 'Audit verdict: pass', 'w0'), c0, CARD), 'a card made of the rejected claim is held')
+del os.environ['THREAD_GUARD_ALL_CARDS']
 o1 = brief_at(failed, OTHER)
 rows_ = failed + agent(o1, 'Not touched.\nAudit verdict: pass', 'o1')
 check(says(rows_, OTHER) is None and A.key(T) in A.open_rejections(RJ), 'an unrelated draft passes and leaves the rejection open')

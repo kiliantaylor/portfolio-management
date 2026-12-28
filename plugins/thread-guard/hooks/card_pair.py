@@ -482,6 +482,10 @@ def main(a):
             if not isinstance(c, dict) or not squash(c.get('question')) or len({squash(o.get('label')) for o in c.get('options') or [] if isinstance(o, dict)}) < 2: sys.exit(f'{f}: not a card\'s input (a question and two or more options with labels)')
             pair['cards'].append(c)
         if not pair['context'] or not pair['cards']: sys.exit(__doc__)
+        import card_kind
+        if not why and not repl and not any(map(card_kind.model_choice, pair['cards'])):   # Kilian 2026-12-28
+            print('NO PAIR NEEDED: ' + ('this card chooses' if len(pair['cards']) == 1 else 'these cards choose') + ' no model input and no trade. Send each card as it is, with no context message'
+                  + ('.' if all(map(card_kind.go_ahead, pair['cards'])) else '; one that is not a single step to do or not is reviewed by itself, with the prompt its refusal gives.')); return 0
         path = A.newest_log()
         given_ctx = pair['context']; gaps, app = carried(given_ctx, path)
         for _ in range(6):   # the paragraph and the set's own sentence are new to the checks, which may find something else in them
