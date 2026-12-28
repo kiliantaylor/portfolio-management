@@ -16,7 +16,8 @@ scripts. Their tests decide. A review stays where tests cannot show that the ans
 Guarded files (a Write, Edit, MultiEdit, NotebookEdit, or a Bash command that writes them):
   - the project's method code: the scripts named in METHOD, the models under driver_models/ and the scores under scoring/, except test files and
     per-round files under runs/. A new script reaches a live number only through one of these, so putting it to use is what gets reviewed;
-  - any analyze_*.py, and any .py under an audit/, adhoc/, risk/, wrds/ or *backtest*/ folder, wherever it is (a study);
+  - any analyze_*.py, and any .py under an audit/, adhoc/, risk/, wrds/ or *backtest*/ folder, or a folder the project names itself
+    (project_cfg.py: thread-guard/project.json, with its own rules for the reviewer), wherever it is (a study);
   - the method settings under data/ (method_factors.json, review_settings.json).
 Tests (test_*.py, testenv.py) are not guarded: they encode cases; the design they test is.
 
@@ -60,7 +61,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
 
-import built_by, shell_writes, study_results, study_scope
+import built_by, project_cfg, shell_writes, study_results, study_scope
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOG_DIR = os.environ.get('THREAD_GUARD_LOG_DIR', '/tmp/thread-guard-log')
@@ -76,8 +77,8 @@ KEY_LINE = re.compile(r'Approach key:\s*([0-9a-f]{12})\b')
 BRIEF_LINE = re.compile(r'Approach brief:\s*(\S+)')
 VERDICT_LINE = re.compile(r'^[\s*_>`-]*Approach verdict:\s*(sound|rework)\b[\s*_`.]*$', re.I | re.M)
 PROJECT = re.compile(r'^/mnt/(?:attach/)?project-files/')
-STUDY_DIR = re.compile(r'(?:^|/)(?:audit|adhoc|risk|wrds|[\w-]*backtest[\w-]*)/')
-STUDY_RUN = re.compile(r'python[0-9.]*\s+(?:-\S+\s+)*\S*(?:/(?:audit|adhoc|risk|wrds|[\w-]*backtest[\w-]*)/\S*|analyze_\w*)\.py')
+STUDY_DIR = re.compile(r'(?:^|/)(?:' + project_cfg.folders() + r')/')   # the built-in folders and the project's own (project_cfg)
+STUDY_RUN = re.compile(r'python[0-9.]*\s+(?:-\S+\s+)*\S*(?:/(?:' + project_cfg.folders() + r')/\S*|analyze_\w*)\.py')
 KILIAN = re.compile(r'<cited[^>]*author="user"[^>]*>(.*?)</cited>|<message[^>]*from="human"[^>]*>(.*?)</message>', re.S)
 
 INSTR = (
@@ -846,7 +847,9 @@ def kilian_said(log):
 
 def _tail(rules=True):
     out = ''
-    if rules: out += f'=== RULES ON HOW FORECASTS, STUDIES AND CHECKS ARE BUILT (valuation/RULES.md) ===\n{rules_text()}\n\n'
+    pr = project_cfg.study_rules()
+    if rules and not (pr and not os.path.isfile(RULES_MD)): out += f'=== RULES ON HOW FORECASTS, STUDIES AND CHECKS ARE BUILT (valuation/RULES.md) ===\n{rules_text()}\n\n'
+    if rules and pr: out += f'=== THIS PROJECT\'S RULES FOR STUDIES (thread-guard/project.json) ===\nA design that breaks one of these is rework: quote the rule.\n{pr}\n\n'
     ft = findings_topics()
     if ft: out += f'=== PRIOR STUDY TOPICS (details in {FINDINGS}) ===\n{ft}\n'
     return out
