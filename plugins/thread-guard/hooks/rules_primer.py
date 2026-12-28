@@ -60,7 +60,8 @@ def _stable(name):
 
 
 # session_log.py printed these under every message of his it was given; since 0.3.130 no session copies his messages.
-HIS = (f"- If he plainly orders this thread's work to stop: run `python3 {_stable('stop_check.py')} halt`, end what runs in the background, say in one line what had "
+HIS = (f"- If he plainly orders this thread's work to stop: run `python3 {_stable('stop_check.py')} halt` (he said when it ends: `halt --until \"YYYY-MM-DD HH:MM\"`, his clock, Pacific; "
+       "it opens by itself then. No end or an unclear one: plain `halt`), end what runs in the background, say in one line what had "
        "already changed (41). A complaint about a mistake is no such order: undo every step taken on the wrong reading and go on. "
        f"He rejects a test or study: `python3 {_stable('rec_guard.py')} reject --help`. His words as proof for a check: read_messages_by_id first.")
 
