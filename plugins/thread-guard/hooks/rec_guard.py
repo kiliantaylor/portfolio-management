@@ -384,6 +384,11 @@ def hook():
             bad = unsupported(text, path)
             if bad: deny_support([' '.join(text[a:b].split()) for a, b, _, _ in bad], cut(text, path)); return
             return
+        import card_kind
+        if not card_kind.model_choice(inp):   # Kilian 2026-12-28: no model input and no trade is chosen, so no case, sizing or test is owed
+            gone = rejected_links(_card_text(inp))
+            if gone: deny_rejected([x[4] for x in gone])
+            return
         P = card_problems(inp, path)
         try: why = case_problem(inp, path)
         except ImportError: raise

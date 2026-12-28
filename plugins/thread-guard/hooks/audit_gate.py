@@ -1225,6 +1225,15 @@ def is_chat(tool, text, path):
     except Exception: return True   # a broken card_pair.py never holds a message
 
 
+def plain_card(tool, inp):
+    """How much of this gate a card is free of (Kilian 2026-12-28, card_kind.py): 'go' for one step to do or not: all of it; 'alone' for another
+    card that chooses no model input and no trade: it needs no context, and is still read, since he had such cards that "should not even
+    reach me" (2026-12-22, on how a checklist should count); '' for a model choice."""
+    if not tool.endswith(('request_decision', 'ask_decision')): return ''
+    import card_kind
+    return '' if card_kind.model_choice(inp) else 'go' if card_kind.go_ahead(inp) else 'alone'
+
+
 # The four lines of the versions up to 0.3.88, refused at the start of what he reads and taken off the texts of older records.
 LINE = re.compile(r'[\s*_>]*Not reviewed(?: yet)?(?:, and a reviewer rejected an earlier draft here|, the reviewer is down(?:, and an earlier post here was rejected and is still open)?)?[.:][*_]*\s+')
 # Service failures as the harness words them. Anything else (a hook's refusal, a bad argument, an unknown agent, an
@@ -1314,14 +1323,14 @@ def check(tool, inp, path, cwd=None, turn=None):
         return ('NO LINE ABOUT REVIEWS (Kilian 2026-12-24, on "Not reviewed yet, and a reviewer rejected an earlier draft here": "stop doing that"): '
                 'send the same without that line at its start.')
     if not text.strip() or not (needs_audit(tool, text, path) or unlisted(tool, inp)): return None
-    if is_chat(tool, text, path): return None
+    if is_chat(tool, text, path) or plain_card(tool, inp) == 'go': return None
     if tool.endswith('post_message'):  # an unedited stored_answer.py answer that still prints the same: no session wrote a word of it
         got, new = stored_current(text)
         if got == 'pass': return None
         if got == 'changed': return head + f'a stored value changed since this answer was looked up. It now reads as below; post that text unchanged and it goes out with no audit.\n{new}'
     try:
         import card_pair
-        together = card_pair.hold(tool, inp, path)
+        together = None if plain_card(tool, inp) else card_pair.hold(tool, inp, path)
         if not together and card_pair.unread(tool, inp, path): return None
     except Exception: together = None   # a broken card_pair.py holds nothing: each text then needs its own audit, as before
     if together: return together

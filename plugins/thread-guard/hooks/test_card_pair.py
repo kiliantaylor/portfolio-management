@@ -6,6 +6,7 @@ import json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # these tests drive the review with plain posts; live it reads none (test_chat_review.py)
+os.environ['THREAD_GUARD_ALL_CARDS'] = '1'   # they drive the pair with a card on a clean-up, which goes out alone since 2026-12-28 (test_card_kind.py)
 import audit_gate as A, card_pair as P, helper_watch as W, test_lockout as L, testwarm
 from test_lockout import AUDITOR, POST, Thread, age, bad, ok, tree
 L.Thread.every = False

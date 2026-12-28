@@ -111,7 +111,7 @@ def run(blocks, pending):
             role = 'user' if b['type'] == 'tool_result' else 'assistant'
             f.write(json.dumps({'type': role, 'message': {'role': role, 'content': [b]}}) + '\n')
     ev = {'tool_name': pending['name'], 'tool_input': pending['input'], 'transcript_path': f.name}
-    env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'))
+    env = dict(os.environ, CARD_CHECK_VAL_DIR=VAL, CARD_CHECK_LOG=os.path.join(VAL, 'overrides.jsonl'), THREAD_GUARD_ALL_CARDS='1')   # the rules themselves; which cards they are for: test_card_kind.py
     out = fresh(ev, env)
     os.unlink(f.name)
     return refusal_or_note(out)

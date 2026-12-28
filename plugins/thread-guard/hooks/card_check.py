@@ -769,6 +769,11 @@ def hook():
     # RULES 65 and the option check stop the card (run.py BINDING_MARKS); every other refusal here reaches the session as a note. These two are
     # read first and together, so that one never hides the other's wrong figure (2026-12-24). card_pair.py sorts their lines.
     seen = msg if msg is not None else (scan_shared(path)[0] or '')
+    import card_kind
+    if not card_kind.model_choice(inp):   # Kilian 2026-12-28: a card that chooses no model input and no trade meets none of these rules; a wrong figure is still wrong
+        W = [x for x in target_missing(inp, seen, recommends(labels, card_text, '')) if x.startswith('WRONG FIGURE: ')]
+        if W: deny('CARD REFUSED (RULES 65: a figure on it is wrong):\n- ' + '\n- '.join(W))
+        return
     TM = target_missing(inp, seen, recommends(labels, card_text, seen))
     OP = refused_options(inp, seen)
     if TM or OP:
