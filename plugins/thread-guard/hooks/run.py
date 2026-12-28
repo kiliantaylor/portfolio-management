@@ -54,7 +54,8 @@ STILL_REFUSE = {
     'data_delete_check.py': (), 'git_commit_check.py': ('SHARED GIT INDEX',),   # a commit there takes out other threads' files
     'forecaster_check.py': (), 'model_work_check.py': (), 'pick_check_guard.py': (), 'trace_check_guard.py': (), 'live_publish_gate.py': (),
     'audit_gate.py': (),   # outside messages: a session writing its own review verdict
-    'stop_check.py': ()}
+    'stop_check.py': (),
+    'deny_rule_check.py': ()}   # the app refuses these by itself, so as a note the step would still be refused, without its reason
 STEP = 'thread-guard note (not a refusal, the step went through: {why}). Never stop or redo work for this; where it is quick and helps, do it from here on: '
 
 
@@ -115,10 +116,25 @@ def _lines(text, change):
     return '\n'.join(out) + ('\n' if text.endswith('\n') else '')
 
 
+def no_words(name):
+    """What a refusal says when its check said nothing (Kilian 2026-12-28: "never write permissions that block without giving claude a reason so it knows what exactly to fix")."""
+    return (f'{name} refused this and gave no reason, which is a fault in that check, not in your step. Read what it refuses in {os.path.join(HERE, name)}, change that part of the step, '
+            'and tell the coordinator that the check needs a reason.')
+
+
 def _refusal(d):
     h = d.get('hookSpecificOutput') or {}
     if h.get('permissionDecision') in ('deny', 'ask'): return str(h.get('permissionDecisionReason') or '') or 'refused'
     return (str(d.get('reason') or '') or 'refused') if d.get('decision') == 'block' else None
+
+
+def with_words(path, text):
+    def change(d):
+        h, w = d.get('hookSpecificOutput') or {}, no_words(os.path.basename(path))
+        if h.get('permissionDecision') in ('deny', 'ask') and not str(h.get('permissionDecisionReason') or '').strip(): h['permissionDecisionReason'] = w
+        if d.get('decision') == 'block' and not str(d.get('reason') or '').strip(): d['reason'] = w
+        return d
+    return _lines(text, change)
 
 
 def refusals(text):
@@ -331,7 +347,7 @@ def merge(kind, results):
     whys, block, notes, says, stop, plain, errors, changed = dict(deny=[], ask=[], allow=[]), [], [], [], None, [], [], None
     for name, code, out, err in results:
         if code is None: errors.append(f'{name}: ran out of its time, no answer from it'); continue
-        if code == 2: (whys['deny'] if kind == 'PreToolUse' else block).append(err.strip() or f'{name} refused'); continue   # as the app reads exit code 2: the error output is the reason
+        if code == 2: (whys['deny'] if kind == 'PreToolUse' else block).append(err.strip() or no_words(name)); continue   # as the app reads exit code 2: the error output is the reason
         if err.strip(): errors.append(err.strip())
         try: ds = [json.loads(out)]   # one answer, on any number of lines
         except ValueError:
@@ -342,8 +358,8 @@ def merge(kind, results):
         for d in ds:
             if not isinstance(d, dict): plain.append(json.dumps(d)); continue
             h = d.get('hookSpecificOutput') or {}
-            if h.get('permissionDecision') in whys: whys[h['permissionDecision']].append(str(h.get('permissionDecisionReason') or ''))
-            if d.get('decision') == 'block': (whys['deny'] if kind == 'PreToolUse' else block).append(str(d.get('reason') or 'refused'))
+            if h.get('permissionDecision') in whys: whys[h['permissionDecision']].append(str(h.get('permissionDecisionReason') or '').strip() or (no_words(name) if h['permissionDecision'] != 'allow' else ''))
+            if d.get('decision') == 'block': (whys['deny'] if kind == 'PreToolUse' else block).append(str(d.get('reason') or '').strip() or no_words(name))
             if h.get('additionalContext'): notes.append(str(h['additionalContext']))
             if h.get('updatedInput') is not None: changed = h['updatedInput']
             if d.get('systemMessage'): says.append(str(d['systemMessage']))
@@ -392,6 +408,7 @@ def main():
         if began: sl.clock(ev, os.path.basename(path), began)  # it failed, it wasn't killed
         raise
     text = out.getvalue()
+    if '"deny"' in text or '"block"' in text or '"ask"' in text: text = with_words(path, text)
     try:
         soft = soften(path, text, (ev or {}).get('hook_event_name') or 'PreToolUse', ev)
         if code == 2 and his_step(os.path.basename(path), ev or {}): code = 0

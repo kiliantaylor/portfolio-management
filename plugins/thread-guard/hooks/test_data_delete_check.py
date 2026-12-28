@@ -239,3 +239,7 @@ try:
         r = L(c); assert r is None, (c, r)
 finally: shutil.rmtree(T)
 print('saved results ok')
+
+# the refusal names the path (Kilian 2026-12-28: "so it knows what exactly to fix")
+r = L('cd /mnt/project-files/valuation && ls && rm -rf runs/2026-11-20'); assert 'It would remove /mnt/project-files/valuation/runs/2026-11-20. Take that out' in r, r
+r = L('for f in $(ls /mnt/project-files/valuation/runs | head -3 | tac); do rm "$f"; done; rm /mnt/project-files/valuation/runs/$X/a'); assert r and ('It would remove /' in r or 'known only when it runs' in r), r

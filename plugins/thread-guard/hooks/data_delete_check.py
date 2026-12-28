@@ -156,7 +156,8 @@ class Deletes(SW._Scan):
     # ---------- what counts as data (git_commit_check asks the same reader about another folder) ----------
     def removes(self, p, cwd, rec):
         """Does deleting this path remove data?"""
-        return judge(p, cwd, rec)
+        if not judge(p, cwd, rec): return False
+        self.found = os.path.join(cwd or '', p); return True
 
     def data_word(self, v): return bool(DATA.search(v) or re.match(r'/?(?:runs|scoring)/', v))
 
@@ -809,8 +810,8 @@ class PyDeletes:
 
 
 def deletes_data(cmd, cwd=None):
-    """True when running cmd removes forecast, run, scoring or book data."""
-    return bool(SW.each_folder(lambda: Deletes(cmd), lambda s: s.shell(cmd, {}, cwd)))
+    """What running cmd removes of the forecast, run, scoring or book data: the path, or True when it cannot be named; False when nothing."""
+    return SW.each_folder(lambda: Deletes(cmd), lambda s: s.shell(cmd, {}, cwd)) or False
 
 
 def by_words(cmd):
@@ -827,9 +828,11 @@ def check(tool, inp, cwd=None):
         sys.stderr.write(f'data_delete_check reader: {type(e).__name__}: {e}\n')
         hit = by_words(cmd)
     if not hit: return None
+    what = (f'It would remove {hit}' if isinstance(hit, str) and not re.search('[\ue000-\uf8ff]', hit) else
+            'Which path that is depends on a value known only when it runs, so look at each delete, move and overwrite in it') + '. Take that out and send the rest as it was. '
     return ('NO DATA DELETES (Kilian 2026-11-30: "don\'t delete data ever unless it\'s in scope ... that data is critical"; '
             'RULES 34; 2026-12-25: "THE THING THAT STOPS YOU THROWING STUFF AWAY"). This command deletes forecast, run, scoring or book data, or a saved result '
-            '(usage/kept, usage/once, or keep.py\'s files in a scratch folder). A saved result stays: a run whose code or inputs changed builds what changed by itself, and a tool is tested on a small made-up script. Nothing under runs/ or scoring/, no '
+            '(usage/kept, usage/once, or keep.py\'s files in a scratch folder). ' + what + 'A saved result stays: a run whose code or inputs changed builds what changed by itself, and a tool is tested on a small made-up script. Nothing under runs/ or scoring/, no '
             'forecast or pre-print log, no trades.json/book.json and no round Sheet file is deleted by hand; old run '
             'files leave the disk only through routines/runs_archive.py (git keeps them). No override; if a file truly '
             'must go, tell Kilian which and why on a decision card.')
