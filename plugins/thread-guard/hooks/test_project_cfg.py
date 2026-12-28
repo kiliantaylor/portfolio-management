@@ -49,4 +49,18 @@ with tempfile.TemporaryDirectory() as T:
     assert '- Betting study: design first.' in out and 'edgar_filings' not in out and 'stop_check.py' in out, out
     os.remove(C.path())
     assert 'edgar_filings' in start()
+# a session with no project folder reads the repository's own settings
+with tempfile.TemporaryDirectory() as T:
+    os.environ.pop('THREAD_GUARD_SHARED'); real = C.path
+    os.makedirs(T + '/repo/.claude'); os.makedirs(T + '/repo/backend/tools'); os.makedirs(T + '/other')
+    json.dump({'study_dirs': ['research']}, open(T + '/repo/.claude/thread-guard.json', 'w'))
+    C.path = lambda: T + '/none/project.json'
+    assert C.in_repo(T + '/repo/backend/tools') == T + '/repo/.claude/thread-guard.json' and C.in_repo(T + '/other') == ''
+    os.environ['CLAUDE_PROJECT_DIR'] = T + '/repo/backend'
+    assert C.study_dirs() == ['research']
+    json.dump({'study_dirs': ['book-odds']}, open(T + '/project.json', 'w')); C.path = lambda: T + '/project.json'
+    assert C.study_dirs() == ['book-odds'], 'the project folder comes first'
+    os.environ['CLAUDE_PROJECT_DIR'] = T + '/other'; C.path = lambda: T + '/none/project.json'
+    assert C.load() == {}
+    os.environ['THREAD_GUARD_SHARED'] = T; C.path = real; del os.environ['CLAUDE_PROJECT_DIR']
 print('ok')

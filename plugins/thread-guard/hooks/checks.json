@@ -212,6 +212,16 @@
         ]
       },
       {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*__device_bash|mcp__.*__device_commit_files",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" raw_fetch_check.py",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "Write|mcp__.*__device_bash",
         "hooks": [
           {

@@ -55,7 +55,8 @@ STILL_REFUSE = {
     'forecaster_check.py': (), 'model_work_check.py': (), 'pick_check_guard.py': (), 'trace_check_guard.py': (), 'live_publish_gate.py': (),
     'audit_gate.py': (),   # outside messages: a session writing its own review verdict
     'stop_check.py': (),
-    'deny_rule_check.py': ()}   # the app refuses these by itself, so as a note the step would still be refused, without its reason
+    'deny_rule_check.py': (),
+    'raw_fetch_check.py': ()}   # a download that keeps only a slice of what it fetched cannot be undone by a note (Kilian 2026-12-28)   # the app refuses these by itself, so as a note the step would still be refused, without its reason
 STEP = 'thread-guard note (not a refusal, the step went through: {why}). Never stop or redo work for this; where it is quick and helps, do it from here on: '
 
 
