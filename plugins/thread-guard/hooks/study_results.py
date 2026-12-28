@@ -35,13 +35,13 @@ import hashlib, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try: import glob_args  # noqa: F401  (drops other copies' paths a two-copy glob passes)
 except ImportError: pass
-import shell_writes
+import project_cfg, shell_writes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = os.environ.get('STUDY_RUNS_DIR') or os.path.join(os.environ.get('THREAD_GUARD_SHARED', '/mnt/project-files/thread-guard'), 'study_runs')
 PY = re.compile(r'(?:^|[\s/])python[\d.]*\s+(?:-[WX]\s+\S+\s+|-(?!m\b)\S+\s+)*(-m\s+)?([^\s;|&<>]+)')
 ROUTINES = os.environ.get('ROUTINES_DIR', '/mnt/project-files/routines')
-FOLDER = r'/(?:audit|adhoc|risk|wrds|[\w-]*backtest[\w-]*)/'   # the study folders of approach_gate.STUDY_DIR
+FOLDER = r'/(?:' + project_cfg.folders() + r')/'   # the study folders of approach_gate.STUDY_DIR
 
 RESULTS = (
     'RESULTS REVIEW. The design and the code of this study passed their reviews; now it has run. You are the first independent reader of what it '
@@ -359,6 +359,12 @@ def alive(p):
     return any(re.search(r'python[\d.]*\s.*(?<![\w-])' + re.escape(os.path.basename(p)) + r'(?:\s|$)', l) for l in out.split('\n') if 'approach_gate.py' not in l)
 
 
+def _own_rules():
+    """The project's own rules for studies (project_cfg), for the results reviewer too: a rule broken in the run shows only in what it printed."""
+    r = project_cfg.study_rules()
+    return f"=== THIS PROJECT'S RULES FOR STUDIES (thread-guard/project.json) ===\nA finding that rests on a breach of one of these is rework: quote the rule.\n{r}\n\n" if r else ''
+
+
 def brief(argv, log):
     """approach_gate.py results: the brief of the results review, or why there is none yet."""
     import approach_gate as g
@@ -403,7 +409,7 @@ def brief(argv, log):
     if more: text.append('--- ALSO WRITTEN in the study\'s folder since these runs began (read each that holds results)\n' + '\n'.join(f'{f} ({os.path.getsize(f):,} bytes)' for f in sorted(more)))
     old = [v for v in revs if v['kind'] == 'results' and any(x[1] in P for x in v['covers'])]
     body = '\n'.join(heads)
-    b = f'Approach key: {g.key(body + findings + "".join(text))}\nKind: results\n{body}\n\n{RESULTS}\n\nSESSION RECORD (one JSON object per line): {log}\n\n'
+    b = f'Approach key: {g.key(body + findings + "".join(text))}\nKind: results\n{body}\n\n{RESULTS}\n\n{_own_rules()}SESSION RECORD (one JSON object per line): {log}\n\n'
     b += f'=== WHAT KILIAN WROTE AND CHOSE ===\n{g.kilian_said(log)}\n\n'
     b += '=== PASSED DESIGN ===\n' + ('\n\n'.join(designs) or '(designed in another thread: look in the script\'s folder)') + '\n\n'
     if old: b += ('=== THE LAST RESULTS REPORT ===\nSay first of each of its problems whether it is solved, with the figure that shows it. What it passed is settled, unless what changed since '

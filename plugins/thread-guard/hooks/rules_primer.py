@@ -95,9 +95,11 @@ def main():
     except Exception as e: sys.stderr.write(f'rules_primer study archive: {e}\n')
     import his_order
     first = 'FIRST CALL OF A THREAD: ' + his_order.READ + ". From the server's answer the checks see Kilian's order by themselves and refuse no step of it.\n"
+    import project_cfg
+    own = project_cfg.primer()[:PRIMER_MAX]   # a project laid out differently says its own routes (thread-guard/project.json)
     extra = lessons()
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart',
-                                             'additionalContext': first + PRIMER + '\n' + HIS +
+                                             'additionalContext': first + (own or PRIMER) + '\n' + HIS +
                                                                   ('\n' + extra if extra else '')}}))
 
 
