@@ -49,8 +49,45 @@ def new_machine():
     os.environ['CLAUDE_CODE_REMOTE_SESSION_ID'] = ''
 
 
+def timed():
+    """Kilian 2026-12-28 9:31 AM Pacific: "pause until 11am"; at 11:00 the lock still refused every step."""
+    real, him = S.now, lambda d, h, m=0, s=0: dt.datetime(2026, *d, h, m, s, tzinfo=S.ZoneInfo('America/Los_Angeles')).astimezone(dt.timezone.utc)
+    def at(L, t, w):   # a halt or resume run at this time
+        L.run(w); rows = open(L.p).read().splitlines(); r = json.loads(rows[-1]); r['timestamp'] = t.strftime('%Y-%m-%dT%H:%M:%S.000Z')
+        open(L.p, 'w').write('\n'.join(rows[:-1] + [json.dumps(r)]) + '\n'); return L
+    def held(L, t): S.now = lambda: t; return L.held()
+    D, E = (12, 28), (12, 29)
+    try:
+        for w in ('halt --until "2026-12-28 11:00"', "halt --until '2026-12-28T11:00'", 'halt --until=2026-12-28T11:00'):
+            L = at(Log(), him(D, 9, 31), w)
+            assert held(L, him(D, 9, 32)) and held(L, him(D, 10, 59, 59)) and not held(L, him(D, 11)) and not held(L, him(E, 9)), w
+        L = at(Log(), him(D, 9, 31), 'halt --until "2026-12-28 11:00"'); S.now = lambda: him(D, 10)
+        assert 'Dec 28, 11:00 AM PST' in S.check('Edit', {}, L.p)
+        at(L, him(D, 10), 'halt'); assert held(L, him(D, 11)) and held(L, him(E, 9))  # a later stop with no end wins
+        L = at(at(Log(), him(D, 9, 31), 'halt --until "2026-12-28 11:00"'), him(D, 10), 'halt --until "2026-12-28 13:00"')
+        assert held(L, him(D, 11)) and not held(L, him(D, 13))  # and one with a later end
+        at(L, him(D, 14), 'halt'); assert held(L, him(D, 14, 1))  # a new stop after the first has ended
+        for w in ('halt', 'halt --until', 'halt --until 11am', 'halt --until 11:00', 'halt --until "2026-12-28"', 'halt --until "2026-13-40 11:00"', 'halt --until "2026-12-28 09:00"'):
+            assert held(at(Log(), him(D, 9, 31), w), him(E, 23)), w  # no end, an unclear one, one already past: it holds until he writes
+        L = at(Log(), him((7, 1), 9), 'halt --until "2026-07-01 11:00"'); assert held(L, him((7, 1), 10, 59)) and not held(L, him((7, 1), 11))  # summer time
+        L = at(Log(), him((10, 31), 20), 'halt --until "2026-11-01 01:30"')  # 1:30 comes twice that night: the later one
+        t = dt.datetime(2026, 11, 1, 9, 30, tzinfo=dt.timezone.utc); assert held(L, t - dt.timedelta(minutes=1)) and not held(L, t)
+        assert S.check('Bash', {'command': S.HOW + ' halt --until "2026-12-28 11:00" && ls'}, L.p).startswith('RUN IT ALONE')
+    finally: S.now = real
+    # through the real commands, on a new machine: only the file is left
+    os.environ['CLAUDE_CODE_REMOTE_SESSION_ID'] = 'cse_z'; f = S.held_file()
+    go = lambda *w: subprocess.run([sys.executable, os.path.join(HERE, 'stop_check.py'), *w], capture_output=True, text=True).stdout
+    end = (dt.datetime.now(S.ZoneInfo(S.HIS_ZONE)) + dt.timedelta(days=1)).replace(second=0, microsecond=0)
+    try:
+        out = go('halt', '--until', end.strftime('%Y-%m-%d %H:%M')); assert 'opens by itself' in out, out
+        assert held(Log(), end - dt.timedelta(seconds=1)) and not held(Log(), end)
+        assert 'NO END TIME SET' in go('halt', '--until', '11am') and held(Log(), end)
+        go('halt', '--until', end.strftime('%Y-%m-%d %H:%M')); assert 'NO END' not in go('halt') and held(Log(), end)  # the later stop clears the file's end
+    finally: S.now = real; os.remove(f); os.environ['CLAUDE_CODE_REMOTE_SESSION_ID'] = ''
+
+
 def test():
-    new_machine()
+    new_machine(); timed()
     for said in ('stop', 'why did that happen stop it', 'THERE IS NO STOPPING WORK', 'size Micron for me'):  # no word halts anything
         assert not Log().him(said).held(), said
     L = Log().him('stop').run('halt'); assert L.held()
