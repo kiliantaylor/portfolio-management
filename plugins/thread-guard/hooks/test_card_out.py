@@ -101,7 +101,7 @@ def part2():
     no, out = t.run(CTX, c, gaps={'target:Wait': 'No build.', 'full-case': 'Not written.'}); ok('NOT BUILT' in out and ids(out) == ['no-model-set'], 'one without a reason holds the pair', out)
     no, out = t.run(CTX, c, gaps={'nonsense': 'x', 'target:Wait': 'x', 'full-case': 'x', 'no-model-set': 'x'}); ok('NOT BUILT' in out and 'nonsense' in out, 'an id no check gave is refused', out)
     ctx, out = build(t, CTX, c); last = ctx.split('\n\n')[-1]
-    ok(all(x in last for x in ('"Wait" has no research target (12m).', 'No model set holds this choice', 'no full case that passed', 'no case is written for this question')), 'the context tells all three', ctx + out)
+    ok(all(x in last for x in ('"Wait" has no research target (12m).', "This choice isn't saved there", 'no full written case that passed our review', 'no case is written for this question')), 'the context tells all three', ctx + out)
     if not prompt(out): return
     b = open(re.search(r'Audit brief: (\S+)', out)[1]).read(); ok('=== WHAT THE PAIR TELLS HIM IS NOT CHECKED ===' in b and 'this card is in no model set' in b, 'the reviewer sees the refusals themselves')
     t.review(prompt(out), PASS); no = go(t, ctx, c); ok(not no, 'and the card goes out', no)
@@ -114,7 +114,7 @@ def part2():
     t = Out('closed').use(root); ctx, out = build(t, CTX, c); fixed = ctx
     t.use(answers({'rec_guard': says(CASE.format('no case is written for this question'))})); no, out = t.run(fixed, c)
     ok('NOT BUILT' in out and ids(out) == ['full-case'], 'the gap was closed since: the old paragraph no longer stands', out)
-    no, out = t.run(fixed, c, gaps={'full-case': 'Not written.'}); last = new_context(out, '').split('\n\n')[-1]; ok('no full case' in last and 'research target' not in last and 'No model set' not in last, '... and he is told only what is still missing', out)
+    no, out = t.run(fixed, c, gaps={'full-case': 'Not written.'}); last = new_context(out, '').split('\n\n')[-1]; ok('full written case' in last and 'research target' not in last and 'saved there' not in last, '... and he is told only what is still missing', out)
     t = Out('added').use(root); ctx, out = build(t, CTX, c); no, out = t.run(ctx, c, gaps={**{i: 'x' for i in ('target:Wait', 'no-model-set', 'full-case')}, 'app': 'the save | It is not sized'}); ok('The app refused this step: the save.' in new_context(out, ''), 'a gap added later is told', out)
 
 
@@ -146,7 +146,7 @@ def part4():
     no, out = t.run(CTX, c, gaps={'live-fails': 'Its sentence has no source.'}); ctx = new_context(out, CTX); ok(prompt(out) and '41.73' not in ctx and 'already fail one of our checks' in ctx, '... then the check\'s own finding takes its place', out)
     two = says(OPTIONS + f'[live-fails] X: seam: falls\n    Put this sentence in the context message: "{said}"\n- [live-fails] X: cash: runs dry\n    Write a plain sentence for it.')
     t = Out('livetwo').use(answers({'card_check': two})); ctx, out = build(t, CTX, c); ok(prompt(out) and said in ctx and 'cash: runs dry' in ctx, 'two failing figures, one with a sentence: both told', ctx + out)
-    t = Out('case').use(answers({'rec_guard': says(CASE.format('it.md: the audit failed this text'))})); ctx, out = build(t, CTX, c); ok('no full case that passed' in ctx and ('the audit failed this text' in ctx or "can't be quoted" in ctx), 'a full case that failed is not told as missing', ctx + out)
+    t = Out('case').use(answers({'rec_guard': says(CASE.format('it.md: the audit failed this text'))})); ctx, out = build(t, CTX, c); ok('no full written case that passed our review' in ctx and ('the audit failed this text' in ctx or "can't be quoted" in ctx), 'a full case that failed is not told as missing', ctx + out)
     t = Out('app').use(L.REAL); no, out = t.run(CTX, c, gaps={'app': 'saving the sizing script'}); ok('needs both' in out, 'a step the app refused needs the call and what is lacking', out)
     no, out = t.run(CTX, c, gaps={'app': 'saving the sizing script | The options are not sized again'}); ok(prompt(out) and 'The app refused this step: saving the sizing script. The options are not sized again.' in out, '... and is told', out)
 
@@ -165,6 +165,19 @@ def part5():
     no, out = t.run('Again, with what was not checked.', c, gaps={i[0]: 'It gave no more.'}) if i else ([], ''); ok(prompt(out), '... which the pair command takes from the record', out)
 
 
+def part7():
+    # 7. what he reads of each gap: no internal words, nothing that denies a dry run told beside it, no error names
+    gap = lambda i, says: P.opening({'id': i, 'says': says})
+    found = {'other-options': 'the set card of AMAT that asks this question has other options than: Wait', 'set-card': 'AMAT: the set card has no pick', 'not-compared': 'the options could not be checked (KeyError: x)', 'checks-unfinished': 'the options could not be checked (Late: x)'}
+    for i in P.OPENINGS:
+        t = gap(i + (':Wait' if i in ('target', 'refused') else ''), found.get(i, 'a finding'))
+        ok(not re.search(r"model set|set card|supervisor|KeyError|Late:|weren't compared with a", t), f'{i}: told in plain words', t)
+    ok('Wait' in gap('other-options', found["other-options"]), 'the options the model lacks are still named')
+    c = card(); t = Out('unfinished').use(answers({'card_check': says(OPTIONS + '[not-compared] the options could not be checked (KeyError: x)\n    Size it.')})); ctx, out = build(t, CTX, c)
+    ok(prompt(out) and 'KeyError' not in ctx and 'failed before it could compare' in ctx, 'an error is told without its name', ctx + out)
+    if prompt(out): ok('KeyError' in open(re.search(r'Audit brief: (\S+)', out)[1]).read(), '... and the reviewer still sees it')
+
+
 def part6():
     # 6. nothing wrong: nothing added; only the pair command gets past a gap; a broken pair file changes no refusal
     c = card(); t = Out('clean').use(L.REAL); no, out = t.run(CTX, c); ok(prompt(out) and 'Not checked' not in out, 'a clean card goes as today', out)
@@ -174,7 +187,7 @@ def part6():
 
 
 if __name__ == '__main__':
-    jobs = [(part1, r) for r in ('passes', 'cannot run')] + [(p,) for p in (part2, part3, part4, part5, part6)]
+    jobs = [(part1, r) for r in ('passes', 'cannot run')] + [(p,) for p in (part2, part3, part4, part5, part6, part7)]
     want = sys.argv[1:]
     with ThreadPoolExecutor(4) as ex:
         for f in [ex.submit(j[0], *j[1:]) for j in jobs if not want or any(w in (j[0].__name__, *j[1:]) for w in want)]: f.result()
