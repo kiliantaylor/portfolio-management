@@ -1,0 +1,41 @@
+name: model-sheets
+# Lives on branch model-sheets (copied there by valuation/sheet_sync.py push with each night's verified model files).
+# Imports every changed model into its Google Sheet in place and checks the targets (live/model_sheets.py, RULES 17).
+on:
+  push:
+    branches: [model-sheets]
+  workflow_dispatch:
+concurrency:
+  group: model-sheets
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  sheets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+          sparse-checkout: live
+      - name: Check out model-sheets
+        env:
+          URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: git clone -q --depth 1 -b model-sheets "$URL" ms
+      - run: pip install -q google-auth requests
+      - name: Import into the Google Sheets
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+        run: python3 main/live/model_sheets.py ms
+      - name: Keep state, fold the branch to one commit
+        if: always()
+        env:
+          URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          cd ms
+          tip=$(git rev-parse HEAD)
+          git checkout -q --orphan fold && git add -A
+          git -c user.name=live-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "model sheets $(date -u +%F)"
+          git push -q --force-with-lease="model-sheets:$tip" "$URL" HEAD:model-sheets || echo "fold skipped (a newer push landed)"
