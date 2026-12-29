@@ -92,6 +92,9 @@ def main():
     try:
         import code_copy; code_copy.begin()   # a local copy of the project's code, for searches
     except Exception as e: sys.stderr.write(f'rules_primer code copy: {e}\n')
+    try:
+        import room_guard; room_guard.install()   # every Python here stops a script that floods the project folder with files
+    except Exception as e: sys.stderr.write(f'rules_primer room guard: {e}\n')
     try: leave_archive()
     except Exception as e: sys.stderr.write(f'rules_primer study archive: {e}\n')
     import his_order
