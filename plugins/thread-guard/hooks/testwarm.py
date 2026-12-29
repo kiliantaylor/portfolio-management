@@ -175,6 +175,8 @@ def _run(ask, code):
     tempfile.tempdir = tempfile._name_sequence = None; random.seed()
     sys.argv = [ask['file'], *ask['args']]; sys.path[0] = os.path.dirname(ask['file'])
     signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+    if new.get('THREAD_GUARD_NO_ORDER') and os.path.exists(os.path.join(sys.path[0], 'his_order.py')):   # testenv.py: a test's made-up thread holds no order of his, so its refusals stand
+        import his_order; his_order.of = lambda ev: ('none', [])
     m = types.ModuleType('__main__'); m.__file__ = ask['file']; sys.modules['__main__'] = m
     rc = 0
     try: exec(code(ask['file']), m.__dict__)

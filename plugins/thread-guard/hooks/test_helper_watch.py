@@ -196,7 +196,7 @@ ev = dict(session(), agent_id='z', agent_type='general-purpose', tool_name='Bash
 H.save(os.path.join(H.folder(ev), 'agent-z.json'), {'start': 1, 'look': 1, 'batch': 1, 'pauses': 1, 'last': 1, 'seen_to': 1, 'on': True, 'asked_look': True})
 def run(project, **k):
     return subprocess.run([sys.executable, os.path.join(H.SL.HERE, 'run.py'), 'thread_guard.py'], input=json.dumps(dict(ev, **k)), text=True,
-                          capture_output=True, env=dict(os.environ, CLAUDE_CODE_PROJECTS_SESSION=project)).stdout
+                          capture_output=True, env=dict(os.environ, CLAUDE_CODE_PROJECTS_SESSION=project, THREAD_GUARD_NO_ORDER='')).stdout
 assert run('') == ''
 r = json.loads(run('1'))['hookSpecificOutput']; assert 'permissionDecision' not in r and 'additionalContext' in r, r
 assert run('1', agent_type='thread-guard:pre-send-auditor') == ''
