@@ -1,0 +1,2677 @@
+{
+ "date": "2026-12-02",
+ "symbol": "SNOW",
+ "round": 3,
+ "clean": true,
+ "checked": 305,
+ "ok": 282,
+ "failures": [
+  {
+   "origin": "supervisor fair_value",
+   "item": "research target (12m) value",
+   "value": "338.59",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "fair_value.value 338.59 -> 358.92: the engine value after Kilian's FCF yield card (2026-12-03 06:33Z, 'No FCF yield leg (P/E 0.2)') is applied; model_engine.py check OK 358.92. Reason rewritten with the current engine figures."
+  },
+  {
+   "origin": "supervisor fair_value",
+   "item": "FY28 revenue 8,574 (the build)",
+   "value": "8,574",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "fair_value.reason FY28 revenue 8,574 -> 8,557.3 (booked quarters 1,891.8 + 2,072.0 + 2,219.9 + 2,373.6; engine)."
+  },
+  {
+   "origin": "supervisor fair_value",
+   "item": "FCF yield leg w 0.08 'carded' (P/E 0.12)",
+   "value": "w 0.08, carded",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "Applied Kilian's decided card cmsg_01HdhANNPxz1f5xqDwR22cfLFn5rm89A7FiaiMazAfjCfw ('No FCF yield leg (P/E 0.2)'): horizon_multiples FCF yield weight 0.08 -> 0 (kept as a weight-0 cross-check), P/E 0.12 -> 0.2; judgment_alternatives horizon_multiples[FCF yield] booked text now states his pick, the old leg is alternative a3 (-5.59%); fair_value, model.reasoning, summary, structure_note, disagreements, changes, feedback, P/E and FCF inputs_detail rows updated; engine 358.92."
+  },
+  {
+   "origin": "supervisor sizing",
+   "item": "research target 339.48 vs 298.75 (~14% above)",
+   "value": "339.48",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "sizing.reason 339.48 (~14% above) -> research target (12m) 358.92 vs 298.75 close (+20.14% upside)."
+  },
+  {
+   "origin": "supervisor model.reasoning",
+   "item": "Q4 FY27 product 'ours 1,809.5 is the guide x usual beat'",
+   "value": "1,809.5",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "model.reasoning rewritten: Q4 FY27 product 1,795.7 from the consumption build (the guide x beat wording removed; guide and beat record are cross-checks only)."
+  },
+  {
+   "origin": "supervisor model.reasoning",
+   "item": "Q4 op margin ours 18.22%; FY27 product ours 6,317.4; FY27 op margin 15.76%; adj FCF 23.55%; FY28 opex 51.85%",
+   "value": "18.22 / 6,317.4 / 15.76 / 23.55 / 51.85",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "model.reasoning figures replaced with the booked ones: Q4 op margin 17.81%, FY27 product 6,303.6, FY27 op margin 15.64%, adj FCF 23.42%, FY28 opex 50.68% of revenue."
+  },
+  {
+   "origin": "supervisor driver opex_pct why",
+   "item": "FY26 61.9% -> FY27 ~56%",
+   "value": "~56%",
+   "source_url": "",
+   "result": "arithmetic",
+   "fix": "opex_pct why: FY27 ~56% -> 55.11% (-6.8 pt)."
+  },
+  {
+   "origin": "supervisor inputs_detail driver:opex_pct",
+   "item": "MarketScreener EBIT margins FY28 16.93% / FY29 19.28% (basis not stated) cross-check",
+   "value": "16.93/19.28%",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "result": "mixed_basis",
+   "fix": "Removed the MarketScreener EBIT-margin cross-check (FY28 16.93% / FY29 19.28%, basis not stated) from the opex_pct driver and inputs_detail derivations; it fed no number."
+  },
+  {
+   "origin": "supervisor inputs_detail driver:ps_rev",
+   "item": "PS FY28-FY30 223.5/229.5/235.5 (re-check of unsupported)",
+   "value": "+1.0/+2.7/+2.6%",
+   "source_url": "",
+   "result": "unsupported",
+   "fix": "MUST-CARD row: draft card written with engine-sized options (booked, -10% -0.04%, Q4 FY26 level 0.00%, nine-month +7.1% +0.04%); small_flag.py suggest: NOTE IT (all < 0.5%, feeds forward: last_period); small_flag_notes[0] updated to this row and small_flag.py accept run (standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z)."
+  },
+  {
+   "origin": "supervisor inputs_detail years.sbc_pct_rev",
+   "item": "SBC % path FY28-FY30 25.35->21.83; 21.42->18.96; 18.56->16.59% (re-check of unsupported)",
+   "value": "path",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "result": "unsupported",
+   "fix": "MUST-CARD row: draft card written with engine-sized options (booked, SBC 15% higher 0.00%); small_flag.py suggest: NOTE IT (not_period; SBC added back on both weighted legs); small_flag_notes[1] updated to this row and small_flag.py accept run (standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z)."
+  },
+  {
+   "origin": "supervisor guidance_check product revenue FY2027 street",
+   "item": "'ours total 6,538.6 (+3.79% vs Zacks)'",
+   "value": "6,538.6",
+   "source_url": "",
+   "result": "wrong",
+   "fix": "guidance_check FY27 product revenue street: ours total 6,538.6 (+3.79%) -> 6,524.8 (+3.57% vs Zacks 6.30B); same old 6,538.6 fixed in inputs_detail years.nwc_pct_incr_rev anchor note (recomputed: 23.0% x 6,524.8 = 1,500.7 - 218.9 = 1,281.8; NOPAT + D&A - capex 765.6 + 163.1 - 97.9 = 830.8; (830.8 - 1,281.8) / 1,840.9 = -0.245) and the guidance_check FY27 FCF margin why."
+  },
+  {
+   "origin": "supervisor guidance_check non-GAAP operating margin FY2027 consensus",
+   "item": "MarketScreener 14.59% (basis not stated)",
+   "value": "14.59%",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "result": "mixed_basis",
+   "fix": "guidance_check FY27 non-GAAP op margin: MarketScreener 14.59% (basis not stated) removed as consensus (consensus null; consensus_basis says none with a stated basis was found)."
+  },
+  {
+   "origin": "supervisor guidance_check",
+   "item": "non-GAAP operating margin FY2027 guidance arithmetic",
+   "value": "2/0/0; median 0.1896; adjusted 0.1784; ours 0.1564 gap 0.0427",
+   "source_url": "",
+   "result": "arithmetic",
+   "fix": "guidance_check FY27 op margin record recomputed from unrounded actuals: FY25 6.389% (+0.39 pt, +6.49%), FY26 10.455% (+2.46 pt, +30.69%), median +1.42 pt (+18.59%); scored in points like the Q4 margin row: record-adjusted 0.15 + 0.0142 = 16.42%; why updated."
+  },
+  {
+   "origin": "supervisor model",
+   "item": "driver:product_gm",
+   "value": "Q4 FY27 72.2%; FY27 73.53%, FY28 71.58%, FY29 70.84%, FY30 70.44%",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "arithmetic",
+   "fix": "product_gm derivation: 'about -0.3 pt a year after FY28' -> -0.1 pt a quarter, -0.4 pt a year (Q1 FY29 71.0 -> Q1 FY30 70.6%, Q4 70.7 -> 70.3%; year averages 71.58 / 70.84 / 70.44%), driver and inputs_detail."
+  },
+  {
+   "origin": "supervisor model",
+   "item": "driver:new_cust",
+   "value": "Q4 FY27 188.8; FY28 375.1, FY29 432.9, FY30 499.3",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "arithmetic",
+   "fix": "new_cust calendar sentence rebuilt on one holiday basis (NYSE): FY27 64 -> 61 (0.953) inside FY24-FY26 0.938-0.954 (65 -> 62, 65 -> 61 with the 2025-01-09 closure, 65 -> 61); 'New Year 2026' -> New Year's Day 2027; holiday factors recomputed 0.9781 / 0.9746 / 0.9791 (median 0.97814)."
+  },
+  {
+   "origin": "supervisor driver new_cust derivation",
+   "item": "Calendar: 92/92 days; business days 64 -> 60 (0.9375) inside FY24-FY26 0.923-0.938; Christmas/New Year on Fridays; seven weekdays Dec 24-Jan 1",
+   "value": "",
+   "source_url": "",
+   "result": "arithmetic",
+   "fix": "Same calendar fix as the driver:new_cust row (driver and inputs_detail derivations)."
+  },
+  {
+   "origin": "supervisor driver product_gm derivation",
+   "item": "Plan: cloud spend modestly up as % of revenue; Azure multi-billion over ~5 years; path 'about -0.3 pt a year after FY28'",
+   "value": "",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "arithmetic",
+   "fix": "product_gm rate corrected to -0.4 pt a year (0.1 pt a quarter) in the driver and inputs_detail derivations; the decided card's frozen text keeps what Kilian answered on."
+  },
+  {
+   "origin": "supervisor judgment_alternatives",
+   "item": "[4] ps_rev (missing-alternative read)",
+   "value": "PS grown at the nine-month FY27 rate +7.1% y/y (165.2 vs 154.3, cited in the ps_rev derivation [1-3,5,6,37]): FY28 221.2 x 1.071 = 236.9, FY29 253.6, FY30 271.5 (+6.0% / +10.5% / +15.3% vs booked 223.5 / 229.5 / 235.5)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "missing_alternative",
+   "fix": "Added ps_rev alternative a3 (nine-month +7.1%: quarters[8:12] x 1.06, [12:16] x 1.105, [16:20] x 1.153; FY28-FY30 236.9 / 253.6 / 271.5), engine-sized +0.04% (judgment_check.py size); under 0.5%, so noted under the small-flag rule with the other ps_rev builds, not carded."
+  },
+  {
+   "origin": "supervisor judgment_calls_for_kilian",
+   "item": "[4] new_cust (withdrawn card) context",
+   "value": "'The set books 1,809.5 = guide midpoint 1,721.5 x (1+5.11%)'; new_cust Q4 202.6",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "mislabelled",
+   "fix": "Withdrawn card [4] kept withdrawn and restated as SUPERSEDED: context and why now say the set books the consumption build 1,795.7 (new_cust Q4 188.8); option 'Guide x usual beat' no longer marked booked and carries no current-target figures."
+  },
+  {
+   "origin": "supervisor judgment_calls_for_kilian",
+   "item": "[4] new_cust (withdrawn card) option 'Guide x usual beat 1,809.5 (booked)'",
+   "value": "beat all 11 quarters, median +5.11%, range +2.43% to +5.74%",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "not_found",
+   "fix": "Withdrawn card [4] option 'Guide x usual beat': record sources linked (src 11-15, 1-6, 37: the first guides and actuals of the 11 quarters)."
+  },
+  {
+   "origin": "supervisor judgment_calls_for_kilian",
+   "item": "[4] new_cust (withdrawn card) option 'NRR-cohort build 1,692.6'",
+   "value": "1,226.6 x 1.31 + 85.7 = 1,692.6",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm; https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "result": "not_found",
+   "fix": "Withdrawn card [4] option 'NRR-cohort build': src 4 (Q4 FY26 product 1,226.6) linked."
+  },
+  {
+   "origin": "supervisor judgment_calls_for_kilian",
+   "item": "[4] new_cust (withdrawn card) option 'Guide midpoint 1,721.5'",
+   "value": "1,721.5; new_cust 114.6; 'not landed at midpoint in any of last 11 quarters (src 37)'",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "not_found",
+   "fix": "Withdrawn card [4] option 'Guide midpoint': record sources linked (src 11-15, 1-6, 37)."
+  },
+  {
+   "origin": "supervisor judgment_calls_for_kilian",
+   "item": "[8] new_cust context",
+   "value": "booked 1,795.7 = 1,681.7 x 1.0916 x holiday factor 0.9781",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "result": "mislabelled",
+   "fix": "Card [8] context holiday factors: 0.9782 / 0.9746 / 0.9792 -> 0.9781 / 0.9746 / 0.9791 (median 0.9781, unrounded 0.97814 = the factor in the booked 1,795.687 with 1.42^0.25 = 1.09162); same fix in guidance_check Q4 product why and the new_cust derivations. Card options and status untouched."
+  }
+ ],
+ "open_failures": [],
+ "verified": [
+  {
+   "item": "why revenue FY2028 differs from consensus",
+   "value": "Booked 8,557.3 vs Zacks 8,080 (12 est., pre-print, +5.91%). ... Q3 FY27 total revenue came in at 1,735.4 vs Zacks' 1.65B and the FY27 product guide rose 6,070 -> 6,232 [37,39] ...",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "why eps FY2027 differs from consensus",
+   "value": "Booked company non-GAAP EPS 2.37 vs Zacks 2.23 (+6.41%, pre-print). ... interest income: 84.0 pre-tax in Q4 on 7,561 of cash and investments ... at the 1M SOFR forward curve (BlueGamma [32]; O/N 4.02% on 2026-12-01 [33]) + 0.17% ...",
+   "basis": "claim",
+   "source_url": "https://www.bluegamma.io/forward-curves/1m-sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "why eps FY2028 differs from consensus",
+   "value": "Booked company non-GAAP EPS 3.51 vs Zacks 3.00 (+17.06%, pre-print). ... at the 1M SOFR forward curve (BlueGamma: 4.23% end-2026, 4.61% end-2027 [32]) ...",
+   "basis": "claim",
+   "source_url": "https://www.bluegamma.io/forward-curves/1m-sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "why eps FY2029 differs from consensus",
+   "value": "Booked Zacks-basis EPS 0.90 vs 0.45 ... BlueGamma forward curve (4.61-4.63% for 2027-2028 [32]) + 0.17% ...",
+   "basis": "claim",
+   "source_url": "https://www.bluegamma.io/forward-curves/1m-sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "why eps FY2030 differs from consensus",
+   "value": "Booked Zacks-basis EPS 2.40 vs 2.70 ... as the forward curve eases to 4.46% by end-2029 [32] ...",
+   "basis": "claim",
+   "source_url": "https://www.bluegamma.io/forward-curves/1m-sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "Q4 FY27 product revenue 1,795.7 from consumption (re-check of round-2 back_solved 1,809.5)",
+   "value": "1,795.7",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "net cash 1,223.2 at 2026-10-31",
+   "value": "1,223.2",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "Q3 FY27 product revenue 1,681.7 +45%, NRR 129%",
+   "value": "1,681.7; 129%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor fair_value"
+  },
+  {
+   "item": "CFO change effective 2026-12-01",
+   "value": "2026-12-01",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026076732/snow-20261127.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor sizing"
+  },
+  {
+   "item": "11 of 11 product-guide beats",
+   "value": "11/11",
+   "basis": "guidance_check",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor sizing"
+  },
+  {
+   "item": "booked 131% Q1 FY28 NRR and +37.66% y/y product growth",
+   "value": "131%; +37.66%",
+   "basis": "booked",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor thesis_triggers"
+  },
+  {
+   "item": "booked product GM 72.2% Q4 FY27, 71.96% Q1 FY28",
+   "value": "72.2%; 71.96%",
+   "basis": "booked",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor thesis_triggers"
+  },
+  {
+   "item": "FY26 NRR 125%",
+   "value": "125%",
+   "basis": "reported",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor thesis_triggers"
+  },
+  {
+   "item": "new CFO's first full-year guide",
+   "value": "CFO change",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026076732/snow-20261127.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor thesis_triggers"
+  },
+  {
+   "item": "nrr Q3 FY27 129%; FY27-FY30 means 128.00/126.63/121.12/117.88%; Q4 FY27 131%",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor key_drivers"
+  },
+  {
+   "item": "new_cust Q3 187.4; FY27-FY30 572.4/375.1/432.9/499.3; Q4 188.8 of 1,795.7",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor key_drivers"
+  },
+  {
+   "item": "product_gm Q3 72.64%; FY27-FY30 73.53/71.58/70.84/70.44%",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor key_drivers"
+  },
+  {
+   "item": "opex_pct Q3 53.49%; FY27-FY30 55.11/50.68/49.48/47.31%",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor key_drivers"
+  },
+  {
+   "item": "ps_rev Q3 53.7; FY27-FY30 221.2/223.5/229.5/235.5",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor key_drivers"
+  },
+  {
+   "item": "EV/sales 345.27 w0.8, P/E 413.49 w0.12, FCF 162.54 w0.08 -> 338.84",
+   "value": "338.84",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model.reasoning"
+  },
+  {
+   "item": "Q4 FY27 131%, FY28 131/129/123/123.5%, FY29-FY30 122.5->117% (re-check of round-2 unsupported FY29-30)",
+   "value": "path",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:nrr"
+  },
+  {
+   "item": "history 131% Q4 FY24 -> 124% Q1 FY26; 'best-in-class' 124-126%",
+   "value": "131%; 124%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000031/fy2024q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:nrr"
+  },
+  {
+   "item": "Databricks warehousing >$1.5B run-rate, >100% growth",
+   "value": "$1.5B; >100%",
+   "basis": "news",
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:nrr"
+  },
+  {
+   "item": "Q4 FY27 188.8 = residual of consumption build 1,795.7 (re-check of 202.6 back_solved)",
+   "value": "188.8",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "CFO: 54% of $9B RPO in next 12 months, ~42% y/y",
+   "value": "42%",
+   "basis": "transcript",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "CEO: $100M a year, largest three-year contract",
+   "value": "$100M/yr",
+   "basis": "news (call report)",
+   "source_url": "https://finance.biggo.com/news/US_SNOW_2026-12-02",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "CEO: AI products ~half of the acceleration; CFO: forecast on observed consumption patterns",
+   "value": "quotes",
+   "basis": "transcript",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "CFO Q3 FY26: 'consumption patterns up until today'",
+   "value": "quote",
+   "basis": "transcript",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2026/q3/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q3-2026-Earnings-Call-3-December-2025-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "FY28-FY30 82.7/qtr at TAM growth 225 -> 460 FY26-FY31 (+15.38%/yr)",
+   "value": "375.1/432.9/499.3",
+   "basis": "estimate",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "share of product revenue FY28-FY30 3.7-4.8% (re-check of 3.8-4.8 arithmetic)",
+   "value": "3.7-4.8%",
+   "basis": "arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "330.7 TTM residual (re-check of '(source)' placeholder)",
+   "value": "330.7",
+   "basis": "derivation",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "NRR adjusted for acquisitions [40]",
+   "value": "definition",
+   "basis": "company",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:new_cust"
+  },
+  {
+   "item": "Q4 FY27 72.2% (3-year Q4<Q3 shape); FY28 glide; FY29-FY30 71.0->70.3% (re-check of unsupported)",
+   "value": "path",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:product_gm"
+  },
+  {
+   "item": "label (re-check of mislabelled)",
+   "value": "confidence low",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:product_gm"
+  },
+  {
+   "item": "Q3 FY27 72.6%; FY27 guide 73.5%; Azure multi-billion ~5 yrs",
+   "value": "72.6%; 73.5%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:product_gm"
+  },
+  {
+   "item": "deck 'Cloud spend as a % of revenue modestly increasing'",
+   "value": "quote",
+   "basis": "company",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:product_gm"
+  },
+  {
+   "item": "Q4 FY27 962.1 guide-implied (re-check of back_solved)",
+   "value": "962.1",
+   "basis": "guide_use",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:opex_pct"
+  },
+  {
+   "item": "FY29-FY30 49.48% / 47.31% (re-check of unsupported)",
+   "value": "49.48/47.31%",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:opex_pct"
+  },
+  {
+   "item": "FY28 973.6/1,056.1/1,120.5/1,186.3; 50.68%; op margin FY28 18.82%, FY29 19.68%, FY30 21.73%; Q4 FY28 19.36%, SBC 21.83%",
+   "value": "as stated",
+   "basis": "arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:opex_pct"
+  },
+  {
+   "item": "deck 'Headcount ... decreasing', 'Committed to Operating Margin Expansion', 'GAAP Profitable in FY28 Q4E'",
+   "value": "quotes",
+   "basis": "company",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:opex_pct"
+  },
+  {
+   "item": "FY27 28.36% (re-check of 28.43 arithmetic); FY28 23.27, FY29 19.95, FY30 17.42",
+   "value": "28.36%",
+   "basis": "arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail years.sbc_pct_rev"
+  },
+  {
+   "item": "next four quarters 84.0/88.6/97.2/99.9 = 369.7; FY29 451.3; FY30 499.6 (re-check of 367.5)",
+   "value": "369.7",
+   "basis": "estimate",
+   "source_url": "https://www.bluegamma.io/forward-curves/1m-sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail int_inc"
+  },
+  {
+   "item": "net cash 1,223.2 at 2026-10-31",
+   "value": "-1,223.2",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail balance.net_debt"
+  },
+  {
+   "item": "ours 1,795.7, above, gap +4.31% (re-check of back_solved 1,809.5)",
+   "value": "1,795.7",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue Q4 FY2027"
+  },
+  {
+   "item": "consumption build (re-check of back_solved why)",
+   "value": "1,795.7",
+   "basis": "estimate",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue Q4 FY2027 why"
+  },
+  {
+   "item": "ours 17.81%; guide 15.5%; opex 962.1 guide-implied (re-check of back_solved why)",
+   "value": "17.81%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin Q4 FY2027"
+  },
+  {
+   "item": "ours 6,303.6; guide 6,232",
+   "value": "6,303.6",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue FY2027"
+  },
+  {
+   "item": "ours 15.64%; guide 15%",
+   "value": "15.64%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin FY2027"
+  },
+  {
+   "item": "ours 23.42%; guide 23%",
+   "value": "23.42%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP adjusted free cash flow margin FY2027"
+  },
+  {
+   "item": "ours 73.53%; guide 73.5%",
+   "value": "73.53%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP product gross margin FY2027"
+  },
+  {
+   "item": "product revenue Q4 FY2027 guidance arithmetic",
+   "value": "11/0/0; median 0.0511; adjusted 1809.5; ours 1795.7 gap 0.0431 above",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check"
+  },
+  {
+   "item": "non-GAAP operating margin Q4 FY2027 guidance arithmetic",
+   "value": "11/0/0; median 0.457; adjusted 0.1842; ours 0.1781 gap 0.149 above",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check"
+  },
+  {
+   "item": "product revenue FY2027 guidance arithmetic",
+   "value": "2/0/0; median 0.0551; adjusted 6575.4; ours 6303.6 gap 0.0115",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check"
+  },
+  {
+   "item": "non-GAAP adjusted FCF margin FY2027 guidance arithmetic",
+   "value": "1/0/1; median -0.0431; adjusted 0.2201; ours 0.2342 gap 0.0183",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check"
+  },
+  {
+   "item": "non-GAAP product gross margin FY2027 guidance arithmetic",
+   "value": "1/0/0; median 0.0102; adjusted 0.7425; ours 0.7353 gap 0.0004",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check"
+  },
+  {
+   "item": "driver:opex_pct",
+   "value": "Q4 FY27 962.1 (51.96%); FY28 50.68%; FY29 49.48%; FY30 47.31%",
+   "basis": "estimate (confidence low)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "driver:nrr",
+   "value": "Q4 FY27 131%; FY28 131/129/123/123.5%; FY29 122.5->120%; FY30 119->117%",
+   "basis": "estimate (confidence medium)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "years.sbc_pct_rev",
+   "value": "FY27 28.36%, FY28 23.27%, FY29 19.95%, FY30 17.42%",
+   "basis": "estimate (confidence low)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "Quarter interest income (int_inc)",
+   "value": "369.7 (Q4 FY27-Q3 FY28)",
+   "basis": "estimate (confidence medium)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "Consumption build 1681.7 x 1.0916 x 0.9781 = 1795.7; CFO RPO +42% [53]",
+   "value": "1795.7",
+   "basis": "estimate",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue Q4 FY2027 why"
+  },
+  {
+   "item": "Guide 1,719-1,724; company guides from 'observed consumption patterns' (CFO, Q2 FY27 call)",
+   "value": "",
+   "basis": "guidance",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue Q4 FY2027 why"
+  },
+  {
+   "item": "Alternatives 1,762.2 / 1,741.8 / 1,725.3 / 1,692.6",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue Q4 FY2027 why"
+  },
+  {
+   "item": "Engine 17.81% = (1795.7 x 72.2% - 4.5 - 962.1)/1851.7; +2.31 pt; median +2.92 pt",
+   "value": "0.1781",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin Q4 FY2027 why"
+  },
+  {
+   "item": "Opex 962.1 guide-implied; Q4 GM 72.2% vs 72.04% implied",
+   "value": "962.1",
+   "basis": "estimate (guide_use, decided card)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin Q4 FY2027 why"
+  },
+  {
+   "item": "Q3 beat +1.11 pt; GM -2.04 pt q/q; release gives no reason",
+   "value": ">",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin Q4 FY2027 why"
+  },
+  {
+   "item": "Above 6,232 by 1.15%; +71.6 over Q4 1,724.1",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue FY2027 why"
+  },
+  {
+   "item": "Record-adjusted 6,575.4 does not apply",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue FY2027 why"
+  },
+  {
+   "item": "15.64% vs 15%; Q4 17.81% vs 15.5%; first-guide record +19%",
+   "value": "0.1564",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin FY2027 why"
+  },
+  {
+   "item": "FCFF 1,309.5 + interest 218.9 = 1,528.4 / 6,524.8 = 23.42%; FY25 miss 3 pt, FY26 +0.5 pt",
+   "value": "0.2342",
+   "basis": "set arithmetic",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP adjusted free cash flow margin FY2027 why"
+  },
+  {
+   "item": "NWC -0.26 within 0.019 of -0.241",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP adjusted free cash flow margin FY2027 why"
+  },
+  {
+   "item": "Q1-Q3 GP 3,338.4 on 4,507.9 (74.06%) + Q4 1,296.5 -> 73.53%",
+   "value": "0.7353",
+   "basis": "set arithmetic",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP product gross margin FY2027 why"
+  },
+  {
+   "item": "Q4 72.2% vs 72.04% implied; 71.3-72.9% band within 0.3%",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP product gross margin FY2027 why"
+  },
+  {
+   "item": "Record-adjusted 0.735 x 1.0102 = 74.25%",
+   "value": "0.7425",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP product gross margin FY2027 why"
+  },
+  {
+   "item": "No bottom-up build sizes the quarter; 11/11 beats; cohort build below the guide range",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: Book SNOW Q4 FY27 product revenue at guide x usual beat (withdrawn card) why"
+  },
+  {
+   "item": "Only build from Q3 run-rate + company forward contract figure + three-year holiday dip",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: Book SNOW Q4 FY27 product revenue at the consumption build 1,795.7 why"
+  },
+  {
+   "item": "Lower builds each drop one piece of evidence",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: Book SNOW Q4 FY27 product revenue at the consumption build 1,795.7 why"
+  },
+  {
+   "item": "Identity sentence",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "Q3 FY27 129%; residual 187.4",
+   "value": "1.29",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "TTM lag; growth 33.9/36.8/45.2% vs NRR 126/126/129%; Q4 FY26 +30.0%; >$1M customers 906, +32%, record 78",
+   "value": "",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "Q4 product built from consumption evidence (1,795.7)",
+   "value": "",
+   "basis": "estimate",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "FY28 Q1 131%, Q2 129%; Q3 123%, Q4 123.5% (TTM window mechanics)",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "FY29 122.5->120%, FY30 119->117%: previous round's values",
+   "value": "",
+   "basis": "judgment (decided card)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "No source sizes NRR FY29-FY30; card with 125% option +2.45%",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "NRR 131% Q4 FY24 -> 124% Q1 FY26; Iceberg risk factor; Databricks warehousing >$1.5B >100%; '124-126% best-in-class'",
+   "value": "",
+   "basis": "reported / outside",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000031/fy2024q4earnings.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm ; https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales ; https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "Alternatives sized and carded",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "Q3 residual 187.4 = 11.14%, largest on record",
+   "value": "187.4",
+   "basis": "set arithmetic",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Two parts: 330.7 a year (82.7/q) out-of-cohort; TTM lag",
+   "value": "330.7",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "254.4 nine-month cash for business combinations, no acquired revenue [37]; NRR adjusted for acquisitions [40]",
+   "value": "254.4",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm ; https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Q4 188.8 residual of consumption build; 85.7 + 103.1",
+   "value": "188.8",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Holiday factor 0.9781 (0.9782/0.9746/0.9792); product revenue history; 'consumption is typically lower during holidays' (10-Q)",
+   "value": "0.9781",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "About 2 days lost to holidays",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Underlying growth 1.0916 = 1.42^(1/4), CFO quote [53]",
+   "value": "1.0916",
+   "basis": "company statement",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "'42% y/y growth' quote; 'based on historical customer consumption patterns' (10-Q); 5,211.2 = 1.52 x ~3,424",
+   "value": "",
+   "basis": "company statement",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Latest split disclosed (Q3's comes with the 10-Q)",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Below Q3's +12.7% q/q; >$1M 906 +32% record 78; RPO 9.57B +21%; CEO $100M/yr contract quote [55]; AI 'approximately half of the acceleration' [53]; 480+ capabilities [37]",
+   "value": "",
+   "basis": "reported / company statement",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm ; https://finance.biggo.com/news/US_SNOW_2026-12-02 ; https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Cross-checks: Q4 guide; CFO 'observed consumption patterns' [53]; 'We look at the consumption patterns up until today to inform our view of Q4' [54]",
+   "value": "",
+   "basis": "company statement",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf ; https://s26.q4cdn.com/463892824/files/doc_financials/2026/q3/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q3-2026-Earnings-Call-3-December-2025-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Zacks re-read still shows pre-print 1.71B [39]",
+   "value": "1.71B",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Alternatives: $1M-customer growth +31.7% (688 -> 906) 1,762.2; RPO +21% 1,725.3; ...",
+   "value": "",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "FY28-FY30 (i) grown at TAM 225 -> 460 FY26-FY31",
+   "value": "",
+   "basis": "company plan",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Lag closed from Q1 FY28; four-quarter close alternative",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "Q3 72.64% -2.04 pt; release no reason; 10-Q 'not yet reached economies of scale'; guide 75% -> 74% -> 73.5%",
+   "value": "",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "Q4 below Q3 three years: FY24 78.3->78.0, FY25 76.3->75.8, FY26 75.9->75.1",
+   "value": "",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000031/fy2024q4earnings.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000164014724000242/fy2025q3earnings.htm ; https://www.sec.gov/Archives/edgar/data/1640147/000164014725000016/fy2025q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "FY28 glide -0.24 pt/q; FY29 71.0->70.7, FY30 70.6->70.3 (Kilian's card)",
+   "value": "",
+   "basis": "judgment (decided card)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "No source sizes product GM beyond FY27",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "Alternatives (+1.26%, +2.22%, -1.51%) under 5%",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "FY27 73.53% vs 73.5%; 74.06% on three quarters; 71.3-72.9% band",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "Variant -2 / +1 pt",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation"
+  },
+  {
+   "item": "Q4 FY27 962.1 = 51.96%, guide-implied (Kilian card)",
+   "value": "962.1",
+   "basis": "estimate (decided card)",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "FY28 glide -0.50 pt/q to Q1 FY29 49.48% (Kilian's out-year card)",
+   "value": "",
+   "basis": "judgment (decided card)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "Investor Day: 'Headcount & headcount related expenses as a % of revenue decreasing'; 'Committed to Operating Margin Expansion'",
+   "value": "",
+   "basis": "company plan",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "FY28 opex 973.6/1,056.1/1,120.5/1,186.3; 4,336.4 = 50.68%; margin 18.82%; Q1 FY29 1,192.0",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "'GAAP Profitable in FY28 Q4E' [40]; Q4 FY28 margin 19.36% vs SBC 21.83%",
+   "value": "",
+   "basis": "company plan",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "FY29-FY30 49.48% / 47.31% -> margin 19.68% / 21.73%",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "MarketScreener EBIT margins 16.93% / 19.28% (1,386/8,187; 2,031/10,536) [17]",
+   "value": "",
+   "basis": "consensus",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "Alternatives under 5%",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct derivation"
+  },
+  {
+   "item": "Q3 FY27 53.7 (-1.6% y/y) while product +45%",
+   "value": "53.7",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver ps_rev derivation"
+  },
+  {
+   "item": "Q4 FY27 56.0 (Q4 FY26 57.4); FY28 223.5 (+1.0%), FY29 229.5 (+2.7%), FY30 235.5 (+2.6%)",
+   "value": "",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver ps_rev derivation"
+  },
+  {
+   "item": "Nine months +7.1% (165.2 vs 154.3)",
+   "value": "",
+   "basis": "set arithmetic",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver ps_rev derivation"
+  },
+  {
+   "item": "~2.5% of revenue at -8% to -9% margin; +/-0.08%",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver ps_rev derivation"
+  },
+  {
+   "item": "[53] Q2 FY27 call: 54% / +42% NTM RPO; 'observed consumption patterns'",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor sources speakers"
+  },
+  {
+   "item": "[53] Q2 FY27 call: AI 'approximately half of the acceleration'",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor sources speakers"
+  },
+  {
+   "item": "[54] Q3 FY26 call: 'consumption patterns up until today'",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2026/q3/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q3-2026-Earnings-Call-3-December-2025-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor sources speakers"
+  },
+  {
+   "item": "[55] Q3 FY27 call via BigGo: largest three-year contract, $100M a year",
+   "value": "",
+   "basis": "news report of call",
+   "source_url": "https://finance.biggo.com/news/US_SNOW_2026-12-02",
+   "checked": "2026-12-03",
+   "origin": "supervisor sources speakers"
+  },
+  {
+   "item": "[40] Investor Day deck: TAM, plan quotes, NRR best-in-class/definition",
+   "value": "",
+   "basis": "company deck",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor sources speakers"
+  },
+  {
+   "item": "[0] nrr a1",
+   "value": "Zacks FY28 revenue 8,080: NRR -7 pt from Q1 FY28 (FY28 ~8,100; engine FY28 8,116.0)",
+   "basis": "consensus (src 39)",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] nrr a2",
+   "value": "NRR -4 pt every forecast quarter (Iceberg tables, Databricks warehousing share)",
+   "basis": "src 23 | src 7",
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] nrr a3",
+   "value": "NRR +3 pt every forecast quarter (Q3 FY27 +3 pt q/q)",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] nrr a4",
+   "value": "NRR 125% through FY29-FY30 (124-126% Q1 FY26-Q2 FY27; 'best-in-class')",
+   "basis": "src 1 | src 4 | src 40",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000094/fy2026q1earnings.htm | https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm | https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[0] nrr (missing-alternative read)",
+   "value": "sources cited for NRR: Q-releases, 10-Q, Investor Day, Databricks PR, Zacks/StockAnalysis/MarketScreener consensus, Motley Fool (NRR 126% holding -> FY28 product >$8B)",
+   "basis": "judgment_alternatives[0]",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates | https://www.fool.com/investing/2026/09/06/prediction-snowflake-s-product-revenue-passes-usd8-billion-in-fiscal-2028/",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a1",
+   "value": "residual at the FY25-FY26 mean 2.9% of product revenue from Q1 FY28 (patch 52.2 ... 99.4)",
+   "basis": "src 1-4, 12-15 | src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000094/fy2026q1earnings.htm | https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a2",
+   "value": "residual -25% every forecast quarter (Databricks competes for new logos)",
+   "basis": "src 23",
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a3",
+   "value": "residual +20% every forecast quarter (Q3 FY27 residual 187.4 the largest on record)",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a4",
+   "value": "TTM-lag part (103.1) of the Q4 FY27 residual closes over four quarters: 166.1 / 143.6 / 121.2",
+   "basis": "src 40 | src 37",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a5",
+   "value": "Q4 FY27 NRR-cohort build, no TTM lag: 1,226.6 x 1.31 + 85.7 = 1,692.6",
+   "basis": "src 37 | src 40 | src 4",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf | https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a7",
+   "value": "Q4 FY27 consumption build at >$1M customer count growth 688 -> 906 (1.0712/qtr): 1,762.2; residual 155.3",
+   "basis": "src 37 | src 7",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a8",
+   "value": "Q4 FY27 product = 1,226.6 x 1.42 (NTM RPO growth +42%, CFO) = 1,741.8; residual 134.9",
+   "basis": "src 53 | src 4",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf | https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust a9",
+   "value": "Q4 FY27 build at total RPO growth +21% (1.0488/qtr): 1,725.3; residual 118.4; bookings weighted to Q4 renewals",
+   "basis": "src 37 | src 53",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[1] new_cust (missing-alternative read)",
+   "value": "cited evidence: Q3 FY27 release (total customers +21% y/y, 906 >$1M +32%, RPO +21%), Q2 call NTM RPO +42%, Investor Day TAM 225 -> 460",
+   "basis": "judgment_alternatives[1]",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[2] product_gm a1",
+   "value": "product GM -2 pt every forecast quarter (newly launched capabilities short of economies of scale; FY27 guide cut twice)",
+   "basis": "src 37 | src 7",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[2] product_gm a2",
+   "value": "Q3 FY27 72.64% held every forecast quarter",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[2] product_gm a3",
+   "value": "recovery to FY26 75.8% by Q4 FY30",
+   "basis": "src 4 | src 7 | src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm | https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[2] product_gm (missing-alternative read)",
+   "value": "cited: Q-releases, 10-Q, Investor Day ('Cloud spend as a % of revenue modestly increasing'; FY27E product GM 75.0% now overtaken by the 73.5% guide)",
+   "basis": "judgment_alternatives[2]",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] opex_pct a1",
+   "value": "no leverage from FY28: opex at Q4 FY27 51.96% of revenue",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] opex_pct a2",
+   "value": "faster leverage: opex -1 / -2 / -3 pt FY28 / FY29 / FY30 ('GAAP Profitable in FY28 Q4E')",
+   "basis": "src 40",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] opex_pct a3",
+   "value": "leverage stalls near Q3 FY27 level: opex +1.5 pt above booked every forecast quarter (FY28 ~52.0%; Q3 FY27 53.5%)",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] opex_pct a4",
+   "value": "Q4 FY27 opex at Q3's 53.49% (928.3 / 1,735.4): 990.5 on revenue 1,851.7",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] opex_pct a5",
+   "value": "Q4 FY27 op margin at the 15.5% guide on our revenue: opex 1,005.0 (54.27%)",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] opex_pct (missing-alternative read)",
+   "value": "cited: Q3 release, Investor Day plan, MarketScreener EBIT consensus FY28 1,386 / 8,187 = 16.9%, FY29 2,031 / 10,536 = 19.3% (src 17, cross-check)",
+   "basis": "judgment_alternatives[3]",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[4] ps_rev a1",
+   "value": "professional services -10% every forecast quarter (Q3 FY27 -1.6% y/y)",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[4] ps_rev a2",
+   "value": "PS at the Q4 FY26 level 57.4 a quarter from Q1 FY28 (229.6 a year)",
+   "basis": "src 4",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] int_inc a1",
+   "value": "SOFR held at the 2026-12-01 O/N fixing 4.02%",
+   "basis": "src 33",
+   "source_url": "https://www.bluegamma.io/sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] int_inc a2",
+   "value": "SOFR on the NY Fed SME (Oct 2026) median modal fed funds path: 4.13% after Dec 2026, 4.38% Mar-Dec 2027, 4.13% Q1 2028, 3.88% Q2-Q3 2028, 3.63% end-2028 and 2029, 3.38% 2030",
+   "basis": "src 49",
+   "source_url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/oct-2026-sme-results.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] int_inc a3",
+   "value": "portfolio earns SOFR flat (no spread for 1-5 year corporate notes)",
+   "basis": "src 7",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] int_inc a4",
+   "value": "balance held at the 2026-10-31 level less maturities",
+   "basis": "src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] int_inc a5",
+   "value": "other income (expense), net at the FY27 nine-month non-GAAP average -19.9 / 3 = -6.6 a quarter",
+   "basis": "src 5 | src 6 | src 37",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] int_inc (missing-alternative read)",
+   "value": "cited: BlueGamma forward and O/N, NY Fed SME, 10-Q, Q3 release",
+   "basis": "judgment_alternatives[5]",
+   "source_url": "https://www.newyorkfed.org/medialibrary/media/markets/survey/2026/oct-2026-sme-results.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[6] custom[SBC-costed owner earnings] a1",
+   "value": "weight 0.1 on the SBC-costed leg, taken from EV/sales",
+   "basis": "src 24 | src 37",
+   "source_url": "file:///mnt/project-files/wrds/results/blend_weights/README.md",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[6] custom (missing-alternative read)",
+   "value": "cited: blend_weights README",
+   "basis": "judgment_alternatives[6]",
+   "source_url": "file:///mnt/project-files/wrds/results/blend_weights/README.md",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[7] horizon_multiples[EV/sales] a1",
+   "value": "k = 0.8: 5.52 x (14.84 / 5.52)^0.8 x 0.9803 = 11.94x",
+   "basis": "src 25 | src 26 | src 39",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates | https://stockanalysis.com/stocks/mdb/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[7] horizon_multiples[EV/sales] a2",
+   "value": "11.0x exit: growth-deceleration haircut (Zacks FY28 +28% vs Q3 FY27 +43%; the 2026-11-03 card option)",
+   "basis": "src 16 | src 39",
+   "source_url": "https://stockanalysis.com/stocks/snow/forecast/ | https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[7] horizon_multiples[EV/sales] (missing-alternative read)",
+   "value": "cited: peer multiples (MDB 5.52, DDOG 12.73, NET 31.03, DT 4.72, ESTC 3.52), SNOW own 14.84x",
+   "basis": "judgment_alternatives[7]",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] horizon_multiples[FCF yield] a1",
+   "value": "no FCF yield leg: P/E keeps 0.2 (rule covers names whose main leg is P/E; SNOW main leg EV/sales)",
+   "basis": "src 51 | src 50",
+   "source_url": "file:///mnt/project-files/valuation/data/fcf_leg_policy.json | file:///mnt/project-files/wrds/results/pe_fcf_leg/README.md",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] horizon_multiples[FCF yield] a2",
+   "value": "FCF yield shrunk with k = 0.9 toward SNOW's own 1.53%: 3.77% x (1.53 / 3.77)^0.9 / 0.9803 = 1.71%",
+   "basis": "src 37 | src 39 | src 44",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates | https://data.sec.gov/api/xbrl/companyfacts/CIK0001441816.json",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[8] horizon_multiples[FCF yield] (missing-alternative read)",
+   "value": "cited: peer FCF yields MDB 3.77, DDOG 2.20, ESTC 5.00, NET 0.42, DT 4.79; policy; WRDS test",
+   "basis": "judgment_alternatives[8]",
+   "source_url": "file:///mnt/project-files/valuation/data/fcf_leg_policy.json",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] years.sbc_pct_rev a1",
+   "value": "SBC +15% from Q1 FY28 (Q3 FY27 SBC +6.4% y/y)",
+   "basis": "src 37 | src 40",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm | https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[9] years.sbc_pct_rev (missing-alternative read)",
+   "value": "cited: Q3 release, Investor Day",
+   "basis": "judgment_alternatives[9]",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[2] horizon_multiples[EV/sales] context",
+   "value": "13.18x exit (peer median 5.52x MDB, own 14.84x, k 0.9, growth factor 0.9803, weight 0.8); +45% Q3 product growth toward ~22% FY30 revenue growth",
+   "basis": "judgment",
+   "source_url": "https://stockanalysis.com/stocks/mdb/forecast/; https://stockanalysis.com/stocks/ddog/forecast/; https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[2] horizon_multiples[EV/sales] option 'k-rule 13.18x' (booked)",
+   "value": "13.18x, target 338.84",
+   "basis": "judgment",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates; https://stockanalysis.com/stocks/mdb/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[2] horizon_multiples[EV/sales] option 'k = 0.8: 11.94x'",
+   "value": "11.94x, target 313.32 (-7.53%)",
+   "basis": "judgment",
+   "source_url": "https://stockanalysis.com/stocks/mdb/forecast/; https://stockanalysis.com/stocks/ddog/forecast/; https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[2] horizon_multiples[EV/sales] option '11.0x haircut'",
+   "value": "11.0x, target 293.97 (-13.24%)",
+   "basis": "judgment",
+   "source_url": "https://stockanalysis.com/stocks/snow/forecast/; https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[8] new_cust context quote (src 53)",
+   "value": "CFO Brian Robins: 'Of the $9 billion RPO, we expect approximately 54% ... approximately 42% year-over-year growth ...'",
+   "basis": "company statement",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[8] new_cust context quote (src 55)",
+   "value": "CEO Sridhar Ramaswamy: largest three-year contract; '$100 million a year'",
+   "basis": "company statement",
+   "source_url": "https://finance.biggo.com/news/US_SNOW_2026-12-02",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[8] new_cust option 'Consumption build 1,795.7 (booked)'",
+   "value": "Q3 18.28/day x 1.0916 x holiday dip, +46.4% y/y, +6.8% q/q",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm; https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[8] new_cust option '$1M-customer growth 1,762.2'",
+   "value": "688 -> 906 (+31.7%), 7.1% a quarter",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[8] new_cust option 'Y/y at RPO outlook 1,741.8'",
+   "value": "1,226.6 x 1.42",
+   "basis": "estimate",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_financials/2027/q2/CORRECTED-TRANSCRIPT_-Snowflake-Inc-SNOW-US-Q2-2027-Earnings-Call-2-September-2026-5_00-PM-ET.pdf; https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "[8] new_cust option 'NRR-cohort build 1,692.6'",
+   "value": "1,226.6 x 1.31 + 85.7",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm; https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian"
+  },
+  {
+   "item": "non-GAAP adjusted free cash flow margin FY2026: first guide (2025-02-26) / reported actual",
+   "value": "0.25-0.25 / 0.2546",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000016/fy2025q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP product gross margin FY2026: first guide (2025-02-26) / reported actual",
+   "value": "0.75-0.75 / 0.7576",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000016/fy2025q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "product revenue Q3 FY2027: first guide (2026-09-02) / reported actual",
+   "value": "1588-1593 / 1681.723",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating margin Q3 FY2027: first guide (None) / reported actual",
+   "value": "0.155-0.155 / 0.1661",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "product revenue Q1 FY2027: first guide (None) / reported actual",
+   "value": "1262-1267 / 1334.329",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating margin Q1 FY2027: first guide (None) / reported actual",
+   "value": "0.09-0.09 / 0.1192",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP adjusted free cash flow margin FY2027 guide as of 2026-12-02",
+   "value": "0.23-0.23",
+   "basis": "non-GAAP adjusted FCF / revenue",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/net/forecast/",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/dt/forecast/",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "non-GAAP operating margin FY2027 consensus as of 2026-11-27",
+   "value": "0.1459",
+   "basis": "consensus",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "consensus revenue FY2029 as of 2026-11-27 (net sales, MarketScreener consensus, pre-print)",
+   "value": "10536",
+   "basis": "consensus",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/ddog/forecast/",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "product revenue Q1 FY2025: first guide (None) / reported actual",
+   "value": "745-750 / 789.587",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000031/fy2024q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating margin Q1 FY2025: first guide (None) / reported actual",
+   "value": "0.03-0.03 / 0.0437",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000031/fy2024q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP adjusted free cash flow margin FY2025: first guide (2024-02-28) / reported actual",
+   "value": "0.29-0.29 / 0.2596",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000031/fy2024q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/mdb/forecast/",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.fool.com/investing/2026/09/06/prediction-snowflake-s-product-revenue-passes-usd8-billion-in-fiscal-2028/",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "product revenue Q2 FY2027: first guide (None) / reported actual",
+   "value": "1415-1420 / 1491.861",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000027/fy2027q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating margin Q2 FY2027: first guide (None) / reported actual",
+   "value": "0.125-0.125 / 0.1532",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000027/fy2027q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "constants.ps_gm (non-GAAP PS gross margin)",
+   "value": "-0.08",
+   "basis": "company_adjusted",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000027/fy2027q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "Quarter interest expense on the model basis (driver_build.quarters.interest = int_exp = 0)",
+   "value": "0",
+   "basis": "filed terms",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/estc/forecast/",
+   "checked": "2026-12-03",
+   "origin": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "non-GAAP tax rate",
+   "value": "25%",
+   "basis": "derived",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail years.tax_rate"
+  },
+  {
+   "item": "derived anchor and FCF margin",
+   "value": "-0.241 anchor; -0.26 booked; FY27 adj FCF 23.55%",
+   "basis": "derived",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail years.nwc_pct_incr_rev"
+  },
+  {
+   "item": "src 40 Investor Day deck (TAM, headcount %, cloud spend %, SBC %, GAAP profitable FY28 Q4E)",
+   "value": "company plan",
+   "basis": "company_stated",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor sources speakers (step 6)"
+  },
+  {
+   "item": "years.tax_rate (non-GAAP) anchor",
+   "value": "0.25",
+   "basis": "estimate (derived)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (tax_rate) anchor"
+  },
+  {
+   "item": "years.nwc_pct_incr_rev anchor",
+   "value": "-0.241",
+   "basis": "estimate (derived)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (nwc_pct_incr_rev) anchor"
+  },
+  {
+   "item": "years.tax_rate (non-GAAP)",
+   "value": "0.25",
+   "basis": "estimate (confidence high)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "years.nwc_pct_incr_rev",
+   "value": "-0.26",
+   "basis": "estimate (confidence medium)",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "No tested evidence for non-zero weight",
+   "value": "",
+   "basis": "reasoning",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: SBC-costed leg why"
+  },
+  {
+   "item": "Rule text covers P/E-led names",
+   "value": "",
+   "basis": "project policy",
+   "source_url": "file:///mnt/project-files/valuation/data/fcf_leg_policy.json",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: FCF yield leg why"
+  },
+  {
+   "item": "Software accuracy gain t -4.1; software ranking gain t 1.0",
+   "value": "",
+   "basis": "WRDS test [50]",
+   "source_url": "file:///mnt/project-files/wrds/results/pe_fcf_leg/README.md",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: FCF yield leg why"
+  },
+  {
+   "item": "k = 0.9 reading +4.76%",
+   "value": "",
+   "basis": "engine sizing",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment call: FCF yield leg why"
+  },
+  {
+   "item": "Q3 FY27 RPO",
+   "value": "9.57B (+21%)",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q4 FY27 guide",
+   "value": "product 1,719-1,724; op margin 15.5%; 391M shares",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "FY27 guide",
+   "value": "product 6,232; product GM 73.5%; op margin 15%; adj FCF 23%",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q3 FY27 non-GAAP EPS / shares",
+   "value": "0.57 / 387.442M",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q3 FY27 SBC-related charges",
+   "value": "470.9",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q3 FY27 interest income / other expense",
+   "value": "51.840 / 47.964",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "October 2026 notes, capped calls, 2027-note repurchase",
+   "value": "2,300 due 2029-10-15; 2,000 due 2031; capped calls 439.6; 261.8 for 548.4",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "nine-month buybacks / none in Q3",
+   "value": "300.0",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Microsoft Azure multi-year commitment",
+   "value": "Microsoft multi-year Azure commitment [37]",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "buyback authorization left / expiry / avg price",
+   "value": "802.7 through March 2027; 178.95",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Iceberg risk factor",
+   "value": "Iceberg tables move storage and some compute outside Snowflake (10-Q risk factor [7])",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Observe acquisition",
+   "value": "acquired revenue (Observe) in the residual",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "10-Q GM language",
+   "value": "costs of newly launched capabilities not yet at economies of scale",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "customers at 2026-07-31",
+   "value": "14,554",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q2 FY27 tax reconciliation",
+   "value": "provision 3.430; tax effect 75.005; non-GAAP NI 235.308; 6M 2.341 / 125.426 / 383.303",
+   "basis": "company_adjusted",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q2 FY27 PS gross loss / PS revenue",
+   "value": "(4.238) / 54.932",
+   "basis": "company_adjusted",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q2 FY27 interest income / other income",
+   "value": "41.996 / 34.762",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000033/fy2027q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "FY26 adjusted FCF margin; FY25 guide/actual",
+   "value": "25%; FY25 29% -> 26%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000162828026011631/fy2026q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q3 FY24 product GM",
+   "value": "78.3%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014723000253/fy2024q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q4 FY25 product GM",
+   "value": "75.8%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000016/fy2025q4earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Investor Day plan statements",
+   "value": "'Consistent Decrease in SBC as a % of Revenue'; headcount % of revenue decreasing",
+   "basis": "management",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Databricks warehousing",
+   "value": "Lakehouse >$1.5B, >100% growth",
+   "basis": "company release",
+   "source_url": "https://www.databricks.com/company/newsroom/press-releases/databricks-grows-80-yoy-surpasses-7b-revenue-run-rate-scales",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "FY26 D&A, capex, buybacks (XBRL)",
+   "value": "D&A 220.4; capex 35.1/46.3/101.6; buybacks 873.5",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001640147.json",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Zacks consensus (pre-print)",
+   "value": "sales FY27 6.30B / FY28 8.08B; EPS 2.23 / 3.00; Q4 1.71B / 0.59",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Nasdaq/Zacks-basis EPS",
+   "value": "FY27 -1.42 / FY28 -0.72 / FY29 0.45 / FY30 2.70",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/SNOW/earnings-forecast",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "StockAnalysis SNOW consensus",
+   "value": "FY27 6.32B / 2.23; FY28 8.19B / 3.09",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/snow/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "peer non-GAAP EPS MDB",
+   "value": "FY27 6.68 / FY28 8.15",
+   "basis": "consensus (labelled estimate, non-GAAP, fiscal years weighted to calendar NTM)",
+   "source_url": "https://stockanalysis.com/stocks/mdb/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "peer non-GAAP EPS DDOG",
+   "value": "2026 2.74 / 2027 3.19",
+   "basis": "consensus (labelled estimate, non-GAAP, fiscal years weighted to calendar NTM)",
+   "source_url": "https://stockanalysis.com/stocks/ddog/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "peer non-GAAP EPS ESTC",
+   "value": "FY27 3.39 / FY28 3.98",
+   "basis": "consensus (labelled estimate, non-GAAP, fiscal years weighted to calendar NTM)",
+   "source_url": "https://stockanalysis.com/stocks/estc/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "peer non-GAAP EPS NET",
+   "value": "2026 1.35 / 2027 1.87",
+   "basis": "consensus (labelled estimate, non-GAAP, fiscal years weighted to calendar NTM)",
+   "source_url": "https://stockanalysis.com/stocks/net/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "peer non-GAAP EPS DT",
+   "value": "FY27 1.89 / FY28 2.14",
+   "basis": "consensus (labelled estimate, non-GAAP, fiscal years weighted to calendar NTM)",
+   "source_url": "https://stockanalysis.com/stocks/dt/forecast/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "1M SOFR forward curve / O/N SOFR",
+   "value": "4.23 / 4.61 / 4.63 / 4.46%; O/N 4.02%",
+   "basis": "market",
+   "source_url": "https://www.bluegamma.io/forward-curves/1m-sofr-forward-curve",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Dycom term loan rate",
+   "value": "5.40% at SOFR + 1.75% -> 1M Term SOFR ~3.65%",
+   "basis": "reported",
+   "source_url": "https://ir.dycomind.com/static-files/ed5dba2c-590c-4f09-ad34-4e5622c843bf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "2027/2029 notes principal",
+   "value": "1,150 each; 2027 notes 888.2 after repurchase",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000037/snow-20260731.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail"
+  },
+  {
+   "item": "Investor Day 2026 statements (SBC %, headcount %)",
+   "value": "company plan",
+   "basis": "management",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail (speakers)"
+  },
+  {
+   "item": "shares.annual_change anchor",
+   "value": "0.028",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (shares) anchor"
+  },
+  {
+   "item": "balance.interest_rate anchor (H1 FY27)",
+   "value": "0.037",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (interest_rate) anchor"
+  },
+  {
+   "item": "years.da_pct_rev anchor",
+   "value": "0.0235",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (da_pct_rev) anchor"
+  },
+  {
+   "item": "years.capex_pct_rev anchor",
+   "value": "0.0165",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (capex_pct_rev) anchor"
+  },
+  {
+   "item": "shares.annual_change",
+   "value": "0.028",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "balance.interest_rate",
+   "value": "0.037",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "years.da_pct_rev",
+   "value": "0.025",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "years.capex_pct_rev",
+   "value": "0.015",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "years.shareholder_returns",
+   "value": "300/650/650/650",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "horizon_multiples[P/E]",
+   "value": "91.21",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "product revenue Q4 FY2027 guide as of 2026-12-02 (product revenue (GAAP))",
+   "value": "1719-1724",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating margin Q4 FY2027 guide as of 2026-12-02 (non-GAAP)",
+   "value": "0.155-0.155",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "product revenue FY2027 guide as of 2026-12-02 (GAAP product revenue)",
+   "value": "6232-6232",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP operating margin FY2027 guide as of 2026-12-02 (non-GAAP)",
+   "value": "0.15-0.15",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "non-GAAP product gross margin FY2027 guide as of 2026-12-02 (non-GAAP product gross profit / product revenue)",
+   "value": "0.735-0.735",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance"
+  },
+  {
+   "item": "shares.diluted_now (non-GAAP diluted) anchor (company_stated, as of 2026-12-02): Q4 FY27 guidance table: weighted-average shares used in non-GAAP diluted EPS 3\u2026",
+   "value": "391.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model normalizing (shares) anchor"
+  },
+  {
+   "item": "balance.net_debt (reported 2026-10-31)",
+   "value": "-1223.2",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model"
+  },
+  {
+   "item": "product revenue Q2 FY2025: first guide (None) / reported actual",
+   "value": "805-810 / 829.25",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000122/fy2025q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_1"
+  },
+  {
+   "item": "non-GAAP operating margin Q2 FY2025: first guide (None) / reported actual",
+   "value": "0.03-0.03 / 0.0504",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000122/fy2025q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_3"
+  },
+  {
+   "item": "product revenue Q3 FY2025: first guide (None) / reported actual",
+   "value": "850-855 / 900.282",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000203/fy2025q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_1"
+  },
+  {
+   "item": "non-GAAP operating margin Q3 FY2025: first guide (None) / reported actual",
+   "value": "0.03-0.03 / 0.0625",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000203/fy2025q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_3"
+  },
+  {
+   "item": "product revenue Q4 FY2025: first guide (None) / reported actual",
+   "value": "906-911 / 943.303",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000242/fy2025q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_1"
+  },
+  {
+   "item": "non-GAAP operating margin Q4 FY2025: first guide (None) / reported actual",
+   "value": "0.04-0.04 / 0.0941",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000242/fy2025q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_3"
+  },
+  {
+   "item": "product revenue Q2 FY2026: first guide (None) / reported actual",
+   "value": "1035-1040 / 1090.496",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000094/fy2026q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_1"
+  },
+  {
+   "item": "non-GAAP operating margin Q2 FY2026: first guide (None) / reported actual",
+   "value": "0.08-0.08 / 0.1114",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000094/fy2026q1earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_3"
+  },
+  {
+   "item": "product revenue Q3 FY2026: first guide (None) / reported actual",
+   "value": "1125-1130 / 1158.377",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000177/fy2026q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_1"
+  },
+  {
+   "item": "non-GAAP operating margin Q3 FY2026: first guide (None) / reported actual",
+   "value": "0.09-0.09 / 0.1083",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000177/fy2026q2earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_3"
+  },
+  {
+   "item": "product revenue Q4 FY2026: first guide (None) / reported actual",
+   "value": "1195-1200 / 1226.631",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000207/fy2026q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_1"
+  },
+  {
+   "item": "non-GAAP operating margin Q4 FY2026: first guide (None) / reported actual",
+   "value": "0.07-0.07 / 0.1084",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014725000207/fy2026q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "agent_3"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-12-02 (total revenue, Zacks consensus (14 est.), pre-print)",
+   "value": "6300",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus eps FY2027 as of 2026-12-02 (company non-GAAP (Zacks page, SBC added back), pre-print)",
+   "value": "2.23",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2028 as of 2026-12-02 (total revenue, Zacks consensus (12 est.), pre-print)",
+   "value": "8080",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus eps FY2028 as of 2026-12-02 (company non-GAAP (Zacks page, SBC added back), pre-print)",
+   "value": "3.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/SNOW/detailed-earning-estimates",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus eps FY2029 as of 2026-12-02 (Zacks basis (SBC expensed), Nasdaq/Zacks feed (5 est.), pre-print)",
+   "value": "0.45",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/SNOW/earnings-forecast",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "consensus eps FY2030 as of 2026-12-02 (Zacks basis (SBC expensed), Nasdaq/Zacks feed (1 est.), pre-print)",
+   "value": "2.7",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/SNOW/earnings-forecast",
+   "checked": "2026-12-03",
+   "origin": "supervisor consensus"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Variant: downside -4 pt, upside +3 pt on every forecast quarter (scenarios).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver nrr derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Variant: downside -25%, upside +20%.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation"
+  },
+  {
+   "item": "research target (12m) value",
+   "value": "338.59",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor fair_value",
+   "fix": "fair_value.value 338.59 -> 358.92: the engine value after Kilian's FCF yield card (2026-12-03 06:33Z, 'No FCF yield leg (P/E 0.2)') is applied; model_engine.py check OK 358.92. Reason rewritten with the current engine figures."
+  },
+  {
+   "item": "FY28 revenue 8,574 (the build)",
+   "value": "8,574",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor fair_value",
+   "fix": "fair_value.reason FY28 revenue 8,574 -> 8,557.3 (booked quarters 1,891.8 + 2,072.0 + 2,219.9 + 2,373.6; engine)."
+  },
+  {
+   "item": "FCF yield leg w 0.08 'carded' (P/E 0.12)",
+   "value": "w 0.08, carded",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor fair_value",
+   "fix": "Applied Kilian's decided card cmsg_01HdhANNPxz1f5xqDwR22cfLFn5rm89A7FiaiMazAfjCfw ('No FCF yield leg (P/E 0.2)'): horizon_multiples FCF yield weight 0.08 -> 0 (kept as a weight-0 cross-check), P/E 0.12 -> 0.2; judgment_alternatives horizon_multiples[FCF yield] booked text now states his pick, the old leg is alternative a3 (-5.59%); fair_value, model.reasoning, summary, structure_note, disagreements, changes, feedback, P/E and FCF inputs_detail rows updated; engine 358.92."
+  },
+  {
+   "item": "research target 339.48 vs 298.75 (~14% above)",
+   "value": "339.48",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor sizing",
+   "fix": "sizing.reason 339.48 (~14% above) -> research target (12m) 358.92 vs 298.75 close (+20.14% upside)."
+  },
+  {
+   "item": "Q4 FY27 product 'ours 1,809.5 is the guide x usual beat'",
+   "value": "1,809.5",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model.reasoning",
+   "fix": "model.reasoning rewritten: Q4 FY27 product 1,795.7 from the consumption build (the guide x beat wording removed; guide and beat record are cross-checks only)."
+  },
+  {
+   "item": "Q4 op margin ours 18.22%; FY27 product ours 6,317.4; FY27 op margin 15.76%; adj FCF 23.55%; FY28 opex 51.85%",
+   "value": "18.22 / 6,317.4 / 15.76 / 23.55 / 51.85",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor model.reasoning",
+   "fix": "model.reasoning figures replaced with the booked ones: Q4 op margin 17.81%, FY27 product 6,303.6, FY27 op margin 15.64%, adj FCF 23.42%, FY28 opex 50.68% of revenue."
+  },
+  {
+   "item": "FY26 61.9% -> FY27 ~56%",
+   "value": "~56%",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver opex_pct why",
+   "fix": "opex_pct why: FY27 ~56% -> 55.11% (-6.8 pt)."
+  },
+  {
+   "item": "MarketScreener EBIT margins FY28 16.93% / FY29 19.28% (basis not stated) cross-check",
+   "value": "16.93/19.28%",
+   "basis": "fixed",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "checked": "2026-12-03",
+   "origin": "supervisor inputs_detail driver:opex_pct",
+   "fix": "Removed the MarketScreener EBIT-margin cross-check (FY28 16.93% / FY29 19.28%, basis not stated) from the opex_pct driver and inputs_detail derivations; it fed no number."
+  },
+  {
+   "item": "'ours total 6,538.6 (+3.79% vs Zacks)'",
+   "value": "6,538.6",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check product revenue FY2027 street",
+   "fix": "guidance_check FY27 product revenue street: ours total 6,538.6 (+3.79%) -> 6,524.8 (+3.57% vs Zacks 6.30B); same old 6,538.6 fixed in inputs_detail years.nwc_pct_incr_rev anchor note (recomputed: 23.0% x 6,524.8 = 1,500.7 - 218.9 = 1,281.8; NOPAT + D&A - capex 765.6 + 163.1 - 97.9 = 830.8; (830.8 - 1,281.8) / 1,840.9 = -0.245) and the guidance_check FY27 FCF margin why."
+  },
+  {
+   "item": "MarketScreener 14.59% (basis not stated)",
+   "value": "14.59%",
+   "basis": "fixed",
+   "source_url": "https://in.marketscreener.com/quote/stock/SNOWFLAKE-INC-112440376/finances/",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check non-GAAP operating margin FY2027 consensus",
+   "fix": "guidance_check FY27 non-GAAP op margin: MarketScreener 14.59% (basis not stated) removed as consensus (consensus null; consensus_basis says none with a stated basis was found)."
+  },
+  {
+   "item": "non-GAAP operating margin FY2027 guidance arithmetic",
+   "value": "2/0/0; median 0.1896; adjusted 0.1784; ours 0.1564 gap 0.0427",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor guidance_check",
+   "fix": "guidance_check FY27 op margin record recomputed from unrounded actuals: FY25 6.389% (+0.39 pt, +6.49%), FY26 10.455% (+2.46 pt, +30.69%), median +1.42 pt (+18.59%); scored in points like the Q4 margin row: record-adjusted 0.15 + 0.0142 = 16.42%; why updated."
+  },
+  {
+   "item": "driver:product_gm",
+   "value": "Q4 FY27 72.2%; FY27 73.53%, FY28 71.58%, FY29 70.84%, FY30 70.44%",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model",
+   "fix": "product_gm derivation: 'about -0.3 pt a year after FY28' -> -0.1 pt a quarter, -0.4 pt a year (Q1 FY29 71.0 -> Q1 FY30 70.6%, Q4 70.7 -> 70.3%; year averages 71.58 / 70.84 / 70.44%), driver and inputs_detail."
+  },
+  {
+   "item": "driver:new_cust",
+   "value": "Q4 FY27 188.8; FY28 375.1, FY29 432.9, FY30 499.3",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor model",
+   "fix": "new_cust calendar sentence rebuilt on one holiday basis (NYSE): FY27 64 -> 61 (0.953) inside FY24-FY26 0.938-0.954 (65 -> 62, 65 -> 61 with the 2025-01-09 closure, 65 -> 61); 'New Year 2026' -> New Year's Day 2027; holiday factors recomputed 0.9781 / 0.9746 / 0.9791 (median 0.97814)."
+  },
+  {
+   "item": "Calendar: 92/92 days; business days 64 -> 60 (0.9375) inside FY24-FY26 0.923-0.938; Christmas/New Year on Fridays; seven weekdays Dec 24-Jan 1",
+   "value": "",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver new_cust derivation",
+   "fix": "Same calendar fix as the driver:new_cust row (driver and inputs_detail derivations)."
+  },
+  {
+   "item": "Plan: cloud spend modestly up as % of revenue; Azure multi-billion over ~5 years; path 'about -0.3 pt a year after FY28'",
+   "value": "",
+   "basis": "fixed",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf ; https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor driver product_gm derivation",
+   "fix": "product_gm rate corrected to -0.4 pt a year (0.1 pt a quarter) in the driver and inputs_detail derivations; the decided card's frozen text keeps what Kilian answered on."
+  },
+  {
+   "item": "[4] ps_rev (missing-alternative read)",
+   "value": "PS grown at the nine-month FY27 rate +7.1% y/y (165.2 vs 154.3, cited in the ps_rev derivation [1-3,5,6,37]): FY28 221.2 x 1.071 = 236.9, FY29 253.6, FY30 271.5 (+6.0% / +10.5% / +15.3% vs booked 223.5 / 229.5 / 235.5)",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_alternatives",
+   "fix": "Added ps_rev alternative a3 (nine-month +7.1%: quarters[8:12] x 1.06, [12:16] x 1.105, [16:20] x 1.153; FY28-FY30 236.9 / 253.6 / 271.5), engine-sized +0.04% (judgment_check.py size); under 0.5%, so noted under the small-flag rule with the other ps_rev builds, not carded."
+  },
+  {
+   "item": "[4] new_cust (withdrawn card) context",
+   "value": "'The set books 1,809.5 = guide midpoint 1,721.5 x (1+5.11%)'; new_cust Q4 202.6",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian",
+   "fix": "Withdrawn card [4] kept withdrawn and restated as SUPERSEDED: context and why now say the set books the consumption build 1,795.7 (new_cust Q4 188.8); option 'Guide x usual beat' no longer marked booked and carries no current-target figures."
+  },
+  {
+   "item": "[4] new_cust (withdrawn card) option 'Guide x usual beat 1,809.5 (booked)'",
+   "value": "beat all 11 quarters, median +5.11%, range +2.43% to +5.74%",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian",
+   "fix": "Withdrawn card [4] option 'Guide x usual beat': record sources linked (src 11-15, 1-6, 37: the first guides and actuals of the 11 quarters)."
+  },
+  {
+   "item": "[4] new_cust (withdrawn card) option 'NRR-cohort build 1,692.6'",
+   "value": "1,226.6 x 1.31 + 85.7 = 1,692.6",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm; https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian",
+   "fix": "Withdrawn card [4] option 'NRR-cohort build': src 4 (Q4 FY26 product 1,226.6) linked."
+  },
+  {
+   "item": "[4] new_cust (withdrawn card) option 'Guide midpoint 1,721.5'",
+   "value": "1,721.5; new_cust 114.6; 'not landed at midpoint in any of last 11 quarters (src 37)'",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian",
+   "fix": "Withdrawn card [4] option 'Guide midpoint': record sources linked (src 11-15, 1-6, 37)."
+  },
+  {
+   "item": "[8] new_cust context",
+   "value": "booked 1,795.7 = 1,681.7 x 1.0916 x holiday factor 0.9781",
+   "basis": "fixed",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000046/fy2027q3earnings.htm",
+   "checked": "2026-12-03",
+   "origin": "supervisor judgment_calls_for_kilian",
+   "fix": "Card [8] context holiday factors: 0.9782 / 0.9746 / 0.9792 -> 0.9781 / 0.9746 / 0.9791 (median 0.9781, unrounded 0.97814 = the factor in the booked 1,795.687 with 1.42^0.25 = 1.09162); same fix in guidance_check Q4 product why and the new_cust derivations. Card options and status untouched."
+  }
+ ],
+ "accepted_carried": [
+  {
+   "origin": "supervisor inputs_detail driver:ps_rev",
+   "item": "PS FY28-FY30 223.5/229.5/235.5 (re-check of unsupported)",
+   "value": "+1.0/+2.7/+2.6%",
+   "source_url": "",
+   "result": "unsupported",
+   "fix": "carded: ps_rev draft card -> small_flag_notes (small_flag.py suggest: NOTE IT) | the small-flag rule (small_flag.py) small flagged path, standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z: \"Skip under 0.5%, note it (options -0.04% to +0.04%, the small-flag rule (small_flag.py))\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "quote": "Skip under 0.5%, note it (options -0.04% to +0.04%, the small-flag rule (small_flag.py))",
+    "utc": "2026-12-03T07:13Z",
+    "rule": "the small-flag rule (small_flag.py)"
+   }
+  },
+  {
+   "origin": "supervisor inputs_detail years.sbc_pct_rev",
+   "item": "SBC % path FY28-FY30 25.35->21.83; 21.42->18.96; 18.56->16.59% (re-check of unsupported)",
+   "value": "path",
+   "source_url": "https://s26.q4cdn.com/463892824/files/doc_presentations/2026/Jun/02/Snowflake-Investor_Day_2026_vF.pdf",
+   "result": "unsupported",
+   "fix": "carded: years.sbc_pct_rev draft card -> small_flag_notes (small_flag.py suggest: NOTE IT) | the small-flag rule (small_flag.py) small flagged path, standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z: \"Skip under 0.5%, note it (options +0.00% to +0.00%, the small-flag rule (small_flag.py))\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "quote": "Skip under 0.5%, note it (options +0.00% to +0.00%, the small-flag rule (small_flag.py))",
+    "utc": "2026-12-03T07:13Z",
+    "rule": "the small-flag rule (small_flag.py)"
+   }
+  }
+ ],
+ "note": "Gate round 3 of 3 fix (2026-12-03): 21 of 23 failures fixed; the 2 must-card rows go to small_flag.py accept (all options < 0.5%). | 2026-12-03T07:13Z: 2 small flagged row(s) closed on standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z (the small-flag rule (small_flag.py))."
+}

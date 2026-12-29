@@ -1,0 +1,31 @@
+{
+ "mode": "live",
+ "_cash_note": "Kilian 2026-09-29 15:39Z: total portfolio $10,000 (was $15,000).",
+ "_scratch_note": "Kilian 2026-09-29: he can't access the brokerage account, so treat it as if it doesn't exist and build the portfolio from scratch with the ~$15,000 to deploy. Names held there may still be recommended as buys. Set mode to \"holdings\" to use ../portfolio/holdings.json again.",
+ "starting_cash": 10000,
+ "_note": "Kilian 2026-10-01 12:48 ET: first tranche filled (AVGO 1, GOOGL 2, VST 3, NFLX 6, BKNG 3; data/trades.json). Live book = trades + starting_cash. Second tranches are staged in review_settings.json staged_entries.",
+ "external_cash": 10604.2,
+ "_external_cash_note": "Kilian 2026-10-08 17:26Z: 'actually i misspoke change it to $24k total' (was $30,000 from 2026-10-07 01:23Z). Set so wealth = $24,000 at the 2026-10-07 close after the 10-08 TJX sale (account 13,395.80: stocks 3,654.87 + cash 9,740.93); it is outside cash, so buys may use it on top of cash_in_account, and buys stop at $24,000 total.",
+ "external_flows": [
+  {
+   "date": "2026-12-07",
+   "at": "close",
+   "book_total": 21000.0,
+   "amount": -2860.83,
+   "gross_before": 23860.83,
+   "priced": [
+    "2026-12-07 regular"
+   ],
+   "quotes": {
+    "ABT": 106.48,
+    "AMAT": 312.06,
+    "CRDO": 94.99,
+    "INTC": 55.64,
+    "NFLX": 58.98,
+    "NVDA": 130.87,
+    "T": 22.99
+   }
+  }
+ ],
+ "_external_flows_note": "Kilian 2026-12-07 17:51Z (Price Targets comment): 'everything should be considered on a current book of ~$21,000 (had some other expenses), set off of today's close.' Withdrawal from the outside cash at the 2026-12-07 close; amount = book_total - gross book (stocks at quote + account cash + outside cash), set by `python3 book.py set-close-flow 2026-12-07 21000` (re-run after 4:00 PM ET reads the official close). Scorecard/attribution: enters at the next session's open as money out, not a loss."
+}

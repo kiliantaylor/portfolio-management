@@ -1,0 +1,620 @@
+{
+ "date": "2026-11-27",
+ "symbol": "GOOGL",
+ "clean": true,
+ "round": 2,
+ "checked": 62,
+ "ok": 53,
+ "failures": [
+  {
+   "item": "Google Cloud share of server capacity FY2026-29, stated as the stock-weighted average (wmean:srv_stock) (re-check of round-1 arithmetic)",
+   "value": "0.520 / 0.4983 / 0.4791 / 0.4685",
+   "cited": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "result": "arithmetic",
+   "origin": "supervisor key_drivers",
+   "fix": "FIXED: the engine reads the stock-weighted years. model_drivers._quarter_drivers aggregates a wmean:srv_stock driver as the srv_stock-weighted mean of its quarters and overwrites the stated years, so cloud_share_y1..y4 were already 0.5200 / 0.4972 / 0.4787 / 0.4683 (checked with model_drivers.resolve on the set). Stated years, derivation, inputs_detail driver:cloud_share, key_drivers and the cloud_share card context restated to 0.520 / 0.4972 / 0.4787 / 0.4683; old plain means dropped. Value does not move: research target (12m) $291.72 before and after (model_engine.py check)."
+  },
+  {
+   "item": "FY2029 capex pre-delay held at the FY2028 consensus level (driver path)",
+   "value": "390.715 $B (FY2028 consensus 368,539 held, plus the dc_mor shift)",
+   "cited": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+   "result": "unsupported",
+   "origin": "supervisor driver capex",
+   "fix": "NOT carded (RULES.md 26). Not re-sourced (round 2 must-card). FY2029 evidence-based alternatives added to judgment_alternatives capex and engine-sized (judgment_check.py size 2026-11-30): a7 Dell'Oro-implied worldwide data center capex step +31.6% (>$1T 2026 to >$3T 2030; src 156, 157) 0.00% ($291.72); a8 Top-4 hyperscaler pace +7.2% (half of >$3T 2030 vs hs_capex CY2028 $1,305B; src 156, 158) 0.00%. Last forecast period (feeds-forward passes as last_period); FY2029 lies outside the NTM windows at the 2027-11-27 horizon. small_flag_notes entry written (item capex, alternatives 6, 7); small_flag.py check passes it, but small_flag.py accept REFUSED because an inherited note (segment_margins Q4 FY2026 non-TAC, from an earlier round) is not a gate row of this run (not-flagged); left open for the thread."
+  },
+  {
+   "item": "driver text: confidence / derivation head / variant",
+   "value": "'medium for FY2026 (consensus inside the reaffirmed guide)'; derivation head 'booked shape stays [FY2024-25] until he picks'; variant 'research target (12m) $340.90 (+0.7%)'",
+   "cited": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "result": "mislabelled",
+   "origin": "supervisor driver capex",
+   "fix": "FIXED: capex confidence now names the guide-midpoint Q4 (declared guide use); the stale derivation head (11-18 'booked shape stays until he picks') and the 11-17 entry (FY2026 201.174, FY2024-25 shape) replaced by one CURRENT BUILD entry (Q4 68.047 at the $200B guide midpoint, FY2026 200.0, three-year FY2023-25 shape booked 2026-11-19, years 200.0 / 299.041 / 369.297 / 390.715) in drivers[capex] and inputs_detail driver:capex; the Morgan Stanley relay variant sized on an old set dropped, variant points to the engine-sized consensus +10% alternative and the bear scenario's capex +25%."
+  },
+  {
+   "item": "booked text: 'FY2024-25 quarter shape' (and a1, a5 built on that shape)",
+   "value": "a1 -0.55% (Q1 FY2027 64.18 = 0.2084 x 308.024); a5 +1.47% (73.79 = 0.2084 x 354.17)",
+   "cited": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json",
+   "result": "mislabelled",
+   "origin": "supervisor judgment_alternatives capex",
+   "fix": "FIXED: capex booked text says the three-year FY2023-25 shape; a1 rebuilt on the booked three-year shape with the booked dc_mor shares (Q1 FY2027 62.81, years 286.084 / 353.117 / 373.597), now -0.64% ($289.86); a5 = scale 1.10 on the booked quarters (Q1 FY2027 72.22), now +1.44% ($295.93) (judgment_check.py size 2026-11-30; alt_base: none)."
+  },
+  {
+   "item": "SOTP: Google Services multiple (median arithmetic; variant_view changed)",
+   "value": "18.28x; variant: 'SOTP leg $287.72 -> $292.42, research target (12m) +$2.35 (+0.80%) on the 2026-11-19 set'",
+   "cited": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "result": "wrong",
+   "origin": "supervisor model.reconciled_inputs.inputs_detail",
+   "fix": "FIXED: NFLX-out variant re-sized on the current set (model_engine.py check on a copy with Services and Alphabet-level at 18.95x): SOTP leg $287.11 -> $291.80, research target (12m) $291.72 -> $294.07 (+0.81%). 18.28x arithmetic unchanged."
+  },
+  {
+   "item": "consensus gap eps FY2027",
+   "value": 12.1499,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap"
+  },
+  {
+   "item": "consensus gap revenue FY2028",
+   "value": 736128.3,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap"
+  },
+  {
+   "item": "consensus gap eps FY2028",
+   "value": 12.7498,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap"
+  },
+  {
+   "item": "consensus gap eps FY2029",
+   "value": 13.2126,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap"
+  }
+ ],
+ "open_failures": [],
+ "verified": [
+  {
+   "item": "capex FY2025: first guide (2025-02-04) / reported actual",
+   "value": "75000.0-75000.0 / 91447.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim (src 69, 62)",
+   "value": "Q4 FY2026 68,047 = the reaffirmed FY2026 guide midpoint $200B (CFO, Q3 call [src 69]) less YTD 131,953 (Q3 release [src 62]): a declared guide use (guide_use below), flagged to Kilian 2026-11-30, bec...",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-11-17",
+   "value": "636422.0",
+   "basis": "GAAP ($M)",
+   "source_url": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus revenue FY2028 as of 2026-11-17",
+   "value": "782347.0",
+   "basis": "GAAP ($M)",
+   "source_url": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus revenue FY2026 as of 2026-11-17",
+   "value": "499633.0",
+   "basis": "GAAP ($M)",
+   "source_url": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim (src 115)",
+   "value": "Committed spend is consistent with it: capex incurred but not yet paid $35.9B at 9/30 (XBRL), assets not yet in service $145.3B (10-Q p. 29 [src 115]).",
+   "basis": "claim",
+   "source_url": "https://s206.q4cdn.com/479360582/files/doc_financials/2026/q3/GOOG-10-Q-Q3-2026.pdf",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "research target (12m) and legs stated as current (re-check of round-1 wrong)",
+   "value": "$291.72 = 0.5 x P/E $296.33 (21.45x x NTM EPS $12.645 + $25.10) + 0.5 x SOTP $287.11; P10 $208.72 / P90 $368.42",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Stated EPS at the horizon / Scenario base, bear, bull rows",
+   "value": "$12.645 NTM (P/E leg $296.33); scenarios $208.72 / $291.72 / $368.42",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "sizing.reason / peer_refresh_2026_10_26: 'the current research target (12m) is $291.72' (re-check of round-1 wrong)",
+   "value": "$291.72",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "other driver lines (paid_clicks, cpc, cloud_backlog, srv_stock, cloud_yield, tpu_units, capex)",
+   "value": "109.826/114.726/118.635/122.194; 103.849/107.589/110.926/114.143; 607.048/810.986/1040.236/1303.480; 202.568/355.161/542.172/782.549; 1.047/1.107/1.107/1.107; 0/1.75/1.75/1.75; 200/299.041/369.297/390.715",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "capex Q4 FY2026 guidance arithmetic (re-check of round-1 arithmetic)",
+   "value": "0/1/0, median -0.0195, adjusted 66,722, ours 68,047 inside 0.0",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "D&A % revenue FY2027 / FY2028 / FY2029 (re-check of round-1 arithmetic)",
+   "value": "8.88% / 11.58% / 14.24% (D&A 54,671 / 85,257 / 125,462 over 616,003 / 736,128 / 881,364)",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "D&A % revenue FY2027-29 vs anchor 0.0615",
+   "value": "8.88 / 11.58 / 14.24%",
+   "basis": "estimate",
+   "source_url": "https://s206.q4cdn.com/479360582/files/doc_financials/2026/q3/GOOG-10-Q-Q3-2026.pdf",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "FY2026 Q4 = reaffirmed guide midpoint (driver path)",
+   "value": "68.047 $B; FY2026 200.0",
+   "basis": "guidance",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim: guide reaffirmed; no filing sets Q4 spend bottom-up",
+   "value": "reaffirmed $195-205B",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim (src 69, 62): Q4 68,047 = guide midpoint $200B less YTD 131,953",
+   "value": "68,047",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim (src 115): capex incurred but not yet paid $35.9B at 9/30; assets not yet in service $145.3B",
+   "value": "35.9 / 145.3 $B",
+   "basis": "claim",
+   "source_url": "https://s206.q4cdn.com/479360582/files/doc_financials/2026/q3/GOOG-10-Q-Q3-2026.pdf",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Inside the implied 63,047-73,047 at its midpoint (gap 0.0) and 2.0% above the record-adjusted 66,722",
+   "value": "2.0%",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "The high end (73,047) and low end (63,047) are sized in judgment_alternatives capex",
+   "value": "",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "0.52 on new capacity moves the research target (12m) +5.24% (> 5%)",
+   "value": "+5.24%",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "a6 (new, round-1 missing_alternative): Q4 FY2026 at the high end: $205B less YTD 131,953 = 73.047",
+   "value": "patch drivers[id=capex].quarters[7:8] = [73.047]; -0.26%",
+   "basis": "estimate",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "re-sized alternatives",
+   "value": "56 alternatives",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "open card #5: context and option figures (re-check of round-1 mislabelled)",
+   "value": "+5.24% ($307.02) / -3.96% ($280.17), base $291.72",
+   "basis": "judgment",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "answered cards (cloud_yield, segment_margins, cpc, cloud_backlog, capex)",
+   "value": "context relabelled '2026-11-19 set'",
+   "basis": "judgment",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://sacra.com/research/waymo-at-355m-year/",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://abcnews.com/Politics/ohio-2026-live-midterm-election-results/story?id=136761684",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "capex Q4 FY2025: first guide (2025-10-29) / reported actual",
+   "value": "27404.0-29404.0 / 27851.0",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2025/10/30/alphabet-goog-q3-2025-earnings-call-transcript",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.emarketer.com/content/us-search-advertising-forecast-2026",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.tvtechnology.com/business/study-2026-election-cycle-to-hit-record-usd11-6-billion-ad-spend",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://abcnews.com/Politics/georgia-2026-live-midterm-election-results/story?id=136761373",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Non-operating lines (interest expense / interest income / preferred) FY2027-29",
+   "value": "interest 6,675 / 12,054 / 21,133; interest income 9,917 / 10,198 / 10,173; preferred 1,187.5 / 1,187.5 / 443.7",
+   "basis": "estimate",
+   "source_url": "https://s206.q4cdn.com/479360582/files/doc_financials/2026/q3/GOOG-10-Q-Q3-2026.pdf",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "D&A % revenue anchor (2026 YTD)",
+   "value": "0.0615",
+   "basis": "estimate",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "D&A % revenue FY2027-29 vs anchor 0.0615",
+   "value": "8.90 / 11.62 / 14.27% (engine 8.88 / 11.58 / 14.24%)",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/R11.htm",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "capex FY2026 guide as of 2026-10-28 (purchases of property and equipment ($M))",
+   "value": "195000.0-205000.0",
+   "basis": "guidance",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "capex Q4 FY2026 guide as of 2026-10-28 (implied (derived estimate, not a company guide; Alphabet gives no quarterly capex guide): FY2026 $195-205B (reaffirmed,\u2026",
+   "value": "63047.0-73047.0",
+   "basis": "guidance",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262249599-tradingkey",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "capex FY2026 consensus as of 2026-11-16",
+   "value": "201174.0",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted FY2026 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "19.77",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted FY2027 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "14.93",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted FY2028 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "18.47",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted FY2029 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "22.41",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted Q4 FY2026 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "3.13",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted Q1 FY2027 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "3.3",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted Q2 FY2027 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "3.45",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted Q3 FY2027 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "3.61",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus EPS diluted Q4 FY2027 as of 2026-11-30 (GAAP ex equity-security gains (Zacks consensus via Nasdaq))",
+   "value": "4.06",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/GOOGL/earnings-forecast",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The upside risk (FY2025 landed +22% over its first guide) stays in the downside scenario (capex +25%).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q4 D&A 9,741 (in-service-lag build; Q4 spend barely reaches Q4 depreciation).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "They are the only options built from current cost evidence (headcount, opex growth, the CFO's cost comments) with peers bounding the direction; the old steps rest on a past rise that reversed in Q3 FY2026, and AWS-pace leverage ignores the AI-mix gross-margin pressure Microsoft reports.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Leans moderately conservative (rule 0c).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It is the only option built from current price data by ad type rather than one past rate; all options are value-neutral under Kilian's Search revenue path.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It ties bookings to the capacity Google brings online and to measured signings, and its YE2029 multiple cross-checks against AWS; value-neutral either way.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Must-card row from gate round 3 (no round 4).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Both options under 0.5% of the research target (12m); RULES.md 26 would book it with a note.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Google Cloud share of server capacity FY2026-29, stated as the stock-weighted average (wmean:srv_stock) (re-check of round-1 arithmetic)",
+   "value": "as corrected (see failures)",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "driver text: confidence / derivation head / variant",
+   "value": "as corrected (see failures)",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "booked text: 'FY2024-25 quarter shape' (and a1, a5 built on that shape)",
+   "value": "as corrected (see failures)",
+   "basis": "estimate",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "SOTP: Google Services multiple (median arithmetic; variant_view changed)",
+   "value": "as corrected (see failures)",
+   "basis": "estimate",
+   "source_url": "file:///mnt/project-files/valuation/runs/2026-11-27/GOOGL/gate/values_r2.json",
+   "checked": "2026-11-30",
+   "feeds": "fair_value"
+  }
+ ],
+ "note": "Gate round 2 fix 2026-11-30: 9 failures; 4 fixed (cloud_share years, capex driver text, capex alternatives a1/a5, Services multiple variant); 5 must-card rows open: 4 consensus gaps carded as one card (item consensus_gap, judgment_calls_for_kilian), FY2029 capex sized under 0.5% for a RULES.md 26 note. Research target (12m) $291.72 (model_engine.py check), unchanged. small_flag.py accept refused (inherited segment_margins note not a gate row of this run), so the FY2029 capex row stays open with its note written. Checks 2026-11-30: model_engine check $291.72; judgment_check check ok; timeliness 0; speaker 0; gate_rounds sweep: 4 hits explained in the corrections' source; pregate_diff 0 open; pregate_self ok; consensus_gap check: the 4 carded rows. | 2026-11-30T03:06Z: 1 small flagged row(s) closed on standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z (RULES.md 26). | 2026-11-30T03:11Z: 4 open row(s) accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ).",
+ "accepted_carried": [
+  {
+   "item": "FY2029 capex pre-delay held at the FY2028 consensus level (driver path)",
+   "value": "390.715 $B (FY2028 consensus 368,539 held, plus the dc_mor shift)",
+   "cited": "https://www.marketscreener.com/quote/stock/ALPHABET-INC-24203373/finances/",
+   "result": "unsupported",
+   "origin": "supervisor driver capex",
+   "fix": "NOT carded (RULES.md 26). Not re-sourced (round 2 must-card). FY2029 evidence-based alternatives added to judgment_alternatives capex and engine-sized (judgment_check.py size 2026-11-30): a7 Dell'Oro-implied worldwide data center capex step +31.6% (>$1T 2026 to >$3T 2030; src 156, 157) 0.00% ($291.72); a8 Top-4 hyperscaler pace +7.2% (half of >$3T 2030 vs hs_capex CY2028 $1,305B; src 156, 158) 0.00%. Last forecast period (feeds-forward passes as last_period); FY2029 lies outside the NTM windows at the 2027-11-27 horizon. small_flag_notes entry written (item capex, alternatives 6, 7); small_flag.py check passes it, but small_flag.py accept REFUSED because an inherited note (segment_margins Q4 FY2026 non-TAC, from an earlier round) is not a gate row of this run (not-flagged); left open for the thread. | rule 26 small flagged path, standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z: \"Skip under 0.5%, note it (options +0.00% to +0.00%, rule 26)\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "quote": "Skip under 0.5%, note it (options +0.00% to +0.00%, rule 26)",
+    "utc": "2026-11-30T03:06Z",
+    "rule": "RULES.md 26"
+   }
+  },
+  {
+   "item": "consensus gap eps FY2027",
+   "value": 12.1499,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ, card cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ): \"Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "quote": "Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)",
+    "utc": "2026-11-30T03:11Z"
+   }
+  },
+  {
+   "item": "consensus gap revenue FY2028",
+   "value": 736128.3,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ, card cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ): \"Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "quote": "Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)",
+    "utc": "2026-11-30T03:11Z"
+   }
+  },
+  {
+   "item": "consensus gap eps FY2028",
+   "value": 12.7498,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ, card cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ): \"Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "quote": "Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)",
+    "utc": "2026-11-30T03:11Z"
+   }
+  },
+  {
+   "item": "consensus gap eps FY2029",
+   "value": 13.2126,
+   "cited": "",
+   "result": "unsupported",
+   "origin": "consensus_gap.py (script)",
+   "fix": "carded: consensus_gap | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ, card cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ): \"Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfLJaWWowfgFToAacNPeVeCjJ",
+    "quote": "Accept the gap as booked (card: How should GOOGL handle EPS 19-41% below the Street FY2027-29?; option text: Keeps your Nov 17 cost builds and Nov 9 cloud share 0.45; target stays $291.72)",
+    "utc": "2026-11-30T03:11Z"
+   }
+  }
+ ]
+}

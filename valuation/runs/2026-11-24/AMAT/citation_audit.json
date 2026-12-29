@@ -1,0 +1,1091 @@
+{
+ "date": "2026-11-25",
+ "symbol": "AMAT",
+ "clean": true,
+ "checked": 126,
+ "ok": 124,
+ "failures": [
+  {
+   "item": "Non-GAAP operating expenses line",
+   "value": "5,840 -> 6,870/7,752/8,818",
+   "cited": "",
+   "result": "wrong",
+   "fix": "supervisor key_drivers opex line set to 5,840 -> 6,898/7,909/8,746 (booked drivers.opex quarter sums 6,897.9 / 7,908.7 / 8,746.4, = inputs_detail driver:opex); swept: judgment_alternatives opex booked text and guidance_check opex guide-use text moved to Q2 0.15 x 11,585.5 = 1,737.8 and FY 6,898 / 7,909 / 8,746"
+  },
+  {
+   "item": "driver:gm derivation",
+   "value": "0.5001 -> 0.5109/0.5135/0.5195",
+   "cited": "",
+   "result": "mislabelled",
+   "fix": "segment-mix method restored as a current statement in inputs_detail driver:gm and drivers.gm: GM = [Systems x (55.2% + p) + AGS x (35.1% + p) + Other x 40% - 23] / revenue per quarter; p 0 in Q1 FY2027, +0.05 pt a quarter to Q4 FY2028, +0.5 pt across FY2029; sources src 125, 116, 54, 50, 110, 65, 49 (src 49 added to source_ids); says it replaces the uniform shift in the older text; no quarter value or FY mean changed"
+  },
+  {
+   "item": "driver:ss_cn derivation",
+   "value": "7,123 -> 8,210/9,008/7,487",
+   "cited": "",
+   "result": "mislabelled",
+   "fix": "inputs_detail driver:ss_cn derivation, source and source_ids replaced with the 2026-11-18 foreign-tool China WFE build drivers.ss_cn holds (Kilian card 2026-11-18 cmsg_01HdhANNPxz1f5xqDwR22cfLF7y7Y2AVKPzWFZC3H14qyV), sources 148, 116, 125, 178, 203, 180-184, 2, 113, 114, 122, 185; value unchanged"
+  },
+  {
+   "item": "'None of the evidence-based alternatives moves the target more than 5% (largest +4.7%)'",
+   "value": "+4.7%",
+   "cited": "",
+   "result": "mislabelled",
+   "fix": "card ss_cn context now reads 'largest +4.8%' (Track total China WFE +4.81%, 455.14, re-sized 2026-11-25)"
+  },
+  {
+   "item": "src 2 SEMI mid-year equipment forecast, Yahoo Finance syndication of the SEMI release (WFE +23.1% to $143.9B in 2026, +21.8% i",
+   "value": "published 2026-07-14 (gate checker (page)), industry_forecast",
+   "cited": "https://finance.yahoo.com/technology/articles/global-semiconductor-equipment-sales-forecast-140000150.html",
+   "result": "stale_forecast",
+   "fix": "not fixed: SEMI src 2 (Yahoo syndication of the 2026-07-14 SEMI forecast): open, the newer SEMI edition (2026-08-31, src 100/101, cited for totals) has no foundry/logic / DRAM / NAND split, and no newer SEMI split exists (searched 2026-11-25; next SEMI equipment forecast is at SEMICON Japan in December), so the July split stays for s_fl / s_mem relative growth."
+  },
+  {
+   "item": "src 165 SEMI press release 2026-07-14, 'Global Semiconductor Equipment Sales Forecast to Reach a Record $229 Billion Dollars in ",
+   "value": "published 2026-07-14 (gate checker (page)), industry_forecast",
+   "cited": "https://www.semi.org/en/semi-press-release/global-semiconductor-equipment-sales-forecast-to-reach-a-record-229-billion-dollars-in-2028-semi-reports",
+   "result": "stale_forecast",
+   "fix": "not fixed: SEMI src 165 (2026-07-14 SEMI press release, primary of src 2): open, same reason: the only SEMI foundry/logic / DRAM / NAND split; the 2026-08-31 edition (src 100/101) revised only the 2028 total, which the set uses; no newer split found 2026-11-25."
+  },
+  {
+   "item": "src 179 Bernstein, 'China Semicap: Reaccelerating growth with $100bn TAM' (2026-08-12; Qingyuan Lin, Stacy Rasgon et al.): China",
+   "value": "published 2026-08-12 (gate checker (page)), sell_side",
+   "cited": "https://www.scribd.com/document/1072880861/Bernstein-China-Semiconductors-China-Semicap-Reaccelerating-Growth-With-100bn-TAM-260812",
+   "result": "stale_forecast",
+   "fix": "Newer edition of the localization series found: Bernstein 2026-10-14 (Stock News via Tiger Brokers, https://www.itiger.com/news/1108033783, added as src 203, published 2026-10-14, sell_side): 'China's wafer fab equipment self-sufficiency rate to rise from 23% in 2025 to 28% in 2026' and 'reach 37% and 52% in 2027 and 2028'. Every use of src 179 moved onto src 203 (drivers.ss_cn, inputs_detail, card ss_cn, judgment_alternatives ss_cn, guidance_check revenue note); src 179 timeliness.newer_forecast = [178, 203]; 37% / 52% unchanged. The note's 23% / 28% for 2025 / 2026 differ from the booked 21% start and 29% midpoint of the build Kilian picked (not rebuilt, owner-decided); sized as alternative a9: 433.34, -0.21%."
+  }
+ ],
+ "open_failures": [],
+ "note": "Round 3 fix (2026-11-25, last round, RULES.md 24): 5 of 7 failures fixed in supervisor.json (key_drivers opex line, gm method, ss_cn inputs_detail derivation, card ss_cn +4.8%, src 179 moved to Bernstein's 2026-10-14 edition src 203). Open, for Kilian: src 2 and src 165 (SEMI 2026-07-14 segment split; no newer edition with the split). Research target (12m) 434.26 unchanged (model_engine check); judgment_check size re-run (ok), gate_rounds sweep hits explained in corrections, pregate_diff 0 open. Not certified clean: no re-gate follows round 3. | 2026-12-13T23:06Z: 2 open row(s) accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2).",
+ "verified": [
+  {
+   "item": "revenue Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "8450.0-9450.0 / 9115.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116)",
+   "value": "UPDATE 2026-11-25 (model structure fix, RULES.md 29; own arithmetic, estimate): the quarter now carries Applied's net non-operating income (+57.8 pre-tax, about +$0.06 a share, after the 2026-11-25 n\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Besi stake raised to ~20% under an accelerated share purchase agreement, delivery subject to the HSR waiting period (src 102)",
+   "value": "agreement 2026-10-26, ~20%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026067303/amat-20261026.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Besi press release: ~20%, no price/share number/cash disclosed (src 103)",
+   "value": "~20%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026067303/ex991prforprojectbasil.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "AFM: Applied holding before (src 196)",
+   "value": "7,303,206 shares, 9.00%, transaction 2025-04-14",
+   "basis": "reported",
+   "source_url": "https://www.afm.nl/en/sector/registers/meldingenregisters/substantiele-deelnemingen/details?id=173500",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "AFM: Applied holding after (src 197); 8,760,898 shares bought",
+   "value": "16,064,104 shares, 19.80%, transaction 2026-10-26",
+   "basis": "reported",
+   "source_url": "https://www.afm.nl/en/sector/registers/meldingenregisters/substantiele-deelnemingen/details?id=202113",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Besi price on 2026-10-26 (src 198)",
+   "value": "EUR 147.25",
+   "basis": "reported",
+   "source_url": "https://stockanalysis.com/quote/ams/BESI/statistics/",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "ECB EUR/USD reference rates (src 202; src 201 is a relay, not opened)",
+   "value": "1.1188 (2026-10-26); 1.0990 (2026-11-20)",
+   "basis": "reported",
+   "source_url": "https://www.ecb.europa.eu/stats/policy%5Fand%5Fexchange%5Frates/euro%5Freference%5Fexchange%5Frates/html/eurofxref-graph-usd.en.html",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Besi price on the morning after the announcement (src 199, alternative)",
+   "value": "EUR 159.20 at 0831 GMT 2026-10-27",
+   "basis": "reported",
+   "source_url": "https://live.euronext.com/en/financial-news/dutch-chip-tool-maker-besi-soars-after-applied-materials-moves-double-stake",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Besi price 2026-11-21 and no HSR clearance reported (src 200, alternative / timing)",
+   "value": "EUR 141.93 (Lang & Schwarz, 11:27 CET 21 Nov 2026)",
+   "basis": "reported",
+   "source_url": "https://www.ad-hoc-news.de/boerse/news/corporate-news/besi-stock-applied-materials-expands-ai-packaging-partnership/70542121",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Besi cash estimate and interest-income effect",
+   "value": "$1,443M; FY2027 546.4 (-50.4), FY2028 736.1 (-55.6), FY2029 1,048.8 (-56.6); target 434.26 (-0.33%)",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "research target (12m) vs 2026-11-13 close",
+   "value": "434.26 vs 370.50 (+17.2%)",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "key_drivers lines cx_fl, cx_mem, s_fl, s_mem vs booked drivers",
+   "value": "78,989 -> 117,382/131,700/155,084; 95,932 -> 147,213/179,859/210,248; 0.1522 -> 0.1439/0.1433/0.1433; 0.0729 -> 0.0780/0.0785/0.0785",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "China Systems revenue (re-check of round 2 'wrong')",
+   "value": "7,123 -> 8,210/9,008/7,487",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Non-GAAP gross margin (re-check of round 2 'arithmetic')",
+   "value": "0.5001 -> 0.5109/0.5135/0.5195",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Remaining key_drivers lines (ags, oth, dc_mor, mor_in_cut, hs_self_funded, ai_wfe) vs booked",
+   "value": "6,901 -> 7,936/9,127/10,496; 1,403 -> 1,600 x3; 0.0355/0.0936/0.0085; 0.5/1.0/0; 0.57; 0.528",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "EPS diluted Q1 FY2027 guidance arithmetic",
+   "value": "1/4/0 beat/inside/miss, median 4.17, adjusted 4.53, ours 4.6 above 5.83",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "constant:oth_inc",
+   "value": "FY27 127.7/127.1/139.8/151.8; FY28 160.7/174.6/191.6/209.2; FY29 228.6/250.5/273.3/296.5",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "driver_build.quarters.other_income",
+   "value": "oth_inc",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "balance.net_debt",
+   "value": "-7,563",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "driver:opex",
+   "value": "5,840 -> 6,898/7,909/8,746",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "driver:mor_in_cut value",
+   "value": "0 / 0.5 / 1 / 0 (FY2026-29; 1 in Q3 FY27-Q4 FY28)",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "reference (guidance and consensus): MarketScreener FCF as_of moved to 2026-11-25",
+   "value": "FY2027 FCF 12,188; FY2028 15,597",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/APPLIED-MATERIALS-INC-4850/finances/",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "driver:s_fl CFO mix statement speaker (re-check of round 2 'mislabelled')",
+   "value": "'a similar mix to what we saw in Q4'; 'stay about the same' for 2027",
+   "basis": "management statement",
+   "source_url": "file:///mnt/project-files/valuation/notes/transcripts/AMAT_2026-11-12.pdf",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim: Systems build above the CFO's ~8.7B and the band's ~$0.04 one-off tax benefit",
+   "value": "~8.7B; ~$0.04",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim: gaps to the CFO's ~8.7B and record-adjusted ~8,889",
+   "value": "+4.4%/+2.1% (9,079); +4.6%/+2.4% (9,102); +3.1%/+0.9% (8,968); median beat +2.2%",
+   "basis": "claim",
+   "source_url": "file:///mnt/project-files/valuation/notes/transcripts/AMAT_2026-11-12.pdf",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "alternative: Besi at EUR 159.20 x 1.1188 = $1,560M",
+   "value": "434.14 (-0.03%)",
+   "basis": "estimate",
+   "source_url": "https://live.euronext.com/en/financial-news/dutch-chip-tool-maker-besi-soars-after-applied-materials-moves-double-stake",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "alternative: Besi at EUR 141.93 x 1.0990 = $1,367M",
+   "value": "434.33 (+0.02%)",
+   "basis": "estimate",
+   "source_url": "https://www.ad-hoc-news.de/boerse/news/corporate-news/besi-stock-applied-materials-expands-ai-packaging-partnership/70542121",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "alternative: Besi paid at signing 2026-10-26",
+   "value": "434.26 (0.00%)",
+   "basis": "estimate",
+   "source_url": "https://www.afm.nl/en/sector/registers/meldingenregisters/substantiele-deelnemingen/details?id=202113",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "card contexts and option sizes after the Besi change",
+   "value": "research target (12m) now 434.26; option targets",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://finance.yahoo.com/technology/articles/global-semiconductor-equipment-sales-forecast-140000150.html",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.scribd.com/document/1072880861/Bernstein-China-Semiconductors-China-Semicap-Reaccelerating-Growth-With-100bn-TAM-260812",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-11-25 (GAAP)",
+   "value": "46950.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/AMAT/detailed-earning-estimates",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "consensus revenue FY2028 as of 2026-11-25 (GAAP)",
+   "value": "56670.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/AMAT/detailed-earning-estimates",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.trendforce.com/news/2026/09/24/news-cxmt-ymtc-ramp-memory-capacity-but-chinas-ai-cloud-boom-could-soak-up-new-supply-through-2027/",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.investegate.co.uk/announcement/gnw/asm-international-nv--0nx3/asm-reports-second-quarter-2026-results/9692080",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.taipeitimes.com/News/biz/archives/2026/09/01/2003863453",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://focustaiwan.tw/business/202608310017",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://ml-eu.globenewswire.com/Resource/Download/b8420eda-2f19-41d5-b8c0-d0115748c8cb",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://longbridge.com/en/news/305830539",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "why revenue FY2028 differs from consensus (the source must support this explanation)",
+   "value": "SemiAnalysis's Nov 13 2026 Accelerator & HBM model update (relayed by Tiger Brokers / Deep News, src 158, and 456x Research, src 159; the paid SemiAnalysis model itself is not public, so the figures \u2026",
+   "basis": "claim",
+   "source_url": "https://www.itiger.com/news/1126271736",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "why eps FY2028 differs from consensus (the source must support this explanation)",
+   "value": "SemiAnalysis's Nov 13 2026 Accelerator & HBM model update (relayed by Tiger Brokers / Deep News, src 158, and 456x Research, src 159; the paid SemiAnalysis model itself is not public, so the figures \u2026",
+   "basis": "claim",
+   "source_url": "https://www.itiger.com/news/1126271736",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "why eps FY2029 differs from consensus (the source must support this explanation)",
+   "value": "SemiAnalysis's Nov 13 2026 Accelerator & HBM model update (relayed by Tiger Brokers / Deep News, src 158, and 456x Research, src 159; the paid SemiAnalysis model itself is not public, so the figures \u2026",
+   "basis": "claim",
+   "source_url": "https://www.itiger.com/news/1126271736",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.semi.org/en/semi-press-release/global-semiconductor-equipment-sales-forecast-to-reach-a-record-229-billion-dollars-in-2028-semi-reports",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www2.jpx.co.jp/disc/69200/081220260806511603_tse-acedjpsm-69200-20260806369200-ixbrl.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date (timeliness)",
+   "basis": "",
+   "source_url": "https://www.investing.com/news/stock-market-news/ai-datacenter-stocks-slip-as-democratic-sweep-clouds-expansion-plans-5003196",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim (src 125)",
+   "value": "UPDATE 2026-11-25 (citation gate round 1 fix): 51.02% = Q1 mix at Q4 FY26 segment margins (SS 55.2%, AGS 35.1%, display ~40%, src 125) on Systems 9,102 of revenue 11,470 (see the Systems entry), plus\u2026",
+   "basis": "claim",
+   "source_url": "file:///mnt/project-files/valuation/notes/transcripts/AMAT_2026-11-12.pdf",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://abcnews.com/Politics/georgia-2026-live-midterm-election-results/story?id=136761373",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://404kresearch.substack.com/p/tsmc-q3-earnings-preview-ubs-raises",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Interest rate on debt",
+   "value": "0.0419",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "constant:int_exp (interest expense a quarter, FY27-29)",
+   "value": "69.9 / 67.2 / 71.5 / 71.5; FY28 71.5 x4; FY29 71.5 / 71.5 / 72.0 / 72.7",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/R16.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "constant:int_exp forecast path FY2027-29 (re-check of round 1 'unsupported': rate held at FY2026 cost)",
+   "value": "note-by-note build",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026058235/R16.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Q1 FY27 guide 11,100 +/- 500",
+   "value": "11100 +/- 500",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "median beat +1.8% over five quarters",
+   "value": "1.84",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Affiliates Rule suspension extended to 2027-01-10 (FR Doc. 2026-22793)",
+   "value": "2027-01-10",
+   "basis": "reported",
+   "source_url": "https://www.nixonpeabody.com/insights/alerts/2026/11/06/bis-formally-suspends-the-affiliates-rule-until-january-10-2027",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "KLA 2027 WFE > $200B",
+   "value": "200",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/29/kla-klac-q1-2027-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Intel 2027 capex 'up strongly'",
+   "value": "up strongly",
+   "basis": "management statement",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/intel-intc-q3-2026-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "SK hynix 2027 investment to 'increase significantly'",
+   "value": "increase significantly",
+   "basis": "management statement",
+   "source_url": "https://www.placera.se/pressmeddelanden/sk-hynix-announces-3q26-financial-results-20261028",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "TSMC 3Q26 capex $13.84B",
+   "value": "13.84",
+   "basis": "reported",
+   "source_url": "https://investor.tsmc.com/english/encrypt/files/encrypt_file/qr/phase4_reports/2026-10/f53a64fd40fc0b453f94e077e5aba8cad506f27b/3Q26%20ManagementReport.pdf",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Treasury 3-month par yield 2026-11-20 4.32% (oth_inc bill path / spot alternative)",
+   "value": "4.32",
+   "basis": "market data",
+   "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Non-GAAP operating expenses Q1 FY2027 guidance arithmetic",
+   "value": "4/0/0, median 0.41, adjusted 1707, ours 1700.0 inside",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP tax rate Q1 FY2027 guidance arithmetic",
+   "value": "0/2/2, median -0.14, adjusted 0.13, ours 0.13 inside",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "revenue Q1 FY2027 guide as of 2026-11-12 (GAAP)",
+   "value": "10600.0-11600.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "EPS diluted Q1 FY2027 guide as of 2026-11-12 (non-GAAP (excludes acquisition-related charges ~$0.01; includes a ~$0.04 net tax benefit from intra-entity intang\u2026",
+   "value": "4.15-4.55",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116, 121, 125)",
+   "value": "UPDATE 2026-11-18 (China Systems rebuilt from foreign-tool China WFE, see ss_cn; own arithmetic, estimate): Q1 FY2027 Semiconductor Systems 9,102 = non-China foundry/logic capex 29,434 x 0.1439 + mem\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116, 125)",
+   "value": "Nothing is set to the guide. || PREVIOUS: UPDATE 2026-11-18 (carry-forward fixes: s_fl / s_mem from the CFO's FY2027 mix, cx_fl's GlobalFoundries from its filings and 2027 plan, gm from each quarter'\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116, 121, 60)",
+   "value": "Older figures in the text below are the pre-pick build. || Built from the segments (estimate), then compared (own arithmetic): 11,448 / 11,100 - 1 = +3.1% over the midpoint, inside the 10,600-11,600 \u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116)",
+   "value": "The company's midpoint itself includes its non-operating income (Q4 FY26: non-GAAP pretax 3,730 vs non-GAAP operating income 3,676, src 116).",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116, 125)",
+   "value": "UPDATE 2026-11-25 (citation gate round 1 fix; set as of the 2026-11-18 China Systems rebuild, see ss_cn; own arithmetic, estimate): Q1 FY2027 Semiconductor Systems 9,102 = non-China foundry/logic cap\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 148)",
+   "value": "The FY2026 shares are AMAT's FY2026 Systems revenue by end market (foundry/logic 63%, DRAM 30%, flash 7%, from its 8-K Ex. 99.1 releases, src 148), less our ex-China split (estimate: the releases giv\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 116, 125)",
+   "value": "Built from the mix, not set to the outlook. || PREVIOUS: UPDATE 2026-11-18 (carry-forward fixes: s_fl / s_mem from the CFO's FY2027 mix, cx_fl's GlobalFoundries from its filings and 2027 plan, gm fro\u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "revenue Q4 FY2025: first guide (2025-08-14) / reported actual",
+   "value": "6200.0-7200.0 / 6800.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000000695125000032/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "EPS diluted Q4 FY2025: first guide (2025-08-14) / reported actual",
+   "value": "1.91-2.31 / 2.17",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000000695125000032/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "revenue Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "6350.0-7350.0 / 7012.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828025051998/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "EPS diluted Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "1.98-2.38 / 2.38",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828025051998/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "revenue Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "7150.0-8150.0 / 7910.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026007661/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "EPS diluted Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "2.44-2.84 / 2.86",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026007661/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "revenue Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "9750.0-10750.0 / 10409.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026056699/exhibit991q32026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "EPS diluted Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "3.82-4.22 / 4.16",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026056699/exhibit991q32026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "EPS diluted Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "3.16-3.56 / 3.5",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026035071/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Semiconductor Systems revenue Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "5025-5025 / 5141",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2025/11/13/applied-materials-amat-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "AGS revenue Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "1520-1520 / 1559",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2025/11/13/applied-materials-amat-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP gross margin Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "0.484-0.484 / 0.4909",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2025/11/13/applied-materials-amat-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP operating expenses Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "1330-1330 / 1335",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2025/11/13/applied-materials-amat-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP tax rate Q1 FY2026: first guide (2025-11-13) / reported actual",
+   "value": "0.13-0.13 / 0.11",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2025/11/13/applied-materials-amat-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Semiconductor Systems revenue Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "5800-5800 / 5965",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/02/12/applied-materials-amat-q1-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "AGS revenue Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "1600-1600 / 1665",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/02/12/applied-materials-amat-q1-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP gross margin Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "0.493-0.493 / 0.4997",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/02/12/applied-materials-amat-q1-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP operating expenses Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "1415-1415 / 1417",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/02/12/applied-materials-amat-q1-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP tax rate Q2 FY2026: first guide (2026-02-12) / reported actual",
+   "value": "0.11-0.11 / 0.11",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/02/12/applied-materials-amat-q1-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Semiconductor Systems revenue Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "6900-6900 / 7040",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/05/15/applied-materials-amat-q2-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "AGS revenue Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "1750-1750 / 1781",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/05/15/applied-materials-amat-q2-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP gross margin Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "0.501-0.501 / 0.5043",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/05/15/applied-materials-amat-q2-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP operating expenses Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "1485-1485 / 1501",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/05/15/applied-materials-amat-q2-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP tax rate Q3 FY2026: first guide (2026-05-14) / reported actual",
+   "value": "0.11-0.11 / 0.11",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/05/15/applied-materials-amat-q2-2026-earnings-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Semiconductor Systems revenue Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "7900-7900 / 7996",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/08/20/applied-materials-amat-q3-2026-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "AGS revenue Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "1840-1840 / 1896",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/08/20/applied-materials-amat-q3-2026-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP gross margin Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "0.504-0.504 / 0.5056",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/08/20/applied-materials-amat-q3-2026-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP operating expenses Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "1580-1580 / 1587",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/08/20/applied-materials-amat-q3-2026-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "Non-GAAP tax rate Q4 FY2026: first guide (2026-08-13) / reported actual",
+   "value": "0.11-0.11 / 0.1097",
+   "basis": "guidance",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/08/20/applied-materials-amat-q3-2026-earnings-call-transcript/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "consensus EPS diluted FY2029 as of 2026-11-25 (non-GAAP)",
+   "value": "27.07",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/AMAT/earnings-forecast",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "balance.net_debt",
+   "value": "-7563.0",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0000006951/000162828026073360/exhibit991q42026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "reference (guidance and consensus)",
+   "value": "see reference",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/APPLIED-MATERIALS-INC-4850/finances/",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "claim (src 133, 134, 136, 135, 138, 125)",
+   "value": "The gap is Systems: customers' Nov-Jan capex (TSMC's Q4 CY26 remainder of its US$60-64B budget, src 133, 134; Samsung's KRW 84.4T plan less YTD, src 136, 135; Micron's FQ1 ~US$11.5B, src 138) at AMAT\u2026",
+   "basis": "claim",
+   "source_url": "https://investor.tsmc.com/english/encrypt/files/encrypt_file/reports/2026-07/547d1696765e05ce3adb81c108ce1c8c1682b80c/TSMC%202Q26%20Transcript.pdf",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 121, 59, 60, 61, 10)",
+   "value": "Older figures in the text below are the pre-pick build. || 4.53 is 4.1% above the 4.35 midpoint, inside the 4.15-4.55 band, at the record-adjusted 4.53 by coincidence (nothing is set to it), and 4.53\u2026",
+   "basis": "claim",
+   "source_url": "https://finance.yahoo.com/quote/AMAT/analysis/",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 149, 133, 134, 135, 136, 138)",
+   "value": "Older figures in the text below are the pre-pick build. || 9,079 is our estimate, not a figure on any page (confidence medium): the customer-capex method Kilian picked (card 2026-11-13 'Customer-cape\u2026",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/driver_models/AMAT/proposal.md",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "claim (src 129, 130, 10, 116)",
+   "value": "Record: the Q1 FY26 'around 13%' came in at 11.0% (src 129), the three ~11% outlooks at 11.0% / 11.0% / 10.97% (src 130, 10, 116).",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026007661/exhibit991q12026earningsre.htm",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Flagged, not solved: the customer build is the method Kilian picked, the outlook is a cross-check.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It is 1.6% below the CFO's ~2.0B and below the record-adjusted ~2,056 (median beat +2.8%); Q4 FY26 x 14/13 = 2,042 is a further cross-check.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The gap to the outlook is the larger Systems share in our Q1 (see the Systems entry).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Built from the mix, not set to the outlook.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "GATE FIX 2026-11-18 (citation gate round 3): declared as a guide use (guide_use: Q1 at the CFO's ~1.7B plan, Q2 at his ~15% of revenue = 0.15 x 11,529 = 1,729.4); flagged to Kilian with the cards. || PREVIOUS: Booked at the CFO's plan: opex is company-controlled spend and the stated plan is evidence of the level (agents/name_update.md rule for this round; a driver pinned by the company's own stated plan).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "guidance"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Shared drivers must equal their file; the lead time is uncited.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The only evidence, now stated for the foreseeable future, points to 400.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It replaces a carried rate with a dated, sourced path and stays inside management's 2027 statements; the effect on the target is small (+1.5%).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Owner decision 2026-11-12; the alternative rests on a Q1 figure the CFO's own plan contradicts.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It applies the exit rule you set for P/E to one consistent data provider; the no-pull option assumes a re-rating with no cited cause.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "comps"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Owner decision 2026-11-17; nothing in this update touches it.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value"
+  },
+  {
+   "item": "Non-GAAP operating expenses line",
+   "value": "6,898/7,909/8,746",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value",
+   "fixed_round": 3
+  },
+  {
+   "item": "driver:gm derivation",
+   "value": "0.5001 -> 0.5109/0.5135/0.5195",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value",
+   "fixed_round": 3
+  },
+  {
+   "item": "driver:ss_cn derivation",
+   "value": "7,123 -> 8,210/9,008/7,487",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value",
+   "fixed_round": 3
+  },
+  {
+   "item": "'None of the evidence-based alternatives moves the target more than 5% (largest +4.7%)'",
+   "value": "+4.8%",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-25",
+   "feeds": "fair_value",
+   "fixed_round": 3
+  },
+  {
+   "item": "ss_cn localization 37% / 52% (2027 / 2028)",
+   "value": "37% / 52%",
+   "basis": "estimate",
+   "source_url": "https://www.itiger.com/news/1108033783",
+   "checked": "2026-11-25",
+   "feeds": "fair_value",
+   "fixed_round": 3
+  }
+ ],
+ "accepted_carried": [
+  {
+   "item": "src 2 SEMI mid-year equipment forecast, Yahoo Finance syndication of the SEMI release (WFE +23.1% to $143.9B in 2026, +21.8% i",
+   "value": "published 2026-07-14 (gate checker (page)), industry_forecast",
+   "cited": "https://finance.yahoo.com/technology/articles/global-semiconductor-equipment-sales-forecast-140000150.html",
+   "result": "stale_forecast",
+   "fix": "not fixed: SEMI src 2 (Yahoo syndication of the 2026-07-14 SEMI forecast): open, the newer SEMI edition (2026-08-31, src 100/101, cited for totals) has no foundry/logic / DRAM / NAND split, and no newer SEMI split exists (searched 2026-11-25; next SEMI equipment forecast is at SEMICON Japan in December), so the July split stays for s_fl / s_mem relative growth. | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2, card cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2): \"Accept July split as carried\"",
+   "reason": "SEMI src 2 (Yahoo syndication of the 2026-07-14 SEMI forecast): open, the newer SEMI edition (2026-08-31, src 100/101, cited for totals) has no foundry/logic / DRAM / NAND split, and no newer SEMI split exists (searched 2026-11-25; next SEMI equipment forecast is at SEMICON Japan in December), so the July split stays for s_fl / s_mem relative growth.",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2",
+    "quote": "Accept July split as carried",
+    "utc": "2026-12-13T23:06Z"
+   }
+  },
+  {
+   "item": "src 165 SEMI press release 2026-07-14, 'Global Semiconductor Equipment Sales Forecast to Reach a Record $229 Billion Dollars in ",
+   "value": "published 2026-07-14 (gate checker (page)), industry_forecast",
+   "cited": "https://www.semi.org/en/semi-press-release/global-semiconductor-equipment-sales-forecast-to-reach-a-record-229-billion-dollars-in-2028-semi-reports",
+   "result": "stale_forecast",
+   "fix": "not fixed: SEMI src 165 (2026-07-14 SEMI press release, primary of src 2): open, same reason: the only SEMI foundry/logic / DRAM / NAND split; the 2026-08-31 edition (src 100/101) revised only the 2028 total, which the set uses; no newer split found 2026-11-25. | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2, card cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2): \"Accept July split as carried\"",
+   "reason": "SEMI src 165 (2026-07-14 SEMI press release, primary of src 2): open, same reason: the only SEMI foundry/logic / DRAM / NAND split; the 2026-08-31 edition (src 100/101) revised only the 2028 total, which the set uses; no newer split found 2026-11-25.",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL9pAytHptgiarRUxvZ5rBa2",
+    "quote": "Accept July split as carried",
+    "utc": "2026-12-13T23:06Z"
+   }
+  }
+ ]
+}
