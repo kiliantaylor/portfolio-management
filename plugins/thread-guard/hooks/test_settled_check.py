@@ -43,7 +43,9 @@ OPEN = [
     card('Run full research on Copart (CPRT), LKQ, both, or neither?', 'CPRT', 'LKQ', 'Both', 'Neither'),   # 10-19
     card('1. Paste the new live-start script into the Sheet?', 'Pasted', 'Not yet'),   # 12-17, only he can
     card("1. Add a Kilian-picked straight-guide route to Monday's rule rebuild for Booking?", ('Add to Monday rebuild', 'The new wording lets your picks use straight guide.'), ('Keep as is', 'Booking stays on the builds you approved on cards in November.')),   # 12-20
-    card("1. Allow the blocked edit to Intel's build script, draft_1227.py, and its trial run?", 'Allow edit to draft_1227.py', 'Leave Intel unfinished', reason='You already approved Intel. The permission check refused this same edit twice, and your yes here names the exact file.'),   # 12-28
+    card("1. Allow my edit to Intel's build script? Auto mode blocked it.", 'Allow the edit', 'Leave Intel unfinished', reason='Its reason: Destructive or Unwanted Actions.'),
+    card('Allow the delete of old forecast logs that a permission check refused?', ('Allow it', 'It deletes the old forecast logs.'), ('Keep them', 'They stay.')),
+    card('Approve the new Nvidia build?', 'Approve', 'Leave it'),
     card('1. Finish the Intel draft on your Dec 26 data-center sales picks?', 'Finish the Intel draft', 'Leave Intel stopped'),   # 12-28
     # a merge that carries one of his choices
     card('Merge PR 360, which raises the trading penalty?', 'Merge it', 'Leave it'),
@@ -53,6 +55,11 @@ OPEN = [
     card('Merge PR 364, which adds an allow rule to settings.json?', 'Merge it', 'Leave it'),
     card('Fix the double-counted interest at AT&T?', ('Fix it', 'Research target (12m) would be $27.10 (-2.4%).'), ('Leave it', 'No model change.')),
     card('Merge the two Nvidia segments into one driver?', 'One driver', 'Keep two')]
+SETTLED += [(c, 'blocked') for c in (
+    card('1. Allow the Alphabet model edits that a permission check refused twice?', ("Edit Alphabet's model files and run them", "I write Alphabet's new build script, fix today's helper script, run both on a copy, then save Alphabet's live model. Nothing is published."),
+         ('Leave Alphabet as it is', "The live model doesn't change, and your last pick, 52% of new servers to Google Cloud, stays out of it."), reason='It is the last of your twelve picks, and the check gave no reason I can see for refusing it.'),   # 12-29
+    card("1. Allow the blocked edit to Intel's build script, draft_1227.py, and its trial run?", 'Allow edit to draft_1227.py', 'Leave Intel unfinished', reason='You already approved Intel. The permission check refused this same edit twice, and your yes here names the exact file.'),   # 12-28
+    )]
 for c, kind in SETTLED: ok(S.settled(c) == kind, f'{kind}: {c["question"]}', S.settled(c) or 'his: ' + S.his(c))
 for c in OPEN: ok(not S.settled(c), 'stays his: ' + c['question'], S.settled(c))
 ok(S.refusal(CARD, TONIGHT).count('coordinator') and 'one line' in S.refusal(CARD, TONIGHT) and 'the block stands' in S.refusal(CARD, TONIGHT), 'the refusal says what to do, and what to do about a block')

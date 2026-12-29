@@ -70,7 +70,7 @@ no = refused(PLAIN[8], 'audit_gate.py'); ok('"deny"' in no and 'CARD AND CONTEXT
 no = refused(PLAIN[8], 'card_check.py') + refused(PLAIN[8], 'rec_guard.py'); ok('"deny"' not in no, '... and meets no card rule', no)
 no = refused(FINISH, 'audit_gate.py') + refused(FINISH, 'rec_guard.py'); ok('"deny"' not in no, 'the first Intel card goes out', no)
 
-d = tempfile.mkdtemp(); open(d + '/c.md', 'w').write('Context.'); json.dump(ALLOW, open(d + '/c.json', 'w'))
+d = tempfile.mkdtemp(); open(d + '/c.md', 'w').write('Context.'); json.dump(dict(ALLOW, reason='You already approved Intel. Auto mode refused this same edit twice, as a destructive action.'), open(d + '/c.json', 'w'))   # one that names no auto mode is settled_check.py's
 p = testwarm.run([sys.executable, HERE + '/card_pair.py', 'pair', d + '/c.md', d + '/c.json'], capture_output=True, text=True)
 ok('NO PAIR NEEDED' in p.stdout, 'the pair command says to send it alone', p.stdout + p.stderr)
 print('FAILED: %d' % len(bad) if bad else 'ok'); sys.exit(bool(bad))

@@ -14,7 +14,10 @@ settled(card) reads the card alone and gives:
   followup  its question is whether to do follow-up work, or work the card itself says he asked for or approved, with one way on offer.
 '' for everything else, and for each of these when his() finds what stays his: a method or live number it changes, data it deletes, what
 leaves the project or costs money, the permission rules of auto mode, and work he stopped or paused.
-Allowing a step (not a merge) that a permission check blocked is not of this class: his tap is the permission (test_card_kind.py, 2026-12-28).
+  blocked   it asks him to allow a step that was refused, without naming auto mode. A deny rule in settings.json is not lifted by his tap, so the command is
+            what changes; on 2026-12-29 Alphabet, the last of his twelve picks, stood still for four hours on such a card ("how the fuck was my request
+            unclear in any way", cmsg_01HdhANNPxz1f5xqDwR22cfLJxQgjNXqbCAHEqAyRdHQBQ). Only auto mode takes his word for a yes: a card on its block, which gives
+            its reason, goes out once the coordinator has been asked.
 A refusal here is never a way past a block by auto mode: it says to ask the coordinator for his messages, then to tell him in one line.
 run.py runs this check before the others and starts none of them when it refuses. card_pair.py asks it before it builds a review.
 Tests: python3 plugins/thread-guard/hooks/test_settled_check.py
@@ -31,6 +34,8 @@ FIX = re.compile(LEAD + r'(?:fix|repair|correct|patch|apply (?:the|this|that|a|m
 FOLLOW = re.compile(LEAD + r'(?:start|do|begin|run|build|make|add|finish|continue|carry on with|go on with|take on|open)\b.{0,40}?\b(?:follow[- ]?ups?(?: work| steps?)?|next steps?|remaining steps?|rest of the (?:work|fix|steps?))\b', I)
 STEP = re.compile(LEAD + r'(?:start|do|begin|run|build|make|add|finish|continue|carry on|go on|apply|ship|turn on|commit|save|push|open|update|write|put)\b', I)
 ASKED = re.compile(r"\b(?:it'?s|this is|that'?s)? ?what you asked for\b|\byou(?:'ve| have)? (?:already )?(?:asked (?:for|me)|approved|ordered|told me to|said to)\b|\byour standing (?:rule|instruction|order)\b|\balready approved\b", I)
+ALLOW = re.compile(LEAD + r'(?:allow|approve|permit|authori[sz]e|unblock|grant|let|retry)\b', I)
+AUTO = re.compile(r'\bauto[- ]mode\b', I)
 BLOCKED = re.compile(r'\bauto[- ]mode\b|\bpermission (?:check|settings?|system|rules?)\b|\b(?:blocked|refused|denied)\b', I)
 NOT_DO = re.compile(r"^\W*(?:leave|don'?t|do not|no|not|stop|end|pause|wait|later|skip|cancel|drop|hold|keep|close|decline|never|nothing|i'?ll review)\b", I)
 EITHER = re.compile(r"\b(?:how|which|what)\b|\bor\b(?! (?:not|no|leave|wait|later|hold|skip|don't|after|at the next)\b)", I)
@@ -66,10 +71,11 @@ def options(card): return [o for o in (card or {}).get('options') or [] if isins
 
 
 def settled(card):
-    """'merge', 'fix' or 'followup' when he has settled what this card asks; ''."""
+    """'merge', 'fix', 'followup' or 'blocked' when he has settled what this card asks; ''."""
     if not isinstance(card, dict): return ''
     ask, labels = str(card.get('question') or '').replace('’', "'"), [str(o.get('label') or '').replace('’', "'") for o in options(card)]
     words = '\n'.join([ask, str(card.get('reason') or '')] + [f'{o.get("label")}: {o.get("consequence") or ""}' for o in options(card)]).replace('’', "'")
+    if ALLOW.search(ask) and BLOCKED.search(words) and not AUTO.search(words) and not RULES.search(ask) and his(card) not in ('data', 'what leaves the project or costs money'): return 'blocked'
     ways = [l for l in labels if not NOT_DO.search(l)]
     kind = ''
     if (MERGE.search(ask) or any(MERGE.search(l) and PULL.search(l) for l in ways[:1])) and PULL.search(words): kind = 'merge'
@@ -101,9 +107,16 @@ DO = {'merge': ('to merge a pull request', 'Merge it now, once its checks are gr
       'fix': ('to fix a fault', 'Fix it now.'),
       'followup': ('to go on with work he asked for', 'Do it now; work outside this thread\'s ask goes to the coordinator for a new thread.')}
 HEAD = 'SETTLED: '
+REFUSED = (f'{HEAD}this asks Kilian to allow a step that was refused. Work he ordered needs no second yes, so it does not go to him. On such a card, 2026-12-29: "how the fuck was my request unclear in any way".\n'
+           'DO THIS INSTEAD: find what refused it. "Permission to use Bash with command ..." is a deny rule in .claude/settings.json: no yes from him lifts it, the command has to change. This names the rule and the way on, and runs nothing: '
+           'python3 /root/.claude/plugins/synced/*/thread-guard*/hooks/deny_rule_check.py why FILE_WITH_THE_COMMAND\n'
+           'A long command that writes a script: save the script with the Write tool, then run it in a short call.\n'
+           'A refusal by the auto mode classifier says so and gives its reason. Then ask the coordinator (message_coordinator) for his messages on this work and try the same step once more. If it is still blocked and the work can\'t go on '
+           'without it, the card may go: it names auto mode, the reason it gave, and the exact step.')
 
 
 def words(kind):
+    if kind == 'blocked': return REFUSED
     what, do = DO[kind]
     return (f'{HEAD}this asks Kilian whether {what}, which he has settled, so it does not go to him, and nothing about it is reviewed. His project instructions: "Never ask Kilian a question whose likely answer is '
             'obvious (fix a bug you found, start the follow-up work, merge a passing PR you were asked to make, apply a fix he asked for). Do it and say in one line what you did." On such a card, 2026-12-29: '

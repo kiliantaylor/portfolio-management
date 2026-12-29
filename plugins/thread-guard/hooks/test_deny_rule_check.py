@@ -23,6 +23,25 @@ for c, w in (('rsync -a /mnt/project-files /tmp/x', 'sizing_dry.py'), ('git comm
 assert 'model_engine.py' in C.check('mcp__Google_Sheets__update_values', {}, RULES) and C.check('mcp__Google_Sheets__get_values', {}, RULES) is None
 r = C.check('Bash', {'command': 'foo bar'}, ['Bash(foo *)']); assert 'nobody wrote down why' in r and '`foo bar`' in r
 
+# Alphabet, 2026-12-29: refused by the app with no reason in the thread, both times. Over 10,000 characters it reads the text as one, a script being written included
+PAD = "cat > runs/2026-11-27/GOOGL/fixes/x.py <<'E'\n" + '# a line of the script\n' * 500 + 'E\n'
+END = 'mkdir -p /tmp/t; cp -r runs/2026-11-27/GOOGL /tmp/t/; cd /tmp; python3 /mnt/project-files/valuation/x.py'
+for c, rule in (('cd /mnt/project-files/valuation; ' + PAD + 'rm -rf /tmp/t; ' + END, 'Bash(rm * runs/*)'), ('cd /mnt/project-files/valuation; ' + PAD + END, 'Bash(cp -* /mnt/project-files *)')):
+    r = C.check('Bash', {'command': c}, RULES); assert r and rule in r and 'Write tool' in r and len(r) < 2000, (rule, r)
+    assert C.check('Bash', {'command': c.replace(PAD, '')}, RULES) is None, 'the same steps in a short call go through'
+# read as one piece from its first command on
+r = C.check('Bash', {'command': 'rm -f /tmp/a; ls runs/x'}, RULES); assert r and 'a call of its own' in r, r
+for c in ('cd /tmp; rm -f /tmp/a; ls runs/x', '(rm -f /tmp/a); ls runs/x', 'rm -f /tmp/a; ls > runs/x'):
+    assert C.check('Bash', {'command': c}, RULES) is None, c
+    assert 'ONLY IF' in C.note('Bash', {'command': c}, RULES), c
+assert C.note('Bash', {'command': 'ls runs/x; echo form'}, RULES) is None
+for w in ('sudo', 'env A=1', 'xargs -n1', 'ls | xargs', '/bin/', 'command'): assert C.check('Bash', {'command': (w + ' rm -f a runs/x').replace('/ ', '/')}, RULES), w
+# against the app itself, where it is installed
+import deny_rule_lab, shutil
+if shutil.which('claude'):
+    silent = deny_rule_lab.compare(deny_rule_lab.CASES + deny_rule_lab.LONG + deny_rule_lab.made_up(60), deny_rule_lab.rules())[0]
+    assert not silent, f'the app refuses these and nothing says why: {[c[-200:] for c in silent]}'
+
 # the runner: no refusal goes out without words, whichever check and whichever form
 J, bare = json.dumps, {'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny'}}
 for kind, code, out in (('PreToolUse', 0, J(bare)), ('PreToolUse', 2, ''), ('PreToolUse', 0, J({'decision': 'block'})), ('Stop', 0, J({'decision': 'block', 'reason': ' '})), ('Stop', 2, '')):
