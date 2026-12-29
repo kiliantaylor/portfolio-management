@@ -68,4 +68,10 @@ for c in (f'grep -n x {V}/a.py', f'grep -n "find / -name x" {V}/a.py', f'cat a |
           f'grep -rn x {C.COPY}/valuation', f"python3 - <<'E'\ngrep -r x {V}\nE", f'echo "grep -r x {V}"', f'grep -rn x {V}/runs/2026-12-11/AVGO/update.json', f'grep -rl x {V}/runs/2026-12-11/AVGO/sources', f'ls {V}', f'python3 {V}/psearch.py -l x {V}/runs', f'grep -A 3 x {V}', f'git log --grep find {V}', "echo 'unclosed"): assert not slow(c), c
 assert slow('rg x', V) == V and not slow('rg x', '/tmp')
 no, note = C.check('Bash', {'command': f'grep -r x {V}/runs/2026-12-11/AVGO'}, 'l'); assert f'psearch.py [-i] [-l] [--name \'*.json\'] REGEX {V}/runs/2026-12-11/AVGO ' in no and note is None, no
+# a session starts the first copy and the reading ahead, a test neither
+from unittest import mock
+with tempfile.TemporaryDirectory() as d, mock.patch.object(C.subprocess, 'Popen') as P, mock.patch.object(C, 'ROOT', d):
+    with mock.patch.dict(os.environ, THREAD_GUARD_CODE_COPY=d): C.begin(); assert not P.called
+    with mock.patch.dict(os.environ): os.environ.pop('THREAD_GUARD_CODE_COPY', None); C.begin()
+    assert [c.args[0][-1] for c in P.call_args_list] == ['refresh', 'session'] and P.call_args_list[1].args[0][1] == f'{d}/valuation/read_ahead.py', P.call_args_list
 print('code_copy tests passed')
