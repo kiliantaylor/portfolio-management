@@ -236,9 +236,12 @@ def faster(name, p):
 
 
 def begin():
-    """Start the first copy beside the session's start. A test, which sets its own folder, starts none."""
-    if 'THREAD_GUARD_CODE_COPY' not in os.environ and os.path.isdir(ROOT):
-        subprocess.Popen([sys.executable, os.path.abspath(__file__), 'refresh'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    """Start the first copy beside the session's start, and valuation/read_ahead.py, which opens the model files once, 64 at a time: the folder takes
+    0.085 s for a file's first read and up to 0.012 after it, so a model command took 16 to 24 s in a new thread and 6 on local disk (2026-12-28).
+    A test, which sets its own folder, starts neither."""
+    if 'THREAD_GUARD_CODE_COPY' in os.environ or not os.path.isdir(ROOT): return
+    for c in ([os.path.abspath(__file__), 'refresh'], [os.path.join(ROOT, 'valuation', 'read_ahead.py'), 'session']):
+        subprocess.Popen([sys.executable, *c], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def once(log):
