@@ -44,11 +44,12 @@ Yahoo second fallback (2026-12-19, Nasdaq hanging up on every request and Cboe s
 also failed is pulled from Yahoo (valuation/yahoo_chain.py) in the same attempt; its legs carry chain_source='yahoo' and it
 is listed in 'nasdaq' with source 'yahoo' and Nasdaq's reason. Nasdaq stays the first fallback (Kilian card 2026-11-24).
 A name is in 'failed' only when all three sources failed; its code is the Cboe one, 'nasdaq' and 'yahoo' hold their reasons.
-No leg is ever built from a chain not quoted in the live session, and live.yml's last step turns the run red while any
+No leg is ever built from a chain not quoted in the live session (Yahoo's quotes run 15 minutes behind, so none before 9:45 AM ET), and live.yml's last step turns the run red while any
 researched name is left without a fresh chain after both sources (live/verify.py --chains). live/run.py writes all three into the patch and
 live/verify.py prints them. A pushed research round whose pull failed is still re-marked on the slice's own leg.
 Prints one JSON line."""
 import concurrent.futures, datetime as dt, glob, json, math, os, shutil, socket, sys, tempfile, time, urllib.error
+from zoneinfo import ZoneInfo
 
 
 def sessions(a, b):  # weekdays after date a up to and including date b, at least 1
@@ -122,9 +123,24 @@ def nasdaq_legs(s, chains, session_date, j, src='nasdaq', name='Nasdaq'):  # (m1
 # since 12-19), Nasdaq staying first (Kilian card 2026-11-24). One cookie + crumb session per attempt, shared by all the
 # names, and YQ_WORKERS pulls at once: 11 parallel crumb requests drew HTTP 429s on the nightly the same day.
 YQ_WORKERS = 4
+# 2026-12-29: Yahoo stamps a chain with the stock's live time, but its option quotes run 15 minutes behind (12-29 10:02 AM ET: the
+# newest option trade was 15 min old on NFLX, AMAT and ABT). So the day's first run, pulling at 9:31, read quotes from before the
+# options market opened as this session's: Netflix's forward came out at $1,194.94 with the stock at $64.56, its target at $336.82, and
+# the page said to sell 22 of 23 shares until the next run (12-21, 22, 23, 29; 14 shares on 12-28). Until 9:45 a name has no Yahoo chain.
+OPEN, YQ_DELAY = dt.time(9, 30), dt.timedelta(minutes=15)
+
+
+def yahoo_before_open(session_date, now=None):  # why Yahoo's quotes are not from this session yet, else None
+    now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo('America/New_York')); q = now - YQ_DELAY
+    if q.date().isoformat() == session_date and q.time() < OPEN:
+        return f'Yahoo option quotes run 15 min behind: at {now:%H:%M} ET they are from {q:%H:%M}, before the open'
 
 
 def yahoo_all(names, chains, dates):  # {s: ((m12, m1), None) or (None, reason)} from Yahoo's chain
+    early = {s: (None, w) for s in names if (w := yahoo_before_open(dates[s]))}
+    if early:
+        rest = [s for s in names if s not in early]
+        return {**early, **(yahoo_all(rest, chains, dates) if rest else {})}
     try: sess = yahoo_chain.session()
     except (Exception, SystemExit) as e:
         return {s: (None, f'session: {type(e).__name__}: {e}'[:200]) for s in names}
