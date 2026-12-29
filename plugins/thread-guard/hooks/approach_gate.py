@@ -1088,7 +1088,7 @@ def save_brief(p):
 # days and the cases: thread-guard/review_cost_1223/DESIGN.md in the project folder.
 ORDER = 'Kilian 2026-12-23, on work changed after its reviews had started: "uhh don\'t ever do that wtf", "that has to be hard blocked"'
 NO_METHOD = ('plugin.json', 'repeat_stamp.json')  # a version number and a stamp code writes: a merge of main moves them after a review
-ROUND = re.compile(r'([\w./~-]*\bruns/(\d{4}-\d\d-\d\d)/([\w.-]+))/gate/(brief_(?:options|settle|pick_check\w*)\.md)')
+ROUND = re.compile(r'([\w./~-]*\bruns/(\d{4}-\d\d-\d\d)/([\w.-]+))/gate/(brief_(?:options(?:_\d+)?|settle|pick_check\w*)\.md)')
 TRY = re.compile(r'\s*(?:\w+=\S*\s+)*(?:\S*/)?python[\d.]*\s+(?:-\S+\s+)*\S*approach_gate\.py\s+try(?:\s|$)')
 TRIAL = re.compile(r'\s*(?:cd\s+\S+\s*&&\s*)?(?:\w+=\S*\s+)*python3?\s+\S*thread-guard[^\s/]*/hooks/approach_gate\.py\s+try\s+(.+)', re.S)
 
@@ -1642,15 +1642,21 @@ def asked_for(A):
 
 def standing(x):
     """What the readings of a round still ask for, once the one started at mark x has answered: {options: the set as it was read, asks, n}. A reading
-    covers only the options that needed one, so what an earlier one asked for on another item stands; a claim test that rules an option out counts too."""
+    covers only the options that needed one, so what an earlier one asked for on another item stands; a claim test that rules an option out counts too.
+    Readers started side by side on parts of one set count as one reading."""
     if not x: return None
     B, gate = x.get('base'), os.path.join(x['work'][0], 'gate')
-    def answer(f):
+    def answer(f, bid=x.get('bid')):
         try: A = json.loads(disk(os.path.join(gate, f)))
         except (TypeError, ValueError): return {}
-        return A if isinstance(A, dict) and str(A.get('brief')) == x.get('bid') else {}
+        return A if isinstance(A, dict) and str(A.get('brief')) == bid else {}
     if 'options' in x:
-        A, S = answer('option_read.json'), x['options']
+        A, S = dict(options=[]), x['options']
+        for which, bid in x.get('beside', []) + [[x['key'].split('/')[2], x.get('bid')]]:
+            P = answer(which.replace('brief_options', 'option_read').replace('.md', '.json'), bid)
+            if isinstance(P.get('options'), list): A['options'] += P['options']
+            for k in ('missing', 'next', 'gap', 'model_wrong'):
+                if P.get('options') and isinstance(P.get(k), dict): A.setdefault(k, {}).update(P[k])
         if not A.get('options'): return B  # no answer: the one before stands
         for o in A['options']:  # an option named by its short id alone
             same = [k for k in S if isinstance(o, dict) and o.get('option') not in S and k.endswith(f" / {o.get('option')}")]
@@ -1725,10 +1731,16 @@ def start(inp, log, cwd, uid, meant):
     text = (disk(os.path.join(folder, 'gate', which)) or b'').decode('utf-8', 'replace')
     bid = re.search(r'"brief":\s*"(\w+)"', text)
     row.update(kind='round', key=f'{day}/{name}/{which}/{bid[1] if bid else ""}', brief=f'{day}/{name}/gate/{which}', work=[folder], round=f'{day}/{name}', bid=bid[1] if bid else '')
-    if which in ('brief_options.md', 'brief_settle.md'):
-        row['base'] = B = standing(next((x for x in reversed(marks(log)) if x.get('round') == row['round'] and 'base' in x), None))
-    if which == 'brief_options.md':
-        row['options'] = options_of(folder)
+    part = which.startswith('brief_options')
+    if part or which == 'brief_settle.md':
+        last = next((x for x in reversed(marks(log)) if x.get('round') == row['round'] and 'base' in x), None)
+        if part: row['options'] = options_of(folder)
+        read = last.get('beside', []) + [[last['key'].split('/')[2], last.get('bid')]] if last and 'options' in last else []
+        if part and which != 'brief_options.md' and read and last['options'] == row['options'] and which not in [w for w, _ in read]:
+            row['base'], row['beside'] = last['base'], read  # another part of the same set, for a reader beside the last one
+        else: row['base'] = standing(last)
+        B = row['base']
+    if part:
         if B and not opened(log, [folder] + [e[2] for e in events(log) if e[0] == 'edit' and about(e[2], name)], B['n']):
             used = {}
             for o in re.findall(r'^## Option (.+)$', text, re.M):
