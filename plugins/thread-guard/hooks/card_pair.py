@@ -189,14 +189,17 @@ HOLDS = [   # (check, how its own refusal starts, kind, the act that clears it)
     ('audit_gate.py', r'PRE-SEND AUDIT \(|CARD AND CONTEXT TOGETHER \(', STEP, 'do the step it names'),
     ('card_pair.py', r'CARD AND CONTEXT TOGETHER \(', STEP, 'do the step it names'),
 ]
+# In words he can follow, and about our check only: "No model set holds this choice, so the options' figures weren't compared with a model" failed
+# its review twice on 2026-12-28, as internal wording that contradicts a dry run told beside it, and tell() puts an opening back whenever it is edited.
+# An error's own name (not-compared, checks-unfinished) is for the thread and the reviewer (told_section), not for him.
 OPENINGS = {   # what Kilian reads of a gap; {l}: the option, {f}: ' ' + what the check itself says, or why that can't be quoted
-    'full-case': 'The recommendation has no full case that passed.{f}',
-    'no-model-set': "No model set holds this choice, so the options' figures weren't compared with a model.",
-    'other-options': "The model set's card for this question has other options, so our model checks didn't cover every option here.{f}",
-    'fewer-options': "The model set's card for this question also has options that this one leaves out.{f}",
-    'not-compared': "The options' figures weren't compared with the model.{f}",
-    'checks-unfinished': "Our model checks on the options didn't finish.{f}",
-    'set-card': "The model set's card for this choice has a fault.{f}",
+    'full-case': 'The recommendation has no full written case that passed our review in this thread.{f}',
+    'no-model-set': "Our automatic check compares a card's figures with the options saved in each company's model. This choice isn't saved there, so that check compared nothing.",
+    'other-options': "The options saved in the model for this question differ from the ones here, so our automatic check didn't cover every option here.{f}",
+    'fewer-options': "The model has more options saved for this question than this card offers.{f}",
+    'not-compared': "Our automatic check failed before it could compare this card's figures with the ones saved in the model.",
+    'checks-unfinished': "Our automatic check of the options didn't finish.",
+    'set-card': "The copy of this choice saved in the model has a fault.{f}",
     'target': '"{l}" has no research target (12m).',
     'refused': 'Our model checks refuse {l} as it stands.{f}',
     'live-fails': 'The live figures this is about already fail one of our checks.{f}',
@@ -273,7 +276,7 @@ def same(a, b): return a['id'] == b['id'] and mark(a['says']) == mark(b['says'])
 def opening(p, quote=True):
     """What Kilian reads of this gap before the thread's own words."""
     k, _, label = p['id'].partition(':')
-    f = '' if not p['says'] else f' The check says: "{p["says"].rstrip(".")}."' if quote else NO_WORDS
+    f = '' if not p['says'] else f' The check says: "{p["says"].rstrip(".").replace("set card", "saved card")}."' if quote else NO_WORDS
     if k in OPENINGS: return OPENINGS[k].format(l=f'"{label}"' if k == 'refused' and label else label or 'this choice', f=f)
     return OTHER.format(f='.' + f if p['says'] else ' and gave no reason.')
 
