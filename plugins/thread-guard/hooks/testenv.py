@@ -16,6 +16,7 @@ for k, sub in (('THREAD_GUARD_SHARED', 'shared'), ('THREAD_GUARD_LOG_DIR', 'logs
 for k in ('THREAD_GUARD_SHARED', 'THREAD_GUARD_LOG_DIR', 'FIGURE_CHECK_DIR'):
     os.makedirs(os.environ[k], exist_ok=True)
 os.environ.setdefault('THREAD_GUARD_BATCH_WAIT_S', '0')   # no call beside another is on its way in a test: 1.6 s at each turn's first call
+os.environ.setdefault('THREAD_GUARD_NO_ORDER', '1')   # a made-up thread nobody read counted as his order, and every refusal became a note (0.3.139); a test of his orders takes this away
 os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # the tests of the review drive it with plain posts, which it no longer reads live (test_chat_review.py)
 
 # A Python file a test starts comes from one helper that is already running (testwarm.py), whichever test it is.

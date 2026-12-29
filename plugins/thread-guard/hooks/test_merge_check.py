@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tests: python3 test_merge_check.py"""
 import testrun  # noqa: F401  (first: the result of a run by hand is kept)
-import base64, json, os, subprocess, sys
+import base64, json, os, re, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import merge_check as M
+import merge_check as M, testwarm
 R, S, n = 'repos/' + M.REPO, 'a' * 40, 0
 PLUGIN, OTHER = [{'filename': 'plugins/thread-guard/hooks/run.py'}], [{'filename': 'README.md'}]
 
@@ -83,7 +83,7 @@ github(main_job=''); yes(GO, 'can-reply: the version that brings it in')
 _y = os.path.join(HERE, '..', '..', '..', '.github', 'workflows', 'thread-guard.yml')
 if os.path.exists(_y):
     _t = open(_y).read(); M.ask = lambda p: {'content': base64.b64encode(_t.encode()).decode()}
-    _j = M.job('main'); ok('test_lockout.py' in _j and 'FETCH_HEAD' in _j and 'repeat_cases' not in _j, 'the real workflow has the job, and it is read whole'); ok('needs: [can-reply, way-out]' in _t and 'hooks/test_way_out.py' in _t and 'test_way_out' not in _j, 'the replay waits for it and for test_way_out.py')
+    _j = M.job('main'); ok('test_lockout.py' in _j and 'FETCH_HEAD' in _j and 'repeat_cases' not in _j, 'the real workflow has the job, and it is read whole'); ok(re.search(r'needs: \[can-reply, way-out[^]]*\]', _t) and 'hooks/test_way_out.py' in _t and 'test_way_out' not in _j, 'the replay waits for it and for test_way_out.py')
 # never in the way
 github(files=OTHER, runs=(('completed', 'failure'),))
 yes(f'gh api -X PUT {R}/pulls/7/merge', 'no plugin file: any checks, no commit named'); yes(f'gh api -X PUT {R}/pulls/7/ccr/auto_merge', '... and auto-merge')
@@ -93,8 +93,8 @@ for c in (f'gh api {R}/pulls/7/merge', f"echo 'gh api -X PUT {R}/pulls/7/merge'"
     yes(c, c[:60]); ok(not asked, 'and GitHub is not asked')
 r = said(GO); ok(r[0] is None and 'not checked' in r[1], 'GitHub unreachable: through, with a note')
 # the hook itself, and its place in hooks.json
-out = subprocess.run([sys.executable, os.path.join(HERE, 'run.py'), 'merge_check.py'], input=json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': 'Bash', 'cwd': '/tmp',
-                     'tool_input': {'command': f'gh api -X PUT {R}/pulls/$K/merge'}}), capture_output=True, text=True, env=dict(os.environ, THREAD_GUARD_LOG_DIR='/tmp/none-merge-check')).stdout
+out = testwarm.run([sys.executable, os.path.join(HERE, 'run.py'), 'merge_check.py'], input=json.dumps({'hook_event_name': 'PreToolUse', 'tool_name': 'Bash', 'cwd': '/tmp',
+                     'tool_input': {'command': f'gh api -X PUT {R}/pulls/$K/merge'}}), capture_output=True, text=True, env=dict(os.environ, THREAD_GUARD_LOG_DIR='/tmp/none-merge-check', THREAD_GUARD_NO_ORDER='1')).stdout
 ok('"deny"' in out and 'second command' in out, 'the hook refuses: ' + out[:200])
 if '--live' in sys.argv:
     M.ask = real_ask

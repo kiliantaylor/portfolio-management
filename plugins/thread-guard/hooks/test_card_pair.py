@@ -6,6 +6,7 @@ import json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 os.environ.setdefault('THREAD_GUARD_REVIEW_CHAT', '1')   # these tests drive the review with plain posts; live it reads none (test_chat_review.py)
+os.environ['THREAD_GUARD_NO_ORDER'] = '1'   # its threads hold no order of his, so a refusal of a command stands (testwarm.py)
 os.environ['THREAD_GUARD_ALL_CARDS'] = '1'   # they drive the pair with a card on a clean-up, which goes out alone since 2026-12-28 (test_card_kind.py)
 import audit_gate as A, card_pair as P, helper_watch as W, test_lockout as L, testwarm
 from test_lockout import AUDITOR, POST, Thread, age, bad, ok, tree
@@ -24,7 +25,7 @@ class T(Thread):
     def __init__(self, name):
         """A thread that has just answered him."""
         super().__init__(name)
-        self.env.update(SLOW)
+        self.env.update(SLOW, THREAD_GUARD_NO_ORDER='1')
         import datetime as dt
         f = [f'{d}/{f}' for d, _, fs in os.walk(self.log) for f in fs if f == name + '.jsonl'][0]
         at = dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00', 'Z')

@@ -637,7 +637,9 @@ for c in (_t + 'a.py > o.txt', _t + 'a.py | tee o', _t + 'a.py; cp x y', _t + 'a
 w = Work(); w.reviewed('brief', w.d); w.write('x = 2\n'); ok(w.ask('Bash', {'command': f'python3 {w.a}'}) is not None and w.ask('Bash', {'command': _t + w.a}) is None, 'trial: an unreviewed study runs only as a trial')
 _d = tempfile.mkdtemp(prefix='tg_try_'); open(_d + '/part.py', 'w').write('Y = 1\n'); open(_d + '/named.py', 'w').write('Z = 1\n')
 open(_d + '/s.py', 'w').write(f"import sys, part\nopen('{_d}/left', 'w').write('x'); compile(open('{_d}/named.py').read(), 'named.py', 'exec')\nprint('ran', open('{_d}/left').read())\nif len(sys.argv) > 1: raise ValueError('boom')\n"); open(_d + '/r.sh', 'w').write(f'python3 {_d}/s.py\n')
+os.environ['PYTHONNOUSERSITE'] = '1'   # once_check.py's start-up file in the user's Python folder runs too in a live session, and is no part of what is tried here
 rc, out = cli('try', 'python3', _d + '/s.py')
+del os.environ['PYTHONNOUSERSITE']
 if 'NOT RUN: the throwaway layer' in out: print('note: no throwaway layer can be made here, so the live trial tests were left out')
 else:
     _x = list(g._lines(g.TRIALS))[-1]; ok(rc == 0 and 'ran x' in out and out.count('UNREVIEWED TRIAL RUN') == 2 and not os.path.exists(_d + '/left'), 'trial: runs, says what it is, keeps nothing')

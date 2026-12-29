@@ -16,12 +16,13 @@ def ok(c, what):
     N[0] += 1
 
 
+# (once_start.py runs as Python starts and only sets the list aside and back)
 # every script that reads sys.argv imports the fix before it does (the whole class, not one script)
 for p in sorted(glob.glob(os.path.join(HERE, '*.py'))):
     name = os.path.basename(p)
-    if name.startswith('test_') or name in ('glob_args.py', 'run.py', 'testenv.py'): continue
+    if name.startswith('test_') or name in ('glob_args.py', 'run.py', 'testenv.py', 'once_start.py'): continue
     s = open(p, encoding='utf-8').read()
-    if 'sys.argv' not in s: continue
+    if not any('sys.argv' in l and not l.startswith('SWAP = ') for l in s.splitlines()): continue   # kept_call.py's SWAP is the text of a command it hands out, not its own reading
     i, j = s.find('import glob_args'), s.find('sys.argv')
     ok(0 <= i < j, f'{name} reads sys.argv without importing glob_args first')
 
