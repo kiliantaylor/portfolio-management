@@ -52,6 +52,16 @@
         ]
       },
       {
+        "matcher": "mcp__hearthbot__(?:post_message|message_coordinator|set_thread_resolved)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" done_check.py",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "mcp__hearthbot__.*",
         "hooks": [
           {
