@@ -12,6 +12,7 @@ Without the app on the machine (GitHub) there is nothing to compare: it says so 
 """
 import http.server, json, os, random, shutil, subprocess, sys, tempfile, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import glob_args  # noqa: E402,F401
 BATCH, NONE = 150, '/zz-none'   # commands put to the app in one run; the folder that stands for the project's
 
 
