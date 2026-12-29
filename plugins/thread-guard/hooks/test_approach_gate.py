@@ -653,7 +653,7 @@ class Round(Work):
     def read(self, asks, answer=None, which='brief_options.md'):
         self.k += 1; open(f'{self.f}/gate/{which}', 'w').write(''.join(f'\n## Option {o}\nx\n' for o in asks) + f'{{"brief": "b{self.k}", ...}}')
         u, no = self.begin(f'Read {self.f}/gate/{which} in full and carry it out exactly; it is your whole task.', 'general-purpose')
-        if not no and answer: json.dump(dict(answer, brief=f'b{self.k}'), open(self.f + '/gate/option_read.json', 'w'))
+        if not no and answer: json.dump(dict(answer, brief=f'b{self.k}'), open(self.f + '/gate/' + (which.replace('brief_options', 'option_read').replace('.md', '.json') if 'options' in which else 'option_read.json'), 'w'))
         if not no and answer is not False: self.done(u, 'done')
         return no
 _good = lambda *o, **k: dict(options=[dict(option=x, verdict='holds', view='good') for x in o], **k)
@@ -889,6 +889,15 @@ w.items['X'].append(('x3', 'c', 8)); w.save(); ok('X / x3' in (w.read(['X / x3']
 w = _two(); _step1(w); w.items['Y'].append(('y2', 'c', 8)); w.save(); ok('Y / y2' in (w.read(['Y / y2']) or ''), 'round: the item read good is closed')
 w = Round({'X': [('x1', 'one', 1), ('x2', 'two', 2)]}); w.read(['X / x1', 'X / x2'], dict(options=[dict(option='x1', verdict='fails'), dict(option='x2', verdict='fails')]))
 w.items['X'][0] = ('x1', 'one', 5); w.save(); w.read(['X / x1'], _good('X / x1')); w.items['X'][1] = ('x2', 'two', 6); w.save(); ok(w.read(['X / x2']) is None, 'round: a second failed option of the item, named by its short id, is still free')
+# one set dealt out to two readers who work at the same time: together they are one reading
+def _side(first, second):
+    w = _two(); a = w.read(['X / x1'], first); b = w.read(['Y / y1'], second, 'brief_options_2.md'); ok(a is None and b is None, 'parts: both readers start'); return w
+_p2 = 'brief_options_2.md'
+w = _side(dict(_good('X / x1'), missing=_m), dict(options=[dict(option='Y / y1', verdict='fails')])); w.items['X'].append(('x2', 'b', 7)); w.items['Y'][0] = ('y1', 'two', 5); w.save()
+ok(w.read(['X / x2'], _good('X / x2')) is None and w.read(['Y / y1'], _good('Y / y1'), _p2) is None, 'parts: what either reader asked for is free')
+w.items['Y'][0] = ('y1', 'two', 6); w.save(); ok('rewritten' in (w.read(['Y / y1']) or ''), 'parts: then the item read good by the second reader is closed')
+w = _side(_good('X / x1'), _good('Y / y1')); w.items['X'].append(('x2', 'b', 7)); w.save(); ok('X / x2' in (w.read(['X / x2']) or ''), 'parts: an item the first reader closed stays closed')
+w = _side(_good('X / x1'), _good('Y / y1')); w.items['Y'].append(('y2', 'b', 7)); w.save(); ok('Y / y2' in (w.read(['X / x1', 'Y / y2'], None, _p2) or ''), 'parts: nor does the second brief let an option in that nobody asked for')
 def _settle(rules_out):
     w = Round({'X': [('x1', 'one', 1)]}); w.read(['X / x1'], _good('X / x1')); w.read([], False, 'brief_settle.md')
     json.dump({f'b{w.k}': dict(claims={'c1': dict(item='X', aid='x1')})}, open(w.f + '/gate/brief_options.json', 'w')); json.dump(dict(brief=f'b{w.k}', claims=[dict(id='c1', rules_out=rules_out)]), open(w.f + '/gate/option_settle.json', 'w'))
