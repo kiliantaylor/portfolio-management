@@ -165,7 +165,8 @@ RULES.append(('obvious-question', re.compile(  # asks for Kilian to DO something
     r"|\b(?:still\s+)?(?:needs?|waiting on|waits on|blocked on)\s+your\s+(?:\w+\s+)?(?:merge|approval|click|ok|okay|yes|go-?ahead|sign-?in|answer|reply|decision|pick|tap)\b"
     r"|\*\*\s*needs you\b|^\s*needs you\s*:|\b(?:can|could|would) you\s+(?:please\s+)?(?:merge|approve|enable|turn on|click|sign in|connect|install|confirm)\b"
     r"|\btell me (?:when|once) (?:it'?s|you'?ve|you have|that'?s|this is|it is)\b|\b(?:one|a single) click from you\b|\blet me know (?:when|once)\b", I | re.M),
-    'an ask for Kilian to do something (merge, approve, turn on, click, sign in, tell me when) goes on a decision card '
+    'a merge is never asked for: do it (settled_check.py); if auto mode blocks it and the coordinator has no message of his that covers it, this line telling him what is blocked and what it needs is right as it is. '
+    'Any other ask for Kilian to do something (approve, turn on, click, sign in, tell me when) goes on a decision card '
     '(request_decision: the action as the question, options such as Done / Not now); keep the message to context and results '
     '(RULES 30, Kilian 2026-12-16)'))
 RULES.append(('close-enough', re.compile(r"\bclose enough\b|\bimmaterial\b|\bnegligible\b|\brounding error\b|\bwithin (?:rounding|tolerance)\b", I),
