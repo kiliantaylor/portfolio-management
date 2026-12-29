@@ -1,0 +1,422 @@
+{
+ "symbol": "AMZN",
+ "as_of": "2026-12-28",
+ "horizon": "2027-12-28",
+ "spot": 274.04,
+ "target": 306.7732,
+ "expected": 325.1243,
+ "exp_return": 0.1864,
+ "mean_parts": {
+  "market": 309.9203,
+  "research": 330.0711,
+  "research_source": "engine distribution (exact)",
+  "analysts": 0.0,
+  "w_analyst": 0.0,
+  "tilt_log": 0.0159,
+  "ladder_integral": 325.0105
+ },
+ "p_gain": 0.6291,
+ "take_profit": 384.5554,
+ "stop_loss": 193.895,
+ "stop_basis": "10th percentile (downside-case level)",
+ "p_touch_tp": 0.426,
+ "p_touch_sl": 0.24,
+ "reward_risk": 1.38,
+ "quantiles": {
+  "q5": 168.1048,
+  "q10": 193.895,
+  "q15": 212.7194,
+  "q25": 242.7439,
+  "q50": 306.7732,
+  "q75": 384.5554,
+  "q85": 435.3645,
+  "q90": 474.7579,
+  "q95": 542.5878
+ },
+ "analysts": {
+  "mean": 327.1,
+  "median": 330.0,
+  "low": 250.0,
+  "high": 400.0,
+  "n": 36,
+  "rating": "Strong Buy",
+  "as_of": "2026-12-28",
+  "source": "https://stockanalysis.com/stocks/amzn/forecast/",
+  "effective_n": 30.7,
+  "flat_median": 328.0,
+  "stockanalysis_median": 329.5,
+  "method": "weighted",
+  "top_firms": [
+   {
+    "firm": "Freedom Broker",
+    "target": 330.0,
+    "date": "2026-11-03",
+    "tier": "C",
+    "weight": 0.04
+   },
+   {
+    "firm": "UBS",
+    "target": 352.0,
+    "date": "2026-10-31",
+    "tier": "A",
+    "weight": 0.039
+   },
+   {
+    "firm": "KeyBanc",
+    "target": 345.0,
+    "date": "2026-10-30",
+    "tier": "B",
+    "weight": 0.039
+   },
+   {
+    "firm": "Mizuho",
+    "target": 335.0,
+    "date": "2026-10-30",
+    "tier": "B",
+    "weight": 0.039
+   },
+   {
+    "firm": "Cantor Fitzgerald",
+    "target": 280.0,
+    "date": "2026-10-30",
+    "tier": "B",
+    "weight": 0.039
+   }
+  ],
+  "weight": 0.0,
+  "target_ex_analysts": 301.934
+ },
+ "market_only": {
+  "target": 290.6413,
+  "q15": 200.4635,
+  "q75": 370.1199,
+  "p_gain": 0.5652
+ },
+ "llm_only": {
+  "target": 312.3724,
+  "q15": 220.6025,
+  "q75": 385.8398,
+  "p_gain": 0.6579
+ },
+ "agents": 3,
+ "agent_targets": [],
+ "research_as_of": "2026-12-02",
+ "agents_horizon": "2027-11-23",
+ "fair_values": [
+  322.79,
+  321.12,
+  267.25
+ ],
+ "fair_value_agents": 321.12,
+ "fair_value_median": 312.3724,
+ "fair_value_source": "driver_model",
+ "fair_value_reason": "model_engine reconciled set (deep-modeling round (playbook.json), clean citation audit); supervisor narrative 312.37",
+ "fair_value_gap": 0.1399,
+ "fair_value_range": [
+  267.25,
+  322.79
+ ],
+ "thesis_triggers": [
+  {
+   "event": "AWS growth falls below +30% y/y for two quarters while capex stays at or above the guide",
+   "check": "AWS segment revenue y/y in the 10-Q segment note vs the capex line; the set books +40% in FY2027 and FY2028",
+   "source_ids": [
+    64,
+    77
+   ]
+  },
+  {
+   "event": "AWS backlog stops growing quarter on quarter",
+   "check": "remaining performance obligations in the 10-Q ($578B at 9/30 vs $496B at 6/30, Q3 call)",
+   "source_ids": [
+    64,
+    77
+   ]
+  },
+  {
+   "event": "Free cash flow stays negative with net debt above the set's $141.4B at 2027-12-02",
+   "check": "TTM FCF and net debt (debt less cash and marketable securities) each quarter; 9/30 net debt $66.1B (10-Q)",
+   "source_ids": [
+    64,
+    77
+   ]
+  },
+  {
+   "event": "Anthropic (ANT) trades well below the $110.76 close (2026-12-01) the stake is marked at",
+   "check": "ANT close vs $110.76 (IPO priced at $83.00 on 2026-11-18, src 107); the stake adjustment is $263.9B after the 11.50% lock-up and 24% tax on the gain, re-marked at each close by stake_marks.py",
+   "source_ids": [
+    62,
+    107,
+    108
+   ]
+  }
+ ],
+ "supervisor_used": false,
+ "supervisor_confidence": "low",
+ "supervisor_summary": "UPDATE 2026-12-29: AWS grows 40% in fiscal 2027 and 2028 (was 38%), the floor management and consensus state, and 41% in Q4 2026; capital spending is on the consensus of December 28, with fiscal 2029 on JPMorgan's one measure (384,339, was 584,375); advertising grows 18.7% / 17.0% / 13.0% on EMARKETER's newer forecast (was 14.1% a year). Errors fixed: the exit P/E counted Amazon's stakes twice (-6.21%); an 11.5% lock-up discount on Anthropic for a lock that ends before the target date (+1.23%); part of Leo's loss left in (+0.77%); Leo's build cost taken twice (+0.18%); $9.7B of warehouse and data center debt missing (-0.18%, new finance leases included). Research target (12m) $313.84 (was $316.47). || UPDATE 2026-12-23 (share price): new shares from stock pay are counted from the filed vesting schedule and the market share price (0.83% a year, was 0.90%), and follow every close with the tax on them; research target (12m) $312.38 (was $312.12). || UPDATE 2026-12-23: Amazon no longer borrows for stock pay it settles in shares or for tax it does not pay yet, and does for content and leases it pays for. Net debt follows the set's own cash flow from September 30, 2026 instead of a stated figure at October 29, 2027. Net interest FY2027-29 4,101 / 6,185 / 10,930 (was 5,034 / 8,175 / 14,048); research target (12m) $312.12 (was $310.64). || Model update 2026-12-02: AWS depreciation rebooked one quarter later after a slicing error in the 2026-11-17 placed-in-service rebuild; AWS revenue (+38% FY2027-28) and the 38% AWS operating margin (Kilian's card) are unchanged; advertising FY2027-29 grows at EMARKETER's US commerce media market average of 14.1% a year (src 83, 105). Research target (12m) $295.80 (engine: P/E (ntm) $313.34 and SOTP $278.25 at equal weight). The P/E leg exits at 23.85x NTM EPS (struck 22.75x on 2026-11-23, re-marked on the 2026-12-01 close at exit k 0.9 by multiple_remark.py); the SOTP values AWS at 20.03x, advertising at 19.53x and stores at 39.76x (re-marked the same way) after-tax NTM operating income, plus the Anthropic stake (marked at the listed ANT close $110.76 on 2026-12-01: $263.9B after lock-up and tax), Leo and Zoox at their scenario values. Our FY2027-28 EPS sits 11-15% under Zacks, mostly because the set books a 38% AWS operating margin where UBS has 40% (2026-11-17) and Morgan Stanley 42-44%.",
+ "key_drivers": [
+  "AWS average net property and equipment (installed capacity, $): 146.8 -> 266.6/443.4/638.4/828.6 (estimate; quarterly, mean)",
+  "AWS revenue per $ of average net PP&E (capacity turnover): 0.8771 -> 0.6600/0.5557/0.5402/0.5557 (estimate; quarterly, wmean:aws_ppe)",
+  "AWS EBITDA margin (segment OI + segment D&A) / AWS sales: 0.5209 -> 0.5862/0.6313/0.6594/0.6755 (estimate; quarterly, wmean:aws_ppe*aws_turn; = AWS operating margin 38% (Kilian card) + placed-in-service D&A per revenue, timing corrected 2026-12-02)",
+  "Advertising services revenue: 68.64 -> 81.8/97.2/113.7/128.6 (estimate; quarterly, sum)",
+  "North America + International revenue excluding advertising (stores, 3P services, subscriptions, other): 519.6 -> 572.3/617.6/666.4/719.0 (estimate; quarterly, sum)",
+  "Operating margin of NA + International excluding advertising (ads at an assumed 50% margin): 9.904e-05 -> 0.006736/0.006738/0.006738/0.006738 (estimate; quarterly, wmean:stores_rev)"
+ ],
+ "iv30": 0.3199,
+ "iv30_date": "2026-10-30",
+ "atm_iv_1y": 0.3584,
+ "low_confidence": false,
+ "ladder": [
+  {
+   "K": 68.51,
+   "market": 1.0,
+   "llm_mean": 0.9986,
+   "llm_sd": 0.0,
+   "llm_used": 0.9987,
+   "llm_platt": 0.9987,
+   "final": 0.9993
+  },
+  {
+   "K": 109.616,
+   "market": 0.9967,
+   "llm_mean": 0.9927,
+   "llm_sd": 0.0,
+   "llm_used": 0.9927,
+   "llm_platt": 0.9927,
+   "final": 0.9952
+  },
+  {
+   "K": 137.02,
+   "market": 0.982,
+   "llm_mean": 0.9816,
+   "llm_sd": 0.0,
+   "llm_used": 0.9817,
+   "llm_platt": 0.9817,
+   "final": 0.9834
+  },
+  {
+   "K": 164.424,
+   "market": 0.944,
+   "llm_mean": 0.959,
+   "llm_sd": 0.0,
+   "llm_used": 0.9591,
+   "llm_platt": 0.9591,
+   "final": 0.9554
+  },
+  {
+   "K": 191.828,
+   "market": 0.8768,
+   "llm_mean": 0.9182,
+   "llm_sd": 0.0,
+   "llm_used": 0.9184,
+   "llm_platt": 0.9184,
+   "final": 0.9048
+  },
+  {
+   "K": 219.232,
+   "market": 0.7843,
+   "llm_mean": 0.8538,
+   "llm_sd": 0.0,
+   "llm_used": 0.8539,
+   "llm_platt": 0.8539,
+   "final": 0.8302
+  },
+  {
+   "K": 246.636,
+   "market": 0.6765,
+   "llm_mean": 0.7649,
+   "llm_sd": 0.0,
+   "llm_used": 0.765,
+   "llm_platt": 0.765,
+   "final": 0.7356
+  },
+  {
+   "K": 274.04,
+   "market": 0.5652,
+   "llm_mean": 0.658,
+   "llm_sd": 0.0,
+   "llm_used": 0.6579,
+   "llm_platt": 0.6579,
+   "final": 0.6291
+  },
+  {
+   "K": 301.444,
+   "market": 0.4595,
+   "llm_mean": 0.5444,
+   "llm_sd": 0.0,
+   "llm_used": 0.5444,
+   "llm_platt": 0.5444,
+   "final": 0.5205
+  },
+  {
+   "K": 328.848,
+   "market": 0.3652,
+   "llm_mean": 0.4335,
+   "llm_sd": 0.0,
+   "llm_used": 0.4339,
+   "llm_platt": 0.4339,
+   "final": 0.4181
+  },
+  {
+   "K": 369.954,
+   "market": 0.2504,
+   "llm_mean": 0.2934,
+   "llm_sd": 0.0,
+   "llm_used": 0.2935,
+   "llm_platt": 0.2935,
+   "final": 0.2879
+  },
+  {
+   "K": 411.06,
+   "market": 0.1668,
+   "llm_mean": 0.1923,
+   "llm_sd": 0.0,
+   "llm_used": 0.1927,
+   "llm_platt": 0.1927,
+   "final": 0.1921
+  },
+  {
+   "K": 479.57,
+   "market": 0.0812,
+   "llm_mean": 0.0946,
+   "llm_sd": 0.0,
+   "llm_used": 0.0947,
+   "llm_platt": 0.0947,
+   "final": 0.0952
+  },
+  {
+   "K": 548.08,
+   "market": 0.0384,
+   "llm_mean": 0.0483,
+   "llm_sd": 0.0,
+   "llm_used": 0.0483,
+   "llm_platt": 0.0483,
+   "final": 0.0473
+  },
+  {
+   "K": 685.1,
+   "market": 0.0084,
+   "llm_mean": 0.015,
+   "llm_sd": 0.0,
+   "llm_used": 0.015,
+   "llm_platt": 0.015,
+   "final": 0.0129
+  }
+ ],
+ "exact": {
+  "market": {
+   "kind": "lognormal",
+   "mean": 309.92031667000003,
+   "vol": 0.3584,
+   "T": 1.0
+  },
+  "research": {
+   "kind": "engine_set",
+   "set": {
+    "median": 312.3723557857784,
+    "side_vol": {
+     "down": 0.3447187978704533,
+     "up": 0.32574632617947974
+    },
+    "shape": {
+     "kind": "split Student-t",
+     "df_down": 5.9,
+     "df_up": 8.1
+    },
+    "deal": null,
+    "base": {
+     "horizon": "2027-12-02",
+     "horizon_value": 312.3723557857784
+    }
+   },
+   "log_shift": 6.452730995363287e-09
+  },
+  "analysts": null,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "w_analyst": 0.0,
+  "tilt_log": 0.0159
+ },
+ "platt": {
+  "p_up_raw": 0.6579,
+  "p_up_platt": 0.6579,
+  "log_shift": 0.0,
+  "frozen_at": {
+   "research": "2026-12-02",
+   "research_leg": "driver_model",
+   "log_shift": 0.0,
+   "skipped": "no Platt on a driver model leg (Kilian 2026-10-26 16:12Z)"
+  }
+ },
+ "revision": {
+  "snapshot": "2026-12-22",
+  "pct": 0.2155,
+  "bucket": "rest",
+  "log_shift": 0.0
+ },
+ "short_interest": {
+  "dtc": 2.81,
+  "pct": 0.1663,
+  "quintile": 1,
+  "log_shift": 0.0159,
+  "settle_date": "2026-12-15",
+  "source": "https://api.finra.org/data/group/otcMarket/name/consolidatedShortInterest (settlementDate = 2026-12-15); FINRA consolidated short interest, public data",
+  "excess_12m": 0.01602
+ },
+ "momentum": {
+  "mom": 0.0519,
+  "pct": 0.412,
+  "bottom_fifth": false,
+  "log_shift": 0.0,
+  "as_of": "2026-12-28",
+  "cutoff": -0.1031
+ },
+ "cw_spread": {
+  "cw": null,
+  "z": null,
+  "cap": 2963232421376.0,
+  "log_shift": 0.0,
+  "as_of": "2026-12-28",
+  "reason": "above $5B: no tilt"
+ },
+ "method": {
+  "ensemble": "mean of independent forecasters",
+  "supervisor": "replaces mean only on high confidence",
+  "platt_applied_to": "P(close >= research-day spot), as a location shift frozen per research round",
+  "platt_a": 1.7321,
+  "w_market": 0.5,
+  "w_llm": 0.5,
+  "special_situation": false,
+  "target_definition": null
+ },
+ "citation_gate": {
+  "status": "clean",
+  "research": "2026-12-02",
+  "blocked_newer": [
+   "2026-12-11 (model round without a usable model set (no model_engine.json for this research round))"
+  ]
+ },
+ "research_leg": {
+  "source": "driver_model",
+  "model_target": 312.3723557857784,
+  "model_fair_value": 312.3723557857784,
+  "quantiles": {
+   "q10": 200.8224148173852,
+   "q25": 250.69651001859887,
+   "q75": 385.8398432029569,
+   "q90": 474.2130240354936
+  },
+  "model_mean": 330.0710526610821,
+  "model_median": 312.3723557857784,
+  "engine_md5": "91fb26b3ca330348486515e23d66a088",
+  "file": "runs/2026-12-02/AMZN/model_engine.json",
+  "set_file": "runs/2026-12-02/AMZN/supervisor.json",
+  "basis": "deep-modeling round (playbook.json), clean citation audit",
+  "distribution": "model base case with downside (P10) and upside (P90)",
+  "exact": true,
+  "recentre_log": 0.0,
+  "ladder_median_before": 312.3724,
+  "mean_centre_log": -0.0,
+  "leg_sd_log": 0.3352
+ }
+}

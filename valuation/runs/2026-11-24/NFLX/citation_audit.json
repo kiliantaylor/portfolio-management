@@ -1,0 +1,470 @@
+{
+ "date": "2026-11-24",
+ "symbol": "NFLX",
+ "clean": true,
+ "checked": 57,
+ "ok": 57,
+ "failures": [],
+ "open_failures": [],
+ "method": "split gate (run_digest.py gate): script check against SEC XBRL + shard agents by source URL",
+ "verified": [
+  {
+   "item": "constant:int_exp",
+   "value": "interest expense, $M a quarter: reported Q1-Q3 2026 262.1 / 175.7 / 184.7; forecast Q4 2026-Q4 2029 180.1 / 170.8 / 176.5 / 182.2 / 182.2 / 180.2 / 182.8 / 185.3 / 184.8 / 180.3 / 183.2 / 186.1 / 189\u2026",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "constant:oth_inc",
+   "value": "interest and other income, $M a quarter: reported Q1-Q3 2026 2,852.2 (incl. the $2.8B WBD fee) / 51.7 / 43.0; forecast Q4 2026-Q4 2029 40.5 / 38.9 / 43.0 / 46.5 / 46.2 / 42.5 / 43.3 / 45.6 / 45.1 / 4\u2026",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "[supervisor consensus] why eps FY2028 differs from consensus (the source must support this explanation)",
+   "value": "Booked FY2028 EPS 4.13 vs Zacks 4.43 (-6.8%): the gap is revenue growth. The set grows revenue +8.7% in FY2027 (55,618 vs Zacks 56,670, -1.9%) and +8.2% in FY2028 (subscription = members +4% x ARM +2.5%, ads 5.05B), single digits as Needham expects for FY2027 ('revenue growth to fall into single digits in fiscal 2027', src 66), while the Street's EPS rows rest on about 11% growth in 2027 (Zacks sales FY2027 +10.8%, src 64). MoffettNathanson puts 2027 ads at $4B, about 250 bp of growth, so double-digit growth needs ~750 bp from subscriptions (src 67); the set books 3.9B of 2027 ads and subscription growth below that. Compounded, FY2028 revenue sits roughly 4-5% under a Street-growth path and, at the set's ~33% GAAP operating margin (FY2028 19,791 / 60,181 = 32.9%), takes FY2028 EPS about 6-7% under the Street.",
+   "basis": "claim",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/netflix-stock-nflx-needham-downgrade-wall-street-price-target-cuts-q3-earnings/cZxMR1xRBvB",
+   "checked": "2026-11-24",
+   "feeds": "supervisor"
+  },
+  {
+   "item": "[supervisor consensus] why eps FY2029 differs from consensus (the source must support this explanation)",
+   "value": "Booked FY2029 EPS 4.67 vs Zacks 4.97 (-6.0%, 5 estimates): the FY2027-28 revenue shortfall carried forward, not a new one. EPS grows +13% FY2028-29 in the set vs +12% implied by the Street rows (4.43 -> 4.97, src 65), so the gap narrows from -6.8% to -6.0%. Its source is the FY2027 step: Needham expects revenue growth 'to fall into single digits in fiscal 2027' (src 66) and MoffettNathanson's $4B of 2027 ads adds about 250 bp, leaving ~750 bp needed from subscriptions for double digits (src 67); the set books +8.7% in FY2027 and keeps single digits after (+8.2% FY2028, +7.5% FY2029: members +3.5% x ARM +2.5%, ads 6.2B). Other brokers on the same page see double digits continuing (Goldman, Morgan Stanley, src 66), which is the Street side of the gap.",
+   "basis": "claim",
+   "source_url": "https://stocktwits.com/news-articles/markets/equity/netflix-stock-nflx-needham-downgrade-wall-street-price-target-cuts-q3-earnings/cZxMR1xRBvB",
+   "checked": "2026-11-24",
+   "feeds": "supervisor"
+  },
+  {
+   "item": "research target (12m) value (re-check of round-1 wrong 67.11)",
+   "value": "67.33",
+   "basis": "engine",
+   "source_url": "runs/2026-11-24/NFLX/model_engine.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "reason 'Research target (12m) $67.60 -> $67.33 (-0.4%)'",
+   "value": "67.60 -> 67.33, -0.4%",
+   "basis": "engine",
+   "source_url": "runs/2026-11-17/NFLX/model_engine.json; update.json base_fair_value",
+   "checked": "2026-11-24",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "reason: non-op build facts (13 senior notes by coupon/maturity; 4.375% notes repaid 2026-11-15 from the July 2026 5.250% issue; refinancing at 5.66%; cash x 3m bill + fitted spread; replaces 5.6% x net debt; Q1 $2.8B WBD fee in balance.nonop_excluded)",
+   "value": "13 notes; 2026-11-15; 5.66%; 5.6%; $2.8B",
+   "basis": "estimate",
+   "source_url": "supervisor.json inputs_detail constant:int_exp / constant:oth_inc (src 60, 62, 63, 5, 33)",
+   "checked": "2026-11-24",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "constant:int_exp derivation: Q1 2026 +93.7 'has no disclosed cause: the 10-Q says no amount was drawn under the WBD financing arrangements and the related expenses were not material' (re-check of round-1 not_found)",
+   "value": "93.7",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "a6 filed interest residual incl. Q1 (Q1-Q3 mean +33.78/qtr, days-weighted) added to every forecast quarter",
+   "value": "int_exp Q4 2026 214.29 ... Q4 2029 223.68; fv -0.71% (66.85)",
+   "basis": "estimate",
+   "source_url": "src 9 https://data.sec.gov/api/xbrl/companyfacts/CIK0001065280.json; src 60 10-Q Q3 2026 debt table",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives constant:oth_inc / constant:int_exp"
+  },
+  {
+   "item": "re-check of round-1 missing_alternative: filed interest residual over Q1-Q3 2026 incl. Q1",
+   "value": "mean 33.8/qtr",
+   "basis": "estimate",
+   "source_url": "src 9, 60",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives constant:oth_inc / constant:int_exp"
+  },
+  {
+   "item": "re-sized alternatives (only sized set_hash/utc changed since round 1)",
+   "value": "base_target 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json vs gate/supervisor_r1.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives content_amort"
+  },
+  {
+   "item": "re-sized alternatives (only sized set_hash/utc changed since round 1)",
+   "value": "base_target 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json vs gate/supervisor_r1.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives other_opex"
+  },
+  {
+   "item": "re-sized alternatives (only sized set_hash/utc changed since round 1)",
+   "value": "base_target 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json vs gate/supervisor_r1.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives sub_rev"
+  },
+  {
+   "item": "re-sized alternatives (only sized set_hash/utc changed since round 1)",
+   "value": "base_target 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json vs gate/supervisor_r1.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives ad_rev"
+  },
+  {
+   "item": "re-sized alternatives (only sized set_hash/utc changed since round 1)",
+   "value": "base_target 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json vs gate/supervisor_r1.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives Horizon P/E (NTM GAAP)"
+  },
+  {
+   "item": "re-sized alternatives (only sized set_hash/utc changed since round 1)",
+   "value": "base_target 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json vs gate/supervisor_r1.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_alternatives M&A value leakage adjustment"
+  },
+  {
+   "item": "option research targets after re-size",
+   "value": "74.54 / 63.07 / 62.91 / 73.59 vs 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json judgment_alternatives",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_calls_for_kilian #0 (sub_rev)"
+  },
+  {
+   "item": "option research targets after re-size",
+   "value": "72.51 (a3) / 64.77 (a2) vs 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json judgment_alternatives",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_calls_for_kilian #1 (ad_rev)"
+  },
+  {
+   "item": "option research targets after re-size",
+   "value": "75.80 (a1) / 65.40 (a2) vs 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json judgment_alternatives",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_calls_for_kilian #2 (Horizon P/E (NTM GAAP))"
+  },
+  {
+   "item": "option research targets after re-size",
+   "value": "67.33 (a1) / 65.52 (a3) / 65.96 (a2) / 68.08 (a4)",
+   "basis": "engine",
+   "source_url": "supervisor.json judgment_alternatives",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_calls_for_kilian #3 (other_opex)"
+  },
+  {
+   "item": "option research targets after re-size",
+   "value": "64.03 (a6) / 69.56 (a5) vs 67.33",
+   "basis": "engine",
+   "source_url": "supervisor.json judgment_alternatives",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment_calls_for_kilian #4 (content_amort)"
+  },
+  {
+   "item": "consensus rows and consensus_gaps arithmetic",
+   "value": "FY2027 rev 55,618 vs 56,670 (-1.9%); FY2028 EPS 4.13 vs 4.43 (-6.8%); FY2029 4.67 vs 4.97 (-6.0%); FY2028 margin 32.9%",
+   "basis": "arithmetic",
+   "source_url": "model_engine.json supervisor base quarters",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model.reconciled_inputs.reference"
+  },
+  {
+   "item": "guidance_check operating margin Q4 FY2026 why",
+   "value": "claim (src 1) = Built, not set: Q4 revenue 13,495.6 less content amortization 4,945.4 ... = 26.2%, 0.2pt above the 26.0% guide; ... Q3's beat was expense timing into Q4 (src 1).",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000290/ex991_q326.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor"
+  },
+  {
+   "item": "guidance_check revenue Q4 FY2026 why",
+   "value": "claim (src 39, 40, 41, 42, 43, 44, 1) = Guide use declared (guide x usual beat): ours = the guide 13,442 x (1 + median beat +0.40%) = 13,495.6; record over seven quarters -0.1% to +1.2%, median +0.40%, 5 of 7 above",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000033/ex991_q424.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.fool.com/investing/2026/09/09/prediction-netflix-s-advertising-business-passes-usd6-billion-in-2027/",
+   "checked": "2026-11-24",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "guidance_check revenue Q4 FY2026 why",
+   "value": "claim (src 52) = The ads cut (src 52) is not a reason to go below the median: it was announced in the same letter as the guide, so the guide already carries it.",
+   "basis": "claim",
+   "source_url": "https://ppc.land/netflix-ad-revenue-forecast-drops-to-2-7b-as-partner-integrations-slip/",
+   "checked": "2026-11-24",
+   "feeds": "supervisor"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.themeasure.net/slower-advertising-growth-adds-to-netflixs-earnings-issues/",
+   "checked": "2026-11-24",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.advanced-television.com/2026/02/18/forecast-netflix-to-take-nearly-10-of-ctv-ad-spend-in-2027/",
+   "checked": "2026-11-24",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "constant:oth_inc fit and forecast (core 42.1 / 42.9 / 33.8; spread -2.21 pt; forecast 40.5 ... 45.9)",
+   "value": "spread -2.21 pt",
+   "basis": "estimate",
+   "source_url": "valuation/driver_models/NFLX/nonop_1130/build.py",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "nonop_excluded 2026-03-31 (WBD termination fee)",
+   "value": "2,852.2 less 2,800 = 52.2; less 10.1 = 42.1",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/nflx-20260930.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model.reconciled_inputs.balance"
+  },
+  {
+   "item": "Interest rate on net debt (balance.interest_rate) derivation: no longer used in quarter EPS / P/E / levered FCF",
+   "value": "0.056",
+   "basis": "reported",
+   "source_url": "runs/2026-11-24/NFLX/supervisor.json",
+   "checked": "2026-11-24",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "revenue Q4 FY2026 guidance arithmetic",
+   "value": "median 0.399, ours 13495.6 above",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q4 FY2026 guidance arithmetic",
+   "value": "ours 0.2623 above 0.26",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "EPS diluted Q4 FY2026 guidance arithmetic",
+   "value": "ours (estimate 0.70) above 0.67",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q2 FY2025: first guide (2025-04-17) / reported actual",
+   "value": "11035-11035 / 11079",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000175/ex991_q125.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q2 FY2025: first guide (2025-04-17) / reported actual",
+   "value": "0.333-0.333 / 0.341",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000175/ex991_q125.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q3 FY2025: first guide (2025-07-17) / reported actual",
+   "value": "11526-11526 / 11510",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000322/ex991_q225.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q3 FY2025: first guide (2025-07-17) / reported actual",
+   "value": "0.315-0.315 / 0.282",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000322/ex991_q225.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q4 FY2025: first guide (2025-10-21) / reported actual",
+   "value": "11960-11960 / 12051",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000404/ex991_q325.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q4 FY2025: first guide (2025-10-21) / reported actual",
+   "value": "0.239-0.239 / 0.245",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528025000404/ex991_q325.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q1 FY2026: first guide (2026-01-20) / reported actual",
+   "value": "12157-12157 / 12250",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000033/ex991_q425.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q1 FY2026: first guide (2026-01-20) / reported actual",
+   "value": "0.321-0.321 / 0.323",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000033/ex991_q425.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "EPS diluted Q1 FY2026: first guide (2026-01-20) / reported actual",
+   "value": "0.76-0.76 / 1.23",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000033/ex991_q425.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q2 FY2026: first guide (2026-04-16) / reported actual",
+   "value": "12574-12574 / 12560",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000137/ex991_q126.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q2 FY2026: first guide (2026-04-16) / reported actual",
+   "value": "0.326-0.326 / 0.334",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000137/ex991_q126.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "EPS diluted Q2 FY2026: first guide (2026-04-16) / reported actual",
+   "value": "0.78-0.78 / 0.8",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000137/ex991_q126.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue Q3 FY2026: first guide (2026-07-16) / reported actual",
+   "value": "12860-12860 / 12874",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000211/ex991_q226.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "operating margin Q3 FY2026: first guide (2026-07-16) / reported actual",
+   "value": "0.332-0.332 / 0.346",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000211/ex991_q226.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "EPS diluted Q3 FY2026: first guide (2026-07-16) / reported actual",
+   "value": "0.82-0.82 / 0.87",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000211/ex991_q226.htm",
+   "checked": "2026-11-24",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "consensus EPS diluted Q4 FY2026 as of 2026-11-30 (Zacks)",
+   "value": "0.68",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/NFLX/detailed-earning-estimates",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2026 as of 2026-11-30 (GAAP)",
+   "value": "51150.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/NFLX/detailed-earning-estimates",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2026 as of 2026-11-30 (Zacks)",
+   "value": "3.59",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/NFLX/detailed-earning-estimates",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-11-30 (GAAP)",
+   "value": "56670.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/NFLX/detailed-earning-estimates",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2027 as of 2026-11-30 (Zacks)",
+   "value": "3.74",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/NFLX/detailed-earning-estimates",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2028 as of 2026-11-30 (Zacks)",
+   "value": "4.43",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/NFLX/earnings-forecast",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2029 as of 2026-11-30 (Zacks)",
+   "value": "4.97",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/NFLX/earnings-forecast",
+   "checked": "2026-11-24",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "It is your standing rule and the evidence for k 0.8 (the WRDS persistence test) has not changed.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-11-24",
+   "feeds": "supervisor judgment call: Keep the default exit rule for the NFLX P/E? why"
+  }
+ ],
+ "scope": "model update (update): changed rows of the reconciled set and its guidance_check",
+ "base_audit": "runs/2026-11-17/NFLX/citation_audit.json"
+}

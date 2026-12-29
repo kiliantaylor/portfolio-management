@@ -1,0 +1,1954 @@
+{
+ "symbol": "VST",
+ "date": "2026-11-19",
+ "spot": 124.15,
+ "beta": 1.825,
+ "sets": {
+  "agent_1": {
+   "base": {
+    "horizon": "2027-10-14",
+    "horizon_value": 170.9730929006503,
+    "legs": {
+     "multiple: EV/EBITDA (ntm)": {
+      "value": 170.9730929006503,
+      "weight": 0.7,
+      "metric": "EV/EBITDA",
+      "multiple": 9.5,
+      "basis": "ntm"
+     }
+    },
+    "wacc": 0.0915,
+    "net_debt_H": 20900.0,
+    "shares_H": 334.3,
+    "rows": [
+     {
+      "i": 1,
+      "label": "FY2026",
+      "end": "2026-12-31",
+      "revenue": 19608.39,
+      "ebit": 5411.92,
+      "ebitda": 7313.93,
+      "nopat": 4329.53,
+      "da": 1902.01,
+      "capex": 2745.17,
+      "dnwc": 101.12,
+      "sbc": 137.26,
+      "fcff": 3385.25,
+      "tax": 0.2,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 7313.93
+     },
+     {
+      "i": 2,
+      "label": "FY2027",
+      "end": "2027-12-31",
+      "revenue": 21961.4,
+      "ebit": 5995.46,
+      "ebitda": 8103.76,
+      "nopat": 4796.37,
+      "da": 2108.29,
+      "capex": 2635.37,
+      "dnwc": 117.65,
+      "sbc": 153.73,
+      "fcff": 4151.65,
+      "tax": 0.2,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8103.76
+     },
+     {
+      "i": 3,
+      "label": "FY2028",
+      "end": "2028-12-31",
+      "revenue": 22839.85,
+      "ebit": 6349.48,
+      "ebitda": 8496.43,
+      "nopat": 5079.58,
+      "da": 2146.95,
+      "capex": 2283.99,
+      "dnwc": 43.92,
+      "sbc": 159.88,
+      "fcff": 4898.62,
+      "tax": 0.2,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8496.43
+     },
+     {
+      "i": 4,
+      "label": "FY2029",
+      "end": "2029-12-31",
+      "revenue": 23525.05,
+      "ebit": 6492.91,
+      "ebitda": 8704.27,
+      "nopat": 5194.33,
+      "da": 2211.35,
+      "capex": 2234.88,
+      "dnwc": 34.26,
+      "sbc": 164.68,
+      "fcff": 5136.55,
+      "tax": 0.2,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8704.27
+     }
+    ],
+    "bridge": {
+     "net_debt": {
+      "stated": 20900.0,
+      "stated_date": null,
+      "roll": 0.0,
+      "at_H": 20900.0,
+      "flag": "no net_debt_horizon_date: held at the stated value on every date"
+     },
+     "shares": {
+      "stated": 334.3,
+      "stated_date": null,
+      "ratio": 1.0,
+      "at_H": 334.3,
+      "flag": "no shares.horizon_date: held at the stated value on every date"
+     }
+    }
+   },
+   "scenarios": {
+    "downside": {
+     "percentile": 10,
+     "value": 114.25654125056244,
+     "deltas": {
+      "ebit_margin": -0.035,
+      "multiple": -1.5,
+      "wacc": 0.005
+     },
+     "story": "ERCOT forwards stay weak and 2028 (only ~72% hedged) re-hedges lower; PJM moves toward a capped 'legacy' auction for existing generation after 2029/30; AI data-center capex follows the standing low case (2028 $1,265B vs $2,255B base), cutting contracting premiums and the AI-power multiple; FY2027-28 adj. EBITDA ~$0.8B below base (~$7.6B), multiple 8.0x (NRG-like), WACC +0.5pt."
+    },
+    "upside": {
+     "percentile": 90,
+     "value": 228.1512413417233,
+     "deltas": {
+      "ebit_margin": 0.045,
+      "multiple": 1.0
+     },
+     "story": "Tight PJM (max-gen alerts, shortfall below the reliability requirement) lifts energy and capacity prices and PJM's 2030/31+ design pays existing units uncapped long-term prices; Comanche Peak or other data-center contracts are signed; EBITDA reaches ~$9.4B NTM and the multiple rises to 10.5x."
+    },
+    "base": {
+     "percentile": 50,
+     "value": 170.9730929006503,
+     "deltas": {}
+    }
+   },
+   "scenario_flags": [
+    "downside (P10) widened to the trailing 12m daily vol 0.541 x 1 floor (54% vol, model 31%); upside (P90) widened to the multiple-variability floor (37% vol, model 23%)",
+    "width floor: one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+    "width floor: 5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+   ],
+   "side_vol_model": {
+    "down": 0.3145093194299463,
+    "up": 0.22511974028472015
+   },
+   "width_floor": {
+    "down": 0.5414,
+    "up": 0.3745,
+    "multiple_variability": 0.4543,
+    "source": "own 5y (46 months)",
+    "down_source": "trailing 12m daily vol 0.541 x 1",
+    "down_multiple": 0.4229,
+    "trailing_vol_1y": 0.5414,
+    "as_of_panel": "2025-12",
+    "widened": [
+     "down",
+     "up"
+    ],
+    "flags": [
+     "one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+     "5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+    ]
+   },
+   "side_vol": {
+    "down": 0.5414172788142798,
+    "up": 0.374545990114742
+   },
+   "p10_p90": {
+    "p10": 85.42613046937151,
+    "p90": 276.30523890048846
+   },
+   "mean": 178.58719170964235,
+   "median": 170.9730929006503,
+   "shape": {
+    "kind": "split Student-t",
+    "df_down": 5.9,
+    "df_up": 8.1
+   },
+   "quantiles": {
+    "q10": 85.42613046937151,
+    "q25": 121.0310382761799,
+    "q75": 217.97409306681442,
+    "q90": 276.30523890048846
+   },
+   "upside": 0.3771493588453507
+  },
+  "agent_2": {
+   "base": {
+    "horizon": "2027-10-14",
+    "horizon_value": 172.11375150165162,
+    "legs": {
+     "multiple: EV/EBITDA (ntm)": {
+      "value": 172.11375150165162,
+      "weight": 0.8,
+      "metric": "EV/EBITDA",
+      "multiple": 9.5,
+      "basis": "ntm"
+     }
+    },
+    "wacc": 0.095,
+    "net_debt_H": 22960.0,
+    "shares_H": 334.6,
+    "rows": [
+     {
+      "i": 1,
+      "label": "FY2026",
+      "end": "2026-12-31",
+      "revenue": 19696.32,
+      "ebit": 5103.32,
+      "ebitda": 7250.22,
+      "nopat": 4031.62,
+      "da": 2146.9,
+      "capex": 2659.0,
+      "dnwc": 105.52,
+      "sbc": 128.03,
+      "fcff": 3414.0,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 7250.22
+     },
+     {
+      "i": 2,
+      "label": "FY2027",
+      "end": "2027-12-31",
+      "revenue": 21272.03,
+      "ebit": 5781.74,
+      "ebitda": 8100.39,
+      "nopat": 4567.57,
+      "da": 2318.65,
+      "capex": 2659.0,
+      "dnwc": 78.79,
+      "sbc": 138.27,
+      "fcff": 4148.43,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8100.39
+     },
+     {
+      "i": 3,
+      "label": "FY2028",
+      "end": "2028-12-31",
+      "revenue": 22122.91,
+      "ebit": 6088.22,
+      "ebitda": 8499.62,
+      "nopat": 4809.7,
+      "da": 2411.4,
+      "capex": 2544.13,
+      "dnwc": 42.54,
+      "sbc": 143.8,
+      "fcff": 4634.42,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8499.62
+     },
+     {
+      "i": 4,
+      "label": "FY2029",
+      "end": "2029-12-31",
+      "revenue": 22786.59,
+      "ebit": 6366.57,
+      "ebitda": 8850.31,
+      "nopat": 5029.59,
+      "da": 2483.74,
+      "capex": 2506.53,
+      "dnwc": 33.18,
+      "sbc": 148.11,
+      "fcff": 4973.62,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8850.31
+     }
+    ],
+    "bridge": {
+     "net_debt": {
+      "stated": 22960.0,
+      "stated_date": null,
+      "roll": 0.0,
+      "at_H": 22960.0,
+      "flag": "no net_debt_horizon_date: held at the stated value on every date"
+     },
+     "shares": {
+      "stated": 334.6,
+      "stated_date": null,
+      "ratio": 1.0,
+      "at_H": 334.6,
+      "flag": "no shares.horizon_date: held at the stated value on every date"
+     }
+    }
+   },
+   "scenarios": {
+    "downside": {
+     "percentile": 10,
+     "value": 103.74684170580903,
+     "deltas": {
+      "revenue_growth": -0.02,
+      "ebit_margin": -0.03,
+      "multiple": -1.75,
+      "wacc": 0.0075
+     },
+     "story": "Nov-6 update puts 2027 below ~$7.9B incl. deals as ERCOT stays ~$30/MWh, AI-capex scare and >5% 10-yr compress IPP multiples to ~7.75x; margin -3pt, growth -2pt, WACC +0.75pt."
+    },
+    "upside": {
+     "percentile": 90,
+     "value": 228.87094485812162,
+     "deltas": {
+      "revenue_growth": 0.02,
+      "ebit_margin": 0.015,
+      "multiple": 1.25
+     },
+     "story": "Beaver Valley / Comanche Peak unit 2 contracted at premium prices, ERCOT tightens as 2027-28 load hooks up, multiple re-rates to ~10.75x (toward TLN/CEG)."
+    },
+    "base": {
+     "percentile": 50,
+     "value": 172.11375150165162,
+     "deltas": {}
+    }
+   },
+   "scenario_flags": [
+    "downside (P10) widened to the trailing 12m daily vol 0.541 x 1 floor (54% vol, model 39%); upside (P90) widened to the multiple-variability floor (37% vol, model 22%)",
+    "width floor: one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+    "width floor: 5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+   ],
+   "side_vol_model": {
+    "down": 0.39499143109989054,
+    "up": 0.22238877359709594
+   },
+   "width_floor": {
+    "down": 0.5414,
+    "up": 0.3745,
+    "multiple_variability": 0.4543,
+    "source": "own 5y (46 months)",
+    "down_source": "trailing 12m daily vol 0.541 x 1",
+    "down_multiple": 0.4229,
+    "trailing_vol_1y": 0.5414,
+    "as_of_panel": "2025-12",
+    "widened": [
+     "down",
+     "up"
+    ],
+    "flags": [
+     "one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+     "5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+    ]
+   },
+   "side_vol": {
+    "down": 0.5414172788142798,
+    "up": 0.374545990114742
+   },
+   "p10_p90": {
+    "p10": 85.99605670055206,
+    "p90": 278.1486280672079
+   },
+   "mean": 179.77864828796282,
+   "median": 172.11375150165162,
+   "shape": {
+    "kind": "split Student-t",
+    "df_down": 5.9,
+    "df_up": 8.1
+   },
+   "quantiles": {
+    "q10": 85.99605670055206,
+    "q25": 121.83850506791693,
+    "q75": 219.4283220325184,
+    "q90": 278.1486280672079
+   },
+   "upside": 0.3863371043226067
+  },
+  "agent_3": {
+   "base": {
+    "horizon": "2027-10-14",
+    "horizon_value": 163.47773795295268,
+    "legs": {
+     "multiple: EV/EBITDA (ntm)": {
+      "value": 165.46439982330335,
+      "weight": 0.55,
+      "metric": "EV/EBITDA",
+      "multiple": 9.25,
+      "basis": "ntm"
+     },
+     "multiple: P/E (ntm)": {
+      "value": 156.19331109500024,
+      "weight": 0.15,
+      "metric": "P/E",
+      "multiple": 13.5,
+      "basis": "ntm"
+     }
+    },
+    "wacc": 0.0925,
+    "net_debt_H": 23000.0,
+    "shares_H": 335.1,
+    "rows": [
+     {
+      "i": 1,
+      "label": "FY2026",
+      "end": "2026-12-31",
+      "revenue": 19344.6,
+      "ebit": 5346.85,
+      "ebitda": 7300.65,
+      "nopat": 4224.01,
+      "da": 1953.8,
+      "capex": 2901.69,
+      "dnwc": 0.0,
+      "sbc": 135.41,
+      "fcff": 3276.12,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0,
+      "adj_ebitda": 7300.65
+     },
+     {
+      "i": 2,
+      "label": "FY2027",
+      "end": "2027-12-31",
+      "revenue": 20892.17,
+      "ebit": 5948.0,
+      "ebitda": 8099.89,
+      "nopat": 4698.92,
+      "da": 2151.89,
+      "capex": 2799.55,
+      "dnwc": 0.0,
+      "sbc": 146.25,
+      "fcff": 4051.26,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0,
+      "adj_ebitda": 8099.89
+     },
+     {
+      "i": 3,
+      "label": "FY2028",
+      "end": "2028-12-31",
+      "revenue": 21727.85,
+      "ebit": 6305.42,
+      "ebitda": 8499.94,
+      "nopat": 4981.28,
+      "da": 2194.51,
+      "capex": 2303.15,
+      "dnwc": 0.0,
+      "sbc": 152.09,
+      "fcff": 4872.65,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0,
+      "adj_ebitda": 8499.94
+     },
+     {
+      "i": 4,
+      "label": "FY2029",
+      "end": "2029-12-31",
+      "revenue": 22162.41,
+      "ebit": 6338.45,
+      "ebitda": 8599.02,
+      "nopat": 5007.38,
+      "da": 2260.57,
+      "capex": 2327.05,
+      "dnwc": 0.0,
+      "sbc": 155.14,
+      "fcff": 4940.89,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0,
+      "adj_ebitda": 8599.02
+     }
+    ],
+    "bridge": {
+     "net_debt": {
+      "stated": 23000,
+      "stated_date": null,
+      "roll": 0.0,
+      "at_H": 23000,
+      "flag": "no net_debt_horizon_date: held at the stated value on every date"
+     },
+     "shares": {
+      "stated": 335.1,
+      "stated_date": null,
+      "ratio": 1.0,
+      "at_H": 335.1,
+      "flag": "no shares.horizon_date: held at the stated value on every date"
+     }
+    }
+   },
+   "scenarios": {
+    "downside": {
+     "percentile": 10,
+     "value": 112.97456208836279,
+     "deltas": {
+      "revenue_growth": -0.02,
+      "ebit_margin": -0.025,
+      "multiple": -1.25,
+      "wacc": 0.005
+     },
+     "story": "ERCOT stays near $30/MWh as 2028 hedges roll off, 2027 lands at or below the $7.4B low end ex-deals, PJM keeps a cap past 2029/30, rates stay above 5%, AI-capex sentiment weakens: margins -2.5pt, revenue growth -2pt, multiple ~8.0x, WACC +0.5pt. Engine value $106."
+    },
+    "upside": {
+     "percentile": 90,
+     "value": 219.1546217068321,
+     "deltas": {
+      "revenue_growth": 0.02,
+      "ebit_margin": 0.02,
+      "multiple": 1.25
+     },
+     "story": "ERCOT tightens as large loads connect after the Texas audit, further nuclear contracts at premiums (Comanche Peak, Beaver Valley), PJM lets the collar lapse after 2029/30; margins +2pt, multiple ~10.5x, near the peer median. Engine value $202."
+    },
+    "base": {
+     "percentile": 50,
+     "value": 163.47773795295268,
+     "deltas": {}
+    }
+   },
+   "scenario_flags": [
+    "downside (P10) widened to the trailing 12m daily vol 0.541 x 1 floor (54% vol, model 29%); upside (P90) widened to the multiple-variability floor (37% vol, model 23%)",
+    "width floor: one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+    "width floor: 5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+   ],
+   "side_vol_model": {
+    "down": 0.28833341754185127,
+    "up": 0.22870768684187856
+   },
+   "width_floor": {
+    "down": 0.5414,
+    "up": 0.3745,
+    "multiple_variability": 0.4543,
+    "source": "own 5y (46 months)",
+    "down_source": "trailing 12m daily vol 0.541 x 1",
+    "down_multiple": 0.4229,
+    "trailing_vol_1y": 0.5414,
+    "as_of_panel": "2025-12",
+    "widened": [
+     "down",
+     "up"
+    ],
+    "flags": [
+     "one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+     "5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+    ]
+   },
+   "side_vol": {
+    "down": 0.5414172788142798,
+    "up": 0.374545990114742
+   },
+   "p10_p90": {
+    "p10": 81.68110159486707,
+    "p90": 264.1921876341645
+   },
+   "mean": 170.75803936603873,
+   "median": 163.47773795295268,
+   "shape": {
+    "kind": "split Student-t",
+    "df_down": 5.9,
+    "df_up": 8.1
+   },
+   "quantiles": {
+    "q10": 81.68110159486707,
+    "q25": 115.72511220221288,
+    "q75": 208.41824325898753,
+    "q90": 264.1921876341645
+   },
+   "upside": 0.31677598028959064
+  },
+  "agent_4": {
+   "base": {
+    "horizon": "2027-10-14",
+    "horizon_value": 165.26404473055632,
+    "legs": {
+     "multiple: EV/EBITDA (ntm)": {
+      "value": 165.26404473055632,
+      "weight": 0.6,
+      "metric": "EV/EBITDA",
+      "multiple": 9.5,
+      "basis": "ntm"
+     }
+    },
+    "wacc": 0.09,
+    "net_debt_H": 21212.0,
+    "shares_H": 335.1,
+    "rows": [
+     {
+      "i": 1,
+      "label": "FY2026",
+      "end": "2026-12-31",
+      "revenue": 19520.46,
+      "ebit": 5075.32,
+      "ebitda": 7222.57,
+      "nopat": 4009.5,
+      "da": 2147.25,
+      "capex": 2928.07,
+      "dnwc": 96.72,
+      "sbc": 136.64,
+      "fcff": 3131.96,
+      "tax": 0.21,
+      "returns": 5150.0,
+      "other_uses": 3800.0,
+      "adj_ebitda": 7222.57
+     },
+     {
+      "i": 2,
+      "label": "FY2027",
+      "end": "2027-12-31",
+      "revenue": 21082.1,
+      "ebit": 5797.58,
+      "ebitda": 8116.61,
+      "nopat": 4580.09,
+      "da": 2319.03,
+      "capex": 2951.49,
+      "dnwc": 78.08,
+      "sbc": 147.57,
+      "fcff": 3869.54,
+      "tax": 0.21,
+      "returns": 1350.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8116.61
+     },
+     {
+      "i": 3,
+      "label": "FY2028",
+      "end": "2028-12-31",
+      "revenue": 21714.56,
+      "ebit": 5906.36,
+      "ebitda": 8294.96,
+      "nopat": 4666.02,
+      "da": 2388.6,
+      "capex": 2605.75,
+      "dnwc": 31.62,
+      "sbc": 152.0,
+      "fcff": 4417.26,
+      "tax": 0.21,
+      "returns": 1500.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8294.96
+     },
+     {
+      "i": 4,
+      "label": "FY2029",
+      "end": "2029-12-31",
+      "revenue": 22257.42,
+      "ebit": 5942.73,
+      "ebitda": 8391.05,
+      "nopat": 4694.76,
+      "da": 2448.32,
+      "capex": 2559.6,
+      "dnwc": 27.14,
+      "sbc": 155.8,
+      "fcff": 4556.33,
+      "tax": 0.21,
+      "returns": 1500.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8391.05
+     },
+     {
+      "i": 5,
+      "label": "FY2030",
+      "end": "2030-12-31",
+      "revenue": 22813.86,
+      "ebit": 6091.3,
+      "ebitda": 8600.82,
+      "nopat": 4812.13,
+      "da": 2509.52,
+      "capex": 2509.52,
+      "dnwc": 27.82,
+      "sbc": 159.7,
+      "fcff": 4784.31,
+      "tax": 0.21,
+      "returns": 1500.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8600.82
+     }
+    ],
+    "bridge": {
+     "net_debt": {
+      "stated": 21212.0,
+      "stated_date": null,
+      "roll": 0.0,
+      "at_H": 21212.0,
+      "flag": "no net_debt_horizon_date: held at the stated value on every date"
+     },
+     "shares": {
+      "stated": 335.1,
+      "stated_date": null,
+      "ratio": 1.0,
+      "at_H": 335.1,
+      "flag": "no shares.horizon_date: held at the stated value on every date"
+     }
+    }
+   },
+   "scenarios": {
+    "downside": {
+     "percentile": 10,
+     "value": 106.03721328588995,
+     "deltas": {
+      "revenue_growth": -0.02,
+      "ebit_margin": -0.025,
+      "multiple": -1.5,
+      "wacc": 0.01
+     },
+     "story": "2027 standalone EBITDA slips below $7.4B as ERCOT forwards fall further and 2028 re-hedges lower; AI capex follows the standing view's low case (2028 $1,265B vs $2,255B base) and the AI-power multiple compresses to ~8x; rates stay high; PJM signals a cap or administrative design for 2030/31+; ~$96."
+    },
+    "upside": {
+     "percentile": 90,
+     "value": 231.4344006530656,
+     "deltas": {
+      "revenue_growth": 0.02,
+      "ebit_margin": 0.02,
+      "multiple": 1.5,
+      "wacc": -0.005
+     },
+     "story": "ERCOT large-load energization and PJM scarcity lift 2028 EBITDA; further nuclear contracting (Beaver Valley uprates, further data-center contracts) re-rates the stock toward ~11x, still below CEG's 11.8x; ~$217."
+    },
+    "base": {
+     "percentile": 50,
+     "value": 165.26404473055632,
+     "deltas": {}
+    }
+   },
+   "scenario_flags": [
+    "downside (P10) widened to the trailing 12m daily vol 0.541 x 1 floor (54% vol, model 35%); upside (P90) widened to the multiple-variability floor (37% vol, model 26%)",
+    "width floor: one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+    "width floor: 5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+   ],
+   "side_vol_model": {
+    "down": 0.3462633706043812,
+    "up": 0.2627689825281511
+   },
+   "width_floor": {
+    "down": 0.5414,
+    "up": 0.3745,
+    "multiple_variability": 0.4543,
+    "source": "own 5y (46 months)",
+    "down_source": "trailing 12m daily vol 0.541 x 1",
+    "down_multiple": 0.4229,
+    "trailing_vol_1y": 0.5414,
+    "as_of_panel": "2025-12",
+    "widened": [
+     "down",
+     "up"
+    ],
+    "flags": [
+     "one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+     "5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+    ]
+   },
+   "side_vol": {
+    "down": 0.5414172788142798,
+    "up": 0.374545990114742
+   },
+   "p10_p90": {
+    "p10": 82.57362376460148,
+    "p90": 267.07899229191344
+   },
+   "mean": 172.6238973529999,
+   "median": 165.26404473055632,
+   "shape": {
+    "kind": "split Student-t",
+    "df_down": 5.9,
+    "df_up": 8.1
+   },
+   "quantiles": {
+    "q10": 82.57362376460148,
+    "q25": 116.98963026353599,
+    "q75": 210.6956109615974,
+    "q90": 267.07899229191344
+   },
+   "upside": 0.3311642749138648
+  },
+  "agent_5": {
+   "base": {
+    "horizon": "2027-10-14",
+    "horizon_value": 168.30149349422285,
+    "legs": {
+     "multiple: EV/EBITDA (ntm)": {
+      "value": 168.30149349422285,
+      "weight": 0.7,
+      "metric": "EV/EBITDA",
+      "multiple": 9.25,
+      "basis": "ntm"
+     }
+    },
+    "wacc": 0.0937,
+    "net_debt_H": 22250.0,
+    "shares_H": 333.9,
+    "rows": [
+     {
+      "i": 1,
+      "label": "FY2026",
+      "end": "2026-12-31",
+      "revenue": 19344.6,
+      "ebit": 5072.15,
+      "ebitda": 7200.06,
+      "nopat": 4007.0,
+      "da": 2127.91,
+      "capex": 2708.24,
+      "dnwc": 87.93,
+      "sbc": 135.41,
+      "fcff": 3338.73,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 7200.06
+     },
+     {
+      "i": 2,
+      "label": "FY2027",
+      "end": "2027-12-31",
+      "revenue": 21472.51,
+      "ebit": 5844.82,
+      "ebitda": 8099.43,
+      "nopat": 4617.4,
+      "da": 2254.61,
+      "capex": 2791.43,
+      "dnwc": 106.4,
+      "sbc": 150.31,
+      "fcff": 3974.2,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8099.43
+     },
+     {
+      "i": 3,
+      "label": "FY2028",
+      "end": "2028-12-31",
+      "revenue": 22546.13,
+      "ebit": 6132.55,
+      "ebitda": 8499.89,
+      "nopat": 4844.71,
+      "da": 2367.34,
+      "capex": 2480.07,
+      "dnwc": 53.68,
+      "sbc": 157.82,
+      "fcff": 4678.3,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8499.89
+     },
+     {
+      "i": 4,
+      "label": "FY2029",
+      "end": "2029-12-31",
+      "revenue": 23447.98,
+      "ebit": 6377.85,
+      "ebitda": 8839.89,
+      "nopat": 5038.5,
+      "da": 2462.04,
+      "capex": 2579.28,
+      "dnwc": 45.09,
+      "sbc": 164.14,
+      "fcff": 4876.17,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8839.89
+     },
+     {
+      "i": 5,
+      "label": "FY2030",
+      "end": "2030-12-31",
+      "revenue": 24151.42,
+      "ebit": 6569.19,
+      "ebitda": 9105.08,
+      "nopat": 5189.66,
+      "da": 2535.9,
+      "capex": 2656.66,
+      "dnwc": 35.17,
+      "sbc": 169.06,
+      "fcff": 5033.73,
+      "tax": 0.21,
+      "returns": 0.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 9105.08
+     }
+    ],
+    "bridge": {
+     "net_debt": {
+      "stated": 22250.0,
+      "stated_date": null,
+      "roll": 0.0,
+      "at_H": 22250.0,
+      "flag": "no net_debt_horizon_date: held at the stated value on every date"
+     },
+     "shares": {
+      "stated": 333.9,
+      "stated_date": null,
+      "ratio": 1.0,
+      "at_H": 333.9,
+      "flag": "no shares.horizon_date: held at the stated value on every date"
+     }
+    }
+   },
+   "scenarios": {
+    "downside": {
+     "percentile": 10,
+     "value": 110.81715208480567,
+     "deltas": {
+      "revenue_growth": -0.02,
+      "ebit_margin": -0.02,
+      "multiple": -1.5,
+      "wacc": 0.005
+     },
+     "story": "ERCOT forwards stay low as 2028 hedges roll off (2028 ~72% hedged), the Nov 6 2027 update lands below the $7.4B low end before deals, AI capex follows the low case and 10y stays above 5%: 7.75x on ~$7.9B horizon EBITDA."
+    },
+    "upside": {
+     "percentile": 90,
+     "value": 224.68293924395903,
+     "deltas": {
+      "revenue_growth": 0.02,
+      "ebit_margin": 0.015,
+      "multiple": 1.25
+     },
+     "story": "Comanche Peak and further hyperscaler contracts signed, PJM leaves RPM uncapped after 2029/30, ERCOT load arrives 2027-28: 10.5x (IPP median ~10.6x) on ~$9B EBITDA."
+    },
+    "base": {
+     "percentile": 50,
+     "value": 168.30149349422285,
+     "deltas": {}
+    }
+   },
+   "scenario_flags": [
+    "downside (P10) widened to the trailing 12m daily vol 0.541 x 1 floor (54% vol, model 33%); upside (P90) widened to the multiple-variability floor (37% vol, model 23%)",
+    "width floor: one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+    "width floor: 5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+   ],
+   "side_vol_model": {
+    "down": 0.32606991544499375,
+    "up": 0.2254558319003177
+   },
+   "width_floor": {
+    "down": 0.5414,
+    "up": 0.3745,
+    "multiple_variability": 0.4543,
+    "source": "own 5y (46 months)",
+    "down_source": "trailing 12m daily vol 0.541 x 1",
+    "down_multiple": 0.4229,
+    "trailing_vol_1y": 0.5414,
+    "as_of_panel": "2025-12",
+    "widened": [
+     "down",
+     "up"
+    ],
+    "flags": [
+     "one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+     "5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+    ]
+   },
+   "side_vol": {
+    "down": 0.5414172788142798,
+    "up": 0.374545990114742
+   },
+   "p10_p90": {
+    "p10": 84.09127481703806,
+    "p90": 271.9877354868473
+   },
+   "mean": 175.796615559486,
+   "median": 168.30149349422285,
+   "shape": {
+    "kind": "split Student-t",
+    "df_down": 5.9,
+    "df_up": 8.1
+   },
+   "quantiles": {
+    "q10": 84.09127481703806,
+    "q25": 119.13982577875008,
+    "q75": 214.56806321864264,
+    "q90": 271.9877354868473
+   },
+   "upside": 0.3556302335418675
+  },
+  "supervisor": {
+   "base": {
+    "horizon": "2027-11-19",
+    "horizon_value": 154.7624597336535,
+    "legs": {
+     "multiple: EV/EBITDA (ntm)": {
+      "value": 154.7624597336535,
+      "weight": 1.0,
+      "metric": "EV/EBITDA",
+      "multiple": 9.256709,
+      "basis": "ntm"
+     }
+    },
+    "wacc": 0.09,
+    "net_debt_H": 24101.784785163152,
+    "shares_H": 335.1205764884685,
+    "rows": [
+     {
+      "i": 1,
+      "label": "FY2026",
+      "end": "2026-12-31",
+      "revenue": 21357.28,
+      "ebit": 4731.55,
+      "ebitda": 7356.33,
+      "nopat": 3583.67,
+      "da": 2624.78,
+      "capex": 2750.0,
+      "dnwc": 278.68,
+      "sbc": 162.0,
+      "fcff": 3179.77,
+      "tax": 0.24,
+      "returns": 1600.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 7356.33,
+      "segments": {
+       "Generation": {
+        "revenue": 7458.2,
+        "ebit": 6210.64
+       },
+       "Retail": {
+        "revenue": 13899.08,
+        "ebit": 1548.03
+       }
+      }
+     },
+     {
+      "i": 2,
+      "label": "FY2027",
+      "end": "2027-12-31",
+      "revenue": 22415.73,
+      "ebit": 5377.9,
+      "ebitda": 7892.54,
+      "nopat": 4194.76,
+      "da": 2514.64,
+      "capex": 3150.0,
+      "dnwc": 81.5,
+      "sbc": 155.0,
+      "fcff": 3477.9,
+      "tax": 0.22,
+      "returns": 1610.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 7892.54,
+      "segments": {
+       "Generation": {
+        "revenue": 8341.13,
+        "ebit": 7058.25
+       },
+       "Retail": {
+        "revenue": 14074.6,
+        "ebit": 1486.44
+       }
+      }
+     },
+     {
+      "i": 3,
+      "label": "FY2028",
+      "end": "2028-12-31",
+      "revenue": 23251.21,
+      "ebit": 5641.58,
+      "ebitda": 8217.47,
+      "nopat": 4349.66,
+      "da": 2575.89,
+      "capex": 2750.0,
+      "dnwc": 64.33,
+      "sbc": 155.0,
+      "fcff": 4111.21,
+      "tax": 0.23,
+      "returns": 1610.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8217.47,
+      "segments": {
+       "Generation": {
+        "revenue": 8752.75,
+        "ebit": 7108.17
+       },
+       "Retail": {
+        "revenue": 14498.46,
+        "ebit": 1525.38
+       }
+      }
+     },
+     {
+      "i": 4,
+      "label": "FY2029",
+      "end": "2029-12-31",
+      "revenue": 24023.56,
+      "ebit": 5706.48,
+      "ebitda": 8302.83,
+      "nopat": 4376.87,
+      "da": 2596.35,
+      "capex": 2750.01,
+      "dnwc": 59.47,
+      "sbc": 155.0,
+      "fcff": 4163.74,
+      "tax": 0.23,
+      "returns": 1610.0,
+      "other_uses": 0.0,
+      "adj_ebitda": 8302.83,
+      "segments": {
+       "Generation": {
+        "revenue": 9087.94,
+        "ebit": 7252.55
+       },
+       "Retail": {
+        "revenue": 14935.62,
+        "ebit": 1515.03
+       }
+      }
+     }
+    ],
+    "quarters": [
+     {
+      "label": "Q1 FY2026",
+      "start": "2025-12-31",
+      "end": "2026-03-31",
+      "actual": true,
+      "fy": "FY2026",
+      "revenue": 5640.0,
+      "ebit": 886.0,
+      "ebitda": 1494.0,
+      "nopat": 752.2139999999999,
+      "da": 608.0,
+      "capex": 883.0,
+      "dnwc": 73.59469347214426,
+      "sbc": 32.0,
+      "fcff": 403.61930652785566,
+      "tax": 0.151,
+      "interest": 279.0,
+      "preferred": 49.0,
+      "tax_deferral": 0.0,
+      "nonop_after": -285.871,
+      "returns": 422.52562950519996,
+      "adj_ebitda": 1494.0,
+      "segments": {
+       "Generation": {
+        "revenue": 2487.0,
+        "ebit": 1571.0
+       },
+       "Retail": {
+        "revenue": 3153.0,
+        "ebit": 58.0
+       }
+      },
+      "roll_cash": -236.87099999999998,
+      "shares": 341.8,
+      "eps": 1.3643739028671735
+     },
+     {
+      "label": "Q2 FY2026",
+      "start": "2026-03-31",
+      "end": "2026-06-30",
+      "actual": true,
+      "fy": "FY2026",
+      "revenue": 4017.0,
+      "ebit": 1210.0,
+      "ebitda": 1767.0,
+      "nopat": 863.9399999999999,
+      "da": 557.0,
+      "capex": 689.0,
+      "dnwc": 52.41664604212827,
+      "sbc": 35.0,
+      "fcff": 679.5233539578718,
+      "tax": 0.286,
+      "interest": 267.0,
+      "preferred": 47.0,
+      "tax_deferral": 0.0,
+      "nonop_after": -237.638,
+      "returns": 300.9371371848206,
+      "adj_ebitda": 1767.0,
+      "segments": {
+       "Generation": {
+        "revenue": 673.0,
+        "ebit": 1248.0
+       },
+       "Retail": {
+        "revenue": 3344.0,
+        "ebit": 763.0
+       }
+      },
+      "roll_cash": -190.638,
+      "shares": 341.8,
+      "eps": 1.8323639555295494
+     },
+     {
+      "label": "Q3 FY2026",
+      "start": "2026-06-30",
+      "end": "2026-09-30",
+      "actual": true,
+      "fy": "FY2026",
+      "revenue": 6347.0,
+      "ebit": 1538.0,
+      "ebitda": 2378.0,
+      "nopat": 1171.956,
+      "da": 840.0,
+      "capex": 747.0,
+      "dnwc": 82.82012756519495,
+      "sbc": 35.0,
+      "fcff": 1182.135872434805,
+      "tax": 0.238,
+      "interest": 277.0,
+      "preferred": 48.0,
+      "tax_deferral": 0.0,
+      "nonop_after": -259.074,
+      "returns": 475.49116497686236,
+      "adj_ebitda": 2378.0,
+      "segments": {
+       "Generation": {
+        "revenue": 2009.0,
+        "ebit": 2177.0
+       },
+       "Retail": {
+        "revenue": 4338.0,
+        "ebit": 87.0
+       }
+      },
+      "roll_cash": -211.074,
+      "shares": 341.8,
+      "eps": 2.6708074897600937
+     },
+     {
+      "label": "Q4 FY2026",
+      "start": "2026-09-30",
+      "end": "2026-12-31",
+      "actual": false,
+      "fy": "FY2026",
+      "revenue": 5353.28431567,
+      "ebit": 1097.5466321900003,
+      "ebitda": 1717.32663219,
+      "nopat": 875.8422124876203,
+      "da": 619.7799999999997,
+      "capex": 431.0,
+      "dnwc": 69.85342522712254,
+      "sbc": 60.0,
+      "fcff": 994.7687872604973,
+      "tax": 0.202,
+      "interest": 313.79,
+      "preferred": 28.51,
+      "cash_tax": 8.359234736285668,
+      "tax_deferral": 149.95960496609442,
+      "nonop_after": -278.91442,
+      "returns": 401.04606833311703,
+      "adj_ebitda": 1717.32663219,
+      "segments": {
+       "Generation": {
+        "revenue": 2289.20094143,
+        "ebit": 1214.6369399999999
+       },
+       "Retail": {
+        "revenue": 3064.08337424,
+        "ebit": 640.02969219
+       }
+      },
+      "roll_cash": -100.4448150339056,
+      "shares": 341.49973131318353,
+      "eps": 1.7479597720098587
+     },
+     {
+      "label": "Q1 FY2027",
+      "start": "2026-12-31",
+      "end": "2027-03-31",
+      "actual": false,
+      "fy": "FY2027",
+      "revenue": 5387.442904970001,
+      "ebit": 715.8238709932958,
+      "ebitda": 1344.323870993296,
+      "nopat": 558.3426193747707,
+      "da": 628.5000000000001,
+      "capex": 865.1300000000002,
+      "dnwc": 19.588026973489725,
+      "sbc": 38.75000000000001,
+      "fcff": 302.124592401281,
+      "tax": 0.22,
+      "interest": 327.04,
+      "preferred": 10.42,
+      "cash_tax": 10.263894194223008,
+      "tax_deferral": 75.26855742430206,
+      "nonop_after": -265.51120000000003,
+      "returns": 386.9506589945878,
+      "adj_ebitda": 1344.323870993296,
+      "segments": {
+       "Generation": {
+        "revenue": 2120.1430248700003,
+        "ebit": 1454.6091049432957
+       },
+       "Retail": {
+        "revenue": 3267.2998801,
+        "ebit": 24.85476605
+       }
+      },
+      "roll_cash": -179.82264257569796,
+      "shares": 339.4051304346532,
+      "eps": 0.8627784117457545
+     },
+     {
+      "label": "Q2 FY2027",
+      "start": "2027-03-31",
+      "end": "2027-06-30",
+      "actual": false,
+      "fy": "FY2027",
+      "revenue": 4825.452896290001,
+      "ebit": 1062.7811943663,
+      "ebitda": 1691.2811943663,
+      "nopat": 828.969331605714,
+      "da": 628.5000000000001,
+      "capex": 777.9700000000003,
+      "dnwc": 17.544705931757616,
+      "sbc": 38.75000000000001,
+      "fcff": 661.9546256739563,
+      "tax": 0.22,
+      "interest": 334.04,
+      "preferred": 10.53,
+      "cash_tax": 19.238767531270323,
+      "tax_deferral": 141.0842952293157,
+      "nonop_after": -271.0812,
+      "returns": 346.5859798614711,
+      "adj_ebitda": 1691.2811943663,
+      "segments": {
+       "Generation": {
+        "revenue": 1477.35247016,
+        "ebit": 1171.4268049363
+       },
+       "Retail": {
+        "revenue": 3348.10042613,
+        "ebit": 730.68438943
+       }
+      },
+      "roll_cash": -119.46690477068435,
+      "shares": 337.3460247092073,
+      "eps": 1.6537563532477204
+     },
+     {
+      "label": "Q3 FY2027",
+      "start": "2027-06-30",
+      "end": "2027-09-30",
+      "actual": false,
+      "fy": "FY2027",
+      "revenue": 6553.320561190002,
+      "ebit": 1992.5071858554606,
+      "ebitda": 2621.0071858554606,
+      "nopat": 1554.1556049672593,
+      "da": 628.5000000000001,
+      "capex": 806.0900000000003,
+      "dnwc": 23.827003308024732,
+      "sbc": 38.75000000000001,
+      "fcff": 1352.7386016592345,
+      "tax": 0.22,
+      "interest": 340.37,
+      "preferred": 10.65,
+      "cash_tax": 43.61642170658416,
+      "tax_deferral": 319.8537591816172,
+      "nonop_after": -276.1386,
+      "returns": 470.6892962922961,
+      "adj_ebitda": 2621.0071858554606,
+      "segments": {
+       "Generation": {
+        "revenue": 2267.00904945,
+        "ebit": 2621.3760584654606
+       },
+       "Retail": {
+        "revenue": 4286.31151174,
+        "ebit": 116.92112739000001
+       }
+      },
+      "roll_cash": 54.36515918161717,
+      "shares": 335.25390995375614,
+      "eps": 3.812086800549306
+     },
+     {
+      "label": "Q4 FY2027",
+      "start": "2027-09-30",
+      "end": "2027-12-31",
+      "actual": false,
+      "fy": "FY2027",
+      "revenue": 5649.51772504,
+      "ebit": 1606.7892952107848,
+      "ebitda": 2235.928295210785,
+      "nopat": 1253.2956502644122,
+      "da": 629.1390000000001,
+      "capex": 700.8100000000001,
+      "dnwc": 20.54089621686822,
+      "sbc": 38.75000000000001,
+      "fcff": 1161.0837540475438,
+      "tax": 0.22,
+      "interest": 342.83,
+      "preferred": 10.65,
+      "cash_tax": 33.36852539356472,
+      "tax_deferral": 244.70251955280793,
+      "nonop_after": -278.0574,
+      "returns": 405.77406485164505,
+      "adj_ebitda": 2235.928295210785,
+      "segments": {
+       "Generation": {
+        "revenue": 2476.62516712,
+        "ebit": 1810.8352864907845
+       },
+       "Retail": {
+        "revenue": 3172.89255792,
+        "ebit": 613.98400872
+       }
+      },
+      "roll_cash": -22.704880447192068,
+      "shares": 333.1493119835201,
+      "eps": 2.9273308249024823
+     },
+     {
+      "label": "Q1 FY2028",
+      "start": "2027-12-31",
+      "end": "2028-03-31",
+      "actual": false,
+      "fy": "FY2028",
+      "revenue": 5621.51345682,
+      "ebit": 712.642837240572,
+      "ebitda": 1351.503837240572,
+      "nopat": 549.4476275124811,
+      "da": 638.861,
+      "capex": 755.27,
+      "dnwc": 15.553692744547675,
+      "sbc": 38.75,
+      "fcff": 417.4849347679334,
+      "tax": 0.229,
+      "interest": 341.73,
+      "preferred": 10.53,
+      "cash_tax": 50.963423836854595,
+      "tax_deferral": 33.975615891236394,
+      "nonop_after": -274.00383,
+      "returns": 389.2543985334817,
+      "adj_ebitda": 1351.503837240572,
+      "segments": {
+       "Generation": {
+        "revenue": 2256.4688595,
+        "ebit": 1407.8021149868953
+       },
+       "Retail": {
+        "revenue": 3365.0445973200003,
+        "ebit": 32.99072225367679
+       }
+      },
+      "roll_cash": -229.49821410876362,
+      "shares": 330.8766957930352,
+      "eps": 0.8324665986291533
+     },
+     {
+      "label": "Q2 FY2028",
+      "start": "2028-03-31",
+      "end": "2028-06-30",
+      "actual": false,
+      "fy": "FY2028",
+      "revenue": 5023.002168569999,
+      "ebit": 1119.4224075455027,
+      "ebitda": 1763.3944075455026,
+      "nopat": 863.0746762175826,
+      "da": 643.972,
+      "capex": 679.19,
+      "dnwc": 13.897722203324442,
+      "sbc": 38.75,
+      "fcff": 813.958954014258,
+      "tax": 0.229,
+      "interest": 344.19,
+      "preferred": 10.53,
+      "cash_tax": 106.51693279675206,
+      "tax_deferral": 71.01128853116805,
+      "nonop_after": -275.90049,
+      "returns": 347.811261678475,
+      "adj_ebitda": 1763.3944075455026,
+      "segments": {
+       "Generation": {
+        "revenue": 1573.7113393,
+        "ebit": 1177.406049169778
+       },
+       "Retail": {
+        "revenue": 3449.29082927,
+        "ebit": 741.3363583757248
+       }
+      },
+      "roll_cash": -194.35920146883197,
+      "shares": 328.6195825141983,
+      "eps": 1.7867900072334038
+     },
+     {
+      "label": "Q3 FY2028",
+      "start": "2028-06-30",
+      "end": "2028-09-30",
+      "actual": false,
+      "fy": "FY2028",
+      "revenue": 6743.3826729600005,
+      "ebit": 2073.951759132207,
+      "ebitda": 2720.4797591322067,
+      "nopat": 1599.0168062909315,
+      "da": 646.528,
+      "capex": 703.73,
+      "dnwc": 18.657698315545428,
+      "sbc": 38.75,
+      "fcff": 1523.1571079753862,
+      "tax": 0.229,
+      "interest": 350.03,
+      "preferred": 10.65,
+      "cash_tax": 236.86684970476523,
+      "tax_deferral": 157.9112331365102,
+      "nonop_after": -280.52313,
+      "returns": 466.9367754087004,
+      "adj_ebitda": 2720.4797591322067,
+      "segments": {
+       "Generation": {
+        "revenue": 2327.5070521599996,
+        "ebit": 2641.8559004393364
+       },
+       "Retail": {
+        "revenue": 4415.8756208,
+        "ebit": 127.3058586928704
+       }
+      },
+      "roll_cash": -111.96189686348981,
+      "shares": 326.3533172866876,
+      "eps": 4.0400805092251915
+     },
+     {
+      "label": "Q4 FY2028",
+      "start": "2028-09-30",
+      "end": "2028-12-31",
+      "actual": false,
+      "fy": "FY2028",
+      "revenue": 5863.314018270001,
+      "ebit": 1735.5619859749008,
+      "ebitda": 2382.0899859749006,
+      "nopat": 1338.1182911866485,
+      "da": 646.528,
+      "capex": 611.81,
+      "dnwc": 16.222710379592154,
+      "sbc": 38.75,
+      "fcff": 1356.6135808070565,
+      "tax": 0.229,
+      "interest": 353.79,
+      "preferred": 10.65,
+      "cash_tax": 189.85547087295137,
+      "tax_deferral": 126.57031391530094,
+      "nonop_after": -283.42209,
+      "returns": 405.997564379343,
+      "adj_ebitda": 2382.0899859749006,
+      "segments": {
+       "Generation": {
+        "revenue": 2595.0656198,
+        "ebit": 1881.1049460807023
+       },
+       "Retail": {
+        "revenue": 3268.24839847,
+        "ebit": 623.7470398941985
+       }
+      },
+      "roll_cash": -146.2017760846991,
+      "shares": 324.1026809454478,
+      "eps": 3.2542038779499407
+     },
+     {
+      "label": "Q1 FY2029",
+      "start": "2028-12-31",
+      "end": "2029-03-31",
+      "actual": false,
+      "fy": "FY2029",
+      "revenue": 5861.45031794,
+      "ebit": 791.5777169567573,
+      "ebitda": 1440.6657169567573,
+      "nopat": 607.1401089058329,
+      "da": 649.088,
+      "capex": 755.27,
+      "dnwc": 14.510039537570238,
+      "sbc": 38.75,
+      "fcff": 486.4480693682626,
+      "tax": 0.233,
+      "interest": 353.95,
+      "preferred": 1.74,
+      "cash_tax": 61.18035483055467,
+      "tax_deferral": 40.78690322036979,
+      "nonop_after": -273.21965,
+      "returns": 392.82008833445514,
+      "adj_ebitda": 1440.6657169567573,
+      "segments": {
+       "Generation": {
+        "revenue": 2395.62789424,
+        "ebit": 1495.1001370835893
+       },
+       "Retail": {
+        "revenue": 3465.8224237,
+        "ebit": 31.76757987316801
+       }
+      },
+      "roll_cash": -230.6927467796302,
+      "shares": 321.8917773847866,
+      "eps": 1.037368713232669
+     },
+     {
+      "label": "Q2 FY2029",
+      "start": "2029-03-31",
+      "end": "2029-06-30",
+      "actual": false,
+      "fy": "FY2029",
+      "revenue": 5227.68987462,
+      "ebit": 1205.7704552268633,
+      "ebitda": 1854.8584552268633,
+      "nopat": 924.8259391590042,
+      "da": 649.088,
+      "capex": 679.19,
+      "dnwc": 12.941163475996262,
+      "sbc": 38.75,
+      "fcff": 881.7827756830079,
+      "tax": 0.233,
+      "interest": 362.27,
+      "preferred": 0.0,
+      "cash_tax": 117.9213636407155,
+      "tax_deferral": 78.61424242714367,
+      "nonop_after": -277.86109,
+      "returns": 350.3470108836613,
+      "adj_ebitda": 1854.8584552268633,
+      "segments": {
+       "Generation": {
+        "revenue": 1674.0144778200001,
+        "ebit": 1284.895974724297
+       },
+       "Retail": {
+        "revenue": 3553.6753968,
+        "ebit": 739.6244805025664
+       }
+      },
+      "roll_cash": -199.24684757285632,
+      "shares": 319.72000407819917,
+      "eps": 2.023535721589586
+     },
+     {
+      "label": "Q3 FY2029",
+      "start": "2029-06-30",
+      "end": "2029-09-30",
+      "actual": false,
+      "fy": "FY2029",
+      "revenue": 6907.7875934,
+      "ebit": 1998.2223050071984,
+      "ebitda": 2647.3103050071986,
+      "nopat": 1532.6365079405211,
+      "da": 649.088,
+      "capex": 703.73,
+      "dnwc": 17.10025090387488,
+      "sbc": 38.75,
+      "fcff": 1460.8942570366462,
+      "tax": 0.233,
+      "interest": 370.41,
+      "preferred": 0.0,
+      "cash_tax": 227.56816024000634,
+      "tax_deferral": 151.71210682667092,
+      "nonop_after": -284.10447000000005,
+      "returns": 462.94305768144847,
+      "adj_ebitda": 2647.3103050071986,
+      "segments": {
+       "Generation": {
+        "revenue": 2358.26838276,
+        "ebit": 2591.3289746301743
+       },
+       "Retail": {
+        "revenue": 4549.51921064,
+        "ebit": 122.30333037702401
+       }
+      },
+      "roll_cash": -132.39236317332913,
+      "shares": 317.51511317596373,
+      "eps": 3.932197196700357
+     },
+     {
+      "label": "Q4 FY2029",
+      "start": "2029-09-30",
+      "end": "2029-12-31",
+      "actual": false,
+      "fy": "FY2029",
+      "revenue": 6026.627251399999,
+      "ebit": 1710.9056630584714,
+      "ebitda": 2359.9936630584716,
+      "nopat": 1312.2646435658476,
+      "da": 649.088,
+      "capex": 611.82,
+      "dnwc": 14.918935579538488,
+      "sbc": 38.75,
+      "fcff": 1334.613707986309,
+      "tax": 0.233,
+      "interest": 372.51,
+      "preferred": 0.0,
+      "cash_tax": 187.10771369557432,
+      "tax_deferral": 124.73847579704955,
+      "nonop_after": -285.71517,
+      "returns": 403.8898431004352,
+      "adj_ebitda": 2359.9936630584716,
+      "segments": {
+       "Generation": {
+        "revenue": 2660.0275256,
+        "ebit": 1881.22429913522
+       },
+       "Retail": {
+        "revenue": 3366.5997257999998,
+        "ebit": 621.3313639232513
+       }
+      },
+      "roll_cash": -160.97669420295045,
+      "shares": 315.32542790311885,
+      "eps": 3.2555239214049254
+     }
+    ],
+    "bridge": {
+     "net_debt": {
+      "stated": 23471.627261706828,
+      "stated_date": "2027-11-05",
+      "roll": -151.44247654367263,
+      "at_H": 23320.184785163154,
+      "link": -39.95913608191603,
+      "link_terms": [
+       {
+        "key": "adj_ebitda",
+        "span": "2026-09-30..2026-12-31",
+        "basis": 1652.5,
+        "model": 1717.3,
+        "conversion": 0.6164,
+        "effect": -40.0
+       }
+      ]
+     },
+     "shares": {
+      "stated": 333.4,
+      "stated_date": "2027-11-05",
+      "ratio": 0.9989474791951899,
+      "at_H": 333.04908956367626,
+      "path": "annual_change"
+     }
+    },
+    "buyback_reprice": {
+     "ref_price": 112.89,
+     "price": 147.99,
+     "date": "2026-12-28",
+     "k": 0.23717818771538624,
+     "applied_to": "shares at H",
+     "extra_at_H": 2.071486924792216
+    },
+    "deep": {
+     "financing": {
+      "total": {
+       "shares": 0.0,
+       "net_debt": 781.6,
+       "preferred": 0.0,
+       "annual_cost": 0.0
+      },
+      "detail": [
+       {
+        "name": "Vistra's share of the West Texas power project",
+        "kind": "investment",
+        "probability": 1.0,
+        "by_horizon": true,
+        "expected_shares_added": 0.0,
+        "expected_net_debt_change": 781.6,
+        "expected_preferred_added": 0.0,
+        "expected_annual_cost": 0.0
+       }
+      ]
+     }
+    }
+   },
+   "scenarios": {
+    "downside": {
+     "percentile": 10,
+     "value": 108.40301247771191,
+     "deltas": {
+      "drivers": {
+       "gen_price": {
+        "pct": -0.03
+       },
+       "ercot_dc_gw": {
+        "pct": -0.1
+       },
+       "pjm_dc_gw": {
+        "pct": -0.1
+       }
+      },
+      "multiple": -1.5,
+      "wacc": 0.005
+     },
+     "story": "P10 (2026-11-09: unchanged deltas on the updated set): data-center load 10% below the weighted path in ERCOT and PJM (moratoria spread, the pause outlasts 2028), ERCOT forwards near $30/MWh as 2028 hedges roll off, a PJM cap or administrative design for 2030/31+: load -10%, gen_price book -3%, multiple -1.5x (7.7x)."
+    },
+    "upside": {
+     "percentile": 90,
+     "value": 197.179422025312,
+     "deltas": {
+      "drivers": {
+       "gen_price": {
+        "pct": 0.025
+       }
+      },
+      "multiple": 1.25
+     },
+     "story": "P90: the Texas pause lifts after ERCOT's 12-10 reports, more nuclear contracted with hyperscalers (Comanche Peak's second 1.2 GW, Beaver Valley), PJM capacity tight after the collar: gen_price book +2.5%, +1.25x (10.15x)."
+    },
+    "base": {
+     "percentile": 50,
+     "value": 154.7624597336535,
+     "deltas": {}
+    }
+   },
+   "scenario_flags": [
+    "downside (P10) widened to the trailing 12m daily vol 0.541 x 1 floor (54% vol, model 28%); upside (P90) widened to the multiple-variability floor (37% vol, model 19%)",
+    "width floor: one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+    "width floor: 5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+   ],
+   "side_vol_model": {
+    "down": 0.27781601157011176,
+    "up": 0.18900734772309194
+   },
+   "width_floor": {
+    "down": 0.5414,
+    "up": 0.3745,
+    "multiple_variability": 0.4543,
+    "source": "own 5y (46 months)",
+    "down_source": "trailing 12m daily vol 0.541 x 1",
+    "down_multiple": 0.4229,
+    "trailing_vol_1y": 0.5414,
+    "as_of_panel": "2025-12",
+    "widened": [
+     "down",
+     "up"
+    ],
+    "flags": [
+     "one-month P/E move of 120% log in the window (above the panel 95th pct 73%): variability may be overstated",
+     "5y window holds Winter Storm Uri losses (2021) and the Energy Harbor deal (Mar 2024): earnings base changed, variability likely overstated"
+    ]
+   },
+   "side_vol": {
+    "down": 0.5414172788142798,
+    "up": 0.374545990114742
+   },
+   "p10_p90": {
+    "p10": 77.32654216327657,
+    "p90": 250.1076495959658
+   },
+   "mean": 161.65463580851358,
+   "median": 154.7624597336535,
+   "shape": {
+    "kind": "split Student-t",
+    "df_down": 5.9,
+    "df_up": 8.1
+   },
+   "quantiles": {
+    "q10": 77.32654216327657,
+    "q25": 109.55560825365592,
+    "q75": 197.30710972652818,
+    "q90": 250.1076495959658
+   },
+   "upside": 0.24657639737135306
+  }
+ },
+ "errors": {},
+ "dcf_inputs": {
+  "rf": 0.05036,
+  "rf_date": "2026-12-28",
+  "rf_source": "10-year US Treasury yield, Yahoo ^TNX daily close",
+  "updated": "2026-12-28T22:53Z",
+  "erp": 0.0397,
+  "erp_month": "2026-12-01",
+  "erp_tbond_at_month_start": 0.0496,
+  "erp_source": "Damodaran, Implied ERP by month, ERP (T12m), 2026-12-01 (https://pages.stern.nyu.edu/~adamodar/pc/implprem/ERPbymonth.xlsx)"
+ },
+ "dcf_policy": {
+  "agent_1": "DCF weight 0.30 -> 0 (default 0.00 (segments: sector:Utilities))",
+  "agent_2": "DCF weight 0.20 -> 0 (default 0.00 (segments: sector:Utilities))",
+  "agent_3": "DCF weight 0.30 -> 0 (default 0.00 (segments: sector:Utilities))",
+  "agent_4": "DCF weight 0.40 -> 0 (default 0.00 (segments: sector:Utilities))",
+  "agent_5": "DCF weight 0.30 -> 0 (default 0.00 (segments: sector:Utilities))",
+  "supervisor": "DCF weight 0.00 -> 0 (default 0.00 (segments: sector:Utilities))"
+ },
+ "guidance_notes": {
+  "agent_1": "no guidance_check (agents/model_inputs.md: score past guides vs actuals and state above/inside/below)",
+  "agent_2": "no guidance_check (agents/model_inputs.md: score past guides vs actuals and state above/inside/below)",
+  "agent_3": "no guidance_check (agents/model_inputs.md: score past guides vs actuals and state above/inside/below)",
+  "agent_4": "no guidance_check (agents/model_inputs.md: score past guides vs actuals and state above/inside/below)",
+  "agent_5": "no guidance_check (agents/model_inputs.md: score past guides vs actuals and state above/inside/below)"
+ },
+ "warnings": {
+  "agent_4": "5 projected years (over the 3-year cap)",
+  "agent_5": "5 projected years (over the 3-year cap)"
+ },
+ "model_ladder": {
+  "weight": 0,
+  "horizon": "2027-11-19",
+  "note": "P(close on the horizon >= K) from the base case and its downside (P10) / upside (P90); information only",
+  "ladder": [
+   {
+    "K": 38,
+    "p": 0.9864
+   },
+   {
+    "K": 61,
+    "p": 0.9491
+   },
+   {
+    "K": 76,
+    "p": 0.9047
+   },
+   {
+    "K": 91,
+    "p": 0.8438
+   },
+   {
+    "K": 107,
+    "p": 0.7638
+   },
+   {
+    "K": 122,
+    "p": 0.6806
+   },
+   {
+    "K": 137,
+    "p": 0.5958
+   },
+   {
+    "K": 152,
+    "p": 0.5143
+   },
+   {
+    "K": 167,
+    "p": 0.4152
+   },
+   {
+    "K": 183,
+    "p": 0.3195
+   },
+   {
+    "K": 205,
+    "p": 0.2186
+   },
+   {
+    "K": 228,
+    "p": 0.1462
+   },
+   {
+    "K": 266,
+    "p": 0.0768
+   },
+   {
+    "K": 304,
+    "p": 0.0424
+   },
+   {
+    "K": 380,
+    "p": 0.0154
+   }
+  ]
+ },
+ "model_target": 154.7624597336535,
+ "model_quantiles": {
+  "q10": 77.32654216327657,
+  "q25": 109.55560825365592,
+  "q75": 197.30710972652818,
+  "q90": 250.1076495959658
+ },
+ "model_fair_value": 154.7624597336535,
+ "inputs_md5": {
+  "supervisor.json": "5b5acb3086dbea014c1ca2efe312f444"
+ },
+ "inputs_set_hash": {
+  "supervisor.json": "416eed7fb5a4a2da0be52bb63cbf9ed1"
+ }
+}

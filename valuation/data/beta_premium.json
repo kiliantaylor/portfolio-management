@@ -1,0 +1,95 @@
+{
+ "source": "Kenneth R. French Data Library, 'Portfolios Formed on Beta' (CRSP 202608 file; beta from 60 prior monthly returns, Scholes-Williams; value-weighted decile returns, annual Jan-Dec) and 'Fama/French 3 Factors' (RF, Mkt-RF). https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html",
+ "years": [
+  "1964",
+  "2025"
+ ],
+ "market_excess_pct": 7.69,
+ "fit": "weighted least squares (1/se^2) of decile excess / market excess on the decile's median prior beta: ratio = 0.830 + 0.251 beta; normalized so beta 1 earns the market premium",
+ "c0": 0.7678,
+ "c1": 0.2322,
+ "note": "premium(beta) = ERP x (c0 + c1 x beta). CAPM would be ERP x beta. Kilian 2026-10-09 16:36Z: replace textbook CAPM with realized return by beta percentile. 2026-11-30 (Kilian 'fix the beta line' then 'figure out the best weights by year'): refit on 2Y daily single-name betas (audit/beta_line_1130) and walk-forward test of year weightings 2007-24 on that estimator: every CRSP refit (expanding, 5y, 10y, half-lives 2-10y, blends) predicted the beta-decile spread WORSE out of sample than this line; CAPM was better (-27 bp MSE, t -1.9, not significant). This line stays pending Kilian's CAPM card.",
+ "walk_forward": {
+  "file": "audit/beta_line_1130/walk_forward.json",
+  "table": [
+   {
+    "rule": "CAPM (0, 1)",
+    "rmse_pct": 9.381,
+    "mse_vs_french_bp": -27.36,
+    "t": -1.9
+   },
+   {
+    "rule": "French 1964-2025 (live before today)",
+    "rmse_pct": 10.741,
+    "mse_vs_french_bp": 0.0,
+    "t": NaN
+   },
+   {
+    "rule": "25% CRSP expanding + 75% French",
+    "rmse_pct": 11.285,
+    "mse_vs_french_bp": 11.98,
+    "t": 2.07
+   },
+   {
+    "rule": "flat (1, 0)",
+    "rmse_pct": 11.578,
+    "mse_vs_french_bp": 18.68,
+    "t": 3.3
+   },
+   {
+    "rule": "50% CRSP expanding + 50% French",
+    "rmse_pct": 12.296,
+    "mse_vs_french_bp": 35.82,
+    "t": 1.86
+   },
+   {
+    "rule": "CRSP half-life 2y",
+    "rmse_pct": 12.567,
+    "mse_vs_french_bp": 42.56,
+    "t": 1.38
+   },
+   {
+    "rule": "CRSP half-life 10y",
+    "rmse_pct": 13.156,
+    "mse_vs_french_bp": 57.72,
+    "t": 2.22
+   },
+   {
+    "rule": "CRSP half-life 5y",
+    "rmse_pct": 13.159,
+    "mse_vs_french_bp": 57.8,
+    "t": 1.76
+   },
+   {
+    "rule": "75% CRSP expanding + 25% French",
+    "rmse_pct": 13.671,
+    "mse_vs_french_bp": 71.52,
+    "t": 1.76
+   },
+   {
+    "rule": "CRSP last 10y, equal",
+    "rmse_pct": 14.764,
+    "mse_vs_french_bp": 102.62,
+    "t": 1.43
+   },
+   {
+    "rule": "CRSP last 5y, equal",
+    "rmse_pct": 15.135,
+    "mse_vs_french_bp": 113.71,
+    "t": 2.14
+   },
+   {
+    "rule": "CRSP expanding, equal",
+    "rmse_pct": 15.312,
+    "mse_vs_french_bp": 119.09,
+    "t": 1.7
+   },
+   {
+    "rule": "CRSP half-life 3y",
+    "rmse_pct": 26.971,
+    "mse_vs_french_bp": 612.09,
+    "t": 1.17
+   }
+  ]
+ }
+}

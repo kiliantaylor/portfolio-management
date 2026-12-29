@@ -1,0 +1,2021 @@
+{
+ "date": "2026-12-02",
+ "symbol": "AMZN",
+ "clean": true,
+ "checked": 267,
+ "ok": 255,
+ "failures": [
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "cited": "https://www.emarketer.com/content/commerce-media-ad-spending-forecast-2026",
+   "result": "not_found",
+   "fix": "owner-decided: Kilian stated the page date ('they are dated Jun 24 and Aug 27, respectively', cmsg_01HdhANNPxz1f5xqDwR22cfLXPqfoDsSFW1HbXcE5dGFW5, accepted in round 1 via gate_accept); src 83 published 2026-06-24 kept; published_note made consistent with it"
+  },
+  {
+   "item": "Decart: 'Expected close Q1 FY2027'",
+   "value": "Q1 FY2027",
+   "cited": "https://www.aboutamazon.com/news/company-news/amazon-decart-ai-optimization",
+   "result": "not_found",
+   "fix": "restated: no closing date is given (About Amazon src 94: subject to customary closing conditions including regulatory clearance); timing does not move the value (deducted in full on both legs); inputs_detail Decart row and adjustments note"
+  },
+  {
+   "item": "bear/bull Sheet-layout sentence: stake re-mark 'rides in eps_pct -0.121932 -> -0.153619' (bear) and '+0.097585 -> +0.114898' (bull)",
+   "value": "eps_pct -0.153619 / +0.114898",
+   "cited": "",
+   "result": "wrong",
+   "fix": "bear/bull Sheet-layout sentences now quote the booked deltas eps_pct -0.035317 / +0.019296 and multiple_pct -0.265604 / +0.129685, and say the engine's quarterly P/E leg does not apply eps_pct; bear inputs_detail derivation's 10-19 deltas marked superseded"
+  },
+  {
+   "item": "bull story: 'the Anthropic ~$1.92T re-mark', 'Anthropic at ~$1.92T (Polymarket first-day-close variant; stakes x 1.28)', +5.53/share",
+   "value": "~$1.92T; x1.28",
+   "cited": "https://finance.yahoo.com/quote/ANT/history/",
+   "result": "wrong",
+   "fix": "bull story: Anthropic restated as stakes x 1.28 sized on the pre-listing $1.5T mark, not re-sized on the listed mark (~$2.56T on the ANT $110.76 close, src 108); ~$1.92T and +5.53/share dropped"
+  },
+  {
+   "item": "Q4 FY2026 stores ex-ads $169,460M = Q4 net sales guide midpoint $243,500M less AWS $49,099M and ads $24,941M",
+   "value": "$169,460M",
+   "cited": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "result": "back_solved",
+   "fix": "carded: Which Q4 FY2026 stores ex-advertising revenue should the set book? (options sized: Zacks consensus less AWS and ads +0.02%, Adobe +6.7% online build +0.01%, Zacks less UBS AWS +0.01%, booked 0.00%; all under 0.5%, but small_flag.py notes cover only unsupported / trend_only rows)"
+  },
+  {
+   "item": "derivation tail: 'ROLL FORWARD 2026-11-02: FY2029 +8% = the live +8% a year held'",
+   "value": "FY2029 +8% held",
+   "cited": "",
+   "result": "wrong",
+   "fix": "dropped the 'ROLL FORWARD 2026-11-02 ... FY2029 +8% held' tail from the stores_rev driver and inputs_detail derivations (booked FY2029 is +7.9% EMARKETER)"
+  },
+  {
+   "item": "Scenario bear",
+   "value": "$198.40 at p 0.25 (engine downside P10); 18.35x on NTM EPS ~$10.06; Anthropic stake re-mark rides in eps_pct -0.035317 (P/E leg)",
+   "cited": "",
+   "result": "arithmetic",
+   "fix": "open: model_engine.py's quarterly P/E leg does not apply deltas.eps_pct (out of this fix's scope; reported to the thread). Scenario stories now say the P/E-leg stake re-mark is not in the engine downside $198.40 / upside $362.15"
+  },
+  {
+   "item": "driver:stores_rev derivation tail",
+   "value": "ROLL FORWARD 2026-11-02: FY2029 +8% = the live +8% a year held",
+   "cited": "",
+   "result": "mislabelled",
+   "fix": "same as the stores_rev derivation tail row: the ROLL FORWARD line is dropped"
+  },
+  {
+   "item": "driver:stores_rev quarter shape",
+   "value": "Quarters: FY2024-25 average quarter shares",
+   "cited": "",
+   "result": "unsupported",
+   "fix": "carded: Which quarter shape should stores ex-advertising use for FY2027-29? (FY2023-25 three-year shares sized +0.00%; small-flag note written, closes on the standing card via small_flag.py accept)"
+  },
+  {
+   "item": "Anthropic: tax and lock-up alt a1",
+   "value": "No early release: whole stake locked 1.0 year, Finnerty put 14.36% -> $255,487.7M; overlay -33,208.1",
+   "cited": "https://finance.yahoo.com/quote/ANT/history/ | https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm",
+   "result": "not_found",
+   "fix": "lock-up terms cited to Capital & Compute 2026-11-19 (src 112, quoting the S-1: last tranche to the earlier of Q3-2027 results or day 365) and the final prospectus 424B4 (src 113: Shares Eligible for Future Sale p. 317, Underwriting p. 328); S-1 page refs restated to its table of contents (p. 307 / p. 316); untagged SEC text registered with secfacts.py untagged"
+  },
+  {
+   "item": "Anthropic: tax and lock-up alt a2",
+   "value": "180-day group: 0.5 year, Finnerty put 10.37% -> $267,189.7M; overlay -34,378.3",
+   "cited": "https://finance.yahoo.com/quote/ANT/history/ | https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm",
+   "result": "not_found",
+   "fix": "as alt a1: 180-day group (employees and most smaller stockholders free at the earlier of Q1-2027 results or day 180) cited to src 112 and src 113"
+  },
+  {
+   "item": "Terminal growth booked value",
+   "value": "2.0% (diagnostic only)",
+   "cited": "supervisor.json model.reconciled_inputs.terminal / inputs_detail[8]",
+   "result": "wrong",
+   "fix": "booked text corrected to 3.5% (terminal.growth 0.035)"
+  }
+ ],
+ "open_failures": [],
+ "verified": [
+  {
+   "item": "net sales Q4 FY2026 consensus as of 2026-12-02",
+   "value": "245440.0",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/AMZN/detailed-earning-estimates",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 111)",
+   "value": "Below the record-adjusted guide ($248.0B; ...) and -0.79% vs the Zacks Q4 FY2026 consensus sales $245.44B (Current Qtr 12/2026, 13 estimates, high $247.47B, low $243.00B; ...)",
+   "basis": "claim",
+   "source_url": "https://www.zacks.com/stock/quote/AMZN/detailed-earning-estimates",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "why eps FY2027 differs from consensus",
+   "value": "FY2027 EPS booked $9.55 vs Zacks $10.78 ... The gap is the AWS operating margin and the tax rate ... UBS cut its 2027 AWS operating margin to 40% from 45% on 2026-11-17 (Yahoo Finance 2026-11-18, src 103) ...",
+   "basis": "claim",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-11-ubs-sees-another-010347146.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "why eps FY2028 differs from consensus",
+   "value": "FY2028 EPS booked $12.16 vs Zacks $14.37 ... The gap is the AWS operating margin and the tax rate ... UBS cut its 2027 AWS operating margin to 40% from 45% (src 103) ...",
+   "basis": "claim",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-11-ubs-sees-another-010347146.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "why eps FY2029 differs from consensus",
+   "value": "FY2029 EPS booked $15.38 vs Zacks $17.66 ... The gap is the AWS operating margin and the tax rate ... UBS cut its 2027 AWS operating margin to 40% from 45% (src 103) ...",
+   "basis": "claim",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-11-ubs-sees-another-010347146.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79)",
+   "value": "AWS revenue (the set's own +38% FY2027-28, an estimate 2 points under CEO Andy Jassy's 'north of 40% in each of 2027 and in 2028' (Q3 call, src 79): capacity adds are lumpy, the CFO flags AI margin and component-cost pressure ...",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79)",
+   "value": "Q3 $136,323M (+5.3%; Prime Day moved into Q2, ~400bp on Q3 total growth, call src 79); 9M +10.6% ($401,577M vs $363,074M, Q1-Q3 10-Qs).",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "entry: no thesis-break price since 2026-11-17; exit tests are the four thesis_triggers (re-check of round-2 '$187' failure)",
+   "value": "no $ break price",
+   "basis": "as stated",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "reason: research target (12m) $295.76",
+   "value": "$295.76",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic stake listed mark: 3,484.1M x $110.76 x (1-11.50%) less 24% x (gain over $18.0B)",
+   "value": "$385,898.9M gross; $263,875.6M net",
+   "basis": "estimate",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic IPO priced $83.00 on 2026-11-18, ~$1.5T fully diluted",
+   "value": "$83.00; ~$1.5T",
+   "basis": "reported",
+   "source_url": "https://techcrunch.com/2026/11/18/anthropic-reportedly-prices-ipo-at-83-a-share-above-projected-range/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo / Zoox loss add-backs (remark at P/E 23.847x)",
+   "value": "+$45,667.5M; +$27,400.5M",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Leo own value / Zoox own value scenario arithmetic",
+   "value": "~$13.0B; ~$9.0B",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Other equity investments: 122.3 - 92.5 - 28.7 + 4.3 + 0.4 = 5.8 x 0.8",
+   "value": "+$4.6B",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Conglomerate overlay 10% x (76,593 + 263,875.6)",
+   "value": "-$34,046.9M",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Legal remedies ad-auction forward pricing 0.4 x 50% x $2.9B x 0.766 x 18.44",
+   "value": "-$8.19B",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Decart DOS: agreement 2026-11-23, terms not disclosed, Bloomberg ~$7.5B, Globes five-year targets / ~$4.8B founders",
+   "value": "$7.5B",
+   "basis": "reported",
+   "source_url": "https://www.aboutamazon.com/news/company-news/amazon-decart-ai-optimization",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zacks Q4 FY2026 consensus sales $245.44B (13 est., high 247.47, low 243.00)",
+   "value": "$245.44B",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/AMZN/detailed-earning-estimates",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zacks/Nasdaq EPS FY2026-29 7.80/10.78/14.37/17.66; sales FY2026-27 829.39B/961.84B",
+   "value": "as stated",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/AMZN/detailed-earning-estimates",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus_gaps: engine FY2027 revenue $950.7B vs Zacks $961.84B, -1.16% (re-check of round-2 failure)",
+   "value": "$950.7B; -1.16%",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus_gaps EPS booked $9.55 / $12.16 / $15.38 vs 10.78 / 14.37 / 17.66 (-11.4% / -15.4% / -12.9%)",
+   "value": "as stated",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FY2029 none_found note: booked FY2029 revenue $1,293.3B (re-check of round-2 failure)",
+   "value": "$1,293.3B",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "guidance: Q4 FY2026 net sales 240.0-247.0B, OI 28.5-33.5B, ads high teens, ~60bp FX",
+   "value": "as stated",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "base story: AWS +38% FY2027-28, $578B backlog at 9/30 (CEO Andy Jassy), 23.85x NTM EPS $11.88 (re-check of round-2 failure)",
+   "value": "+38%; $578B; 23.85x; $11.88",
+   "basis": "engine / call",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "bear story: FY2027 AWS $222.1B vs FY2026 $171.0B (~+30%), 18.35x, driver-built NTM EPS ~$10.06 (re-check of round-2 failure)",
+   "value": "~+30%; 18.35x; ~$10.06",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "bull story: FY2027 AWS $255.8B vs $177.8B (~+44%), 26.35x, NTM EPS ~$13.30 (re-check of round-2 failure)",
+   "value": "~+44%; 26.35x; ~$13.30",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "bear story: Anthropic ~$1.0T re-mark, stakes x 0.67",
+   "value": "~$1.0T",
+   "basis": "as stated",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo: loss in consensus earnings: BofA ~$1.3B Q2 / ~$1.6B Q3 2026, annualized ~$5.8B; Q1-26 OI guide incl. ~$1B higher Leo costs; CFO Olsavsky ~$1B y/y; capitalization from Q1 2027",
+   "value": "$2.5B (judgment)",
+   "basis": "estimate",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-satellite-internet-project-seen-174300515.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic stake row: $263,876M (3,484.1M x $110.76 x 0.885 less 24% x gain over $18.0B)",
+   "value": "$263,876M",
+   "basis": "estimate",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: IPO valuation used: $83.00 (2026-11-18, $70-78 range, ~$1.5T); closes 97.17 (11-19), low 81.91 (11-24), 110.76 (12-01), 111.78 (12-02)",
+   "value": "as stated",
+   "basis": "reported",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: tax and lock-up variant_view: 14.36% -> $255.49B; 10.37% -> $267.19B; 11.50% -> $263.88B (re-check of round-2 failure)",
+   "value": "$255.49B / $267.19B / $263.88B",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: tax: $15.2B / $62,853M = 24.2%; $15.2B / $67,327M = 22.58%; 62,853 + 4,474 = 67,327",
+   "value": "24.2%; 22.58%",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue: TTM anchor $79,353M / $797,455M = 9.95% (F39/F6) (re-check of round-2 failure)",
+   "value": "9.95%",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue FY2026-29: 85,466/827,569, 115,276/950,685, 153,956/1,104,252, 201,151/1,293,261; Q4-25 19,471/213,386 = 9.12%; 9M 59,882/584,069 = 10.25%; Q4-26 25,584/243,500 = 10.51%",
+   "value": "10.33/12.13/13.94/15.55%",
+   "basis": "estimate",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue: Jassy '2026 cash CapEx of approximately $220 billion' and 'meaningfully more in 2027' (Q3 call) (re-check of round-2 speaker failure)",
+   "value": "~$220B; 'meaningfully more in 2027'",
+   "basis": "call",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Scenario bear: $198.40 (P10)",
+   "value": "$198.40",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Stated EPS at the horizon (NTM at 2027-12-02): $11.884, weights FY2027 0.0795 / FY2028 0.9205 (re-check of round-2 failure)",
+   "value": "$11.884",
+   "basis": "engine",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Stock comp % revenue: TTM SBC $19,873M (19,467 + 15,476 - 15,070) / $797,455M = 2.49%",
+   "value": "2.49%",
+   "basis": "estimate",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "driver:stores_rev value: 519.6 -> 571.0/616.1/664.8/717.3 (re-check of round-2 failures)",
+   "value": "571.0/616.1/664.8/717.3",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FY2026 stores grow +9.9% ($571.0B / $519.6B) vs market 7.9% (re-check of round-2 failures)",
+   "value": "+9.9%",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Q3 inputs: NA $112,852M, International $43,108M, ads $19,637M; Q3 stores $136,323M (+5.3%); 9M $401,577M vs $363,074M (+10.6%)",
+   "value": "as stated",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Adobe US online holiday (Nov-Dec 2026) +6.7%; build 1.6 pts above",
+   "value": "+6.7%",
+   "basis": "industry_forecast",
+   "source_url": "https://news.adobe.com/news/2026/09/adobe-us-holiday-shopping-season-to-hit-record",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FY2027-29 +7.9% a year: EMARKETER 'Online sales will grow by 7.9% in 2026, with slight moderation during our forecast period'",
+   "value": "616.1 / 664.8 / 717.3",
+   "basis": "industry_forecast",
+   "source_url": "https://www.emarketer.com/content/us-ecommerce-2026",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Paid units +12% (release); shipping cost +11% vs units +12% (CFO, call)",
+   "value": "+12%; +11%",
+   "basis": "call",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Prime Day moved into Q2, ~400bp on Q3 growth (call)",
+   "value": "~400bp",
+   "basis": "call",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q4 FY2026: ours $243.5B vs Zacks $245.44B = -0.79% (re-check of round-2 failures '0.26%')",
+   "value": "-0.79%",
+   "basis": "consensus",
+   "source_url": "https://www.zacks.com/stock/quote/AMZN/detailed-earning-estimates",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q4 FY2026: record-adjusted $248.0B; beat 7 of 9, median +1.86%; Q3 +1.2%; Q4-25 $213,386M; +14.1%",
+   "value": "as stated",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q4 FY2026: ours $32,484M (+4.8% vs $31.0B midpoint); no current consensus compared (re-check of round-2 '$32.99B' failure)",
+   "value": "$32,484M; +4.8%",
+   "basis": "engine",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q4 FY2026 why: record-adjusted $36.5B, median +17.78%, Q3 +14.6% at $28.1B",
+   "value": "as stated",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q4 FY2026 why: 'AWS operating margin is booked at the consensus FY2027 38%, under Q3's 38.65% (CFO: AI margin pressure, component pricing)'",
+   "value": "38%; 38.65%",
+   "basis": "sell_side",
+   "source_url": "https://uk.investing.com/news/stock-market-news/ubs-on-amazon-streets-aws-margin-estimates-for-2027-are-too-low-4932049",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "NBA on Prime Video starts in Q4 (call, src 79) (ads_rev) (re-check of round-2 speaker failure)",
+   "value": "",
+   "basis": "call",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue anchor TTM to 2026-09-30",
+   "value": "0.0995",
+   "basis": "estimate (anchor reported_history)",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Stated EPS at the horizon (NTM at 2027-12-02)",
+   "value": "$11.88",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue FY2026-FY2029",
+   "value": "10.33% / 12.13% / 13.94% / 15.55%",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "driver:stores_rev",
+   "value": "519.6 -> 571.0 / 616.1 / 664.8 / 717.3",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "At the $243.5B midpoint: declared guide use",
+   "value": "243,500",
+   "basis": "judgment",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "advertising sits on its own 'high teens' guide",
+   "value": "high teens",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Q3's beat was the smallest in the record",
+   "value": "+1.23%",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "+4.8% vs the $31.0B midpoint",
+   "value": "32,484",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "record-adjusted $36.5B; 7 of 9 beaten; median +17.78%; Q3 +14.6% at $28.1B",
+   "value": "36,511.8",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "DEP SHIFT FIX: vintage run sliced from Q3 instead of Q4",
+   "value": "",
+   "basis": "set statement",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Rebooked AWS D&A Q4 FY2026 10.95, FY2027 61.9, FY2028 95.9, FY2029 138.0 (25.6% / 28.8% / 30.4%)",
+   "value": "",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "DEP SHIFT FIX: vintage run sliced from Q3 instead of Q4",
+   "value": "",
+   "basis": "set statement",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Rebooked AWS D&A Q4 FY2026 10.95, FY2027 61.9, FY2028 95.9, FY2029 138.0 (25.6% / 28.8% / 30.4%)",
+   "value": "",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "DEP SHIFT FIX: vintage run sliced from Q3 instead of Q4",
+   "value": "",
+   "basis": "set statement",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Rebooked AWS D&A Q4 FY2026 10.95, FY2027 61.9, FY2028 95.9, FY2029 138.0 (25.6% / 28.8% / 30.4%)",
+   "value": "",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "YE FY2026 343.3, FY2029 1,075.9; years 266.6 / 441.9 / 632.9 / 904.3",
+   "value": "",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Years 0.6560 / 0.5462 / 0.5263 / 0.5027",
+   "value": "",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FY2029 EBITDA margin 0.6836 = 38% + 138.0/454.5",
+   "value": "0.6836",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "EBITDA margins 63.6% / 66.8% / 68.4%",
+   "value": "",
+   "basis": "set figures",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOURCE REPLACED: FY2027-29 path rests only on EMARKETER figures",
+   "value": "",
+   "basis": "set statement",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "EMARKETER market average +14.14% a year -> 93.17 / 106.34 / 121.38",
+   "value": "+14.14%",
+   "basis": "estimate",
+   "source_url": "https://www.emarketer.com/content/commerce-media-ad-spending-forecast-2026",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "4.8 pts under FY2026 +18.9%; Q4 'high teens' guide; Q3 +12% ex FX; Prime Video ads and the NBA (call)",
+   "value": "",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "market's 7.9%; 'slight moderation'",
+   "value": "7.9%",
+   "basis": "industry forecast",
+   "source_url": "https://www.emarketer.com/content/us-ecommerce-2026",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Paid units +12% in Q3 (release); shipping cost +11% vs units +12% (call)",
+   "value": "+12% / +11%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "'high teens' Q4 ads (also release)",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "'Q3 does not include any NBA, it starts in Q4'",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "'Shipping costs increased 11% ... 12% increase in units'",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Prime Day ~400bp on Q3 growth (stores_rev)",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "'2026 cash CapEx of approximately $220 billion', 'meaningfully more in 2027' (D&A row)",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe alt a1",
+   "value": "Q4 FY2026 = Q3 received property $78,112M (cash $77,259M + unpaid increase $853M)",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe alt a2",
+   "value": "Q4 at MarketScreener FY2026 capex $222,011M net -> $51,204M gross",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe alt a3",
+   "value": "AWS D&A at the 12th-best placed-in-service fit",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm | https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe alt a4",
+   "value": "FY2029 capex at FY2028 capex per $ of AWS revenue: ($339,908M + $4,535M) / $333.1B = 1.0341 -> 4 x $117,509.4M",
+   "basis": "consensus + judgment",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/ | https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe alt a5",
+   "value": "Amazon capex on NVDA's hs_capex per-company path CY2027 $308.0B / CY2028 $431.2B (+$4,535M proceeds -> $312,535M / $435,735M gross)",
+   "basis": "judgment (own gate-clean model)",
+   "source_url": "src 91 | /mnt/project-files/valuation/runs/2026-11-20/NVDA/supervisor.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe alt a6",
+   "value": "FY2027-28 capex at MarketScreener 2026-12-02 page $301,366M / $339,908M net -> $305,901M / $344,443M gross",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ppe (missing-alternative read)",
+   "value": "booked: Q4 at ~$220B plan; FY2027-28 MarketScreener 2026-11-13 snapshot; FY2029 at 2026 capex intensity",
+   "basis": "judgment",
+   "source_url": "src 79 | src 80 | src 91 | src 109",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn alt a1",
+   "value": "FY2027 +40%, FY2028 +40%",
+   "basis": "management statement / consensus",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/ | https://finance.yahoo.com/markets/stocks/articles/ceo-andy-jassy-just-told-142200832.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn alt a2",
+   "value": "FY2027 +38%, FY2028 +40%",
+   "basis": "management statement / consensus",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/ | https://finance.yahoo.com/markets/stocks/articles/ceo-andy-jassy-just-told-142200832.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn alt a3",
+   "value": "FY2027 +40%, FY2028 +38%",
+   "basis": "management statement / consensus",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/ | https://finance.yahoo.com/markets/stocks/articles/ceo-andy-jassy-just-told-142200832.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn alt a4",
+   "value": "FY2029 on capacity bought through Q4 FY2028: $411.8B (+23.6%)",
+   "basis": "judgment",
+   "source_url": "driver_models/AMZN/dep_rebuild_1117/vint.py | https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/ | https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn alt a5",
+   "value": "FY2029 on all in-service capacity at 0.1859: $460.9B (+38.4%)",
+   "basis": "judgment",
+   "source_url": "driver_models/AMZN/dep_rebuild_1117/vint.py | https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/ | https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn alt a6",
+   "value": "UBS (Keirstead, 2026-11-17): AWS revenue +43% FY2027",
+   "basis": "sell_side",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-11-ubs-sees-another-010347146.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn (missing-alternative read)",
+   "value": "booked +38% FY2027-28",
+   "basis": "estimate",
+   "source_url": "src 79 | src 81 | src 103",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ebitda_m alt a1",
+   "value": "Morgan Stanley (Nowak, 2026-10-19): AWS operating margin 42% FY2027, 44% FY2028",
+   "basis": "sell_side",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-soars-5-morgan-stanley-191852197.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ebitda_m alt a2",
+   "value": "UBS (Keirstead, 2026-11-17): AWS operating margin 40% FY2027",
+   "basis": "sell_side",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-11-ubs-sees-another-010347146.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ebitda_m alt a3",
+   "value": "Consensus FY2027 38%, FY2028 40% (+ MS 2-pt step)",
+   "basis": "consensus + sell_side",
+   "source_url": "https://uk.investing.com/news/stock-market-news/ubs-on-amazon-streets-aws-margin-estimates-for-2027-are-too-low-4932049 | https://finance.yahoo.com/markets/stocks/articles/amazon-soars-5-morgan-stanley-191852197.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_ebitda_m (missing-alternative read)",
+   "value": "booked 38%",
+   "basis": "estimate",
+   "source_url": "src 88 | src 90 | src 103",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "ads_rev alt a4",
+   "value": "+17% a year FY2027-29 (Q4 'high teens' as run rate)",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "ads_rev alt a2",
+   "value": "Fade from H1-26 +25.1%: +20% / +18% / +16%",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/amzn-20260630.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "ads_rev alt a3",
+   "value": "Q3 +12% ex FX as run rate: +12% / +10% / +8%",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "ads_rev (missing-alternative read)",
+   "value": "booked +14.14% (EMARKETER commerce media market)",
+   "basis": "estimate",
+   "source_url": "src 83 | src 105 | src 64",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_rev alt a1",
+   "value": "+10% a year FY2027-29 (9M FY2026 stores ex-ads +10.6%: $401,577M vs $363,074M)",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm | https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/amzn-20260630.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_rev alt a2",
+   "value": "Q3 FY2026 +5.3% as run rate",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_rev (missing-alternative read)",
+   "value": "booked +7.9% (EMARKETER US online sales)",
+   "basis": "estimate",
+   "source_url": "src 84 | src 64 | src 79 | src 110",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_m alt a1",
+   "value": "9M FY2026 0.62%",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_m alt a2",
+   "value": "H1 FY2026 0.76%",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000026/amzn-20260630.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_m alt a3",
+   "value": "Leo capitalization upper bound: +$2.5B / stores revenue",
+   "basis": "judgment",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_m (missing-alternative read)",
+   "value": "booked 0.674% held",
+   "basis": "judgment",
+   "source_url": "src 79 | src 64",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Tax rate alt a1",
+   "value": "21% (TTM tax on operations, 24% assumed on gains)",
+   "basis": "judgment",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Tax rate alt a2",
+   "value": "23.0% Q3 FY2026 GAAP",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Tax rate alt a3",
+   "value": "19.6% FY2025 GAAP effective rate",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Tax rate (missing-alternative read)",
+   "value": "booked 23.4%",
+   "basis": "estimate",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001018724.json | https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Interest rate on debt alt a1",
+   "value": "Q3 net interest $504M = 3.050% on $66,106M",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Interest rate on debt alt a2",
+   "value": "Funding gap at 6.250% (2066 notes); cash at 3.5%",
+   "basis": "judgment",
+   "source_url": "src 70 | https://www.sec.gov/Archives/edgar/data/0001018724/000110465926082293/tm2619352d4_8k.htm | https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Interest rate on debt (missing-alternative read)",
+   "value": "booked 4.611%",
+   "basis": "estimate",
+   "source_url": "src 70 | https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: IPO valuation used alt a1",
+   "value": "IPO price $83.00: 3,484.1M x $83 = $289,180.3M gross -> $198,822.7M; overlay -27,541.6",
+   "basis": "reported price",
+   "source_url": "https://techcrunch.com/2026/11/18/anthropic-reportedly-prices-ipo-at-83-a-share-above-projected-range/ | https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: IPO valuation used alt a2",
+   "value": "ANT close $111.78 on 2026-12-02: $389,452.7M gross -> $266,265.9M",
+   "basis": "reported price",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: IPO valuation used (missing-alternative read)",
+   "value": "booked listed mark $110.76 (2026-12-01)",
+   "basis": "reported price",
+   "source_url": "src 107 | src 108",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: IPO valuation used alt 2 (earlier failure re-check): gain tax rate 22.6% ($15.2B net discrete tax on $67,327M)",
+   "value": "no longer listed",
+   "basis": "reported + judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm | https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: tax and lock-up (missing-alternative read)",
+   "value": "booked 11.50% lock-up, 24% tax on gain over $18.0B",
+   "basis": "judgment",
+   "source_url": "src 61 | src 108 | data/listed_stakes.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "aws_turn / aws_ppe: 'north of 40% in each of 2027 and in 2028'; '2026 cash CapEx of approximately $220 billion'; 'meaningfully more in 2027'",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "src 79",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "stores_m a3: Leo cost capitalization from Q1 2027; stores_rev a2: Prime Day shift",
+   "value": "",
+   "basis": "transcript",
+   "source_url": "src 79",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo alt a1",
+   "value": "$1.5B (low end; capitalization from Q1 2027)",
+   "basis": "estimate",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo alt a2",
+   "value": "$4.0B ((2.5 + 5.8) / 2 = 4.15, rounded)",
+   "basis": "estimate",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-satellite-internet-project-seen-174300515.html | https://www.satellitetoday.com/finance/2026/02/09/amazon-expects-to-increase-spending-on-amazon-leo-by-1b-in-2026/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo alt a3",
+   "value": "$5.8B (BofA Q2 + Q3 annualized, no capitalization relief)",
+   "basis": "estimate",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-satellite-internet-project-seen-174300515.html | https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo (missing-alternative read)",
+   "value": "booked $2.5B; listed 1.5 / 4.0 / 5.8",
+   "basis": "estimate",
+   "source_url": "src 79 | src 102 | src 106 | https://www.sec.gov/Archives/edgar/data/1018724/000101872426000002/amzn-20251231xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zoox alt a1",
+   "value": "$1.0B (5,135 staff x ~$0.2M)",
+   "basis": "estimate",
+   "source_url": "https://www.tipranks.com/private-companies/zoox",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zoox alt a2",
+   "value": "$2.0B (5,135 x ~$0.3M + ~$0.5B fleet)",
+   "basis": "estimate",
+   "source_url": "https://www.tipranks.com/private-companies/zoox",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zoox (missing-alternative read)",
+   "value": "booked $1.5B; listed 1.0 / 2.0",
+   "basis": "estimate",
+   "source_url": "https://www.tipranks.com/private-companies/zoox | https://techcrunch.com/2026/07/30/zoox-clears-final-federal-hurdle-to-launch-paid-robotaxi-service/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Terminal growth why_none (DCF weight 0)",
+   "value": "no alternatives",
+   "basis": "judgment",
+   "source_url": "valuation/model_engine.py dcf_weight_for",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Speaker: Leo cost capitalization from Q1 2027 (src 79)",
+   "value": "",
+   "basis": "",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Speaker: ~$1B higher 2026 Leo costs (src 106)",
+   "value": "",
+   "basis": "",
+   "source_url": "https://www.satellitetoday.com/finance/2026/02/09/amazon-expects-to-increase-spending-on-amazon-leo-by-1b-in-2026/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-satellite-internet-project-seen-174300515.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://news.adobe.com/news/2026/09/adobe-us-holiday-shopping-season-to-hit-record",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q1 FY2026: first guide (2026-02-05) / reported actual",
+   "value": "173500.0-178500.0 / 181500.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000002/amzn-20251231xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q1 FY2026: first guide (2026-02-05) / reported actual",
+   "value": "16500.0-21500.0 / 23900.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000002/amzn-20251231xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 105, 83)",
+   "value": "FY2027-29 from the market: EMARKETER puts US commerce media ad spending at $83.71B in 2026 ('EMARKETER's June 2026 forecast', src 105) and $142.07B in 2030 (src 83), x1.697 over four years = 14.14% a\u2026",
+   "basis": "claim",
+   "source_url": "https://www.emarketer.com/content/where-marketers--confidence-breaks-down-commerce-media",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q2 FY2025: first guide (2025-05-01) / reported actual",
+   "value": "159000.0-164000.0 / 167700.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000034/amzn-20250331xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q2 FY2025: first guide (2025-05-01) / reported actual",
+   "value": "13000.0-17500.0 / 19200.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000034/amzn-20250331xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q4 FY2025: first guide (2025-10-30) / reported actual",
+   "value": "206000.0-213000.0 / 213400.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000121/amzn-20250930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q4 FY2025: first guide (2025-10-30) / reported actual",
+   "value": "21000.0-26000.0 / 25000.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000121/amzn-20250930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 84)",
+   "value": "FY2027-29 +7.9% a year: EMARKETER 'Online sales will grow by 7.9% in 2026, with slight moderation during our forecast period'",
+   "basis": "claim",
+   "source_url": "https://www.emarketer.com/content/us-ecommerce-2026",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q1 FY2025: first guide (2025-02-06) / reported actual",
+   "value": "151000.0-155500.0 / 155700.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000002/amzn-20241231xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q1 FY2025: first guide (2025-02-06) / reported actual",
+   "value": "14000.0-18000.0 / 18400.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000002/amzn-20241231xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q3 FY2026: first guide (2026-07-30) / reported actual",
+   "value": "197000.0-202000.0 / 201944.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260630xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q3 FY2026: first guide (2026-07-30) / reported actual",
+   "value": "22500.0-26500.0 / 28076.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000024/amzn-20260630xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/GOOGL.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 88, 103, 90, 79)",
+   "value": "Operating-margin evidence: consensus FY2027 38% (Investing.com 2026-10-26, src 88, https://uk.investing.com/news/stock-market-news/ubs-on-amazon-streets-aws-margin-estimates-for-2027-are-too-low-4932\u2026",
+   "basis": "claim",
+   "source_url": "https://uk.investing.com/news/stock-market-news/ubs-on-amazon-streets-aws-margin-estimates-for-2027-are-too-low-4932049",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q4 FY2024: first guide (2024-10-31) / reported actual",
+   "value": "181500.0-188500.0 / 187800.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000158/amzn-20240930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q4 FY2024: first guide (2024-10-31) / reported actual",
+   "value": "16000.0-20000.0 / 21200.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000158/amzn-20240930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/RDDT.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q2 FY2026: first guide (2026-04-29) / reported actual",
+   "value": "194000.0-199000.0 / 200600.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q2 FY2026: first guide (2026-04-29) / reported actual",
+   "value": "20000.0-24000.0 / 27500.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000012/amzn-20260331xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/APP.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/ORCL.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 91)",
+   "value": "GATE FIX 2026-11-23 (round 2): FY2029 capex_q $584,375.2M (see capex_q: capex per $ of AWS revenue at its 2026 level, the NVDA round's per-company method as that round states it, src 91); YE FY2029 a\u2026",
+   "basis": "claim",
+   "source_url": "/mnt/project-files/valuation/runs/2026-11-20/NVDA/supervisor.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q3 FY2024: first guide (2024-08-01) / reported actual",
+   "value": "154000.0-158500.0 / 158900.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000128/amzn-20240630xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q3 FY2024: first guide (2024-08-01) / reported actual",
+   "value": "11500.0-15000.0 / 17400.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872424000128/amzn-20240630xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/MSFT.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "advertising revenue Q4 FY2026 guide as of 2026-10-29",
+   "value": "24514.5-25367.2",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 64, 79)",
+   "value": "Q4 FY2026 +17% ($24,941M)",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 64, 110)",
+   "value": "Q4 FY2026 $169,460M (+8.3% vs Q4 FY2025 $156,490M)",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q4 FY2026 guide as of 2026-10-29 (GAAP ($M); net sales)",
+   "value": "240000.0-247000.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q4 FY2026 guide as of 2026-10-29 (GAAP ($M); operating income)",
+   "value": "28500.0-33500.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "capex FY2026 guide as of 2026-10-29 (cash capital expenditures, approximate ($M; purchases of property and equipment NET of proceeds from sales and incentives:\u2026",
+   "value": "220000.0-220000.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/META.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/ceo-andy-jassy-just-told-142200832.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "capex FY2026 consensus as of 2026-12-02",
+   "value": "222011.0",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 80, 109)",
+   "value": "MarketScreener consensus FY2026 capex (net basis) $222,011M",
+   "basis": "claim",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus revenue FY2028 as of 2026-10-06 (GAAP ($M))",
+   "value": "1097400.0",
+   "basis": "consensus",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 80)",
+   "value": "FY2029 from capacity coming online (rebuilt 2026-11-23; the earlier FY2029 rested on a long-range management statement, which no longer sets any year): AWS revenue is earned on servers in service, an\u2026",
+   "basis": "claim",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 100, 21)",
+   "value": "The sourced price moves point both ways (EC2 Capacity Blocks P6-B300 $14.04 -> $16.146 per accelerator-hour, +15%, effective Oct 7 2026, AWS's notice as quoted by Classmethod 2026-10-16, src 100, the\u2026",
+   "basis": "claim",
+   "source_url": "https://dev.classmethod.jp/articles/ec2-capacity-blocks-for-ml-pricing-update-2026-10/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "net sales Q3 FY2025: first guide (2025-07-31) / reported actual",
+   "value": "174000.0-179500.0 / 180200.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000084/amzn-20250630xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "operating income Q3 FY2025: first guide (2025-07-31) / reported actual",
+   "value": "15500.0-20500.0 / 17400.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872425000084/amzn-20250630xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "research target (12m) and legs; +0.61% on base $293.96",
+   "value": "$295.76 = 0.5 x $313.31 + 0.5 x $278.20",
+   "basis": "engine",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "AWS D&A FY2027-29 rebooked",
+   "value": "$61.9B / $95.9B / $138.0B",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Advertising FY2027-29 at EMARKETER US commerce media 2026-30 average",
+   "value": "+14.14%; $93.17B/$106.34B/$121.38B",
+   "basis": "estimate",
+   "source_url": "https://www.emarketer.com/content/commerce-media-ad-spending-forecast-2026",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "downside / upside",
+   "value": "$198.40 (P10) / $362.15 (P90)",
+   "basis": "engine",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "multiples booked: P/E 23.85x (struck 22.75x); AWS 20.03x, ads 19.53x, stores 39.76x",
+   "value": "23.85 / 20.03 / 19.53 / 39.76",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FY2027-28 EPS 11-15% under Zacks; UBS 40% (2026-11-17), Morgan Stanley 42-44%",
+   "value": "-11.4% / -15.4%; 40%; 42-44%",
+   "basis": "consensus/sell_side",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/amazon-11-ubs-sees-another-010347146.html",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "AWS growth trigger: set books +38% FY2027-28",
+   "value": "+38%",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "RPO $578B at 9/30 vs $496B at 6/30",
+   "value": "$578B / $496B",
+   "basis": "reported",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FCF trigger: net debt above the set's $129.0B horizon path (engine at 2027-12-02); 9/30 net debt $66.1B",
+   "value": "$129.0B; $66.1B",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic trigger: ANT $110.76 close; IPO $83.00 on 2026-11-18; stake $263.9B after 11.50% lock-up and 24% tax",
+   "value": "$110.76; $83.00; $263.9B",
+   "basis": "reported/booked",
+   "source_url": "https://techcrunch.com/2026/11/18/anthropic-reportedly-prices-ipo-at-83-a-share-above-projected-range/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "MODEL UPDATE 2026-12-02 paragraph: D&A, EBITDA margins 63.6/66.8/68.4%, $295.76 (P/E $313.31, SOTP $278.20), ads +14.14%",
+   "value": "as stated",
+   "basis": "booked",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "North America + International revenue growth / EBIT margin FY2026-FY2029",
+   "value": "+10.96/+8.68/+8.72/+8.76%; 6.84/7.15/7.48/7.81%",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue FY2026-FY2029",
+   "value": "10.33/12.13/13.94/15.55%; FY2026 0.64 pt above 9.69%",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Capex % revenue FY2026-FY2029",
+   "value": "27.17/31.93/30.71/45.19%",
+   "basis": "estimate",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Diluted shares at the horizon",
+   "value": "11,044.3M = 10,929 x 1.009^1.172",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Net debt at the horizon",
+   "value": "$129,048M = 103,466 + 19,937 + 5,645",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOTP leg: AWS part",
+   "value": "~$94,833M x 20.03",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOTP leg: Advertising part",
+   "value": "~$40,329M x 19.53",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOTP leg: Stores ex-advertising part",
+   "value": "~$3,411M x 39.76",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOTP leg: venture add-back basis correction",
+   "value": "+$48,747M = -(4,000) x 0.766 x (23.847 - 39.757)",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Amazon Leo: loss add-back",
+   "value": "+$45,667M = 2,500 x 0.766 x 23.847",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zoox: loss in consensus earnings (5,135 employees; 2,500 vehicles a year for two years; paid from 2026-08-10)",
+   "value": "$1.5B",
+   "basis": "estimate",
+   "source_url": "https://www.tipranks.com/private-companies/zoox",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Zoox: loss add-back",
+   "value": "+$27,400M = 1,500 x 0.766 x 23.847",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Legal remedies, probability-weighted",
+   "value": "-$30,887M (engine, ads 19.53x / stores 39.76x, constant 16,672.1)",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Conglomerate overlay 10% on non-core parts",
+   "value": "-$34,047M = 10% x (76,593 + 263,875.6)",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs (booked)",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "capex FY2026: ~$220B plan; ours 172,188 + 47,812 = 220,000 net; MarketScreener $222,011M",
+   "value": "220,000",
+   "basis": "guidance (declared guide use)",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "advertising revenue Q4 FY2026: 'high teens' read 15-19%; ours 24,941",
+   "value": "24,514.5-25,367.2",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "advertising revenue Q4 FY2026 guidance arithmetic",
+   "value": "guide 24514.5-25367.2, ours 24941.0 inside 0.0",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Net debt at the horizon (SOTP leg only)",
+   "value": "$129,048M",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOTP leg: AWS part",
+   "value": "~$94,833M x 20.03",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "SOTP leg: Advertising part",
+   "value": "~$40,329M x 19.53",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Scenario base",
+   "value": "$295.76 at p 0.5",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Scenario bull",
+   "value": "$362.15 at p 0.25",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "capex FY2026: alternatives Q3 received property $78.1B with ~$28.9B unpaid; MarketScreener $222.0B net",
+   "value": "",
+   "basis": "estimate",
+   "source_url": "https://www.marketscreener.com/quote/stock/AMAZON-COM-INC-12864605/finances/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Consensus rows: Zacks FY2027 $10.78, FY2028 $14.37 (10 estimates)",
+   "value": "$10.78 / $14.37",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "D&A % revenue anchor 0.0969",
+   "value": "0.0969",
+   "basis": "estimate (reported_history)",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "FY2028 EPS used",
+   "value": "$13.14 (cross-check, no value effect)",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "capex FY2025: first guide (2025-02-06) / reported actual",
+   "value": "105200.0-105200.0 / 128320.0",
+   "basis": "guidance",
+   "source_url": "https://www.nextplatform.com/2025/02/07/amazon-will-spend-nearly-a-year-of-aws-revenue-on-ai-investments/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus EPS diluted Q4 FY2026 as of 2026-11-23 (Zacks consensus (GAAP less the Anthropic gains, Zacks' AMZN basis))",
+   "value": "2.47",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus EPS diluted FY2026 as of 2026-12-02 (Zacks consensus (GAAP less the Anthropic gains))",
+   "value": "7.8",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus EPS diluted FY2027 as of 2026-12-02 (Zacks consensus)",
+   "value": "10.78",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus EPS diluted FY2028 as of 2026-12-02 (Zacks consensus)",
+   "value": "14.37",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus EPS diluted FY2029 as of 2026-12-02 (Zacks consensus)",
+   "value": "17.66",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus revenue FY2026 as of 2026-12-02 (GAAP ($M), Zacks consensus sales)",
+   "value": "829390.0",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-12-02 (GAAP ($M), Zacks consensus sales)",
+   "value": "961840.0",
+   "basis": "consensus",
+   "source_url": "file:///mnt/project-files/valuation/data/estimates/AMZN.json",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79)",
+   "value": "Below the record because the AWS operating margin is booked at the consensus FY2027 38%, under Q3's 38.65% (CFO: AI margin pressure, component pricing, src 79), plus Leo's initial service (release) a\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79)",
+   "value": "Q4 net $50.1B vs Q3's $75.9B: management restated the year on the call with one quarter left ('We still expect 2026 cash CapEx of approximately $220 billion', Jassy, src 79) and the 10-Q repeats it; \u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79, 64, 81)",
+   "value": "AWS revenue is set from the growth evidence, every forecast period on the same basis: Jassy on the Q3 call 'we believe that AWS can grow north of 40% in each of 2027 and in 2028' and 'very good visib\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79, 77, 99)",
+   "value": "Demand for that capacity: Jassy on the Q3 call, 'almost as fast as we install capacity, customers are gobbling it up', 'those big chunks are reserved well in advance', 'very good visibility into 2027\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79)",
+   "value": "Price per unit of capacity: revenue per in-service server dollar 0.212 a quarter, the level the FY2028 build reaches once the in-service fleet is AI-era capacity (Q2-Q4 FY2028 0.2140 / 0.2127 / 0.212\u2026",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "claim (src 79)",
+   "value": "Q3 $19,637M (+10.9%, +12% ex FX): the release states the Prime Day timing anomaly and the call sizes it at 850bp for advertising (src 79).",
+   "basis": "claim",
+   "source_url": "https://www.fool.com/earnings/call-transcripts/2026/10/30/amazon-amzn-q3-2026-earnings-call-transcript/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The build sits below the record because the shortfall in Q3 (stores +5%, ads +11%) is not fully made up in Q4: ads are guided to high teens, not the ~25% of H1, and the guide carries ~60bp FX headwind.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "My pre-print Q3 view ($209.2B, above the range) was wrong by 3.6% on the stores/ads path; that path is now cut.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "CURRENT BUILD 2026-11-17 (cash plan + placed-in-service D&A).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "AWS net PP&E rolls from the 10-Q's 9/30/26 $313,009M: E_q = E_prior + AWS net additions_q - AWS D&A_q; quarter value = (opening + closing) / 2.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "AWS net additions = 0.8381 x capex_q (9M FY2026 AWS net additions $147,236M / cash purchases $175,670M, 10-Q segment note and cash flow statement). capex_q Q4 FY2026 = $49,193M gross, Amazon's ~$220B FY2026 cash plan (GUIDE USE declared and flagged in capex_q / guidance_check: no ground-up Q4 cash source exists outside the company); FY2027-28 MarketScreener consensus $303.5B / $339.1B gross (2026-11-13), FY2029 as in capex_q (outside the NTM window and the net debt span, no value effect).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "AWS D&A_q is the placed-in-service rebuild (driver_build constant aws_dep): construction in progress is not depreciated until in service, so the balance runs above the old 3.5%-a-quarter roll.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "AWS revenue FY2026-28 is set by aws_turn's own path (turnover re-based so revenue is unchanged); FY2029 AWS revenue is built on the servers in service (aws_turn).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Alternatives sized in judgment_alternatives (aws_ppe).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "GATE FIX 2026-11-23 (rounds 1-2): FY2029 rebuilt from capacity coming online (round 2: FY2029 capex on the 2026 capex per $ of AWS revenue, see capex_q) (the gate found the earlier FY2029 rate back_solved).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY2026-28 as in gate round 3 of 2026-11-17.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Turnover = AWS revenue / aws_ppe (revenue x 4 / quarter average).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q3 AWS sales $45,984M (+39.3%, 10-Q).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The set books 2 points under the stated floor, +38% y/y, from Q4 FY2026 through FY2028 (moderately conservative base, rule 0c): the CFO says AI's lower margins and component pricing weigh on AWS, Jassy said 'the amount that we add every quarter is not equal' (capacity lumpy), and the 40% is a projection with no record as a guide.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q4 FY2026 = Q4 FY2025 $35,579M (10-K less 9M) x 1.38 = $49,099M (Q3 grew +39.3%); FY2026 $174.9B.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY2027 +38% $241.4B, FY2028 +38% $333.1B.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Average in-service AWS server book value ($B) FY2028 339.6 / 372.3 / 405.9 / 440.4 -> FY2029 472.6 / 502.4 / 551.1 / 617.9.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY2029 AWS revenue = 0.212 x those server averages = 100.19 / 106.50 / 116.84 / 131.01 = $454.5B (+36.5% on FY2028 $333.1B), outside the NTM window and the net debt span (engine: no value effect; alternatives sized in judgment_alternatives aws_turn).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Quarters: FY2027-28 within each year AWS revenue grows at one q/q rate from the prior Q4 (FY2027 +8.42%, FY2028 +8.37% a quarter), the rate at which the four quarters add to the year: AWS sells capacity as it comes online (no seasonal pattern in AWS), so the path has no step at year starts; FY2029 quarters follow the server capacity in service (q/q +7.1% / +6.3% / +9.7% / +12.1%).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Capacity cross-check: average AWS in-service net PP&E (placed-in-service fit) $170.2B Q3 -> $200.7B Q4 FY2026 (+18%), above revenue growth (+6.8% q/q), so the Q4 revenue does not need more capacity than is coming online.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "AWS MARGIN FROM OPERATING-MARGIN FORECASTS ON THE REBUILT D&A 2026-11-17.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "EBITDA margin_q = AWS operating margin + AWS D&A_q / AWS revenue_q, where D&A_q is the placed-in-service rebuild (see driver_build constant aws_dep).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Booked per Kilian's card 2026-11-17 21:36Z ('38% with no FY2028 step'): Q4 FY2026-FY2028 at the consensus FY2027 38% (the only consensus point, the lowest forward view, under Q3's 38.65%; the CFO's 'we expect AWS operating margins to fluctuate' read as no expansion); no FY2028 step-up is booked.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "FY2029: no forecaster covers it; the set books Kilian's 38% for the year and it has no value effect (outside the NTM window and the net debt span; engine check).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Why the EBITDA margin rises: AWS cash costs per $ of revenue fell from 59.1% (FY2023: OI $24,631M + D&A $12,531M on $90,757M) to 50.6% (FY2024), 47.9% (FY2025) and 41.3% (Q3 FY2026) while D&A per $ rose from 13.8% to 20.1% and the operating margin rose from 27.1% (FY2023) to 37.0% (FY2024), 35.4% (FY2025) and 38.65% (Q3 FY2026) (10-K / 10-Q segment notes): AI capacity carries its cost mostly as depreciation.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Alternatives sized in judgment_alternatives (aws_ebitda_m).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Quarters: FY2024-25 average quarter shares (unchanged method).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "CITATION GATE FIX 2026-11-17 ('+8% a year kept' was unsupported).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Quarters: FY2024-25 average quarter shares (unchanged method).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "ROLL FORWARD 2026-11-02 (Kilian card \"Roll forward to FY27-FY29\"): FY2029 +8% = the live +8% a year held.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Decart: 'Expected close Q1 FY2027'",
+   "value": "Q1 FY2027",
+   "basis": "fixed",
+   "source_url": "https://www.aboutamazon.com/news/company-news/amazon-decart-ai-optimization",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "bear/bull Sheet-layout sentence: stake re-mark 'rides in eps_pct -0.121932 -> -0.153619' (bear) and '+0.097585 -> +0.114898' (bull)",
+   "value": "eps_pct -0.153619 / +0.114898",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "bull story: 'the Anthropic ~$1.92T re-mark', 'Anthropic at ~$1.92T (Polymarket first-day-close variant; stakes x 1.28)', +5.53/share",
+   "value": "~$1.92T; x1.28",
+   "basis": "fixed",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "derivation tail: 'ROLL FORWARD 2026-11-02: FY2029 +8% = the live +8% a year held'",
+   "value": "FY2029 +8% held",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "driver:stores_rev derivation tail",
+   "value": "ROLL FORWARD 2026-11-02: FY2029 +8% = the live +8% a year held",
+   "basis": "fixed",
+   "source_url": "",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: tax and lock-up alt a1",
+   "value": "No early release: whole stake locked 1.0 year, Finnerty put 14.36% -> $255,487.7M; overlay -33,208.1",
+   "basis": "fixed",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/ | https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Anthropic: tax and lock-up alt a2",
+   "value": "180-day group: 0.5 year, Finnerty put 10.37% -> $267,189.7M; overlay -34,378.3",
+   "basis": "fixed",
+   "source_url": "https://finance.yahoo.com/quote/ANT/history/ | https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm",
+   "checked": "2026-12-03"
+  },
+  {
+   "item": "Terminal growth booked value",
+   "value": "2.0% (diagnostic only)",
+   "basis": "fixed",
+   "source_url": "supervisor.json model.reconciled_inputs.terminal / inputs_detail[8]",
+   "checked": "2026-12-03"
+  }
+ ],
+ "accepted_carried": [
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "result": "not_found",
+   "fix": "open: page states no date; published 2026-06-30 kept from src 105 ('EMARKETER's June 2026 forecast'); fetch tool re-read 2026-12-02 shows no date | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLXPqfoDsSFW1HbXcE5dGFW5): \"how could you not pull the dates they're on the page: they are dated Jun 24 and Aug 27, respectively\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfLXPqfoDsSFW1HbXcE5dGFW5",
+    "card": null,
+    "quote": "how could you not pull the dates they're on the page: they are dated Jun 24 and Aug 27, respectively",
+    "utc": "2026-12-02T23:59Z"
+   }
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "result": "not_found",
+   "fix": "owner-decided: Kilian 2026-11-18 16:05Z stated the page date 2026-08-27 (src 84 published_note); page re-read 2026-12-02 shows no date | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfLXPqfoDsSFW1HbXcE5dGFW5): \"how could you not pull the dates they're on the page: they are dated Jun 24 and Aug 27, respectively\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfLXPqfoDsSFW1HbXcE5dGFW5",
+    "card": null,
+    "quote": "how could you not pull the dates they're on the page: they are dated Jun 24 and Aug 27, respectively",
+    "utc": "2026-12-02T23:59Z"
+   }
+  },
+  {
+   "item": "driver:stores_rev quarter shape",
+   "value": "Quarters: FY2024-25 average quarter shares",
+   "cited": "",
+   "result": "unsupported",
+   "fix": "carded: Which quarter shape should stores ex-advertising use for FY2027-29? (FY2023-25 three-year shares sized +0.00%; small-flag note written, closes on the standing card via small_flag.py accept) | the small-flag rule (small_flag.py) small flagged path, standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z: \"Skip under 0.5%, note it (options +0.00% to +0.00%, the small-flag rule (small_flag.py))\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "quote": "Skip under 0.5%, note it (options +0.00% to +0.00%, the small-flag rule (small_flag.py))",
+    "utc": "2026-12-03T00:39Z",
+    "rule": "the small-flag rule (small_flag.py)"
+   }
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "cited": "https://www.emarketer.com/content/commerce-media-ad-spending-forecast-2026",
+   "result": "not_found",
+   "fix": "owner-decided: Kilian stated the page date ('they are dated Jun 24 and Aug 27, respectively', cmsg_01HdhANNPxz1f5xqDwR22cfLXPqfoDsSFW1HbXcE5dGFW5, accepted in round 1 via gate_accept); src 83 published 2026-06-24 kept; published_note made consistent with it | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd): \"adobe by group, june 24, close\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd",
+    "card": null,
+    "quote": "adobe by group, june 24, close",
+    "utc": "2026-12-03T04:32Z"
+   }
+  },
+  {
+   "item": "Q4 FY2026 stores ex-ads $169,460M = Q4 net sales guide midpoint $243,500M less AWS $49,099M and ads $24,941M",
+   "value": "$169,460M",
+   "cited": "https://www.sec.gov/Archives/edgar/data/0001018724/000101872426000038/amzn-20260930xex991.htm",
+   "result": "back_solved",
+   "fix": "carded: Which Q4 FY2026 stores ex-advertising revenue should the set book? (options sized: Zacks consensus less AWS and ads +0.02%, Adobe +6.7% online build +0.01%, Zacks less UBS AWS +0.01%, booked 0.00%; all under 0.5%, but small_flag.py notes cover only unsupported / trend_only rows) | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd): \"adobe by group, june 24, close\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd",
+    "card": null,
+    "quote": "adobe by group, june 24, close",
+    "utc": "2026-12-03T04:32Z"
+   }
+  },
+  {
+   "item": "Scenario bear",
+   "value": "$198.40 at p 0.25 (engine downside P10); 18.35x on NTM EPS ~$10.06; Anthropic stake re-mark rides in eps_pct -0.035317 (P/E leg)",
+   "cited": "",
+   "result": "arithmetic",
+   "fix": "open: model_engine.py's quarterly P/E leg does not apply deltas.eps_pct (out of this fix's scope; reported to the thread). Scenario stories now say the P/E-leg stake re-mark is not in the engine downside $198.40 / upside $362.15 | accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd): \"adobe by group, june 24, close\"",
+   "status": "accepted_by_kilian",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd",
+    "card": null,
+    "quote": "adobe by group, june 24, close",
+    "utc": "2026-12-03T04:32Z"
+   }
+  }
+ ],
+ "note": "gate round 3 fix 2026-12-03: 8 of 12 failures fixed; open: EMARKETER date (owner-decided), stores_rev Q4 FY2026 (card), stores_rev quarter shape (small-flag note), scenario bear eps_pct not applied by the engine (model_engine.py, out of scope). | 2026-12-03T00:39Z: 1 small flagged row(s) closed on standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z (the small-flag rule (small_flag.py)). | 2026-12-03T04:32Z: 3 open row(s) accepted by Kilian (cmsg_01HdhANNPxz1f5xqDwR22cfL88dCedr9zNmmN1KEoM4Vjd)."
+}

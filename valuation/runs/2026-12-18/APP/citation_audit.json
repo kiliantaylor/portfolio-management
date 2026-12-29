@@ -1,0 +1,1512 @@
+{
+ "date": "2026-12-18",
+ "symbol": "APP",
+ "clean": false,
+ "checked": 163,
+ "ok": 136,
+ "failures": [
+  {
+   "item": "claim (src 47, 2, 3, 16)",
+   "value": "FY2027-29 built from the two demand engines (not disclosed separately; one revenue driver): revenue = installs x net revenue per install (10-Q MD&A: Q3 installs +2%, NRPI +55%; Q2 -2%/+58%; Q1 -18%/+\u2026",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "result": "not_found",
+   "fix": "Removed the installs / NRPI parenthetical from the ad_rev derivation (and inputs_detail copy): the 10-Q MD&A stays unreachable (stored copy ends at Item 2; secfacts untagged registered) and the claim fed no number."
+  },
+  {
+   "item": "claim (src 28, 63)",
+   "value": "Path +50% / +40% / +30% (same pick): a step down from 2026's triple digits as the base grows, with a slow advertiser ramp (incrementality studies, Wells Fargo pixel 'false start', src 28); the Jeffer\u2026",
+   "cited": "https://finance.yahoo.com/markets/stocks/articles/app-stock-hits-fresh-52-212057952.html",
+   "result": "not_found",
+   "fix": "'Incrementality studies' now cited to src 51 with the CEO's own words ('need to run incrementality studies, too. So there is a slow ramp-up'); src 28 keeps only Wells Fargo's 'false start'."
+  },
+  {
+   "item": "interest: notes and lease",
+   "value": "$3.6B notes (4 tranches, coupons 5.125/5.375/5.500/5.950%); lease 122.7",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000010/app-20251231.htm",
+   "result": "not_found",
+   "fix": "Coupons 5.125 / 5.375 / 5.500 / 5.950% confirmed in the FY2025 10-K text by SEC EDGAR full-text search (new src 77); $3.6B and lease 122.65 already XBRL-confirmed."
+  },
+  {
+   "item": "Treasury curve 2026-11-17",
+   "value": "3m 4.33 / 1y 4.60 / 2y 4.80; 1y1y 5.00",
+   "cited": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "result": "not_found",
+   "fix": "Treasury curve 2026-11-17 (4.33 / 4.41 / 4.60 / 4.80 / 4.84) and 3-month quarter averages 3.692 / 3.731 / 3.944 / 4.237 confirmed on the U.S. Treasury daily par yield curve CSV (new src 76, snapshot saved)."
+  },
+  {
+   "item": "driver:ad_rev Q4 FY2026 (gaming x1.0678, consumer x1.1502)",
+   "value": "2,426.6",
+   "cited": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "result": "unsupported",
+   "fix": "Q4 FY2026 rebuilt on the picked path: gaming 1,835.2 x 1.2^0.25 = 1,920.8, consumer 349.6 x 1.5^0.25 x 1.1615 = 449.3, total 2,370.1 (+8.5% q/q; Edgewater channel check +8-9%, src 27); FY2026 8,321.05 and FY2027-29 10,384.7 / 12,861.0 / 15,712.8 on Kilian's rates; adj. EBITDA Q4 1,987.7 (0.8387)."
+  },
+  {
+   "item": "driver:dil_sh FY2027-29",
+   "value": "buybacks 85% of FCF, FCF 72.5% of adj. EBITDA, $311.44 held flat, -0.4M/qtr issuance",
+   "cited": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "result": "unsupported",
+   "fix": "Share path rebuilt from the stated rule each quarter (0.85 x 0.725 x revenue x margin / 311.44), issuance tied to SBC (the 0.4M flat text removed); forward evidence for 85% added (October 2026 +$3.2B authorization, CFO's ~1x long-term net leverage and opportunistic step-ups, src 46, 47, 51); FCF 72.5% FY2027-29 argued from the CFO's cash-tax timing and swept at 70% / 75%."
+  },
+  {
+   "item": "driver_build constants.oth_q FY2027-29",
+   "value": "5.4 a quarter (mean of 7 residuals)",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm",
+   "result": "unsupported",
+   "fix": "OPEN: oth_q 5.4 a quarter remains the mean of seven filed residuals; no source sizes future transaction / other items. Not rebuilt here."
+  },
+  {
+   "item": "driver_build constants.crto_q Criteo CexT FY2028-29 and margin",
+   "value": "-4.65% / -4.14%; adj. EBITDA 30% of CexT held FY2027-29",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1576427/000162828026069790/exhibit991-8xkq32026.htm",
+   "result": "trend_only",
+   "fix": "OPEN: Criteo FY2028-29 still rests on its latest segment rates and the FY2026 margin guide; no outside forecast past FY2027 was found. Flagged in the crto_q derivation and the Criteo card's context, for Kilian with the card (alternatives a6 guided decline, a7 Q3 margin sized)."
+  },
+  {
+   "item": "driver:ad_rev: gross spend near $20B annualized, \"per analyst Benjamin Black (Deutsche Bank) recapping a CEO remark\" (src 51)",
+   "value": "~$20B",
+   "cited": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "result": "mislabelled",
+   "fix": "Speaker fixed to Bryan Smilek (JPMorgan, analyst question, not restated) in the src 51 title, its speakers entry and the ad_rev derivation."
+  },
+  {
+   "item": "balance.interest_rate anchor",
+   "value": "0.04567",
+   "cited": "",
+   "result": "arithmetic",
+   "fix": "interest_rate anchor now 0.04764 = 37.08 x 4 / 3,113.5 (interest income = XBRL other income 86.032 - unrealized gain 46.9 - 8-K FX 2.055)."
+  },
+  {
+   "item": "driver:ad_rev Q4 FY2026 build",
+   "value": "Q4-26 2426.6 = gaming 1959.7 + consumer 467.0",
+   "cited": "",
+   "result": "arithmetic",
+   "fix": "Q4 FY2026 build arithmetic now matches the booked path: 1,920.8 + 449.3 = 2,370.1 (see the unsupported row)."
+  },
+  {
+   "item": "shares.buyback retired per quarter",
+   "value": "4.034 / 3.983 / 4.040 / 4.511 / 4.880 / 5.041 / 5.045 / 5.555 / 5.926 / 6.290 / 6.211 / 6.748 / 7.101 M",
+   "cited": "",
+   "result": "arithmetic",
+   "fix": "Buyback counts rebuilt with the stated dollar rule per quarter: gross 3.933 / 4.006 / 4.148 / 4.384 / 4.750 / 4.970 / 5.169 / 5.482 / 5.790 / 6.225 / 6.472 / 6.700 / 6.762M."
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "4.16, 58.74, -11.13, -0.4, 0.88, 52.93, -13.53, -3.24, -2.01, 47.87",
+   "cited": "",
+   "result": "arithmetic",
+   "fix": "Criteo base corrected to 1,041.2 (746.2 + 295); FY2027 1,056.1, FY2028 1,007.0, FY2029 965.3; adj. EBITDA 316.8 / 302.1 / 289.6; crto_q 4.15, 58.72, -11.14, -0.41, 0.87, 52.91, -13.54, -3.25, -2.02, 47.85."
+  },
+  {
+   "item": "CEO Q3: the new model helps most where data is sparse, 'exactly where our consumer vertical lives' (src 51)",
+   "value": "",
+   "cited": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "result": "mislabelled",
+   "fix": "src 51 speakers entry added: Adam Foroughi (CEO), 'exactly where our consumer vertical lives'."
+  },
+  {
+   "item": "consumer still slow to ramp: incrementality studies, SMB 'further into the future' (src 51)",
+   "value": "",
+   "cited": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "result": "mislabelled",
+   "fix": "src 51 speakers entries added: Adam Foroughi (CEO), incrementality studies and 'still further into the future for us'."
+  },
+  {
+   "item": "[0] balance.interest_rate a1",
+   "value": "spread +0.62 pt (Q3-26 realized 4.57% vs bills 3.94%) -> 5.62% after the horizon",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "result": "wrong",
+   "fix": "a1 rebuilt on the filed lines: Q3 realized 4.76% vs 3.944 = +0.82 pt, 5.82% after the horizon (engine-sized +0.28%)."
+  },
+  {
+   "item": "[0] balance.interest_rate a2",
+   "value": "every quarter at spot 3-month bill 4.33% - 0.08 = 4.25%",
+   "cited": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "result": "not_found",
+   "fix": "a2 rebuilt: spot 3-month bill 4.33% (src 76) + the filed-lines mean spread 0.24 = 4.57% (engine-sized -0.31%)."
+  },
+  {
+   "item": "[0] balance.interest_rate a3",
+   "value": "spread -0.73 pt (Q1-26 realized 2.96% vs bills 3.69%) -> 4.27% after the horizon",
+   "cited": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000042/exhibit991-1q26earningspre.htm | src 3 Q1 10-Q | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "result": "wrong",
+   "fix": "a3 rebuilt: Q1 realized 3.37% vs 3.692 = -0.33 pt, 4.67% after the horizon (engine-sized -0.27%)."
+  },
+  {
+   "item": "[0] balance.interest_rate (missing read)",
+   "value": "realized spread from the filed FX and remeasurement lines",
+   "cited": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000042/exhibit991-1q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000057/exhibit991-2q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "result": "missing_alternative",
+   "fix": "Booked spread corrected to the filed-lines mean +0.24 pt (yields 3.37 / 3.96 / 4.76%); cash_income, crto_int and interest_rate (5.24%) recomputed."
+  },
+  {
+   "item": "[4] dil_sh (missing read)",
+   "value": "buybacks at the Q3-26 pace, about 97% of FCF",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm | https://www.tradingkey.com/news/transcripts/262279481-",
+   "result": "missing_alternative",
+   "fix": "Added dil_sh a5: Q3-26 pace 90.8% of FCF from filed cash flows (1,278.2 + 9.3 on 1,418.4); a1-a4 rebuilt on today's booked revenue and margin (dil_sh is a minor driver under RULES 59, so judgment_check leaves its alternatives unsized)."
+  },
+  {
+   "item": "[5] crto_q a3",
+   "value": "book Criteo only once the put is exercised (constants x 0 until then)",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm | https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "result": "unsupported",
+   "fix": "Removed crto_q a3 (zeroed Criteo until the put; RULES 46 / 51(f))."
+  },
+  {
+   "item": "[5] crto_q (missing read)",
+   "value": "later close on the Termination Date extensions",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm | https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "result": "missing_alternative",
+   "fix": "Added crto_q a8 / a9 / a10: close at the 8-K Termination Date 2027-09-16 (0.00%), the automatic extension 2027-12-16 (-0.06%) and AppLovin's extension 2028-03-16 (+0.17%), src 65."
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "Criteo's CEO backs the deal",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm",
+   "result": "not_found",
+   "fix": "Card option 'Book at 91% odds' now cites src 66 (Criteo CEO Michael Komasinski's support), plus src 65 and 72; the card's why cites src 66 too."
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "no merger agreement until Criteo exercises the put; stale set for up to four months",
+   "cited": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "result": "not_found",
+   "fix": "'Wait for the put' option removed with a3; replaced by 'Close at the first extension' (a9, src 65, 66). Its four-month claim no longer appears."
+  },
+  {
+   "item": "src 19 Nasdaq.com analyst earnings forecast for APP (Zacks consensus EPS: Q3-26 3.94 (9 est.), Q4-26 4.38, Q1-27 4.59, Q2-27 4.",
+   "value": "published 2026-11-24 (gate checker (page)), consensus",
+   "cited": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "result": "stale_forecast",
+   "fix": "src 19 timeliness.newer_forecast now [74] (Zacks via Nasdaq, published 2026-12-16); src 21 now [75]."
+  },
+  {
+   "item": "consensus gap eps FY2028",
+   "value": "27.3945",
+   "cited": "",
+   "result": "unsupported",
+   "fix": "FY2028 EPS gap is now +4.6% after the rebuild (27.208 vs 26.0), under 5%."
+  },
+  {
+   "item": "consensus gap eps FY2029",
+   "value": "35.5865",
+   "cited": "",
+   "result": "unsupported",
+   "fix": "reference.consensus_gaps FY2029 added: the Zacks figure is one estimate (src 74); revenue +22.2% sits below Morgan Stanley's ~29% base-case CAGR and its 2028E EBITDA $10.507B is within 3% of ours (src 61); the rest is the share count."
+  }
+ ],
+ "open_failures": [
+  {
+   "item": "driver_build constants.crto_q Criteo CexT FY2028-29 and margin",
+   "result": "trend_only",
+   "why": "OPEN: Criteo FY2028-29 still rests on its latest segment rates and the FY2026 margin guide; no outside forecast past FY2027 was found. Flagged in the crto_q derivation and the Criteo card's context, for Kilian with the card (alternatives a6 guided decline, a7 Q3 margin sized)."
+  }
+ ],
+ "verified": [
+  {
+   "item": "revenue (quarterly) Q3-2026: first guide (2026-08-05) / reported actual",
+   "value": "2055.0-2085.0 / 2184.815",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "shares.diluted_now anchor (reported_history, as of 2026-09-30): Q3-26 diluted weighted average",
+   "value": "334.769",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model normalizing (shares) anchor"
+  },
+  {
+   "item": "shares.diluted_now",
+   "value": "334.769",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model"
+  },
+  {
+   "item": "revenue (quarterly) Q4-2026 consensus as of 2026-12-18",
+   "value": "2391.2",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/app/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "consensus revenue FY2026 as of 2026-12-18 (GAAP)",
+   "value": "8340.5",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/app/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus revenue FY2027 as of 2026-12-18 (GAAP)",
+   "value": "10524.5",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/app/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://stockanalysis.com/stocks/crto/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "revenue (quarterly) Q4-2026 guide as of 2026-11-04 (GAAP revenue ($M; all advertising, continuing operations))",
+   "value": "2365.0-2395.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "adjusted EBITDA (quarterly) Q4-2026 guide as of 2026-11-04 (adjusted EBITDA (excludes SBC, D&A, interest, taxes, transaction and restructuring costs, other inc\u2026",
+   "value": "1995.0-2025.0",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q3-2025: first guide (2025-08-06) / reported actual",
+   "value": "1320.0-1340.0 / 1405.045",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000069/exhibit991-2q25earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "adjusted EBITDA (quarterly) Q3-2025: first guide (2025-08-06) / reported actual",
+   "value": "1070.0-1090.0 / 1157.654",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000069/exhibit991-2q25earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q4-2025: first guide (2025-11-05) / reported actual",
+   "value": "1570.0-1600.0 / 1657.944",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000079/exhibit991-3q25earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "adjusted EBITDA (quarterly) Q4-2025: first guide (2025-11-05) / reported actual",
+   "value": "1290.0-1320.0 / 1398.679",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000079/exhibit991-3q25earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q1-2026: first guide (2026-02-11) / reported actual",
+   "value": "1745.0-1775.0 / 1842.449",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000005/exhibit991-4q25earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "adjusted EBITDA (quarterly) Q1-2026: first guide (2026-02-11) / reported actual",
+   "value": "1465.0-1495.0 / 1556.919",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000005/exhibit991-4q25earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "revenue (quarterly) Q2-2026: first guide (2026-05-06) / reported actual",
+   "value": "1915.0-1945.0 / 1923.686",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000042/exhibit991-1q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "adjusted EBITDA (quarterly) Q2-2026: first guide (2026-05-06) / reported actual",
+   "value": "1615.0-1645.0 / 1613.823",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000042/exhibit991-1q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "claim (src 75)",
+   "value": "S&P Global consensus Q4 revenue (via Stock Analysis) is $2,391.2M (25 analysts; src 75); ours is 1.5% above it.",
+   "basis": "claim",
+   "source_url": "https://stockanalysis.com/stocks/app/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance_check revenue (quarterly) Q4-2026 why"
+  },
+  {
+   "item": "claim (src 75, 61, 62)",
+   "value": "OUTSIDE CHECK: FY2027 sits at the Street: S&P Global consensus $10.52B (via Stock Analysis, page updated 2026-12-18, src 75), Morgan Stanley $10.36B after the Q3 print (src 61; base case ~29% CAGR, b\u2026",
+   "basis": "claim",
+   "source_url": "https://stockanalysis.com/stocks/app/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "adjusted EBITDA (quarterly) Q3-2026: first guide (2026-08-05) / reported actual",
+   "value": "1710.0-1740.0 / 1842.23",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000057/exhibit991-2q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance"
+  },
+  {
+   "item": "consensus EPS diluted Q4 FY2026 as of 2026-12-16 (Zacks (GAAP for APP))",
+   "value": "4.66",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2026 as of 2026-12-16 (Zacks)",
+   "value": "16.25",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2027 as of 2026-12-16 (Zacks)",
+   "value": "20.88",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2028 as of 2026-12-16 (Zacks)",
+   "value": "26.0",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "consensus EPS diluted FY2029 as of 2026-12-16 (Zacks)",
+   "value": "30.65",
+   "basis": "consensus",
+   "source_url": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "checked": "2026-12-18",
+   "feeds": "supervisor consensus"
+  },
+  {
+   "item": "claim (src 65, 72)",
+   "value": "The buyer is bound and unconditional on financing (8-K, src 65) and the target's CEO supports the deal, which is the signed-deal case (91% completion, src 72); every option moves the research target \u2026",
+   "basis": "claim",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment call: 1. How should APP's model carry its binding offer for Criteo, and should Criteo become it\u2026 why"
+  },
+  {
+   "item": "claim (src 51, 55)",
+   "value": "GAMING 1,959.7 = Q3 gaming ~1,835.2 (84% of 2,184.8) x 1.0678, one quarter of the +30% a year FY2027 gaming path below (the models already live plus the rest of the rollout, which the CEO says is sti\u2026",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 51, 54, 53, 56)",
+   "value": "CONSUMER 467.0 = Q3 consumer ~349.6 (16%) x 1.1502 (one quarter of the +75% a year FY2027 consumer path: new advertisers, the CEO 'really ramping up the rate of acquiring new customers', src 51) x 1.\u2026",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 51, 46)",
+   "value": "SPLIT (estimate, not disclosed; CFO Q3 call: no split given, src 51): gaming ~84% / consumer ~16% of FY2026 revenue, triangulated from the Q3 call: total +55.5% y/y (src 46) with consumer 'triple dig\u2026",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 51)",
+   "value": "Q3-26 gaming grew 'nearly 50%' y/y with the next-generation model only partly rolled out; the rest of the transition is ahead but with no committed cadence (CEO, src 51).",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 51, 49, 17)",
+   "value": "CONSUMER (web/e-commerce): advertiser spend 'growing triple digits' y/y and 'double digits' q/q in Q3-26 (CFO, src 51); self-serve opened in June 2026, rolled out in sequence with mid-market first (Q\u2026",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 51)",
+   "value": "Whole-business path FY2026-29 compounds at +23.6% a year, below management's 'roughly 30% annually over the long term' (src 51; that path is the first alternative).",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 51)",
+   "value": "Quarters: gaming on its filed FY2023-25 quarter pattern and consumer on the Census e-commerce seasonal pattern, each to its picked annual total (Q4 the largest step and Q1 the smallest every year; qu\u2026",
+   "basis": "claim",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 53)",
+   "value": "The lift is below 2025's 1.20 because Adobe sees holiday growth slowing to +6.7% from Q3's +10.4% (src 53).",
+   "basis": "claim",
+   "source_url": "https://www.census.gov/retail/ecommerce.html",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 49, 51)",
+   "value": "The Q1-26 call's '$1 billion run rate a year ago' (src 49) is not stated as revenue or advertiser spend; APP reports net revenue ('net revenue dollars', gross spend near $20B annualized per analyst B\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-applovin-beats-q1-2026-forecasts-stock-rises-93CH-4665979",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 49, 51)",
+   "value": "The CEO's earlier gaming expectation was 20-30% a year ('we've been way over those rates', Q1-26 call, src 49); the CEO now commits only to ~30% for the whole business and says gaming 'could' grow fa\u2026",
+   "basis": "claim",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-applovin-beats-q1-2026-forecasts-stock-rises-93CH-4665979",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 50)",
+   "value": "GAMING: end market flat (mobile game IAP $82B, +1% in 2025, Sensor Tower, src 50); APP grows by share and per-install pricing.",
+   "basis": "claim",
+   "source_url": "https://sensortower.com/press/press-release-sensor-tower-state-of-gaming-gaming-drove-52-billion-downloads-82b-iap-revenue-on-mobile-and-12b-premium-revenue-on-steam",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://news.adobe.com/news/2026/09/adobe-us-holiday-shopping-season-to-hit-record",
+   "checked": "2026-12-18",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.kucoin.com/news/flash/morgan-stanley-raises-applovin-s-price-target-to-450-due-to-model-upgrades-and-e-commerce-growth",
+   "checked": "2026-12-18",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "publication date of this forecast, and any newer edition or forecast of the same series",
+   "value": "published date",
+   "basis": "timeliness",
+   "source_url": "https://www.tikr.com/blog/applovin-stock-falls-bank-of-america-downgrade-revenue-growth-risks",
+   "checked": "2026-12-18",
+   "feeds": "timeliness.py (forecast the set uses)"
+  },
+  {
+   "item": "model.reconciled_inputs.horizon_multiples[metric=P/E ].peer_basis",
+   "value": "18.82x",
+   "basis": "estimate",
+   "source_url": "supervisor.json model.reconciled_inputs.horizon_multiples[0].remark",
+   "checked": "2026-12-18",
+   "feeds": "pregate_diff explanation a1e6de6d"
+  },
+  {
+   "item": "Criteo offer price per share",
+   "value": "$27.50 cash",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "Criteo expected close",
+   "value": "mid-2027",
+   "basis": "management statement",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "net cash paid for Criteo",
+   "value": "~$1.2B",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "Criteo completion odds",
+   "value": "91%",
+   "basis": "estimate",
+   "source_url": "https://corpgov.law.harvard.edu/2024/10/15/how-deals-die/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "Q3 FY2026 revenue growth y/y",
+   "value": "55.5%",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "FY2027 S&P Global consensus revenue",
+   "value": "$10.52B",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/app/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "Morgan Stanley FY2027 revenue",
+   "value": "$10.36B",
+   "basis": "sell-side",
+   "source_url": "https://www.kucoin.com/news/flash/morgan-stanley-raises-applovin-s-price-target-to-450-due-to-model-upgrades-and-e-commerce-growth",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "exit P/E inputs (peer median, APP NTM, price)",
+   "value": "20.84x / 18.35x / $373.92",
+   "basis": "estimate",
+   "source_url": "supervisor.json horizon_multiples remark.ref",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "11-24 research target / 10-30 set target",
+   "value": "491.70 / 313.17",
+   "basis": "history",
+   "source_url": "gate/supervisor_r1.json, explain.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor fair_value"
+  },
+  {
+   "item": "Criteo put deadline",
+   "value": "2027-04-16",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "class period",
+   "value": "Feb 12-Aug 5 2026",
+   "basis": "reported",
+   "source_url": "https://www.newsfilecorp.com/release/317416/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "adj. EBITDA margin booked",
+   "value": "84.2%",
+   "basis": "set build",
+   "source_url": "supervisor.json key_drivers",
+   "checked": "2026-12-18",
+   "feeds": "supervisor thesis_triggers"
+  },
+  {
+   "item": "realized volatility (as of 10-30)",
+   "value": "~75% (70-75%)",
+   "basis": "market data",
+   "source_url": "valuation/data/daily_APP.csv",
+   "checked": "2026-12-18",
+   "feeds": "supervisor sizing"
+  },
+  {
+   "item": "10-30 target / Sharpe hurdle",
+   "value": "~$313 / ~$365 / 0.36",
+   "basis": "history",
+   "source_url": "supervisor.json sizing",
+   "checked": "2026-12-18",
+   "feeds": "supervisor sizing"
+  },
+  {
+   "item": "FY2025 base values ad_rev / SBC / diluted shares",
+   "value": "5481 / 208 / 342",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor key_drivers"
+  },
+  {
+   "item": "Criteo FY2028 contribution",
+   "value": "EBIT +42.3 / interest -46.5",
+   "basis": "set build",
+   "source_url": "supervisor.json inputs_detail crto_q / crto_int",
+   "checked": "2026-12-18",
+   "feeds": "supervisor key_drivers"
+  },
+  {
+   "item": "balance.net_debt",
+   "value": "3,516.1 - 3,173.7 = 342.4",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "shares.diluted_now / outstanding / basic / gap",
+   "value": "334.769 / 331.322 / 333.628 / 1.141",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "tax_rate anchors",
+   "value": "305.0/1,743.9; 769.8/4,680.9 = 16.45%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "nwc balances",
+   "value": "(2,388.8+141.8-838.2-661.2) - (1,819.4+124.3-747.0-586.8) = 421.3",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "capex_pct_rev",
+   "value": "7.476 / 2,184.8",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "shareholder_returns FY2026 9M repurchases",
+   "value": "2,811.2",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "buyback ref_price / Q3 shares / remaining / October add",
+   "value": "$311.44 / 4.054M / $394.3M / $3.2B",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "company buyback record / FCF conversion",
+   "value": "85% of FCF since program start ($9.4B); FY2026 FCF 70-75% of adj. EBITDA; Q3 77%",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q3 adj. EBITDA / SBC / D&A / transaction items",
+   "value": "1,842.2 / 84.2 / 34.2 / 15.5",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q4 FY2026 guide",
+   "value": "revenue $2,365-2,395M; adj. EBITDA $1,995-2,025M (84-85%)",
+   "basis": "guidance",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "installs / NRPI",
+   "value": "Q3 installs +2%, NRPI +55%",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Q3 other income: equity remeasurement",
+   "value": "46.9",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "S&M growth Q3",
+   "value": "+42% y/y",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "SBC pool",
+   "value": "489.0 at 2025-12-31 (1.95 yrs); 145.6 at 2024-12-31; 9M-26 253.5",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "no material equity awards in 9M",
+   "value": "statement",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "D&A schedule",
+   "value": "89.36 / 81.01 / 59.47 / 53.17; 9M amortization 78.09; intangibles bought 28.3; depreciation 25.7",
+   "basis": "reported",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Criteo Contribution ex-TAC / segments / guide / cash",
+   "value": "9M 746.2; Q4 guide 292-298 (mid 295); Retail Media 9M 138.7, +10% ex $20M scope change; Performance Media -8% cc; adj. EBITDA ~30% of CexT; cash $326M",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1576427/000162828026069790/exhibit991-8xkq32026.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Criteo FY2026-27 consensus",
+   "value": "$1.04B -> $1.06B (+1.43%)",
+   "basis": "consensus",
+   "source_url": "https://stockanalysis.com/stocks/crto/forecast/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Census / Adobe holiday inputs",
+   "value": "Census Q4-25 NSA 365.4, Q3-26 335.7, Q3 +10.4% y/y; Adobe Nov-Dec +6.7%",
+   "basis": "industry data",
+   "source_url": "https://fred.stlouisfed.org/series/ECOMNSA",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Sensor Tower IAP",
+   "value": "mobile game IAP $82B 2025, +1%; top-10 Q3-26 -3% q/q",
+   "basis": "industry data",
+   "source_url": "https://mobilegamer.biz/data-digest-q3s-top-earners-2026s-biggest-new-launches-apple-and-google-fined-47-6m-more/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Jefferies survey / BofA",
+   "value": "APP 11% of budgets +169bp; DTC +15%; BofA 2027 growth 23%",
+   "basis": "sell-side",
+   "source_url": "https://parameter.io/applovin-app-stock-captures-market-share-from-meta-and-google-latest-survey-data-reveals/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "Morgan Stanley scenarios",
+   "value": "base ~29% CAGR, bear ~15%",
+   "basis": "sell-side",
+   "source_url": "https://www.kucoin.com/news/flash/morgan-stanley-raises-applovin-s-price-target-to-450-due-to-model-upgrades-and-e-commerce-growth",
+   "checked": "2026-12-18",
+   "feeds": "supervisor inputs_detail"
+  },
+  {
+   "item": "driver:ad_rev FY2027-29",
+   "value": "gaming +20%/yr, consumer +50/40/30%",
+   "basis": "judgment (decided card)",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver_path"
+  },
+  {
+   "item": "driver:adj_ebitda_m",
+   "value": "Q4 0.8401 cost build; FY2027-29 = 2026 quarter margins",
+   "basis": "estimate / decided card",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver_path"
+  },
+  {
+   "item": "driver:sbc",
+   "value": "Q4 66.1 run-off; 131.7/qtr FY2027-29",
+   "basis": "estimate / decided card",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver_path"
+  },
+  {
+   "item": "driver_build constants.da_q",
+   "value": "schedule FY2027-29",
+   "basis": "reported schedule",
+   "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001751008.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver_path"
+  },
+  {
+   "item": "driver_build constants.int_exp / cash_income",
+   "value": "contract coupons; bill path from the Treasury curve",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000010/app-20251231.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver_path"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): gaming 'grew nearly 50%'; rollout still ahead, 'won't promise a cadence'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): 'compound at roughly 30% annually over the long term'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): consumer 'double digits' q/q, 'triple digits' y/y",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): gaming Q4 'always strong'; Q4 data center cost",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): FCF 77% of EBITDA; FY 70-75%; 85% of FCF / $9.4B since program start",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): Q2->Q3 flow-through 87%; 'manage ... to EBITDA dollars'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q3 FY2026 call (src 51): 'huge Q4', 'tougher Q1s', 'really ramping up the rate of acquiring new customers'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q1-26 call: games 20-30% ('way over'), '$1 billion run rate', ~$70k/customer, June opening",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://www.investing.com/news/transcripts/earnings-call-transcript-applovin-beats-q1-2026-forecasts-stock-rises-93CH-4665979",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "Q2-26 call: adj. EBITDA margin 'low 80 percent'",
+   "value": "",
+   "basis": "management statement",
+   "source_url": "https://equibles.com/stocks/app/calls/2026-q2",
+   "checked": "2026-12-18",
+   "feeds": "supervisor speaker"
+  },
+  {
+   "item": "revenue Q4-2026 guidance arithmetic",
+   "value": "median 0.0468, adjusted 2491.4, ours 2426.6 above, gap 0.0196, 4/1/0",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.guidance_check"
+  },
+  {
+   "item": "adjusted EBITDA Q4-2026 guidance arithmetic",
+   "value": "median 0.068, adjusted 2146.7, ours 2038.5 above, gap 0.0142, 4/0/1",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.guidance_check"
+  },
+  {
+   "item": "tax_rate anchor",
+   "value": "0.1645",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "nwc_pct_incr_rev anchor",
+   "value": "0.2",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "capex_pct_rev anchor",
+   "value": "0.0034",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "shares.buyback anchor",
+   "value": "311.44",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "tax_rate",
+   "value": "0.165",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "nwc_pct_incr_rev",
+   "value": "0.20",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "capex_pct_rev",
+   "value": "0.0034",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "balance.interest_rate",
+   "value": "0.04921",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_int",
+   "value": "12.4 ... 9.47",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "driver_build.quarters.constants.da_q",
+   "value": "32.45 / 30.36 / 24.98 / 23.4",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail"
+  },
+  {
+   "item": "other Q3/Q1/Q2 call statements in the derivation (CEO cadence, 30% long term, 'really ramping', 'huge Q4', 'tougher Q1s', 'really early', 'lightly penetrated'; CFO 'always strong', triple digits; Q1 call 20-30%, $70k, mostly Western, June opening)",
+   "value": "",
+   "basis": "",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor model.reconciled_inputs.inputs_detail driver:ad_rev (speaker)"
+  },
+  {
+   "item": "[1] ad_rev",
+   "value": "settled by Kilian's 11-24 card pick (Gaming at the 20% floor)",
+   "basis": "judgment",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[2] adj_ebitda_m",
+   "value": "settled by Kilian's 11-24 card pick (FY2027-29 at 2026 levels)",
+   "basis": "judgment",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[3] sbc",
+   "value": "settled by Kilian's 11-24 card pick ($131.7M a quarter from Q1 FY2027)",
+   "basis": "judgment",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[4] dil_sh a1",
+   "value": "buybacks at 80% of FCF, the 9M-2026 pace",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[4] dil_sh a2",
+   "value": "FCF conversion 70% of adj. EBITDA (low end of CFO range)",
+   "basis": "judgment",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[4] dil_sh a3",
+   "value": "FCF conversion 75% (high end of CFO range)",
+   "basis": "judgment",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[4] dil_sh a4",
+   "value": "buybacks held at the Q2-26 pace, $0.6B a quarter",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000059/app-20260630.htm | https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000057/exhibit991-2q26earningspre.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] crto_q a1",
+   "value": "completion odds 0.80 instead of 0.91",
+   "basis": "judgment",
+   "source_url": "/mnt/project-files/wrds/results/rumor_hit_rate/base_rates.json | https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] crto_q a2",
+   "value": "completion odds 0.88 instead of 0.91",
+   "basis": "judgment",
+   "source_url": "https://corpgov.law.harvard.edu/2024/10/15/how-deals-die/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] crto_q a4",
+   "value": "no new purchase-price amortization (whole excess to goodwill)",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1576427/000157642726000107/ | https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] crto_q a5",
+   "value": "PPA amortization on the whole excess over net tangible assets, 51.3 a quarter",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1576427/000157642726000107/ | https://www.sec.gov/Archives/edgar/data/1576427/000157642726000014/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] crto_q a6",
+   "value": "Contribution ex-TAC keeps falling at the FY2026 guided -11% midpoint",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1576427/000162828026069790/exhibit991-8xkq32026.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "[5] crto_q a7",
+   "value": "adj. EBITDA margin at Q3-26 actual 26.8% of Contribution ex-TAC",
+   "basis": "judgment",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1576427/000162828026069790/exhibit991-8xkq32026.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_alternatives"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "binding offer 2026-12-16, $27.50 cash, ~$1.5B / ~$1.2B net of cash, mid-2027 close after French works council; books Criteo profit less new amortization and lost interest x 0.91 as two lines",
+   "basis": "context vs booked set",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_calls_for_kilian[3] context"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "AppLovin irrevocably bound, no financing condition",
+   "basis": "reasoning",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_calls_for_kilian[3] option 'Book at 91% odds'"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "signed-deal completion rate 91%",
+   "basis": "reasoning",
+   "source_url": "https://corpgov.law.harvard.edu/2024/10/15/how-deals-die/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_calls_for_kilian[3] option 'Book at 91% odds'"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "disclosed approach reaches a signed agreement within 1 year 80% of the time",
+   "basis": "reasoning",
+   "source_url": "/mnt/project-files/wrds/results/rumor_hit_rate/base_rates.json",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_calls_for_kilian[3] option 'Book at 80% odds'"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "whole excess over net tangible assets to amortizing intangibles; bigger GAAP EPS hit for five years",
+   "basis": "reasoning",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1576427/000157642726000107/",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_calls_for_kilian[3] option 'Full purchase-price amortization'"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "no earnings-call, conference or interview figure on this card",
+   "basis": "transcript speakers",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor judgment_calls_for_kilian[3] step 6 speakers"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Built, not set from the guide: gaming 1,959.7 + consumer 467.0 (ad_rev derivation) = 2,426.6, +2.0% over the guide midpoint.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance_check revenue (quarterly) Q4-2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The five-quarter guide record (four beats of +4.6-5.6%, one inside at -0.3%; record-adjusted 2,491.4) is a cross-check only: our build sits below it because the consumer holiday lift uses Adobe's slower +6.7% holiday growth and gaming gets no seasonal lift against soft player spending.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance_check revenue (quarterly) Q4-2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Built from the cost lines (adj_ebitda_m derivation): revenue 2,426.6 less cash costs 388.1 = 2,038.5 (84.01%), +1.4% over the guide midpoint $2,010M; the guide record (median beat +6.8%) is a cross-check only and mostly reflects revenue beats.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance_check adjusted EBITDA (quarterly) Q4-2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "No Street Q4 adj. EBITDA found (the $1.75B on file was the Q3 figure, Aug 5).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor guidance_check adjusted EBITDA (quarterly) Q4-2026 why"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q3 FY2026 actual 2,184.8 (+55.5% y/y).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Q4 FY2026 2,426.6, built from the two demand engines (guide $2,365-2,395M is only the cross-check: +2.0% over its midpoint; guidance_check).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Path (Kilian's 11-24 card pick 'Gaming at the 20% floor'): +20% a year FY2027-29, the bottom of management's earlier range, against a flat IAP market.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Total 10,455.2 / 12,948.3 / 15,819.6 (+24.8% / +23.8% / +22.2%).",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "The pre-pick path (gaming +30/25/20%, consumer +75/50/35%) put FY2027 9.8% above Zacks on management's words only.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Consumer share 10% / 20% instead of 16%: -3.8% / +2.6% on value; with the 16% start consumer is ~20% / 24% / 26% of FY2027-29 revenue.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "uncited claim, unchanged since the base gate",
+   "value": "Alternatives: management's path (+16.4%) and faster consumer (+12.9%), judgment_alternatives.",
+   "basis": "claim",
+   "source_url": "",
+   "checked": "2026-12-18",
+   "feeds": "supervisor driver ad_rev derivation"
+  },
+  {
+   "item": "claim (src 47, 2, 3, 16)",
+   "value": "Removed the installs / NRPI parenthetical from the ad_rev derivation (and inputs_detail copy): the 10-Q MD&A stays unreachable (stored copy ends at Item 2; secfacts untagged registered) and the claim fed no number.",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "claim (src 28, 63)",
+   "value": "'Incrementality studies' now cited to src 51 with the CEO's own words ('need to run incrementality studies, too. So there is a slow ramp-up'); src 28 keeps only Wells Fargo's 'false start'.",
+   "basis": "reported",
+   "source_url": "https://finance.yahoo.com/markets/stocks/articles/app-stock-hits-fresh-52-212057952.html",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "interest: notes and lease",
+   "value": "Coupons 5.125 / 5.375 / 5.500 / 5.950% confirmed in the FY2025 10-K text by SEC EDGAR full-text search (new src 77); $3.6B and lease 122.65 already XBRL-confirmed.",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000010/app-20251231.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "Treasury curve 2026-11-17",
+   "value": "Treasury curve 2026-11-17 (4.33 / 4.41 / 4.60 / 4.80 / 4.84) and 3-month quarter averages 3.692 / 3.731 / 3.944 / 4.237 confirmed on the U.S. Treasury daily par yield curve CSV (new src 76, snapshot saved).",
+   "basis": "reported",
+   "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver:ad_rev Q4 FY2026 (gaming x1.0678, consumer x1.1502)",
+   "value": "Q4 FY2026 rebuilt on the picked path: gaming 1,835.2 x 1.2^0.25 = 1,920.8, consumer 349.6 x 1.5^0.25 x 1.1615 = 449.3, total 2,370.1 (+8.5% q/q; Edgewater channel check +8-9%, src 27); FY2026 8,321.05 and FY2027-29 10,384.7 / 12,861.0 / 15,712.8 on Kilian's rates; adj. EBITDA Q4 1,987.7 (0.8387).",
+   "basis": "estimate",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver:dil_sh FY2027-29",
+   "value": "Share path rebuilt from the stated rule each quarter (0.85 x 0.725 x revenue x margin / 311.44), issuance tied to SBC (the 0.4M flat text removed); forward evidence for 85% added (October 2026 +$3.2B authorization, CFO's ~1x long-term net leverage and opportunistic step-ups, src 46, 47, 51); FCF 72.",
+   "basis": "estimate",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver:ad_rev: gross spend near $20B annualized, \"per analyst Benjamin Black (Deutsche Bank) recapping a CEO remark\" (src 51)",
+   "value": "Speaker fixed to Bryan Smilek (JPMorgan, analyst question, not restated) in the src 51 title, its speakers entry and the ad_rev derivation.",
+   "basis": "estimate",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "balance.interest_rate anchor",
+   "value": "interest_rate anchor now 0.04764 = 37.08 x 4 / 3,113.5 (interest income = XBRL other income 86.032 - unrealized gain 46.9 - 8-K FX 2.055).",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver:ad_rev Q4 FY2026 build",
+   "value": "Q4 FY2026 build arithmetic now matches the booked path: 1,920.8 + 449.3 = 2,370.1 (see the unsupported row).",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "shares.buyback retired per quarter",
+   "value": "Buyback counts rebuilt with the stated dollar rule per quarter: gross 3.933 / 4.006 / 4.148 / 4.384 / 4.750 / 4.970 / 5.169 / 5.482 / 5.790 / 6.225 / 6.472 / 6.700 / 6.762M.",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "Criteo base corrected to 1,041.2 (746.2 + 295); FY2027 1,056.1, FY2028 1,007.0, FY2029 965.3; adj. EBITDA 316.8 / 302.1 / 289.6; crto_q 4.15, 58.72, -11.14, -0.41, 0.87, 52.91, -13.54, -3.25, -2.02, 47.85.",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "CEO Q3: the new model helps most where data is sparse, 'exactly where our consumer vertical lives' (src 51)",
+   "value": "src 51 speakers entry added: Adam Foroughi (CEO), 'exactly where our consumer vertical lives'.",
+   "basis": "estimate",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "consumer still slow to ramp: incrementality studies, SMB 'further into the future' (src 51)",
+   "value": "src 51 speakers entries added: Adam Foroughi (CEO), incrementality studies and 'still further into the future for us'.",
+   "basis": "estimate",
+   "source_url": "https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[0] balance.interest_rate a1",
+   "value": "a1 rebuilt on the filed lines: Q3 realized 4.76% vs 3.944 = +0.82 pt, 5.82% after the horizon (engine-sized +0.28%).",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[0] balance.interest_rate a2",
+   "value": "a2 rebuilt: spot 3-month bill 4.33% (src 76) + the filed-lines mean spread 0.24 = 4.57% (engine-sized -0.31%).",
+   "basis": "reported",
+   "source_url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[0] balance.interest_rate a3",
+   "value": "a3 rebuilt: Q1 realized 3.37% vs 3.692 = -0.33 pt, 4.67% after the horizon (engine-sized -0.27%).",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000042/exhibit991-1q26earningspre.htm | src 3 Q1 10-Q | https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS3MO,DGS6MO,DGS1,DGS2,DGS3",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[0] balance.interest_rate (missing read)",
+   "value": "Booked spread corrected to the filed-lines mean +0.24 pt (yields 3.37 / 3.96 / 4.76%); cash_income, crto_int and interest_rate (5.24%) recomputed.",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000042/exhibit991-1q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/0001751008/000175100826000057/exhibit991-2q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[4] dil_sh (missing read)",
+   "value": "Added dil_sh a5: Q3-26 pace 90.8% of FCF from filed cash flows (1,278.2 + 9.3 on 1,418.4); a1-a4 rebuilt on today's booked revenue and margin (dil_sh is a minor driver under RULES 59, so judgment_check leaves its alternatives unsized).",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000068/exhibit991-3q26earningspre.htm | https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm | https://www.tradingkey.com/news/transcripts/262279481-",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[5] crto_q a3",
+   "value": "Removed crto_q a3 (zeroed Criteo until the put; RULES 46 / 51(f)).",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm | https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "[5] crto_q (missing read)",
+   "value": "Added crto_q a8 / a9 / a10: close at the 8-K Termination Date 2027-09-16 (0.00%), the automatic extension 2027-12-16 (-0.06%) and AppLovin's extension 2028-03-16 (+0.17%), src 65.",
+   "basis": "estimate",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm | https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "Card option 'Book at 91% odds' now cites src 66 (Criteo CEO Michael Komasinski's support), plus src 65 and 72; the card's why cites src 66 too.",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026d8k.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "driver_build.quarters.constants.crto_q",
+   "value": "'Wait for the put' option removed with a3; replaced by 'Close at the first extension' (a9, src 65, 66). Its four-month claim no longer appears.",
+   "basis": "reported",
+   "source_url": "https://www.sec.gov/Archives/edgar/data/1751008/000119312526498548/d175026dex991.htm",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "src 19 Nasdaq.com analyst earnings forecast for APP (Zacks consensus EPS: Q3-26 3.94 (9 est.), Q4-26 4.38, Q1-27 4.59, Q2-27 4.",
+   "value": "src 19 timeliness.newer_forecast now [74] (Zacks via Nasdaq, published 2026-12-16); src 21 now [75].",
+   "basis": "estimate",
+   "source_url": "https://api.nasdaq.com/api/analyst/APP/earnings-forecast",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "consensus gap eps FY2028",
+   "value": "FY2028 EPS gap is now +4.6% after the rebuild (27.208 vs 26.0), under 5%.",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  },
+  {
+   "item": "consensus gap eps FY2029",
+   "value": "reference.consensus_gaps FY2029 added: the Zacks figure is one estimate (src 74); revenue +22.2% sits below Morgan Stanley's ~29% base-case CAGR and its 2028E EBITDA $10.507B is within 3% of ours (src 61); the rest is the share count.",
+   "basis": "estimate",
+   "source_url": "",
+   "checked": "2026-12-21",
+   "feeds": "fixed in gate round 1"
+  }
+ ],
+ "accepted_carried": [
+  {
+   "item": "driver_build constants.oth_q FY2027-29",
+   "result": "unsupported",
+   "why": "OPEN: oth_q 5.4 a quarter remains the mean of seven filed residuals; no source sizes future transaction / other items. Not rebuilt here.",
+   "status": "accepted_by_kilian",
+   "fix": " | the small-flag rule (small_flag.py) small flagged path, standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z: \"Skip under 0.5%, note it (options -0.09% to +0.00%, the small-flag rule (small_flag.py))\"",
+   "owner_override": {
+    "msg": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "card": "cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z",
+    "quote": "Skip under 0.5%, note it (options -0.09% to +0.00%, the small-flag rule (small_flag.py))",
+    "utc": "2026-12-21T01:27Z",
+    "rule": "the small-flag rule (small_flag.py)"
+   }
+  }
+ ],
+ "note": " | 2026-12-21T01:27Z: 1 small flagged row(s) closed on standing card cmsg_01HdhANNPxz1f5xqDwR22cfL6x7Uwm1s8RxKyE9kDsHU8Z (the small-flag rule (small_flag.py))."
+}
