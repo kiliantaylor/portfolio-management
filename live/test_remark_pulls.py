@@ -2,7 +2,7 @@
 Nasdaq (12-17: 10-95 s a pull, the run past the job's 15-minute limit) costs about one pull's time, not the sum; a Nasdaq
 failure goes to Yahoo (12-19: Nasdaq hangs up on every request), one shared crumb session; a name all three sources failed
 keeps the Cboe code with Nasdaq's and Yahoo's reasons. python3 live/test_remark_pulls.py"""
-import os, sys, tempfile, time
+import datetime as dt, os, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import remark
@@ -86,6 +86,19 @@ def test():
     legs, f = out['DY']
     assert legs is None and f['yahoo'].startswith("session: ValueError: no Yahoo crumb") and FakeYahoo.pulled == [], f
     assert out['NVDA'][1] is None
+
+    # Yahoo's option quotes run 15 min behind: before 9:45 AM ET they are from before the open (12-29, 9:31: Netflix's target $336.82)
+    at = lambda h, m, day=29: dt.datetime(2026, 12, day, h + 5, m, tzinfo=dt.timezone.utc)  # New York time, UTC-5 in December
+    for h, m, early in ((9, 26, True), (9, 31, True), (9, 44, True), (9, 45, False), (9, 56, False), (16, 20, False), (18, 50, False)):
+        assert bool(remark.yahoo_before_open('2026-12-29', at(h, m))) == early, (h, m)
+    assert remark.yahoo_before_open('2026-12-28', at(9, 31)) is None  # an older session's date is judged by the chain's own stamp
+    why, FakeYahoo.down, FakeYahoo.pulled = remark.yahoo_before_open, False, []
+    remark.yahoo_before_open = lambda d: why(d, at(9, 31))
+    out = remark.attempt_all(['DY', 'NVDA'], chains, {'DY': '2026-12-29', 'NVDA': '2026-12-29'})
+    legs, f = out['DY']
+    assert legs is None and 'before the open' in f['yahoo'] and f['code'] == 'stale_chain' and FakeYahoo.pulled == [], f
+    assert out['NVDA'][1] is None  # Cboe's own chain is not touched
+    remark.yahoo_before_open = why
     print('ok')
 
 
