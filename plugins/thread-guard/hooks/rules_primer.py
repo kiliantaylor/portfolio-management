@@ -30,12 +30,13 @@ PRIMER = '\n'.join([
     "- Book: book.load()/book_sync.trades(); trades from the page's next-share table (32, 24).",
     "- Input changes: linked_inputs.py show D SYM INPUT (67). Dry runs: sizing_dry.py (37). Backtests: no fees, tax per review_settings (36).",
     "- Wording he asked for: research target (12m), upside/downside, times in ET, plain English with no ids; never fees, 'close enough' or 'within X'. "
-    "Nothing checks a chat message for it; a card and a doc are checked (10, 30, 52).",
+    "Cards and docs are checked for it (10, 30, 52).",
     "- Chat messages to him are not reviewed: post once, a source seen for each fact; a study's results after approach_gate.py results. Refused: change only what it names.",
-    "- No yes/no permission questions, no unenforced promises, no deferring approved work (30, 33). Found work is done now, "
-    "never 'next update' or 'not sized yet'; outside the ask: coordinator, new thread (33).",
+    "- No unenforced promises (30). Approved and found work is done now, "
+    "never 'next update'; outside the ask: coordinator, new thread (33).",
     "- Say each state-changing step before it runs (31). Stop halts (41).",
-    "- Any ask for Kilian to act (merge) is a card, never text (30). It goes alone, unless it picks a model input or trade: "
+    "- NEVER ASK HIM TO MERGE, FIX A BUG OR DO FOLLOW-UPS: do it, say so (30). Auto mode blocks it: coordinator for his messages, then one line on what it needs.",
+    "- A step only he can do (sign in) is a card, never text (30). It goes alone, unless it picks a model input or trade: "
     "card_pair.py pair CONTEXT.md CARD.json (context: brief, one '**Label**: logic' "
     "line per option; valuation: 'Pick if:' + every option's card line: 'research target (12m) would be "
     "$X (+Y%)' or 'no model change' (65)), then request_decision with question 'N. ...' and a reason "
@@ -47,9 +48,8 @@ PRIMER = '\n'.join([
     "- Quoting him: attach that message. His flag: ask the cause across all names.",
     "- LIMITS ARE SETTINGS HE CHANGES AS HE LEARNS: a cap, reserve, floor or penalty never rules an option out, whoever set it. Size it "
     "with the limit changed (sizing_dry.py --set) and show both. Call a limit 'yours' only if limits.py show says so.",
-    "- Accuracy study, no trade/weights: once.py analyze_*.py (36). Study and scratch scripts: `python3 /mnt/project-files/valuation/once.py python3 SCRIPT`; every result is saved with a label and loaded by itself when the label is the same.",
-    "- Tokens: grep -n, then Read limit <= 500; cap Bash output; "
-    "new work, new thread.",
+    "- Accuracy study, no trade/weights: once.py analyze_*.py (36). Study and scratch scripts: `python3 /mnt/project-files/valuation/once.py python3 SCRIPT`; results are saved and reloaded by label.",
+    "- Tokens: grep -n, then Read limit <= 500; cap Bash output.",
 ])
 
 

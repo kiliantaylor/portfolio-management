@@ -303,6 +303,7 @@ def side_by_side(todo, raw, bare=False, env=None, here=None):
 # IT NOT GONE AFTER I EXPLICITLY SAID TO REMOVE IT"). A thread keeps the copy it had when its turn began, so before a refusal counts
 # the copy is brought up to the main branch, and when that was newer its answer is the one given.
 FRESH = 'THREAD_GUARD_FRESH'
+SETTLED = 'settled_check.py'
 
 
 def asked_newest(raw):
@@ -317,10 +318,27 @@ def asked_newest(raw):
         sys.stderr.write(f'thread-guard newest checks: {e}\n'); return None
 
 
+def settled(ev):
+    """Does this call ask Kilian what he has settled, as settled_check.py itself reads it? False when that file is broken: then every way out stays open."""
+    if ev.get('hook_event_name') != 'PreToolUse' or ev.get('agent_id'): return False
+    try:
+        if HERE not in sys.path: sys.path.insert(0, HERE)
+        with contextlib.redirect_stdout(io.StringIO()): import session_log, settled_check   # what a broken one prints as it loads is no answer
+        e = session_log.same_tool(ev)
+        return bool(settled_check.refusal(str(e.get('tool_name') or ''), e.get('tool_input')))
+    except BaseException as x: sys.stderr.write(f'thread-guard settled_check: {x!r}\n'); return False
+
+
+def unsettled(ev, todo):
+    """The checks to run: only settled_check.py (and the record) for a card that asks what he has settled, so that nothing about it is reviewed and no
+    other check hands over the words that a choice is coming (Kilian 2026-12-29: "why the fuck are you asking me")."""
+    return [t for t in todo if t[0] in ('session_log.py', SETTLED)] if SETTLED in [n for n, _ in todo] and settled(ev) else todo
+
+
 def every(raw):
     ev = json.loads(raw)
     kind = str(ev.get('hook_event_name') or '')
-    said, wrong = merge(kind, side_by_side(checks_for(ev), raw))
+    said, wrong = merge(kind, side_by_side(unsettled(ev, checks_for(ev)), raw))
     if kind == 'PreToolUse' and refuses(said) and not os.environ.get(FRESH):
         newest = asked_newest(raw)
         if newest: return newest
@@ -415,7 +433,7 @@ def main():
         kind = (ev or {}).get('hook_event_name')
         soft = keep_going(soft)
         if kind == 'UserPromptSubmit' and (refuses(soft) or code == 2): soft, code = '', 0   # his own message always comes in
-        if (refuses(soft) or code == 2) and not dry: soft, code = answer_gets_out(ev or {}, path, soft, code)
+        if (refuses(soft) or code == 2) and not dry and not (os.path.basename(path) == SETTLED and settled(ev or {})): soft, code = answer_gets_out(ev or {}, path, soft, code)
         if soft != text and code == 2: code = 0
         text = soft
     except Exception as e:
