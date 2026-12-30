@@ -52,6 +52,7 @@ def fake_cboe(s, chains, session_date):
 
 def test():
     remark.nasdaq_chain, remark.yahoo_chain, remark.market_dist, remark.cboe = FakeNasdaq, FakeYahoo, FakeDist, fake_cboe
+    why = remark.yahoo_before_open; remark.yahoo_before_open = lambda d: why(d, dt.datetime(2026, 12, 17, 15, 31, tzinfo=dt.timezone.utc))  # 10:31 AM ET, whenever the test runs
     names = sorted(FROZEN | {'NVDA', 'INTC', 'GOOGL', 'META'})
     chains = tempfile.mkdtemp()
     t = time.time()
@@ -87,12 +88,15 @@ def test():
     assert legs is None and f['yahoo'].startswith("session: ValueError: no Yahoo crumb") and FakeYahoo.pulled == [], f
     assert out['NVDA'][1] is None
 
+    remark.yahoo_before_open = why
     # Yahoo's option quotes run 15 min behind: before 9:45 AM ET they are from before the open (12-29, 9:31: Netflix's target $336.82)
     at = lambda h, m, day=29: dt.datetime(2026, 12, day, h + 5, m, tzinfo=dt.timezone.utc)  # New York time, UTC-5 in December
     for h, m, early in ((9, 26, True), (9, 31, True), (9, 44, True), (9, 45, False), (9, 56, False), (16, 20, False), (18, 50, False)):
         assert bool(remark.yahoo_before_open('2026-12-29', at(h, m))) == early, (h, m)
-    assert remark.yahoo_before_open('2026-12-28', at(9, 31)) is None  # an older session's date is judged by the chain's own stamp
-    why, FakeYahoo.down, FakeYahoo.pulled = remark.yahoo_before_open, False, []
+    assert remark.yahoo_before_open('2026-12-29', at(9, 26, 30))  # stamped with the last close, quotes from this morning (DY, 12-30)
+    assert remark.yahoo_before_open('2026-12-29', at(9, 45, 30)) is None  # from 9:45 the chain's own stamp decides
+    assert remark.yahoo_before_open('2027-01-01', dt.datetime(2027, 1, 2, 14, 31, tzinfo=dt.timezone.utc)) is None  # Saturday: Friday's close quotes
+    FakeYahoo.down, FakeYahoo.pulled = False, []
     remark.yahoo_before_open = lambda d: why(d, at(9, 31))
     out = remark.attempt_all(['DY', 'NVDA'], chains, {'DY': '2026-12-29', 'NVDA': '2026-12-29'})
     legs, f = out['DY']
