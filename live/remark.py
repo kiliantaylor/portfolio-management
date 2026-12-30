@@ -132,7 +132,9 @@ OPEN, YQ_DELAY = dt.time(9, 30), dt.timedelta(minutes=15)
 
 def yahoo_before_open(session_date, now=None):  # why Yahoo's quotes are not from this session yet, else None
     now = (now or dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo('America/New_York')); q = now - YQ_DELAY
-    if q.date().isoformat() == session_date and q.time() < OPEN:
+    # an earlier session's date is no proof: a stock with no trade before the open still carries the last close's stamp while its option
+    # quotes are this morning's (DY, 12-30 9:26 AM: implied vol 60.7% against 57.6% at the close). Its stored close chain is kept.
+    if q.time() < OPEN and now.weekday() < 5 and session_date <= now.date().isoformat():
         return f'Yahoo option quotes run 15 min behind: at {now:%H:%M} ET they are from {q:%H:%M}, before the open'
 
 
